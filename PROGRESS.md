@@ -75,7 +75,7 @@ are decided when that phase starts; ★ marks the current recommendation.
 | D15 | Where transactions are stored | ★ separate collection / array inside each user | 3 |
 | D16 | Dev and test database | ★ Atlas free cluster + in-memory replica set for tests / local Docker replica set | 3 |
 | D17 | Figma plan for MCP | ★ Education plan if you qualify / free Starter (20 calls a month) | 4 |
-| D7 | Hosting | ★ one Render service, Express serves the React build / Vercel + Render / a paid instance | 6 |
+| D7 | Hosting | ★ one Render service, Express serves the React build / Vercel + Render / a paid instance. Bound by D5 (cookies need one site) and D3 (Render's free tier blocks SMTP, so email goes through an HTTPS API) | 6 |
 | D18 | One chat or two | ★ one window, phase 9 replaces phase 8's bot / two bots | 8 |
 | D19 | What the LLM sees, where traces go | ★ own data only, other emails masked, Langfuse Cloud / self-hosted Langfuse / full records | 8 |
 | D20 | OpenAI model | ★ cheapest that passes the eval set / strongest | 8 |
@@ -191,6 +191,7 @@ login.
 
 - [ ] Backend and frontend on public URLs
 - [ ] D7 decided
+- [ ] Repo made public after a gitleaks scan of the whole history (D23)
 
 **Done when:** sign up -> passcode -> dashboard -> transfer works on the
 deployed site; no secret is in the repo (`git log -p` holds none).
@@ -330,3 +331,19 @@ evidence: fill them even when the answer is "nothing".
 | Date | Phase | Task | AI tool | AI got wrong | Caught by | Lesson |
 |---|---|---|---|---|---|---|
 | | | | | | | |
+
+## Suggestions to decide (from the 2026-11-11 review)
+
+Not decided yet: ledger row WB-7. Say a number and "yes" or "no".
+
+| # | Suggestion | Why |
+|---|---|---|
+| S1 | A `Now:` line at the top: phase, next step, blocker | Where you stand, in 5 seconds |
+| S2 | A `Min` column in the session log | The Cursor trial compares time |
+| S3 | One eval-set size: phase 8 starts it, phase 9 grows it | This file says 10 and "small", AI_LEARNING.md says 15-20 |
+| S4 | A prerequisites line in every phase | Only phase 1 has one |
+| S5 | A one-line trade-off per option in the open Decisions rows | Your CLAUDE.md asks for it |
+| S6 | Mark the web-stack `Mkt` tiers "(provisional)" | My own calls, until the market refresh researches them |
+| S7 | Clickable links between this file and AI_LEARNING.md | Code spans are not links |
+| S8 | CI: run the tests on every push from phase 12 | The sheet's "CI/CD pipeline" keyword has no phase |
+| S9 | Drop the LangGraph questions from phase 9 | They repeat the "Worksheet questions" section |
