@@ -112,7 +112,7 @@ look for in AI-written code there.
 
 **Setup (before the spec):**
 - [x] Node.js 26 LTS through nvm (v26.13.1, npm 11.20.0)
-- [ ] Postman: desktop app or the web version
+- [x] Postman desktop app (v12.36.3; start it with `postman`)
 - [x] VS Code: Mermaid preview (`bierner.markdown-mermaid`) and OpenAPI editor (`42crunch.vscode-openapi`)
 - [x] This folder renamed `web-banking/`, `git init`, private GitHub repo `web-banking` (D22, D23)
 - [x] `.gitignore` with `.env*`, `node_modules/`, the course PDF
