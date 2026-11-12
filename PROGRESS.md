@@ -113,9 +113,10 @@ look for in AI-written code there.
 **Setup (before the spec):**
 - [ ] Node.js 26 LTS through nvm (the lint check below needs `npx`)
 - [ ] Postman: desktop app or the web version
-- [ ] VS Code: Mermaid preview and an OpenAPI editor/linter extension
-- [ ] This folder renamed `web-banking/`, `git init`, private GitHub repo (D22, D23)
-- [ ] `.gitignore` with `.env*` and `node_modules/`; the course repo ignores the folder
+- [x] VS Code: Mermaid preview (`bierner.markdown-mermaid`) and OpenAPI editor (`42crunch.vscode-openapi`)
+- [x] This folder renamed `web-banking/`, `git init`, private GitHub repo `web-banking` (D22, D23)
+- [x] `.gitignore` with `.env*`, `node_modules/`, the course PDF
+- [x] The course repo ignores this folder (`GitProject1/.gitignore`)
 - [ ] Project `CLAUDE.md` written by you, reviewed by the AI (AI_LEARNING part 1)
 - [ ] Open: does the course need the code on the school GitLab? (D6)
 
