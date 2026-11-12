@@ -49,6 +49,7 @@ are decided when that phase starts; ★ marks the current recommendation.
 | D24 | Sequence diagrams | Mermaid in Markdown | 2026-11-12 |
 | D23 | Repo visibility | Private until phase 6; public after a local secret scan (gitleaks), since private repos on the free plan get no GitHub secret scanning | 2026-11-12 |
 | D5 | Login token | httpOnly cookies (short access token + refresh token), app on one site, `SameSite=Lax` set explicitly, no state change on GET | 2026-11-12 |
+| D25 | Spec and diagrams | Inside the app repo: `docs/openapi.yaml` and `docs/sequence-diagrams.md` | 2026-11-12 |
 
 **D10 - spec gaps:**
 
@@ -66,8 +67,7 @@ are decided when that phase starts; ★ marks the current recommendation.
 
 | # | Decision | Options (★ = recommended) | Before |
 |---|---|---|---|
-| D25 | Where the spec and diagrams live | ★ `docs/openapi.yaml` + `docs/sequence-diagrams.md` / `server/openapi.yaml` / the repo root | 1 |
-| D26 | How commits land | ★ a branch and a pull request per task (practises the review flow) / commit straight to `main` | 1 |
+| D26 | How commits land | ★ a branch and a pull request per task (practises the review flow) / commit straight to `main` | end of phase 1 (his choice) |
 | D2 | When tests start | ★ from phase 2 / at phase 12, as the sheet orders | 2 |
 | D12 | Backend language | ★ TypeScript / JavaScript | 2 |
 | D13 | Password hashing | ★ Argon2id / bcrypt | 2 |
@@ -119,8 +119,8 @@ look for in AI-written code there.
 - [x] This folder renamed `web-banking/`, `git init`, private GitHub repo `web-banking` (D22, D23)
 - [x] `.gitignore` with `.env*`, `node_modules/`, the course PDF
 - [x] The course repo ignores this folder (`GitProject1/.gitignore`)
-- [ ] Phase-1 learning file picked and written (ledger WB-1)
-- [ ] D25, D26 decided
+- [x] Phase-1 steps file: `~/GitProject/exports/95_web_banking_phase1_steps.md`
+- [x] D25 decided (D26 waits for the end of phase 1)
 - [ ] Project `CLAUDE.md` written by you, reviewed by the AI (AI_LEARNING part 1)
 - [ ] Open: does the course need the code on the school GitLab? (D6)
 
