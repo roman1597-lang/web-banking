@@ -111,7 +111,7 @@ look for in AI-written code there.
 ### Phase 1 - REST API spec
 
 **Setup (before the spec):**
-- [ ] Node.js 26 LTS through nvm (the lint check below needs `npx`)
+- [x] Node.js 26 LTS through nvm (v26.13.1, npm 11.20.0)
 - [ ] Postman: desktop app or the web version
 - [x] VS Code: Mermaid preview (`bierner.markdown-mermaid`) and OpenAPI editor (`42crunch.vscode-openapi`)
 - [x] This folder renamed `web-banking/`, `git init`, private GitHub repo `web-banking` (D22, D23)
