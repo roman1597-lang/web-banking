@@ -1,0 +1,18 @@
+# Secrets: never commit them (.env.example, with empty values, is the exception)
+.env*
+!.env.example
+
+# Dependencies and build output
+node_modules/
+dist/
+build/
+coverage/
+*.log
+
+# Course material stays local: this repo turns public at phase 6 (D23)
+banks.docx.pdf
+
+# Editor and OS files
+.vscode/
+.idea/
+.DS_Store
