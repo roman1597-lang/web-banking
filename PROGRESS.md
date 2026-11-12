@@ -66,6 +66,8 @@ are decided when that phase starts; ★ marks the current recommendation.
 
 | # | Decision | Options (★ = recommended) | Before |
 |---|---|---|---|
+| D25 | Where the spec and diagrams live | ★ `docs/openapi.yaml` + `docs/sequence-diagrams.md` / `server/openapi.yaml` / the repo root | 1 |
+| D26 | How commits land | ★ a branch and a pull request per task (practises the review flow) / commit straight to `main` | 1 |
 | D2 | When tests start | ★ from phase 2 / at phase 12, as the sheet orders | 2 |
 | D12 | Backend language | ★ TypeScript / JavaScript | 2 |
 | D13 | Password hashing | ★ Argon2id / bcrypt | 2 |
@@ -117,6 +119,8 @@ look for in AI-written code there.
 - [x] This folder renamed `web-banking/`, `git init`, private GitHub repo `web-banking` (D22, D23)
 - [x] `.gitignore` with `.env*`, `node_modules/`, the course PDF
 - [x] The course repo ignores this folder (`GitProject1/.gitignore`)
+- [ ] Phase-1 learning file picked and written (ledger WB-1)
+- [ ] D25, D26 decided
 - [ ] Project `CLAUDE.md` written by you, reviewed by the AI (AI_LEARNING part 1)
 - [ ] Open: does the course need the code on the school GitLab? (D6)
 
@@ -124,7 +128,7 @@ look for in AI-written code there.
 - [ ] Prerequisites read: HTTP, REST + CRUD, Postman, Swagger, JWT theory
 - [ ] OpenAPI (Swagger) file with every endpoint the requirements need
 - [ ] Sequence diagrams: sign up + passcode, login, transfer
-- [x] All phase-1 decisions made (D1, D3-D6, D9-D11, D22-D24)
+- [x] Phase-1 decisions D1, D3-D6, D9-D11, D22-D24 made (D25, D26 added 2026-11-12)
 
 **Done when:** a linter (e.g. Redocly CLI) passes the file, and every
 requirement row above maps to an endpoint, with its error responses.
