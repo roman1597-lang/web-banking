@@ -4,8 +4,13 @@
 # Keep relation entries explicit and avoid duplicate pairs within the same workflow.
 # This file is declarative metadata and does not execute workflows by itself.
 workflows:
-  # One way only: docs/openapi.yaml is the source (D25, D33).
   syncSpecToCollection:
+    - spec: ../docs/openapi.yaml
+      collection: ../postman/collections/Web Banking API
+      options:
+        syncExamples: false
+        deleteOrphanedRequests: false
+  syncCollectionToSpec:
     - spec: ../docs/openapi.yaml
       collection: ../postman/collections/Web Banking API
       options:

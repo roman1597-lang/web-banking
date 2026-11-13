@@ -2,7 +2,6 @@ $kind: http-example
 request:
   url: "{{baseUrl}}/auth/refresh"
   method: POST
-  headers:
   body:
     type: text
     content: ""
