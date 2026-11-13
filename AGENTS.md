@@ -13,6 +13,11 @@ React + TypeScript + Material UI in `client/`, Node.js + Express in
 ## Commands
 
 - `npm run lint:api` - lints `docs/openapi.yaml`; it must exit 0.
+- `npm run check:map` - every requirement row in `PROGRESS.md` maps to
+  the spec, and every operation to a row.
+- `npm run check:diagrams` - `docs/sequence-diagrams.md` matches the
+  spec: every call and status exists, and every status and error code is
+  drawn.
 
 ## Rules for code
 

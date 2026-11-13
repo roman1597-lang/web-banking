@@ -182,7 +182,11 @@ questions (D44). Then a break: the next phase starts when you say so.
 - [x] OpenAPI (Swagger) file with every endpoint the requirements need:
   `docs/openapi.yaml`, 8 operations; `npm run lint:api` exits 0 and
   `npm run check:map` finds all 17 rows (2026-11-13)
-- [ ] Sequence diagrams: sign up + passcode, login, transfer
+- [x] Sequence diagrams: sign up + passcode, login, transfer, in
+  `docs/sequence-diagrams.md`; `npm run check:diagrams` shows all 27 spec
+  responses with 0 problems, and all 3 render in mermaid-cli 12.2.0
+  (2026-11-13). The cross-check found one spec gap, now fixed: no
+  response of `POST /auth/verify` named `PASSCODE_EXPIRED`
 - [x] Phase-1 decisions D1, D3-D6, D9-D11, D22-D24 made (D25, D26 added 2026-11-12)
 
 **Done when:** the lint passes at the D30 bar; every requirement row above

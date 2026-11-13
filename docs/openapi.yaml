@@ -100,7 +100,9 @@ paths:
         '400':
           $ref: '#/components/responses/ValidationFailed'
         '401':
-          description: Wrong or expired passcode
+          description: |
+            `INVALID_PASSCODE`: a wrong passcode, or an unknown email.
+            `PASSCODE_EXPIRED`: older than 5 minutes (D10); ask for a new one.
           content:
             application/json:
               schema:
