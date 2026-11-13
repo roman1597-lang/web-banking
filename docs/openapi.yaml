@@ -1,0 +1,535 @@
+openapi: 3.0.3
+info:
+  title: Web Banking API
+  version: 0.1.0
+  description: |
+    The contract for the web banking app (Infinity Labs course). Code is
+    built from this file; nothing outside it is added (AGENTS.md).
+
+    - Money is integer agorot (D4): `amountAgorot: 1050` is 10.50 ILS.
+    - Login state lives in two httpOnly cookies, `access_token` and
+      `refresh_token`, both `SameSite=Lax` (D5). Their lifetimes are D32.
+    - Every error body is `Error` (D9, D29); clients switch on `code`.
+    - Limits (passcode, login attempts, amounts, starting balance) are the
+      D10 table in `PROGRESS.md`.
+    - Requirement rows (1a-6b) are named in each operation's description.
+servers:
+  - url: http://localhost:3000/api
+    description: Local dev server; the deployed URL is added in phase 6
+security:
+  - accessCookie: []
+tags:
+  - name: Auth
+    description: Sign up, passcode, log in, refresh, log out
+  - name: Account
+    description: Balance and recent transactions
+  - name: Transfers
+    description: Sending money to another user
+paths:
+  /auth/signup:
+    post:
+      tags: [Auth]
+      summary: Sign up and get a passcode by email
+      description: |
+        Rows 1a-1c, 2a. Creates an unverified account with a random
+        starting balance (D10) and emails a 6-digit passcode. If the email
+        belongs to an unverified account, a new passcode is sent instead
+        (200, D10).
+      operationId: signUp
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignUpRequest'
+      responses:
+        '201':
+          description: Account created; passcode sent
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailOnly'
+        '200':
+          description: The account was unverified; a new passcode was sent
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailOnly'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '409':
+          description: A verified account already has this email
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: EMAIL_TAKEN
+                message: This email is already registered.
+        '429':
+          $ref: '#/components/responses/ResendTooSoon'
+        default:
+          $ref: '#/components/responses/Unexpected'
+  /auth/verify:
+    post:
+      tags: [Auth]
+      summary: Verify the passcode and log in
+      description: |
+        Rows 2b, 2c. A right passcode marks the account verified and sets
+        both cookies, so the user lands on the dashboard. An unknown email
+        gets the same 401 as a wrong passcode.
+      operationId: verifyPasscode
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerifyRequest'
+      responses:
+        '200':
+          description: Verified and logged in
+          headers:
+            Set-Cookie:
+              $ref: '#/components/headers/SetLoginCookies'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailOnly'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          description: Wrong or expired passcode
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: INVALID_PASSCODE
+                message: The passcode is wrong.
+        '429':
+          description: |
+            Too many wrong tries for this passcode (D10); it no longer
+            works. Ask for a new one with `POST /auth/passcode/resend`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: TOO_MANY_TRIES
+                message: Too many wrong tries. Ask for a new passcode.
+        default:
+          $ref: '#/components/responses/Unexpected'
+  /auth/passcode/resend:
+    post:
+      tags: [Auth]
+      summary: Send a new passcode
+      description: |
+        Rows 2a, 6b. Sends a new passcode to an unverified account. Any
+        other email gets the same 204, so the answer reveals nothing.
+      operationId: resendPasscode
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailOnly'
+      responses:
+        '204':
+          description: A new passcode was sent, if the account needs one
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/ResendTooSoon'
+        default:
+          $ref: '#/components/responses/Unexpected'
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Log in with email and password
+      description: |
+        Rows 4a, 4b. An unknown email and a wrong password get the same
+        401, so the answer does not reveal who has an account.
+      operationId: logIn
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Logged in
+          headers:
+            Set-Cookie:
+              $ref: '#/components/headers/SetLoginCookies'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailOnly'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          description: Wrong email or password
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: INVALID_CREDENTIALS
+                message: The email or password is wrong.
+        '403':
+          description: The password is right, but the email is not verified yet
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: EMAIL_NOT_VERIFIED
+                message: Verify your email first.
+        '429':
+          description: Too many failed logins for this email (D10)
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: TOO_MANY_ATTEMPTS
+                message: Too many failed logins. Try again later.
+        default:
+          $ref: '#/components/responses/Unexpected'
+  /auth/refresh:
+    post:
+      tags: [Auth]
+      summary: Get a new access token
+      description: |
+        Row 6a. Uses the refresh cookie to set a new access cookie (D5;
+        rotation is D32). The client calls it after a 401 from another
+        route, then repeats that call.
+      operationId: refreshLogin
+      security:
+        - refreshCookie: []
+      responses:
+        '204':
+          description: New access cookie set
+          headers:
+            Set-Cookie:
+              $ref: '#/components/headers/SetLoginCookies'
+        '401':
+          description: The refresh cookie is missing, expired or cancelled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: INVALID_REFRESH
+                message: Log in again.
+        default:
+          $ref: '#/components/responses/Unexpected'
+  /auth/logout:
+    post:
+      tags: [Auth]
+      summary: Log out
+      description: |
+        Row 3d. Clears both cookies and cancels the refresh token on the
+        server (D32). It needs only the refresh cookie, so a user whose
+        access token expired can still log out.
+      operationId: logOut
+      security:
+        - refreshCookie: []
+      responses:
+        '204':
+          description: Logged out; both cookies cleared
+          headers:
+            Set-Cookie:
+              $ref: '#/components/headers/ClearLoginCookies'
+        '401':
+          description: No refresh cookie came with the request; already logged out
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: NOT_LOGGED_IN
+                message: You are not logged in.
+        default:
+          $ref: '#/components/responses/Unexpected'
+  /account:
+    get:
+      tags: [Account]
+      summary: The dashboard data
+      description: |
+        Rows 3a-3c, 5c. The balance and the last 10 transactions, newest
+        first (D10). Each amount is signed for the viewer: negative when
+        the viewer sent it, positive when the viewer received it.
+      operationId: getAccount
+      responses:
+        '200':
+          description: The viewer's account
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+        '401':
+          $ref: '#/components/responses/NotLoggedIn'
+        default:
+          $ref: '#/components/responses/Unexpected'
+  /transfers:
+    post:
+      tags: [Transfers]
+      summary: Send money to another user by email
+      description: |
+        Rows 5a-5c. Moves `amountAgorot` from the viewer to the receiver.
+        A refused transfer changes neither balance. The 201 body is the
+        sender's view, so its amount is negative.
+      operationId: createTransfer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransferRequest'
+      responses:
+        '201':
+          description: Transfer done
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Transaction'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/NotLoggedIn'
+        '422':
+          description: |
+            Valid input that a rule refuses: `INSUFFICIENT_FUNDS`,
+            `RECEIVER_NOT_FOUND` (no verified account has that email) or
+            `SELF_TRANSFER` (D10).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: INSUFFICIENT_FUNDS
+                message: The amount is more than your balance.
+        default:
+          $ref: '#/components/responses/Unexpected'
+components:
+  securitySchemes:
+    accessCookie:
+      type: apiKey
+      in: cookie
+      name: access_token
+      description: Short-lived JWT in an httpOnly, SameSite=Lax cookie (D5)
+    refreshCookie:
+      type: apiKey
+      in: cookie
+      name: refresh_token
+      description: Longer-lived refresh token in an httpOnly, SameSite=Lax cookie (D5)
+  headers:
+    SetLoginCookies:
+      description: Sets `access_token` and `refresh_token` (httpOnly, SameSite=Lax; lifetimes per D32)
+      schema:
+        type: string
+    ClearLoginCookies:
+      description: Clears both cookies with `Max-Age=0`
+      schema:
+        type: string
+    RetryAfter:
+      description: Seconds to wait before trying again
+      schema:
+        type: integer
+        minimum: 1
+  schemas:
+    Email:
+      type: string
+      format: email
+      maxLength: 254
+      example: dana@example.com
+    Password:
+      type: string
+      format: password
+      minLength: 15
+      maxLength: 64
+      description: 15-64 characters, no character-type rules (NIST SP 800-63B-4, D52)
+      example: correct horse battery
+    Phone:
+      type: string
+      pattern: '^\+[1-9][0-9]{7,14}$'
+      description: E.164 (D51)
+      example: '+972501234567'
+    Passcode:
+      type: string
+      pattern: '^[0-9]{6}$'
+      example: '493817'
+    EmailOnly:
+      type: object
+      required: [email]
+      properties:
+        email:
+          $ref: '#/components/schemas/Email'
+    SignUpRequest:
+      type: object
+      required: [email, password, phone]
+      properties:
+        email:
+          $ref: '#/components/schemas/Email'
+        password:
+          $ref: '#/components/schemas/Password'
+        phone:
+          $ref: '#/components/schemas/Phone'
+    VerifyRequest:
+      type: object
+      required: [email, passcode]
+      properties:
+        email:
+          $ref: '#/components/schemas/Email'
+        passcode:
+          $ref: '#/components/schemas/Passcode'
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          $ref: '#/components/schemas/Email'
+        password:
+          type: string
+          maxLength: 64
+          description: Not checked for the sign-up length here, so the answer is always 401, never a hint
+    TransferRequest:
+      type: object
+      required: [toEmail, amountAgorot]
+      properties:
+        toEmail:
+          $ref: '#/components/schemas/Email'
+        amountAgorot:
+          type: integer
+          format: int64
+          minimum: 1
+          description: More than 0; at most the sender's balance (D4, D10)
+          example: 1050
+    Transaction:
+      type: object
+      required: [id, amountAgorot, counterpartyEmail, createdAt]
+      properties:
+        id:
+          type: string
+          example: 6738a1f0c2e4b5d6a7f80912
+        amountAgorot:
+          type: integer
+          format: int64
+          description: Signed for the viewer, -1050 sent, +1050 received (D4, D37)
+          example: -1050
+        counterpartyEmail:
+          $ref: '#/components/schemas/Email'
+        createdAt:
+          type: string
+          format: date-time
+          example: '2026-11-13T09:30:00Z'
+    Account:
+      type: object
+      required: [email, phone, balanceAgorot, transactions]
+      properties:
+        email:
+          $ref: '#/components/schemas/Email'
+        phone:
+          $ref: '#/components/schemas/Phone'
+        balanceAgorot:
+          type: integer
+          format: int64
+          minimum: 0
+          example: 523000
+        transactions:
+          type: array
+          maxItems: 10
+          description: The last 10, newest first (D10)
+          items:
+            $ref: '#/components/schemas/Transaction'
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          description: Stable and machine-readable; the client switches on it
+          enum:
+            - VALIDATION_FAILED
+            - EMAIL_TAKEN
+            - INVALID_PASSCODE
+            - PASSCODE_EXPIRED
+            - TOO_MANY_TRIES
+            - RESEND_TOO_SOON
+            - INVALID_CREDENTIALS
+            - EMAIL_NOT_VERIFIED
+            - TOO_MANY_ATTEMPTS
+            - NOT_LOGGED_IN
+            - INVALID_REFRESH
+            - INSUFFICIENT_FUNDS
+            - RECEIVER_NOT_FOUND
+            - SELF_TRANSFER
+            - INTERNAL_ERROR
+        message:
+          type: string
+          description: For people; the wording may change
+        details:
+          type: array
+          description: Only with `VALIDATION_FAILED`, one entry per bad field (D29)
+          items:
+            type: object
+            required: [field, message]
+            properties:
+              field:
+                type: string
+                example: phone
+              message:
+                type: string
+                example: Use the international format, such as +972501234567.
+  responses:
+    ValidationFailed:
+      description: The body breaks the schema; `details` names each bad field
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: VALIDATION_FAILED
+            message: Some fields are invalid.
+            details:
+              - field: phone
+                message: Use the international format, such as +972501234567.
+    NotLoggedIn:
+      description: No valid access cookie; call `POST /auth/refresh`, then retry
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: NOT_LOGGED_IN
+            message: You are not logged in.
+    ResendTooSoon:
+      description: A passcode was sent less than 60 seconds ago (D10)
+      headers:
+        Retry-After:
+          $ref: '#/components/headers/RetryAfter'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: RESEND_TOO_SOON
+            message: Wait a minute before asking for a new passcode.
+    Unexpected:
+      description: A server bug (500); the body never shows internals
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: INTERNAL_ERROR
+            message: Something went wrong on our side.

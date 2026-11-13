@@ -63,6 +63,9 @@ are decided when that phase starts; ★ marks the current recommendation.
 | D35 | Who writes `AGENTS.md` (changes D1's phase-1 part for this file) | The AI writes it; he picks the options: D10 by pointer to this file, D1 parts off-limits and ask before editing the spec, a task workflow now, a no-`.env` line | 2026-11-12 |
 | D36 | Who drafts steps 3-4 (map, spec) | Same as D35: the AI drafts, he picks the options and checks; he is behind the sheet's phase-1 schedule | 2026-11-12 |
 | D37 | Step-3 API picks | Dashboard: one `GET /account` (balance + last 10); transfer refusals: 422, told apart by `code`; wrong passcode and wrong password: 401; transactions: signed `amountAgorot` per viewer | 2026-11-12 |
+| D51 | Phone format (row 1c) | E.164, such as `+972501234567` | 2026-11-13 |
+| D52 | Password rule | 15-64 characters, no character-type rules (NIST SP 800-63B-4: 15 minimum for password-only login, no composition rules) | 2026-11-13 |
+| D53 | Spec server URL | `http://localhost:3000/api`; `no-server-example.com` turned off in `redocly.yaml` with that reason, until the phase-6 deploy | 2026-11-13 |
 | D31 | Requirement map | An `Endpoint` column in the Requirements table, plus rows 6a (refresh, D5) and 6b (passcode resend, D10) | 2026-11-12 |
 | D38 | Who writes the code (replaces D1; scope change: the project relies on AI) | The AI writes all code, the three D1 parts too; you write task briefs and checks and review every diff | 2026-11-12 |
 | D39 | Your part in each task | A brief (goal, limits, done-when check), a review of the diff against the phase's "Watch AI for", then you run the check | 2026-11-12 |
@@ -106,6 +109,7 @@ are decided when that phase starts; ★ marks the current recommendation.
 | D15 | Where transactions are stored | ★ separate collection / array inside each user | 3 |
 | D16 | Dev and test database | ★ Atlas free cluster + in-memory replica set for tests / local Docker replica set | 3 |
 | D17 | Figma plan for MCP | ★ Education plan if you qualify / free Starter (20 calls a month) | 4 |
+| D54 | License (the spec's `info.license`; `info-license` is off until then) | ★ MIT: anyone may reuse the code, credit kept / no license: all rights reserved, the public repo is read-only for others | 6 |
 | D7 | Hosting | ★ one Render service, Express serves the React build / Vercel + Render / a paid instance. Bound by D5 (cookies need one site) and D3 (Render's free tier blocks SMTP, so email goes through an HTTPS API) | 6 |
 | D18 | One chat or two | ★ one window, phase 9 replaces phase 8's bot / two bots | 8 |
 | D19 | What the LLM sees, where traces go | ★ own data only, other emails masked, Langfuse Cloud / self-hosted Langfuse / full records | 8 |
@@ -131,7 +135,7 @@ it works in the browser, Test when an automated test covers it. Rows 6a and
 | 3a | Dashboard only after sign up / sign in | `GET /account` 401 `NOT_LOGGED_IN` without a valid access cookie | [ ] | [ ] | [ ] |
 | 3b | Random balance set at sign up | none: set at sign-up, shown by `GET /account` | [ ] | [ ] | [ ] |
 | 3c | Balance and recent transactions shown | `GET /account` 200: `balanceAgorot` + last 10 transactions, newest first | [ ] | [ ] | [ ] |
-| 3d | Sign out -> login page | `POST /auth/logout` 204: clears both cookies, cancels the refresh token; never fails | [ ] | [ ] | [ ] |
+| 3d | Sign out -> login page | `POST /auth/logout` 204: clears both cookies, cancels the refresh token; 401 `NOT_LOGGED_IN` with no refresh cookie | [ ] | [ ] | [ ] |
 | 4a | Sign in with email and password | `POST /auth/login` 200, sets both cookies | [ ] | [ ] | [ ] |
 | 4b | Bad credentials -> error | `POST /auth/login` 401 `INVALID_CREDENTIALS`; 403 `EMAIL_NOT_VERIFIED`; 429 after 5 failures | [ ] | [ ] | [ ] |
 | 5a | Send money by receiver email + amount | `POST /transfers` 201 with the transaction | [ ] | [ ] | [ ] |
@@ -174,7 +178,9 @@ questions (D44). Then a break: the next phase starts when you say so.
 **Work:**
 - [ ] Prerequisites read: HTTP, REST + CRUD, Postman, Swagger, JWT theory
   (step 1 quiz, 2026-11-12: Q1 duplicate email missed - said 200, answer 409)
-- [ ] OpenAPI (Swagger) file with every endpoint the requirements need
+- [x] OpenAPI (Swagger) file with every endpoint the requirements need:
+  `docs/openapi.yaml`, 8 operations; `npm run lint:api` exits 0 and
+  `npm run check:map` finds all 17 rows (2026-11-13)
 - [ ] Sequence diagrams: sign up + passcode, login, transfer
 - [x] Phase-1 decisions D1, D3-D6, D9-D11, D22-D24 made (D25, D26 added 2026-11-12)
 

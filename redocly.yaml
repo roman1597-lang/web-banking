@@ -3,3 +3,10 @@
 # checks the bar. Turn a rule off only here, with a one-line reason above it.
 extends:
   - recommended-strict
+rules:
+  # D53: the only server is the local dev one until the phase-6 deploy
+  # adds the real URL; Postman's import needs a URL that works now.
+  no-server-example.com: off
+  # D54: the license is chosen before phase 6, when the repo turns public
+  # (D23); a private course repo has no license to name yet.
+  info-license: off

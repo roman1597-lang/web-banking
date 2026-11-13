@@ -3,7 +3,8 @@
   "version": "1.0.0",
   "description": "",
   "scripts": {
-    "lint:api": "redocly lint docs/openapi.yaml"
+    "lint:api": "redocly lint docs/openapi.yaml",
+    "check:map": "python3 -I scripts/check-map.py ."
   },
   "repository": {
     "type": "git",
