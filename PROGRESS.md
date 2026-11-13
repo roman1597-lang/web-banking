@@ -178,7 +178,14 @@ questions (D44). Then a break: the next phase starts when you say so.
 
 **Work:**
 - [ ] Prerequisites read: HTTP, REST + CRUD, Postman, Swagger, JWT theory
-  (step 1 quiz, 2026-11-12: Q1 duplicate email missed - said 200, answer 409)
+  (step 1 quiz, 2026-11-12, stopped after Q5 at his ask: Q1 duplicate
+  email missed - said 200, answer 409; Q2 wrong password missed - said
+  403, answer 401 (403 = known user, not allowed); Q3 logout as POST half -
+  GET only reads, missing why: a GET can be fired from another site, and
+  `SameSite=Lax` still sends cookies on a top-level GET; Q4 JWT half - can
+  read the payload, missing that the signature stops a changed `sub`; Q5
+  shared `Error` half - right place, missing `schema: $ref` in the 409.
+  Re-ask Q1-Q5 and Q6 (refresh after a 401) in the phase-1 quiz, D44)
 - [x] OpenAPI (Swagger) file with every endpoint the requirements need:
   `docs/openapi.yaml`, 8 operations; `npm run lint:api` exits 0 and
   `npm run check:map` finds all 17 rows (2026-11-13)
