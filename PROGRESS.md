@@ -11,7 +11,7 @@ log is its journal.
 briefs, tests, code, commits. It asks you only decisions, ahead of time,
 and keeps writing while you think. You decide, and at each phase end you
 run the done-when check and answer the explain-back and the quiz.
-Sessions for the app start in this folder (D45).
+Sessions start in GitProject (D50).
 
 **How to update:** tick a box when its done-when check passes, not when the
 code exists. Add one log row per work session (bottom of the file).
@@ -78,6 +78,7 @@ are decided when that phase starts; ★ marks the current recommendation.
 | D48 | Questions only when they must be asked | When no other option is a real choice (it breaks a decision, the spec or a vendor limit), the AI picks the recommended one, logs it here as "auto: no viable alternative", and says so in one line | 2026-11-13 |
 | D49 | Between phases | A break: at each phase end the AI stops and shows you what was done (`/phase-report`: what was built and each check's result, decisions, what it got wrong, how to see it yourself), so you verify it looks good; the next phase, its kickoff questions included, starts only when you say so | 2026-11-13 |
 | A8 | `.env` kept from the agent (AI_LEARNING suggestion) | auto: no viable alternative (D48): `Read` deny rules for `.env` and `.env.*` in `.claude/settings.json`, enforcing the `AGENTS.md` rule | 2026-11-13 |
+| D50 | Where app sessions start (reverses D45) | In GitProject, as D22: an app-folder start drops GitProject's skills, the market-coach hook and the 214 allow rules (tested 2026-11-13). The app's lint hook and `.env` deny rule are copied into `GitProject/.claude/settings.json`; the app's skills load once an app file is read | 2026-11-13 |
 
 **D10 - spec gaps:**
 

@@ -4,7 +4,9 @@
 # the edit stays (PostToolUse cannot undo it). Tests are not run here: from
 # phase 2 they are written first (D41), so they fail until a task is done;
 # the flow runs them at the end of each task (AGENTS.md, "The flow").
-root="${CLAUDE_PROJECT_DIR:-$(cd "$(dirname "$0")/../.." && pwd)}"
+# The app root comes from this script's own place, not CLAUDE_PROJECT_DIR:
+# sessions start in GitProject (D50), whose settings run this hook too.
+root=$(cd "$(dirname "$0")/../.." && pwd)
 file=$(python3 -I -c 'import json, sys
 print(json.load(sys.stdin).get("tool_input", {}).get("file_path", ""))' \
        2>/dev/null)
