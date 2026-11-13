@@ -55,10 +55,13 @@ decisions. He thinks while you keep writing.
    alternative", and say so in one line.
 6. **Blocked?** Move to another task that needs no open decision. Stop
    only when every remaining task waits on him, and say which decisions.
-7. **Phase end:** stop and hand him the phase's done-when check, the
-   explain-back (3 questions on your diff of the auth middleware, the
-   transfer or the LangGraph graph, D42) and the quiz on the phase's
-   worksheet questions (D44).
+7. **Phase end is a break (D49).** Stop, show him what the phase built
+   with `/phase-report` (what was built with each check's result,
+   decisions, what you got wrong, how to see it himself), and hand him the
+   phase's done-when check, the explain-back (3 questions on your diff of the auth
+   middleware, the transfer or the LangGraph graph, D42) and the quiz on
+   the phase's worksheet questions (D44). Then wait: start the next phase,
+   its kickoff questions included, only when he says so.
 
 ## Boundaries
 

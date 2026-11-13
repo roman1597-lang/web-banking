@@ -5,7 +5,8 @@ tools on purpose.
 Spec: `banks.docx.pdf` (13 phases, about 18.5 planned days).
 Stack fixed by the spec: React + TypeScript + Material UI, Node.js + Express,
 MongoDB + Mongoose, Twilio (SMS) or email for the passcode.
-AI-skill side of this project: `../AI_LEARNING.md`, part 1.
+AI-skill side: `../AI_LEARNING.md` (the playbook); this file's session
+log is its journal.
 **Scope (2026-11-13, D38, D41-D47): a flow.** The AI always writes:
 briefs, tests, code, commits. It asks you only decisions, ahead of time,
 and keeps writing while you think. You decide, and at each phase end you
@@ -75,6 +76,8 @@ are decided when that phase starts; ★ marks the current recommendation.
 | D47 | Edits without asking | Inside `web-banking/`, the AI edits every file without asking, `docs/` too; one commit per task, so git undoes it. Files outside still get asked | 2026-11-13 |
 | D45 | Where app sessions start (changes D22's last part) | In `web-banking/`: its own hooks, commands and MCP config load only from the start folder. GitProject's `CLAUDE.md` and rules still load; its market-coach hook does not | 2026-11-13 |
 | D48 | Questions only when they must be asked | When no other option is a real choice (it breaks a decision, the spec or a vendor limit), the AI picks the recommended one, logs it here as "auto: no viable alternative", and says so in one line | 2026-11-13 |
+| D49 | Between phases | A break: at each phase end the AI stops and shows you what was done (`/phase-report`: what was built and each check's result, decisions, what it got wrong, how to see it yourself), so you verify it looks good; the next phase, its kickoff questions included, starts only when you say so | 2026-11-13 |
+| A8 | `.env` kept from the agent (AI_LEARNING suggestion) | auto: no viable alternative (D48): `Read` deny rules for `.env` and `.env.*` in `.claude/settings.json`, enforcing the `AGENTS.md` rule | 2026-11-13 |
 
 **D10 - spec gaps:**
 
@@ -139,9 +142,10 @@ it works in the browser, Test when an automated test covers it. Rows 6a and
 ## Phases
 
 Each phase: what the sheet asks, the check that closes it, and what to
-look for in AI-written code there. Every phase ends the same way (D46):
-you run the done-when check, answer the explain-back where the phase has
-an old D1 part (D42), and take the quiz on its worksheet questions (D44).
+look for in AI-written code there. Every phase ends the same way (D46,
+D49): you run the done-when check, answer the explain-back where the
+phase has an old D1 part (D42), and take the quiz on its worksheet
+questions (D44). Then a break: the next phase starts when you say so.
 
 ### Phase 1 - REST API spec
 
@@ -391,7 +395,7 @@ evidence: fill them even when the answer is "nothing".
 
 | Date | Phase | Task | AI tool | AI got wrong | Caught by | Lesson |
 |---|---|---|---|---|---|---|
-| | | | | | | |
+| 2026-11-13 | 1 | Scope change to the AI flow (D38, D41-D49); lint hook, `/brief`, `/check-diff`; AI_LEARNING restructured | Claude Code, Opus 5.5 | the hook test's prompt sat after `--allowedTools`, a flag that takes several values, so the run got no prompt; the probe spec used a localhost server URL; the headless runs loaded his user settings, so his prompt coach scored the test prompts and its sweep would have logged them as his | the run's own error; the strict lint; reading the run's output | put the prompt before such flags; a test spec must pass the lint first; headless tests run with `--setting-sources project,local` |
 
 ## Suggestions to decide (from the 2026-11-11 review)
 
