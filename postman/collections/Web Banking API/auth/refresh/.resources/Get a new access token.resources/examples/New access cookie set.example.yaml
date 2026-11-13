@@ -1,0 +1,21 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/auth/refresh"
+  method: POST
+  headers:
+  body:
+    type: text
+    content: ""
+response:
+  statusCode: 204
+  statusText: No Content
+  headers:
+    - key: Set-Cookie
+      value: string
+      disabled: false
+      description: Sets `access_token` and `refresh_token` (httpOnly, SameSite=Lax; lifetimes per D32)
+      $type: string
+  body:
+    type: text
+    content: ""
+order: 1000

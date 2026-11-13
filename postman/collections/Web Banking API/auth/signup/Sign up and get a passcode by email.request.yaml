@@ -1,0 +1,53 @@
+$kind: http-request
+description: |
+  Rows 1a-1c, 2a. Creates an unverified account with a random
+  starting balance (D10) and emails a 6-digit passcode. If the email
+  belongs to an unverified account, a new passcode is sent instead
+  (200, D10).
+url: "{{baseUrl}}/auth/signup"
+method: POST
+headers:
+  Content-Type: application/json
+  Accept: application/json
+body:
+  type: json
+  content: |-
+    {
+      "email": "dana@example.com",
+      "password": "correct horse battery",
+      "phone": "+972501234567"
+    }
+  $type: |-
+    {
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "maxLength": 254,
+          "example": "dana@example.com",
+          "format": "email"
+        },
+        "password": {
+          "type": "string",
+          "minLength": 15,
+          "maxLength": 64,
+          "example": "correct horse battery",
+          "description": "15-64 characters, no character-type rules (NIST SP 800-63B-4, D52)",
+          "format": "password"
+        },
+        "phone": {
+          "type": "string",
+          "pattern": "^\\+[1-9][0-9]{7,14}$",
+          "example": "+972501234567",
+          "description": "E.164 (D51)"
+        }
+      },
+      "required": [
+        "email",
+        "password",
+        "phone"
+      ]
+    }
+settings: {}
+examples: ./.resources/Sign up and get a passcode by email.resources/examples
+order: 1000

@@ -85,6 +85,7 @@ are decided when that phase starts; ★ marks the current recommendation.
 | D55 | Guards inside the app (refines D47) | Two files still ask before an edit: `.claude/**` (the `.env` deny rule, the lint hook) and `.gitignore` (keeps `.env` out of git). Everything else edits freely. The six older ask rules (2026-11-12) are gone; auto mode exempts `web-banking/` and `AI_LEARNING.md` | 2026-11-13 |
 | D26 | How commits land | A branch and a pull request per task (his pick). Phase-1 commits up to `74b2be2` went straight to `main`. Branch protection on a private repo needs GitHub Pro (GitHub's API answers 403), so until the repo turns public (D23, phase 6) only the `AGENTS.md` rule keeps work off `main` | 2026-11-13 |
 | D56 | Who merges each pull request (from D26) | The AI, once every check passes, as a squash merge (one commit per task on `main`); you review the merged PRs at the phase break (D46) | 2026-11-13 |
+| D33 | Where the Postman collection lives | As files in `postman/`: Postman's Native Git workspace is connected to `web-banking/`, and changes land by pull request. One spec: Postman points at `docs/openapi.yaml` (its copy deleted) and syncs one way, spec to collection. Postman's import turned the cookie login into an `access_token` header; removed, and `npm run check:postman` fails if it returns | 2026-11-13 |
 
 **D10 - spec gaps:**
 
@@ -108,7 +109,6 @@ are decided when that phase starts; ★ marks the current recommendation.
 | D14 | Validation library | ★ Zod / express-validator | 2 |
 | D32 | Token lifetimes and sign-out (extends D5) | ★ access 15 min, refresh 7 days, rotated on each use, stored hashed, revoked at sign-out / same lifetimes, refresh not stored (sign-out only clears the cookies) | 2 |
 | D34 | How `server/` and `client/` relate to the root `package.json` (from D30) | ★ npm workspaces: one install, one lockfile at the root / a separate `package.json` in each folder | 2 |
-| D33 | Where the Postman collection lives | ★ exported to `docs/postman/` after each change / the Postman cloud workspace only | 2 |
 | D15 | Where transactions are stored | ★ separate collection / array inside each user | 3 |
 | D16 | Dev and test database | ★ Atlas free cluster + in-memory replica set for tests / local Docker replica set | 3 |
 | D17 | Figma plan for MCP | ★ Education plan if you qualify / free Starter (20 calls a month) | 4 |
@@ -169,7 +169,7 @@ questions (D44). Then a break: the next phase starts when you say so.
 - [ ] Project `AGENTS.md` written by you, reviewed by the AI; `CLAUDE.md` imports it (D27, AI_LEARNING part 1)
 - [x] Lint setup (D30): `package.json` with `@redocly/cli` 2.77.0 pinned, `npm run lint:api`, `redocly.yaml` extends `recommended-strict` (warnings fail the run)
 - [ ] Open: does the course need the code on the school GitLab? (D6)
-- [ ] Postman sign-in for step 8: Import runs inside a workspace, and a workspace needs sign-in; signed out, the app is only the lightweight client (Postman docs, checked 2026-11-13). The VS Code extension is not needed, and it needs sign-in too
+- [x] Postman sign-in for step 8: Import runs inside a workspace, and a workspace needs sign-in; signed out, the app is only the lightweight client (Postman docs, checked 2026-11-13). The VS Code extension is not needed, and it needs sign-in too
 - [x] Phase-1 kickoff decisions D27-D31 (decided 2026-11-12)
 - [x] Scope change to the AI flow: D38, D41-D47 (2026-11-13)
 - [x] Flow setup (D43, D45): `.claude/settings.json` hook runs
@@ -196,6 +196,8 @@ questions (D44). Then a break: the next phase starts when you say so.
   responses with 0 problems, and all 3 render in mermaid-cli 12.2.0
   (2026-11-13). The cross-check found one spec gap, now fixed: no
   response of `POST /auth/verify` named `PASSCODE_EXPIRED`
+- [x] Postman collection (step 8, D33): imported by him, 8 requests in
+  `postman/`; `npm run check:postman` passes (2026-11-13)
 - [x] Phase-1 decisions D1, D3-D6, D9-D11, D22-D24 made (D25, D26 added 2026-11-12)
 
 **Done when:** the lint passes at the D30 bar; every requirement row above
@@ -231,7 +233,9 @@ reason.
 Postman collection runner, error requests included (duplicate email,
 wrong passcode, missing token, low balance).
 
-**Watch AI for:** passwords stored or logged in plain text; the JWT secret
+**Watch AI for:** a Postman collection that sends the token as a header
+(a re-sync from the spec brings it back; `npm run check:postman` fails);
+passwords stored or logged in plain text; the JWT secret
 in source code; a passcode from `Math.random` (not cryptographic) or with
 no expiry and no attempt limit; a transfer that accepts a negative, zero
 or non-numeric amount.

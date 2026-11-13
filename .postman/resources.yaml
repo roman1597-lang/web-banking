@@ -1,0 +1,8 @@
+workspace:
+  id: afdf003f-ca0c-4511-8dfe-2a246ceb8ae1
+localResources:
+  specs:
+    - ../docs/openapi.yaml
+resourceNameMappings:
+  specs:
+    - ../docs/openapi.yaml: Web Banking API
