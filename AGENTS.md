@@ -53,7 +53,9 @@ decisions. He thinks while you keep writing.
    `<type>/<short-name>` with type `feat`, `fix`, `docs`, `test` or
    `chore`, with the brief in the message. Push it and open a pull request
    whose description is the brief (D26). Never commit to `main` directly:
-   GitHub cannot block it on this private repo. Who merges: D56.
+   GitHub cannot block it on this private repo. Once every check passes,
+   squash-merge it yourself and delete the branch (D56); he reviews the
+   merged PRs at the phase break.
 5. **Look ahead.** Before the work needs a decision, ask it in chat: 2-4
    options, the recommended one first, a one-line trade-off each. Add it to
    the "Open" table in `PROGRESS.md`. Keep working; never build on a guess.

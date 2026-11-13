@@ -84,6 +84,7 @@ are decided when that phase starts; ★ marks the current recommendation.
 | D50 | Where app sessions start (reverses D45) | In GitProject, as D22: an app-folder start drops GitProject's skills, the market-coach hook and the 214 allow rules (tested 2026-11-13). The app's lint hook and `.env` deny rule are copied into `GitProject/.claude/settings.json`; the app's skills load once an app file is read | 2026-11-13 |
 | D55 | Guards inside the app (refines D47) | Two files still ask before an edit: `.claude/**` (the `.env` deny rule, the lint hook) and `.gitignore` (keeps `.env` out of git). Everything else edits freely. The six older ask rules (2026-11-12) are gone; auto mode exempts `web-banking/` and `AI_LEARNING.md` | 2026-11-13 |
 | D26 | How commits land | A branch and a pull request per task (his pick). Phase-1 commits up to `74b2be2` went straight to `main`. Branch protection on a private repo needs GitHub Pro (GitHub's API answers 403), so until the repo turns public (D23, phase 6) only the `AGENTS.md` rule keeps work off `main` | 2026-11-13 |
+| D56 | Who merges each pull request (from D26) | The AI, once every check passes, as a squash merge (one commit per task on `main`); you review the merged PRs at the phase break (D46) | 2026-11-13 |
 
 **D10 - spec gaps:**
 
@@ -101,7 +102,6 @@ are decided when that phase starts; ★ marks the current recommendation.
 
 | # | Decision | Options (★ = recommended) | Before |
 |---|---|---|---|
-| D56 | Who merges each pull request (from D26) | ★ the AI, once every check passes; you review the merged PRs at the phase break (keeps D46) / you merge each one (a review per task; work waits on you) | next task |
 | D57 | AI reviewer on each pull request (D43, needs D26) | ★ Claude Code GitHub Action (`anthropics/claude-code-action`) / `/review` run locally before each merge, no CI reviewer; setup and cost checked in the vendor docs first | 2 |
 | D12 | Backend language | ★ TypeScript / JavaScript | 2 |
 | D13 | Password hashing | ★ Argon2id / bcrypt | 2 |
