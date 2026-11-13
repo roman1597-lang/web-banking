@@ -202,6 +202,9 @@ reason.
 - [ ] Jest + Supertest tests written by the AI from the spec, in a
   separate session, before the code (D41)
 - [ ] D12, D13, D14 decided
+- [ ] Plugins (D43), official marketplace, project scope: `typescript-lsp`
+  (type errors as the AI edits), `security-guidance` (warns on risky edits,
+  reviews the diff); picked at the phase kickoff
 
 **Done when:** the tests written before the code pass, and so does the
 Postman collection runner, error requests included (duplicate email,
@@ -216,8 +219,8 @@ or non-numeric amount.
 
 - [ ] Schema designed in the OpenAPI file, as the sheet asks
 - [ ] Mongoose models replace the in-memory store
-- [ ] MCP: a MongoDB server for the AI to inspect the dev database (D43;
-  [UNVERIFIED] until its vendor docs are read)
+- [ ] MCP: the official `mongodb` plugin (MCP server + skills), read-only
+  on the dev database (D43); its vendor docs read first
 - [ ] D15, D16 decided
 
 **Done when:** the phase-2 Postman collection still passes; data survives
@@ -231,6 +234,7 @@ money as a float.
 ### Phase 4 - Figma
 
 - [ ] Registration, Login, Logout, Money Transfer, Dashboard frames
+- [ ] MCP: the official `figma` plugin, so the AI reads the frames (D17, D43)
 - [ ] D17 decided
 
 **Done when:** each frame has a place for every error message its
@@ -239,8 +243,8 @@ requirements name.
 ### Phase 5 - Frontend
 
 - [ ] React + TypeScript + Material UI app for the 5 pages
-- [ ] MCP: a browser server, so the AI checks pages itself (D43;
-  [UNVERIFIED] which one, until its vendor docs are read)
+- [ ] MCP: the official `playwright` plugin (Microsoft's browser server),
+  so the AI checks pages itself (D43); also a candidate for phase 13
 - [ ] Protected routes; sign out clears the session
 - [ ] Cursor trial (`../AI_LEARNING.md`, tool trials)
 
