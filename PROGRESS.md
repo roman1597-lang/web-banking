@@ -103,6 +103,7 @@ are decided when that phase starts; ★ marks the current recommendation.
 
 | # | Decision | Options (★ = recommended) | Before |
 |---|---|---|---|
+| D58 | Subagents for the flow (extends D43) | ★ two in `.claude/agents/`: a test-writer that sees only the spec (D41) and a reviewer with a fresh context (`/check-diff`) / none: the main session does both / one per stack area (client, server, DB) | 2 |
 | D57 | AI reviewer on each pull request (D43, needs D26) | ★ Claude Code GitHub Action (`anthropics/claude-code-action`) / `/review` run locally before each merge, no CI reviewer; setup and cost checked in the vendor docs first | 2 |
 | D12 | Backend language | ★ TypeScript / JavaScript | 2 |
 | D13 | Password hashing | ★ Argon2id / bcrypt | 2 |
