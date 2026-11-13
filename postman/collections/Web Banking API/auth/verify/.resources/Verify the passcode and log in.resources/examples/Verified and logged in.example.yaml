@@ -1,0 +1,49 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/auth/verify"
+  method: POST
+  headers:
+    - key: Content-Type
+      value: application/json
+    - key: Accept
+      value: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "email": "dana@example.com",
+        "passcode": "493817"
+      }
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    - key: Content-Type
+      value: application/json
+    - key: Set-Cookie
+      value: string
+      disabled: false
+      description: Sets `access_token` and `refresh_token` (httpOnly, SameSite=Lax; lifetimes per D32)
+      $type: string
+  body:
+    type: json
+    content: |-
+      {
+        "email": "dana@example.com"
+      }
+    $type: |-
+      {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "example": "dana@example.com",
+            "format": "email"
+          }
+        },
+        "required": [
+          "email"
+        ]
+      }
+order: 1000

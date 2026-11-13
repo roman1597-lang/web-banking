@@ -1,0 +1,15 @@
+$kind: http-request
+description: |
+  Rows 3a-3c, 5c. The balance and the last 10 transactions, newest
+  first (D10). Each amount is signed for the viewer: negative when
+  the viewer sent it, positive when the viewer received it.
+url: "{{baseUrl}}/account"
+method: GET
+headers:
+  Accept: application/json
+body:
+  type: text
+  content: ""
+settings: {}
+examples: ./.resources/The dashboard data.resources/examples
+order: 1000

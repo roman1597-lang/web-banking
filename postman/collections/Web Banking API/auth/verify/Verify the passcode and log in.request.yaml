@@ -1,0 +1,41 @@
+$kind: http-request
+description: |
+  Rows 2b, 2c. A right passcode marks the account verified and sets
+  both cookies, so the user lands on the dashboard. An unknown email
+  gets the same 401 as a wrong passcode.
+url: "{{baseUrl}}/auth/verify"
+method: POST
+headers:
+  Content-Type: application/json
+  Accept: application/json
+body:
+  type: json
+  content: |-
+    {
+      "email": "dana@example.com",
+      "passcode": "493817"
+    }
+  $type: |-
+    {
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "maxLength": 254,
+          "example": "dana@example.com",
+          "format": "email"
+        },
+        "passcode": {
+          "type": "string",
+          "pattern": "^[0-9]{6}$",
+          "example": "493817"
+        }
+      },
+      "required": [
+        "email",
+        "passcode"
+      ]
+    }
+settings: {}
+examples: ./.resources/Verify the passcode and log in.resources/examples
+order: 1000

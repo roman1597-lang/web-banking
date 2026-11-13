@@ -1,0 +1,15 @@
+$kind: http-request
+description: |
+  Row 6a. Uses the refresh cookie to set a new access cookie (D5;
+  rotation is D32). The client calls it after a 401 from another
+  route, then repeats that call.
+url: "{{baseUrl}}/auth/refresh"
+method: POST
+headers:
+  Accept: application/json
+body:
+  type: text
+  content: ""
+settings: {}
+examples: ./.resources/Get a new access token.resources/examples
+order: 1000

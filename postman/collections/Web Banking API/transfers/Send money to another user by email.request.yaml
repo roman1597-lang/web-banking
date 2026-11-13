@@ -1,0 +1,43 @@
+$kind: http-request
+description: |
+  Rows 5a-5c. Moves `amountAgorot` from the viewer to the receiver.
+  A refused transfer changes neither balance. The 201 body is the
+  sender's view, so its amount is negative.
+url: "{{baseUrl}}/transfers"
+method: POST
+headers:
+  Content-Type: application/json
+  Accept: application/json
+body:
+  type: json
+  content: |-
+    {
+      "toEmail": "dana@example.com",
+      "amountAgorot": 1050
+    }
+  $type: |-
+    {
+      "type": "object",
+      "properties": {
+        "toEmail": {
+          "type": "string",
+          "maxLength": 254,
+          "example": "dana@example.com",
+          "format": "email"
+        },
+        "amountAgorot": {
+          "type": "integer",
+          "minimum": 1,
+          "example": 1050,
+          "description": "More than 0; at most the sender's balance (D4, D10)",
+          "format": "int64"
+        }
+      },
+      "required": [
+        "toEmail",
+        "amountAgorot"
+      ]
+    }
+settings: {}
+examples: ./.resources/Send money to another user by email.resources/examples
+order: 1000
