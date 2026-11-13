@@ -1,0 +1,5 @@
+# Spec lint (D30): passes at 0 errors and 0 warnings.
+# recommended-strict turns every warning into an error, so the exit code
+# checks the bar. Turn a rule off only here, with a one-line reason above it.
+extends:
+  - recommended-strict

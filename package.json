@@ -1,0 +1,22 @@
+{
+  "name": "web-banking",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "lint:api": "redocly lint docs/openapi.yaml"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/roman1597-lang/web-banking.git"
+  },
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/roman1597-lang/web-banking/issues"
+  },
+  "homepage": "https://github.com/roman1597-lang/web-banking#readme",
+  "private": true,
+  "devDependencies": {
+    "@redocly/cli": "2.77.0"
+  }
+}
