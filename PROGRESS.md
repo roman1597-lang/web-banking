@@ -169,7 +169,7 @@ questions (D44). Then a break: the next phase starts when you say so.
 - [ ] Project `AGENTS.md` written by you, reviewed by the AI; `CLAUDE.md` imports it (D27, AI_LEARNING part 1)
 - [x] Lint setup (D30): `package.json` with `@redocly/cli` 2.77.0 pinned, `npm run lint:api`, `redocly.yaml` extends `recommended-strict` (warnings fail the run)
 - [ ] Open: does the course need the code on the school GitLab? (D6)
-- [ ] Postman sign-in for step 8: without one the app runs only the lightweight client, and collections live in a workspace ([UNVERIFIED] that Import needs it)
+- [ ] Postman sign-in for step 8: Import runs inside a workspace, and a workspace needs sign-in; signed out, the app is only the lightweight client (Postman docs, checked 2026-11-13). The VS Code extension is not needed, and it needs sign-in too
 - [x] Phase-1 kickoff decisions D27-D31 (decided 2026-11-12)
 - [x] Scope change to the AI flow: D38, D41-D47 (2026-11-13)
 - [x] Flow setup (D43, D45): `.claude/settings.json` hook runs
