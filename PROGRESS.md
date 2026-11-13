@@ -74,6 +74,7 @@ are decided when that phase starts; ★ marks the current recommendation.
 | D46 | Development flow (replaces D39, D40) | The AI writes everything and commits each task. It asks you only decisions, before the work needs them: in chat, plus a row in "Open" below, and it keeps writing. A decision still open when the work reaches it: the AI does unblocked work, and stops only when every task waits on you. Yours: decisions, and each phase's done-when check, explain-back (D42) and quiz (D44) | 2026-11-13 |
 | D47 | Edits without asking | Inside `web-banking/`, the AI edits every file without asking, `docs/` too; one commit per task, so git undoes it. Files outside still get asked | 2026-11-13 |
 | D45 | Where app sessions start (changes D22's last part) | In `web-banking/`: its own hooks, commands and MCP config load only from the start folder. GitProject's `CLAUDE.md` and rules still load; its market-coach hook does not | 2026-11-13 |
+| D48 | Questions only when they must be asked | When no other option is a real choice (it breaks a decision, the spec or a vendor limit), the AI picks the recommended one, logs it here as "auto: no viable alternative", and says so in one line | 2026-11-13 |
 
 **D10 - spec gaps:**
 
@@ -159,9 +160,11 @@ an old D1 part (D42), and take the quiz on its worksheet questions (D44).
 - [ ] Postman sign-in for step 8: without one the app runs only the lightweight client, and collections live in a workspace ([UNVERIFIED] that Import needs it)
 - [x] Phase-1 kickoff decisions D27-D31 (decided 2026-11-12)
 - [x] Scope change to the AI flow: D38, D41-D47 (2026-11-13)
-- [ ] Flow setup (D43, D45): `.claude/settings.json` hook runs
-  `npm run lint:api` after each edit to `docs/`; `/brief` and `/review`
-  skills in `.claude/skills/`; `AGENTS.md` rewritten for the flow
+- [x] Flow setup (D43, D45): `.claude/settings.json` hook runs
+  `npm run lint:api` after each edit under `docs/` (tested alone and in a
+  headless Claude run, 2026-11-13); `/brief` and `/check-diff` skills in
+  `.claude/skills/` (`/review` is built in); `AGENTS.md` rewritten for
+  the flow
 
 **Work:**
 - [ ] Prerequisites read: HTTP, REST + CRUD, Postman, Swagger, JWT theory

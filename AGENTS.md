@@ -27,6 +27,9 @@ React + TypeScript + Material UI in `client/`, Node.js + Express in
   status, sent from one Express error handler (D9, D29).
 - Limits (passcode, login attempts, amounts, starting balance): the D10
   table in `PROGRESS.md`. Read it; never guess a limit.
+- A lint error is fixed in the spec. Never run `--generate-ignore-file`;
+  a rule is turned off only in `redocly.yaml`, with a reason (D30). A hook
+  runs the lint after every edit under `docs/` and shows you the result.
 - Versions, prices, limits and API names come from the vendor's own docs;
   anything else is tagged `[UNVERIFIED]`.
 
@@ -46,6 +49,10 @@ decisions. He thinks while you keep writing.
 5. **Look ahead.** Before the work needs a decision, ask it in chat: 2-4
    options, the recommended one first, a one-line trade-off each. Add it to
    the "Open" table in `PROGRESS.md`. Keep working; never build on a guess.
+   Ask only what you must (D48): when no other option is a real choice
+   (it breaks a decision, the spec or a vendor limit), pick the
+   recommended one yourself, add it to "Decided" marked "auto: no viable
+   alternative", and say so in one line.
 6. **Blocked?** Move to another task that needs no open decision. Stop
    only when every remaining task waits on him, and say which decisions.
 7. **Phase end:** stop and hand him the phase's done-when check, the
