@@ -83,6 +83,8 @@ are decided when that phase starts; ★ marks the current recommendation.
 | A8 | `.env` kept from the agent (AI_LEARNING suggestion) | auto: no viable alternative (D48): `Read` deny rules for `.env` and `.env.*` in `.claude/settings.json`, enforcing the `AGENTS.md` rule | 2026-11-13 |
 | D50 | Where app sessions start (reverses D45) | In GitProject, as D22: an app-folder start drops GitProject's skills, the market-coach hook and the 214 allow rules (tested 2026-11-13). The app's lint hook and `.env` deny rule are copied into `GitProject/.claude/settings.json`; the app's skills load once an app file is read | 2026-11-13 |
 | D55 | Guards inside the app (refines D47) | Two files still ask before an edit: `.claude/**` (the `.env` deny rule, the lint hook) and `.gitignore` (keeps `.env` out of git). Everything else edits freely. The six older ask rules (2026-11-12) are gone; auto mode exempts `web-banking/` and `AI_LEARNING.md` | 2026-11-13 |
+| D26 | How commits land | A branch and a pull request per task (his pick). Phase-1 commits up to `74b2be2` went straight to `main`. Branch protection on a private repo needs GitHub Pro (GitHub's API answers 403), so until the repo turns public (D23, phase 6) only the `AGENTS.md` rule keeps work off `main` | 2026-11-13 |
+| D56 | Who merges each pull request (from D26) | The AI, once every check passes, as a squash merge (one commit per task on `main`); you review the merged PRs at the phase break (D46) | 2026-11-13 |
 
 **D10 - spec gaps:**
 
@@ -100,7 +102,7 @@ are decided when that phase starts; ★ marks the current recommendation.
 
 | # | Decision | Options (★ = recommended) | Before |
 |---|---|---|---|
-| D26 | How commits land | ★ a branch and a pull request per task (practises the review flow) / commit straight to `main` | end of phase 1 (his choice) |
+| D57 | AI reviewer on each pull request (D43, needs D26) | ★ Claude Code GitHub Action (`anthropics/claude-code-action`) / `/review` run locally before each merge, no CI reviewer; setup and cost checked in the vendor docs first | 2 |
 | D12 | Backend language | ★ TypeScript / JavaScript | 2 |
 | D13 | Password hashing | ★ Argon2id / bcrypt | 2 |
 | D14 | Validation library | ★ Zod / express-validator | 2 |
@@ -167,7 +169,7 @@ questions (D44). Then a break: the next phase starts when you say so.
 - [ ] Project `AGENTS.md` written by you, reviewed by the AI; `CLAUDE.md` imports it (D27, AI_LEARNING part 1)
 - [x] Lint setup (D30): `package.json` with `@redocly/cli` 2.77.0 pinned, `npm run lint:api`, `redocly.yaml` extends `recommended-strict` (warnings fail the run)
 - [ ] Open: does the course need the code on the school GitLab? (D6)
-- [ ] Postman sign-in for step 8: without one the app runs only the lightweight client, and collections live in a workspace ([UNVERIFIED] that Import needs it)
+- [ ] Postman sign-in for step 8: Import runs inside a workspace, and a workspace needs sign-in; signed out, the app is only the lightweight client (Postman docs, checked 2026-11-13). The VS Code extension is not needed, and it needs sign-in too
 - [x] Phase-1 kickoff decisions D27-D31 (decided 2026-11-12)
 - [x] Scope change to the AI flow: D38, D41-D47 (2026-11-13)
 - [x] Flow setup (D43, D45): `.claude/settings.json` hook runs
