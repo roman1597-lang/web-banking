@@ -86,6 +86,7 @@ are decided when that phase starts; ★ marks the current recommendation.
 | D26 | How commits land | A branch and a pull request per task (his pick). Phase-1 commits up to `74b2be2` went straight to `main`. Branch protection on a private repo needs GitHub Pro (GitHub's API answers 403), so until the repo turns public (D23, phase 6) only the `AGENTS.md` rule keeps work off `main` | 2026-11-13 |
 | D56 | Who merges each pull request (from D26) | The AI, once every check passes, as a squash merge (one commit per task on `main`); you review the merged PRs at the phase break (D46) | 2026-11-13 |
 | D33 | Where the Postman collection lives | As files in `postman/`: Postman's Native Git workspace is connected to `web-banking/`, and changes land by pull request. One spec: Postman points at `docs/openapi.yaml` (its copy deleted). Postman requires both sync directions listed, so the spec is still the source by rule: a sync from the collection shows up as a diff in `docs/openapi.yaml` and goes through a pull request. Postman's import turned the cookie login into an `access_token` header; removed, and `npm run check:postman` fails if it returns | 2026-11-13 |
+| D59 | Parallel sessions on this repo (WB-20) | One session at a time in `web-banking/`: it shares one working tree, so another session's branch switch moves your files. Worktrees were weighed and dropped for now: the D55 guard covers Claude's default `.claude/worktrees/`, the lint hook skips worktrees, and each needs its own `npm ci` | 2026-11-13 |
 
 **D10 - spec gaps:**
 
@@ -104,6 +105,7 @@ are decided when that phase starts; ★ marks the current recommendation.
 | # | Decision | Options (★ = recommended) | Before |
 |---|---|---|---|
 | D58 | Subagents for the flow (extends D43) | ★ two in `.claude/agents/`: a test-writer that sees only the spec (D41) and a reviewer with a fresh context (`/check-diff`) / none: the main session does both / one per stack area (client, server, DB) | 2 |
+| D60 | How Claude reaches Postman (D43) | ★ none: Claude edits the collection files in `postman/` and runs them locally from the terminal (tool picked at the kickoff) / Postman's official MCP server, remote with OAuth: manages cloud workspaces, cannot reach `localhost` / the local MCP server: reaches `localhost`, needs a Postman API key stored as a secret | 2 |
 | D57 | AI reviewer on each pull request (D43, needs D26) | ★ Claude Code GitHub Action (`anthropics/claude-code-action`) / `/review` run locally before each merge, no CI reviewer; setup and cost checked in the vendor docs first | 2 |
 | D12 | Backend language | ★ TypeScript / JavaScript | 2 |
 | D13 | Password hashing | ★ Argon2id / bcrypt | 2 |

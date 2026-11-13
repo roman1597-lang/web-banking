@@ -81,4 +81,7 @@ decisions. He thinks while you keep writing.
 - Inside this folder, edit without asking (D47), except `.claude/**` and
   `.gitignore`, which guard secrets and ask first (D55). Ask before
   touching any file outside it.
+- One session at a time works in this folder (D59). Before your first
+  edit, run `git status`: if it shows a branch or uncommitted work that
+  is not yours, stop and tell him.
 - Never read, print or commit `.env` files.
