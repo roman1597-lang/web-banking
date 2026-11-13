@@ -105,6 +105,8 @@ are decided when that phase starts; ★ marks the current recommendation.
 | # | Decision | Options (★ = recommended) | Before |
 |---|---|---|---|
 | D58 | Subagents for the flow (extends D43) | ★ two in `.claude/agents/`: a test-writer that sees only the spec (D41) and a reviewer with a fresh context (`/check-diff`) / none: the main session does both / one per stack area (client, server, DB) | 2 |
+| D61 | What a repeat sign-up of an unverified email does with the password (spec review row 1) | ★ each passcode is tied to the password and phone of the sign-up that created it; verifying turns on that pair / the latest sign-up overwrites both (simple, but an attacker who signs up right after you wins) | 2 |
+| D62 | Email matching (spec review row 2) | ★ trim and lowercase every email at the API edge, store it that way / compare case-insensitively, store as typed | 2 |
 | D60 | How Claude reaches Postman (D43) | ★ none: Claude edits the collection files in `postman/` and runs them locally from the terminal (tool picked at the kickoff) / Postman's official MCP server, remote with OAuth: manages cloud workspaces, cannot reach `localhost` / the local MCP server: reaches `localhost`, needs a Postman API key stored as a secret | 2 |
 | D57 | AI reviewer on each pull request (D43, needs D26) | ★ Claude Code GitHub Action (`anthropics/claude-code-action`) / `/review` run locally before each merge, no CI reviewer; setup and cost checked in the vendor docs first | 2 |
 | D12 | Backend language | ★ TypeScript / JavaScript | 2 |
@@ -201,6 +203,9 @@ questions (D44). Then a break: the next phase starts when you say so.
   response of `POST /auth/verify` named `PASSCODE_EXPIRED`
 - [x] Postman collection (step 8, D33): imported by him, 8 requests in
   `postman/`; `npm run check:postman` passes (2026-11-13)
+- [x] AI spec review (step 6): `docs/reviews/2026-11-13-spec-review.md`,
+  9 findings (1 high); row 6 fixed, the rest wait for your verdict at
+  the break; rows 1-2 opened D61, D62
 - [x] Phase-1 decisions D1, D3-D6, D9-D11, D22-D24 made (D25, D26 added 2026-11-12)
 
 **Done when:** the lint passes at the D30 bar; every requirement row above

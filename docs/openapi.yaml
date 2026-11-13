@@ -222,7 +222,7 @@ paths:
           description: New access cookie set
           headers:
             Set-Cookie:
-              $ref: '#/components/headers/SetLoginCookies'
+              $ref: '#/components/headers/SetAccessCookie'
         '401':
           description: The refresh cookie is missing, expired or cancelled
           content:
@@ -337,6 +337,10 @@ components:
   headers:
     SetLoginCookies:
       description: Sets `access_token` and `refresh_token` (httpOnly, SameSite=Lax; lifetimes per D32)
+      schema:
+        type: string
+    SetAccessCookie:
+      description: Sets a new `access_token`; also a new `refresh_token` if D32 rotates it
       schema:
         type: string
     ClearLoginCookies:
