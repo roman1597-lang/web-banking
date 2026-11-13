@@ -65,6 +65,7 @@ decisions. He thinks while you keep writing.
 
 ## Boundaries
 
-- Inside this folder, edit without asking (D47). Ask before touching any
-  file outside it.
+- Inside this folder, edit without asking (D47), except `.claude/**` and
+  `.gitignore`, which guard secrets and ask first (D55). Ask before
+  touching any file outside it.
 - Never read, print or commit `.env` files.

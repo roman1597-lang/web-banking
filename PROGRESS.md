@@ -82,6 +82,7 @@ are decided when that phase starts; ★ marks the current recommendation.
 | D49 | Between phases | A break: at each phase end the AI stops and shows you what was done (`/phase-report`: what was built and each check's result, decisions, what it got wrong, how to see it yourself), so you verify it looks good; the next phase, its kickoff questions included, starts only when you say so | 2026-11-13 |
 | A8 | `.env` kept from the agent (AI_LEARNING suggestion) | auto: no viable alternative (D48): `Read` deny rules for `.env` and `.env.*` in `.claude/settings.json`, enforcing the `AGENTS.md` rule | 2026-11-13 |
 | D50 | Where app sessions start (reverses D45) | In GitProject, as D22: an app-folder start drops GitProject's skills, the market-coach hook and the 214 allow rules (tested 2026-11-13). The app's lint hook and `.env` deny rule are copied into `GitProject/.claude/settings.json`; the app's skills load once an app file is read | 2026-11-13 |
+| D55 | Guards inside the app (refines D47) | Two files still ask before an edit: `.claude/**` (the `.env` deny rule, the lint hook) and `.gitignore` (keeps `.env` out of git). Everything else edits freely. The six older ask rules (2026-11-12) are gone; auto mode exempts `web-banking/` and `AI_LEARNING.md` | 2026-11-13 |
 
 **D10 - spec gaps:**
 
@@ -135,7 +136,7 @@ it works in the browser, Test when an automated test covers it. Rows 6a and
 | 3a | Dashboard only after sign up / sign in | `GET /account` 401 `NOT_LOGGED_IN` without a valid access cookie | [ ] | [ ] | [ ] |
 | 3b | Random balance set at sign up | none: set at sign-up, shown by `GET /account` | [ ] | [ ] | [ ] |
 | 3c | Balance and recent transactions shown | `GET /account` 200: `balanceAgorot` + last 10 transactions, newest first | [ ] | [ ] | [ ] |
-| 3d | Sign out -> login page | `POST /auth/logout` 204: clears both cookies, cancels the refresh token; 401 `NOT_LOGGED_IN` with no refresh cookie | [ ] | [ ] | [ ] |
+| 3d | Sign out -> login page | `POST /auth/logout` 204: clears both cookies (server-side cancel: D32); 401 `NOT_LOGGED_IN` with no refresh cookie | [ ] | [ ] | [ ] |
 | 4a | Sign in with email and password | `POST /auth/login` 200, sets both cookies | [ ] | [ ] | [ ] |
 | 4b | Bad credentials -> error | `POST /auth/login` 401 `INVALID_CREDENTIALS`; 403 `EMAIL_NOT_VERIFIED`; 429 after 5 failures | [ ] | [ ] | [ ] |
 | 5a | Send money by receiver email + amount | `POST /transfers` 201 with the transaction | [ ] | [ ] | [ ] |

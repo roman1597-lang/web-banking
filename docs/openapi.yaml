@@ -237,9 +237,9 @@ paths:
       tags: [Auth]
       summary: Log out
       description: |
-        Row 3d. Clears both cookies and cancels the refresh token on the
-        server (D32). It needs only the refresh cookie, so a user whose
-        access token expired can still log out.
+        Row 3d. Clears both cookies; whether the server also cancels the
+        refresh token is D32. It needs only the refresh cookie, so a user
+        whose access token expired can still log out.
       operationId: logOut
       security:
         - refreshCookie: []
