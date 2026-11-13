@@ -1,0 +1,60 @@
+# Web banking app - agent instructions
+
+A web banking app, built for the Infinity Labs course: sign up with an
+emailed passcode, sign in, see the balance and recent transactions, send
+money to another user by email. It is built in 13 phases. `PROGRESS.md`
+tracks them and holds the Decisions table; a rule below names its row (D4).
+
+## Stack
+
+React + TypeScript + Material UI in `client/`, Node.js + Express in
+`server/`, MongoDB + Mongoose. Passcodes go out by email (Nodemailer, D3).
+
+## Commands
+
+- `npm run lint:api` - lints `docs/openapi.yaml`; it must exit 0.
+
+## Rules for code
+
+- Build from `docs/openapi.yaml`. Never add an endpoint, field or status
+  code that is not in it. A spec that looks wrong is a decision for the
+  developer (see "The flow").
+- Money is integer agorot everywhere (`amountAgorot: 1050` = ₪10.50),
+  never a float (D4).
+- Login uses httpOnly cookies: a short access token and a refresh token,
+  with `SameSite=Lax` set explicitly. No state change on GET (D5).
+- Every error is JSON `{ code, message, details? }` with the right HTTP
+  status, sent from one Express error handler (D9, D29).
+- Limits (passcode, login attempts, amounts, starting balance): the D10
+  table in `PROGRESS.md`. Read it; never guess a limit.
+- Versions, prices, limits and API names come from the vendor's own docs;
+  anything else is tagged `[UNVERIFIED]`.
+
+## The flow (D38, D41, D46, D47)
+
+You write everything: briefs, tests, code, docs. The developer makes the
+decisions. He thinks while you keep writing.
+
+1. **Pick** the next task in `PROGRESS.md` whose decisions are made.
+2. **Brief** it in a few lines: goal, limits, the check that proves it.
+3. **Tests first** (from phase 2, D41): write them from the spec alone, in
+   a separate session or subagent that has not seen the code, so they
+   cannot copy a bug.
+4. **Build**, run every check (`npm run lint:api`, the tests), and fix
+   until they pass. Then commit the task on its own, with the brief in the
+   message.
+5. **Look ahead.** Before the work needs a decision, ask it in chat: 2-4
+   options, the recommended one first, a one-line trade-off each. Add it to
+   the "Open" table in `PROGRESS.md`. Keep working; never build on a guess.
+6. **Blocked?** Move to another task that needs no open decision. Stop
+   only when every remaining task waits on him, and say which decisions.
+7. **Phase end:** stop and hand him the phase's done-when check, the
+   explain-back (3 questions on your diff of the auth middleware, the
+   transfer or the LangGraph graph, D42) and the quiz on the phase's
+   worksheet questions (D44).
+
+## Boundaries
+
+- Inside this folder, edit without asking (D47). Ask before touching any
+  file outside it.
+- Never read, print or commit `.env` files.

@@ -6,6 +6,11 @@ Spec: `banks.docx.pdf` (13 phases, about 18.5 planned days).
 Stack fixed by the spec: React + TypeScript + Material UI, Node.js + Express,
 MongoDB + Mongoose, Twilio (SMS) or email for the passcode.
 AI-skill side of this project: `../AI_LEARNING.md`, part 1.
+**Scope (2026-11-13, D38, D41-D47): a flow.** The AI always writes:
+briefs, tests, code, commits. It asks you only decisions, ahead of time,
+and keeps writing while you think. You decide, and at each phase end you
+run the done-when check and answer the explain-back and the quiz.
+Sessions for the app start in this folder (D45).
 
 **How to update:** tick a box when its done-when check passes, not when the
 code exists. Add one log row per work session (bottom of the file).
@@ -50,6 +55,25 @@ are decided when that phase starts; ★ marks the current recommendation.
 | D23 | Repo visibility | Private until phase 6; public after a local secret scan (gitleaks), since private repos on the free plan get no GitHub secret scanning | 2026-11-12 |
 | D5 | Login token | httpOnly cookies (short access token + refresh token), app on one site, `SameSite=Lax` set explicitly, no state change on GET | 2026-11-12 |
 | D25 | Spec and diagrams | Inside the app repo: `docs/openapi.yaml` and `docs/sequence-diagrams.md` | 2026-11-12 |
+| D27 | Agent context file | `AGENTS.md` holds the rules; `CLAUDE.md` holds `@AGENTS.md`. The import is needed: sessions start in GitProject, whose `CLAUDE.md` stops Claude Code reading `AGENTS.md` directly | 2026-11-12 |
+| D28 | API base path | `/api` | 2026-11-12 |
+| D29 | Field detail in 400 errors | `Error` (D9) gets an optional `details: [{ field, message }]` | 2026-11-12 |
+| D30 | Spec lint | Redocly CLI pinned in a root `package.json`, run as `npm run lint:api`; passes at 0 errors and 0 warnings; a rule is turned off only in `redocly.yaml`, with a reason | 2026-11-12 |
+| D35 | Who writes `AGENTS.md` (changes D1's phase-1 part for this file) | The AI writes it; he picks the options: D10 by pointer to this file, D1 parts off-limits and ask before editing the spec, a task workflow now, a no-`.env` line | 2026-11-12 |
+| D36 | Who drafts steps 3-4 (map, spec) | Same as D35: the AI drafts, he picks the options and checks; he is behind the sheet's phase-1 schedule | 2026-11-12 |
+| D37 | Step-3 API picks | Dashboard: one `GET /account` (balance + last 10); transfer refusals: 422, told apart by `code`; wrong passcode and wrong password: 401; transactions: signed `amountAgorot` per viewer | 2026-11-12 |
+| D31 | Requirement map | An `Endpoint` column in the Requirements table, plus rows 6a (refresh, D5) and 6b (passcode resend, D10) | 2026-11-12 |
+| D38 | Who writes the code (replaces D1; scope change: the project relies on AI) | The AI writes all code, the three D1 parts too; you write task briefs and checks and review every diff | 2026-11-12 |
+| D39 | Your part in each task | A brief (goal, limits, done-when check), a review of the diff against the phase's "Watch AI for", then you run the check | 2026-11-12 |
+| D40 | How much the AI does per run | One task: plan, your OK, code, checks, stop and report | 2026-11-12 |
+| D41 | Tests (decides D2) | The AI writes tests from the spec first, in a separate session, before the code, from phase 2 | 2026-11-12 |
+| D2 | When tests start | From phase 2 (D41) | 2026-11-12 |
+| D42 | Proof you understand the AI's code | Explain-back: after the auth middleware, transfer and LangGraph graph tasks (the old D1 parts), the AI asks you 3 questions on its diff; you answer before the phase closes | 2026-11-12 |
+| D43 | AI-development practices in scope | Hooks run the checks after each AI edit; project commands (`/brief`, `/review`); an AI reviewer on each pull request (needs D26); MCP servers per phase, each checked in its vendor's docs first | 2026-11-12 |
+| D44 | Worksheet theory | The AI quizzes you aloud at the end of each phase and ticks what you get right | 2026-11-12 |
+| D46 | Development flow (replaces D39, D40) | The AI writes everything and commits each task. It asks you only decisions, before the work needs them: in chat, plus a row in "Open" below, and it keeps writing. A decision still open when the work reaches it: the AI does unblocked work, and stops only when every task waits on you. Yours: decisions, and each phase's done-when check, explain-back (D42) and quiz (D44) | 2026-11-13 |
+| D47 | Edits without asking | Inside `web-banking/`, the AI edits every file without asking, `docs/` too; one commit per task, so git undoes it. Files outside still get asked | 2026-11-13 |
+| D45 | Where app sessions start (changes D22's last part) | In `web-banking/`: its own hooks, commands and MCP config load only from the start folder. GitProject's `CLAUDE.md` and rules still load; its market-coach hook does not | 2026-11-13 |
 
 **D10 - spec gaps:**
 
@@ -68,10 +92,12 @@ are decided when that phase starts; ★ marks the current recommendation.
 | # | Decision | Options (★ = recommended) | Before |
 |---|---|---|---|
 | D26 | How commits land | ★ a branch and a pull request per task (practises the review flow) / commit straight to `main` | end of phase 1 (his choice) |
-| D2 | When tests start | ★ from phase 2 / at phase 12, as the sheet orders | 2 |
 | D12 | Backend language | ★ TypeScript / JavaScript | 2 |
 | D13 | Password hashing | ★ Argon2id / bcrypt | 2 |
 | D14 | Validation library | ★ Zod / express-validator | 2 |
+| D32 | Token lifetimes and sign-out (extends D5) | ★ access 15 min, refresh 7 days, rotated on each use, stored hashed, revoked at sign-out / same lifetimes, refresh not stored (sign-out only clears the cookies) | 2 |
+| D34 | How `server/` and `client/` relate to the root `package.json` (from D30) | ★ npm workspaces: one install, one lockfile at the root / a separate `package.json` in each folder | 2 |
+| D33 | Where the Postman collection lives | ★ exported to `docs/postman/` after each change / the Postman cloud workspace only | 2 |
 | D15 | Where transactions are stored | ★ separate collection / array inside each user | 3 |
 | D16 | Dev and test database | ★ Atlas free cluster + in-memory replica set for tests / local Docker replica set | 3 |
 | D17 | Figma plan for MCP | ★ Education plan if you qualify / free Starter (20 calls a month) | 4 |
@@ -84,31 +110,37 @@ are decided when that phase starts; ★ marks the current recommendation.
 
 ## Requirements
 
-One row per spec requirement. Tick API when Postman passes, UI when it
-works in the browser, Test when an automated test covers it.
+One row per spec requirement. Endpoint: method, path, success status and
+error statuses (phase-1 step 3, D31). Tick API when Postman passes, UI when
+it works in the browser, Test when an automated test covers it. Rows 6a and
+6b come from decisions, not from the sheet.
 
-| Req | What | API | UI | Test |
-|---|---|---|---|---|
-| 1a | Sign up with email, password, phone | [ ] | [ ] | [ ] |
-| 1b | Same email twice -> error | [ ] | [ ] | [ ] |
-| 1c | Email and phone format validated | [ ] | [ ] | [ ] |
-| 2a | 6-digit passcode sent by SMS / email | [ ] | [ ] | [ ] |
-| 2b | Right passcode -> registered, to dashboard | [ ] | [ ] | [ ] |
-| 2c | Wrong passcode -> error | [ ] | [ ] | [ ] |
-| 3a | Dashboard only after sign up / sign in | [ ] | [ ] | [ ] |
-| 3b | Random balance set at sign up | [ ] | [ ] | [ ] |
-| 3c | Balance and recent transactions shown | [ ] | [ ] | [ ] |
-| 3d | Sign out -> login page | [ ] | [ ] | [ ] |
-| 4a | Sign in with email and password | [ ] | [ ] | [ ] |
-| 4b | Bad credentials -> error | [ ] | [ ] | [ ] |
-| 5a | Send money by receiver email + amount | [ ] | [ ] | [ ] |
-| 5b | Low balance or unknown email -> error | [ ] | [ ] | [ ] |
-| 5c | Sender sees `-amount`, receiver sees `+amount` | [ ] | [ ] | [ ] |
+| Req | What | Endpoint | API | UI | Test |
+|---|---|---|---|---|---|
+| 1a | Sign up with email, password, phone | `POST /auth/signup` 201; unverified email again: 200, code resent (D10) / 400, 409, 429 | [ ] | [ ] | [ ] |
+| 1b | Same email twice -> error | `POST /auth/signup` 409 `EMAIL_TAKEN` | [ ] | [ ] | [ ] |
+| 1c | Email and phone format validated | `POST /auth/signup` 400 `VALIDATION_FAILED` + `details` | [ ] | [ ] | [ ] |
+| 2a | 6-digit passcode sent by SMS / email | sent by `POST /auth/signup` and `POST /auth/passcode/resend` | [ ] | [ ] | [ ] |
+| 2b | Right passcode -> registered, to dashboard | `POST /auth/verify` 200, sets both cookies | [ ] | [ ] | [ ] |
+| 2c | Wrong passcode -> error | `POST /auth/verify` 401 `INVALID_PASSCODE` or `PASSCODE_EXPIRED`; 429 after 5 tries | [ ] | [ ] | [ ] |
+| 3a | Dashboard only after sign up / sign in | `GET /account` 401 `NOT_LOGGED_IN` without a valid access cookie | [ ] | [ ] | [ ] |
+| 3b | Random balance set at sign up | none: set at sign-up, shown by `GET /account` | [ ] | [ ] | [ ] |
+| 3c | Balance and recent transactions shown | `GET /account` 200: `balanceAgorot` + last 10 transactions, newest first | [ ] | [ ] | [ ] |
+| 3d | Sign out -> login page | `POST /auth/logout` 204: clears both cookies, cancels the refresh token; never fails | [ ] | [ ] | [ ] |
+| 4a | Sign in with email and password | `POST /auth/login` 200, sets both cookies | [ ] | [ ] | [ ] |
+| 4b | Bad credentials -> error | `POST /auth/login` 401 `INVALID_CREDENTIALS`; 403 `EMAIL_NOT_VERIFIED`; 429 after 5 failures | [ ] | [ ] | [ ] |
+| 5a | Send money by receiver email + amount | `POST /transfers` 201 with the transaction | [ ] | [ ] | [ ] |
+| 5b | Low balance or unknown email -> error | `POST /transfers` 422 `INSUFFICIENT_FUNDS`, `RECEIVER_NOT_FOUND` or `SELF_TRANSFER`; 400 bad amount | [ ] | [ ] | [ ] |
+| 5c | Sender sees `-amount`, receiver sees `+amount` | `GET /account`: signed `amountAgorot` per viewer (-1050 sent, +1050 received) | [ ] | [ ] | [ ] |
+| 6a | Renew the login with the refresh token (D5) | `POST /auth/refresh` 204, new access cookie; 401 `INVALID_REFRESH` | [ ] | - | [ ] |
+| 6b | Resend the passcode, not within 60 seconds (D10) | `POST /auth/passcode/resend` 204; 429 `RESEND_TOO_SOON` | [ ] | [ ] | [ ] |
 
 ## Phases
 
 Each phase: what the sheet asks, the check that closes it, and what to
-look for in AI-written code there.
+look for in AI-written code there. Every phase ends the same way (D46):
+you run the done-when check, answer the explain-back where the phase has
+an old D1 part (D42), and take the quiz on its worksheet questions (D44).
 
 ### Phase 1 - REST API spec
 
@@ -121,20 +153,38 @@ look for in AI-written code there.
 - [x] The course repo ignores this folder (`GitProject1/.gitignore`)
 - [x] Phase-1 steps file: `~/GitProject/exports/95_web_banking_phase1_steps.md`
 - [x] D25 decided (D26 waits for the end of phase 1)
-- [ ] Project `CLAUDE.md` written by you, reviewed by the AI (AI_LEARNING part 1)
+- [ ] Project `AGENTS.md` written by you, reviewed by the AI; `CLAUDE.md` imports it (D27, AI_LEARNING part 1)
+- [x] Lint setup (D30): `package.json` with `@redocly/cli` 2.77.0 pinned, `npm run lint:api`, `redocly.yaml` extends `recommended-strict` (warnings fail the run)
 - [ ] Open: does the course need the code on the school GitLab? (D6)
+- [ ] Postman sign-in for step 8: without one the app runs only the lightweight client, and collections live in a workspace ([UNVERIFIED] that Import needs it)
+- [x] Phase-1 kickoff decisions D27-D31 (decided 2026-11-12)
+- [x] Scope change to the AI flow: D38, D41-D47 (2026-11-13)
+- [ ] Flow setup (D43, D45): `.claude/settings.json` hook runs
+  `npm run lint:api` after each edit to `docs/`; `/brief` and `/review`
+  skills in `.claude/skills/`; `AGENTS.md` rewritten for the flow
 
 **Work:**
 - [ ] Prerequisites read: HTTP, REST + CRUD, Postman, Swagger, JWT theory
+  (step 1 quiz, 2026-11-12: Q1 duplicate email missed - said 200, answer 409)
 - [ ] OpenAPI (Swagger) file with every endpoint the requirements need
 - [ ] Sequence diagrams: sign up + passcode, login, transfer
 - [x] Phase-1 decisions D1, D3-D6, D9-D11, D22-D24 made (D25, D26 added 2026-11-12)
 
-**Done when:** a linter (e.g. Redocly CLI) passes the file, and every
-requirement row above maps to an endpoint, with its error responses.
+**Done when:** the lint passes at the D30 bar; every requirement row above
+maps to an endpoint, with its error responses; the three diagrams match
+the spec, cross-checked; `AGENTS.md` is written and reviewed, and
+`CLAUDE.md` imports it; the spec is
+imported into Postman; all of it is pushed; D26 is decided. (The same list
+as the steps file.)
 
 **Watch AI for:** endpoints the requirements never asked for; error cases
-left out of the spec.
+left out of the spec. In the AI's own phase-1 output, its reviews and
+answers: a Bearer `Authorization` header instead of the cookie scheme
+(breaks D5); money as `type: number` (breaks D4); OpenAPI 3.1 syntax in
+the 3.0.3 file, such as `type: [string, "null"]` where 3.0 writes
+`nullable: true`; a finding that cites no requirement and no decision; a
+lint "fixed" with `--generate-ignore-file` or a rule turned off with no
+reason.
 
 ### Phase 2 - Backend in memory
 
@@ -142,10 +192,13 @@ left out of the spec.
 - [ ] Sign up, passcode, login, dashboard data, transfer, sign out
 - [ ] JWT issued at login, checked on protected routes
 - [ ] Postman collection covering every endpoint and error
-- [ ] D2, D12, D13, D14 decided
+- [ ] Jest + Supertest tests written by the AI from the spec, in a
+  separate session, before the code (D41)
+- [ ] D12, D13, D14 decided
 
-**Done when:** the Postman collection runner passes, error requests
-included (duplicate email, wrong passcode, missing token, low balance).
+**Done when:** the tests written before the code pass, and so does the
+Postman collection runner, error requests included (duplicate email,
+wrong passcode, missing token, low balance).
 
 **Watch AI for:** passwords stored or logged in plain text; the JWT secret
 in source code; a passcode from `Math.random` (not cryptographic) or with
@@ -156,6 +209,8 @@ or non-numeric amount.
 
 - [ ] Schema designed in the OpenAPI file, as the sheet asks
 - [ ] Mongoose models replace the in-memory store
+- [ ] MCP: a MongoDB server for the AI to inspect the dev database (D43;
+  [UNVERIFIED] until its vendor docs are read)
 - [ ] D15, D16 decided
 
 **Done when:** the phase-2 Postman collection still passes; data survives
@@ -177,6 +232,8 @@ requirements name.
 ### Phase 5 - Frontend
 
 - [ ] React + TypeScript + Material UI app for the 5 pages
+- [ ] MCP: a browser server, so the AI checks pages itself (D43;
+  [UNVERIFIED] which one, until its vendor docs are read)
 - [ ] Protected routes; sign out clears the session
 - [ ] Cursor trial (`../AI_LEARNING.md`, tool trials)
 
@@ -255,7 +312,8 @@ the room.
 
 ### Phase 12 - Backend tests
 
-- [ ] Jest + Supertest suite; one test per requirement error path
+- [ ] Fill the gaps in the suite started in phase 2 (D41): one test per
+  requirement error path
 
 **Done when:** `npm test` passes, and breaking one route on purpose makes
 a test fail.
