@@ -48,5 +48,5 @@ Rules:
 - **"See it yourself"** gives at most 3 steps he can run or open, each with
   the expected result, so he sees the work and does not only read about it.
 - After "looks good": tick the phase in `PROGRESS.md` (Status table), add
-  the playbook entries its log rows earned to `../AI_LEARNING.md`, commit,
+  the playbook entries its log rows earned to `~/GitProject/AI_LEARNING.md`, commit,
   and wait for him to start the next phase (D49).

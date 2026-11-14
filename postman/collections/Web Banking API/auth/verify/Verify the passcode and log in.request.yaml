@@ -1,8 +1,9 @@
 $kind: http-request
 description: |
-  Rows 2b, 2c. A right passcode marks the account verified and sets
-  both cookies, so the user lands on the dashboard. An unknown email
-  gets the same 401 as a wrong passcode.
+  Rows 2b, 2c. A right passcode, sent with the password of the
+  sign-up that created it (D61), marks the account verified and sets
+  both cookies. An unknown email or another password gets the same
+  401 as a wrong passcode.
 url: "{{baseUrl}}/auth/verify"
 method: POST
 headers:
@@ -13,7 +14,8 @@ body:
   content: |-
     {
       "email": "dana@example.com",
-      "passcode": "493817"
+      "passcode": "493817",
+      "password": "correct horse battery"
     }
   $type: |-
     {
@@ -29,11 +31,17 @@ body:
           "type": "string",
           "pattern": "^[0-9]{6}$",
           "example": "493817"
+        },
+        "password": {
+          "type": "string",
+          "maxLength": 64,
+          "example": "correct horse battery"
         }
       },
       "required": [
         "email",
-        "passcode"
+        "passcode",
+        "password"
       ]
     }
 settings: {}
