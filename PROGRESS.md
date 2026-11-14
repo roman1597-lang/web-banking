@@ -87,6 +87,8 @@ are decided when that phase starts; ★ marks the current recommendation.
 | D56 | Who merges each pull request (from D26) | The AI, once every check passes, as a squash merge (one commit per task on `main`); you review the merged PRs at the phase break (D46) | 2026-11-13 |
 | D33 | Where the Postman collection lives | As files in `postman/`: Postman's Native Git workspace is connected to `web-banking/`, and changes land by pull request. One spec: Postman points at `docs/openapi.yaml` (its copy deleted). Postman requires both sync directions listed, so the spec is still the source by rule: a sync from the collection shows up as a diff in `docs/openapi.yaml` and goes through a pull request. Postman's import turned the cookie login into an `access_token` header; removed, and `npm run check:postman` fails if it returns | 2026-11-13 |
 | D59 | Parallel sessions on this repo (WB-20) | One session at a time in `web-banking/`: it shares one working tree, so another session's branch switch moves your files. Worktrees were weighed and dropped for now: the D55 guard covers Claude's default `.claude/worktrees/`, the lint hook skips worktrees, and each needs its own `npm ci` | 2026-11-13 |
+| D62 | Email matching (spec review row 2) | Trim and lowercase every email at the API edge, and store it that way | 2026-11-14 |
+| D65 | Largest transfer amount (spec review row 7) | auto: no viable alternative (D48): `maximum: 9007199254740991` (2^53 - 1), since a larger whole number loses digits in JavaScript before the balance check. A business limit per transfer stays possible later | 2026-11-14 |
 
 **D10 - spec gaps:**
 
@@ -94,7 +96,7 @@ are decided when that phase starts; ★ marks the current recommendation.
 |---|---|
 | Unverified user | account exists but cannot log in or receive money; signing up again with the same email resends the code |
 | Passcode | expires in 5 minutes, 5 tries, resend after 60 seconds, stored hashed |
-| Login attempts | 5 failures per email per 15 minutes, then a wait |
+| Login attempts | 5 failures per email per 15 minutes, then a wait; also a per-IP limit (spec review row 3), its number set at the phase-2 kickoff |
 | Transfer to yourself | rejected |
 | Amount | more than 0, at most 2 decimals, at most the balance |
 | Starting balance | random, 1,000-10,000 |
@@ -105,14 +107,14 @@ are decided when that phase starts; ★ marks the current recommendation.
 | # | Decision | Options (★ = recommended) | Before |
 |---|---|---|---|
 | D58 | Subagents for the flow (extends D43) | ★ two in `.claude/agents/`: a test-writer that sees only the spec (D41) and a reviewer with a fresh context (`/check-diff`) / none: the main session does both / one per stack area (client, server, DB) | 2 |
-| D61 | What a repeat sign-up of an unverified email does with the password (spec review row 1) | ★ each passcode is tied to the password and phone of the sign-up that created it; verifying turns on that pair / the latest sign-up overwrites both (simple, but an attacker who signs up right after you wins) | 2 |
-| D62 | Email matching (spec review row 2) | ★ trim and lowercase every email at the API edge, store it that way / compare case-insensitively, store as typed | 2 |
+| D61 | Repeat sign-up of an unverified email (spec review row 1; the review's first fix fell short, see row 1) | ★ verify also takes the password: a code works only with the password of the sign-up that created it; the client keeps it from the sign-up form / a short-lived httpOnly sign-up cookie ties the code to the browser that signed up: no extra field, but a code opened in another browser fails | 2 |
+| D64 | Transfers retried after a timeout (spec review row 4) | ★ an optional `Idempotency-Key` header on `POST /transfers`: a repeated key returns the first result / accept the risk for a course app | 2 |
 | D60 | How Claude reaches Postman (D43) | ★ none: Claude edits the collection files in `postman/` and runs them locally from the terminal (tool picked at the kickoff) / Postman's official MCP server, remote with OAuth: manages cloud workspaces, cannot reach `localhost` / the local MCP server: reaches `localhost`, needs a Postman API key stored as a secret | 2 |
 | D57 | AI reviewer on each pull request (D43, needs D26) | ★ Claude Code GitHub Action (`anthropics/claude-code-action`) / `/review` run locally before each merge, no CI reviewer; setup and cost checked in the vendor docs first | 2 |
 | D12 | Backend language | ★ TypeScript / JavaScript | 2 |
 | D13 | Password hashing | ★ Argon2id / bcrypt | 2 |
 | D14 | Validation library | ★ Zod / express-validator | 2 |
-| D32 | Token lifetimes and sign-out (extends D5) | ★ access 15 min, refresh 7 days, rotated on each use, stored hashed, revoked at sign-out / same lifetimes, refresh not stored (sign-out only clears the cookies) | 2 |
+| D32 | Token lifetimes and sign-out (extends D5) | ★ access 15 min, refresh 7 days, rotated on each use, stored hashed, revoked at sign-out / same lifetimes, refresh not stored (sign-out only clears the cookies). Either way (spec review row 5): the refresh cookie gets `Path=/api/auth`, and both cookies get `Secure` once the site runs on HTTPS | 2 |
 | D34 | How `server/` and `client/` relate to the root `package.json` (from D30) | ★ npm workspaces: one install, one lockfile at the root / a separate `package.json` in each folder | 2 |
 | D15 | Where transactions are stored | ★ separate collection / array inside each user | 3 |
 | D16 | Dev and test database | ★ Atlas free cluster + in-memory replica set for tests / local Docker replica set | 3 |
@@ -435,7 +437,7 @@ evidence: fill them even when the answer is "nothing".
 | 2026-11-13 | 1 | Spec and sequence diagrams (steps 4, 7) | Claude Code, Opus 5.5 | the logout text promised a server-side cancel that D32 has not decided; the verify 401 never named `PASSCODE_EXPIRED`, though the enum listed it | re-reading the spec against the open decisions; `npm run check:diagrams`, the new cross-check | a script that checks two artifacts against each other in both directions finds gaps that reading misses |
 | 2026-11-13 | 1 | Postman collection (step 8, D33) | Postman import; Claude Code, Opus 5.5 | Postman's import turned the cookie login into an `access_token` header and kept a second copy of the spec; my hand fixes then broke 3 files (an empty `headers:` twice, one sync direction deleted); my cleanup script used Python's `glob`, which skips hidden folders, so it cleaned 0 files and its parse check skipped them | reading the generated files against D5; Postman's Issues tab (you); a grep for leftovers | read tool output against your decisions; after editing a tool's files by hand, run that tool's own validator; then guard it with a check (`check:postman`) |
 | 2026-11-13 | 1 | Pull-request flow and parallel sessions (D26, D56, D59) | Claude Code, Opus 5.5 | merged right after a push, while GitHub was still computing mergeability, so the merge failed; a second session in the same folder wrote the ledger from a stale copy (a repeated row, a reused ID) | the merge error; listing the ledger IDs after an edit | merge only at `mergeStateStatus` CLEAN; one session per working tree (D59) |
-| 2026-11-13 | 1 | Spec review (step 6) | Claude Code, Opus 5.5 | pending: your verdicts on the 9 findings at the break (the same session wrote the spec and the review) | you, at the phase-1 break | - |
+| 2026-11-13 | 1 | Spec review (step 6) | Claude Code, Opus 5.5 | the review's own fix for its high finding (tie each passcode to its sign-up) still let a victim turn on an attacker's password by typing the newer code; you accepted rows 1-7 | walking the attack step by step before writing the change (2026-11-14) | walk the attacker's steps against a security fix before accepting it, even your own reviewer's |
 | 2026-11-13 | 1 | Scope change to the AI flow (D38, D41-D49); lint hook, `/brief`, `/check-diff`; AI_LEARNING restructured | Claude Code, Opus 5.5 | the hook test's prompt sat after `--allowedTools`, a flag that takes several values, so the run got no prompt; the probe spec used a localhost server URL; the headless runs loaded his user settings, so his prompt coach scored the test prompts and its sweep would have logged them as his | the run's own error; the strict lint; reading the run's output | put the prompt before such flags; a test spec must pass the lint first; headless tests run with `--setting-sources project,local` |
 
 ## Suggestions to decide (from the 2026-11-11 review)
