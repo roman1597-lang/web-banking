@@ -34,7 +34,8 @@ paths:
         Rows 1a-1c, 2a. Creates an unverified account with a random
         starting balance (D10) and emails a 6-digit passcode. If the email
         belongs to an unverified account, a new passcode is sent instead
-        (200, D10).
+        (200, D10). Each passcode is tied to the password and phone sent
+        with the sign-up that created it, and replaces any older one (D61).
       operationId: signUp
       security: []
       requestBody:
@@ -76,9 +77,11 @@ paths:
       tags: [Auth]
       summary: Verify the passcode and log in
       description: |
-        Rows 2b, 2c. A right passcode marks the account verified and sets
-        both cookies, so the user lands on the dashboard. An unknown email
-        gets the same 401 as a wrong passcode.
+        Rows 2b, 2c. A right passcode, sent with the password of the
+        sign-up that created it (D61), marks the account verified, turns on
+        that sign-up's password and phone, and sets both cookies, so the
+        user lands on the dashboard. An unknown email or another password
+        gets the same 401 as a wrong passcode, and counts as a wrong try.
       operationId: verifyPasscode
       security: []
       requestBody:
@@ -101,7 +104,8 @@ paths:
           $ref: '#/components/responses/ValidationFailed'
         '401':
           description: |
-            `INVALID_PASSCODE`: a wrong passcode, or an unknown email.
+            `INVALID_PASSCODE`: a wrong passcode, an unknown email, or a
+            password other than the one sent with this code's sign-up (D61).
             `PASSCODE_EXPIRED`: older than 5 minutes (D10); ask for a new one.
           content:
             application/json:
@@ -395,12 +399,19 @@ components:
           $ref: '#/components/schemas/Phone'
     VerifyRequest:
       type: object
-      required: [email, passcode]
+      required: [email, passcode, password]
       properties:
         email:
           $ref: '#/components/schemas/Email'
         passcode:
           $ref: '#/components/schemas/Passcode'
+        password:
+          type: string
+          maxLength: 64
+          description: |
+            The password sent with the sign-up that created this passcode
+            (D61); the client keeps it from the sign-up form. Not checked for
+            the sign-up length here, so a mismatch is always 401
     LoginRequest:
       type: object
       required: [email, password]

@@ -36,12 +36,12 @@ sequenceDiagram
         else unverified, last passcode sent under 60 s ago
             A-->>B: 429 RESEND_TOO_SOON, Retry-After
         else unverified account (D10)
-            A->>D: replace the passcode (hashed, 5 minutes, 5 tries)
+            A->>D: replace the passcode, tied to this sign-up's password and phone (D61)
             A->>E: email the new 6-digit passcode
             A-->>B: 200 (body: email)
         else new email (1a)
             A->>D: create an unverified user, random balance 1,000-10,000 ILS (3b)
-            A->>D: store the passcode (hashed, 5 minutes, 5 tries)
+            A->>D: store the passcode (hashed, 5 minutes, 5 tries), tied to this sign-up's password (D61)
             A->>E: email the 6-digit passcode (2a)
             A-->>B: 201 (body: email)
         end
@@ -58,7 +58,7 @@ sequenceDiagram
             alt last passcode sent under 60 s ago
                 A-->>B: 429 RESEND_TOO_SOON, Retry-After
             else unverified account
-                A->>D: replace the passcode (hashed, 5 minutes, 5 tries)
+                A->>D: replace the passcode, tied to the same sign-up's password
                 A->>E: email the new passcode
                 A-->>B: 204
             else any other email
@@ -67,7 +67,7 @@ sequenceDiagram
         end
     end
 
-    B->>A: POST /auth/verify (email, passcode)
+    B->>A: POST /auth/verify (email, passcode, password from the sign-up form)
     alt a field breaks the schema
         A-->>B: 400 VALIDATION_FAILED
     else valid body
@@ -76,11 +76,11 @@ sequenceDiagram
             A-->>B: 429 TOO_MANY_TRIES, ask for a new passcode
         else passcode older than 5 minutes
             A-->>B: 401 PASSCODE_EXPIRED
-        else unknown email, no passcode waiting, or wrong passcode (2c)
+        else unknown email, no passcode, wrong passcode, or not this code's sign-up password (2c, D61)
             A->>D: count a wrong try, if a passcode waits
             A-->>B: 401 INVALID_PASSCODE
-        else right passcode (2b)
-            A->>D: mark the user verified, delete the passcode
+        else right passcode with its sign-up's password (2b)
+            A->>D: mark the user verified, turn on that sign-up's password and phone, delete the passcode
             A-->>B: 200 (body: email), Set-Cookie access_token and refresh_token
             Note over B: To the dashboard (diagram 3 shows GET /account)
         end

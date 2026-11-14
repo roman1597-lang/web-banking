@@ -5,7 +5,7 @@ tools on purpose.
 Spec: `banks.docx.pdf` (13 phases, about 18.5 planned days).
 Stack fixed by the spec: React + TypeScript + Material UI, Node.js + Express,
 MongoDB + Mongoose, Twilio (SMS) or email for the passcode.
-AI-skill side: `../AI_LEARNING.md` (the playbook); this file's session
+AI-skill side: `~/GitProject/AI_LEARNING.md` (the playbook); this file's session
 log is its journal.
 **Scope (2026-11-13, D38, D41-D47): a flow.** The AI always writes:
 briefs, tests, code, commits. It asks you only decisions, ahead of time,
@@ -20,7 +20,7 @@ code exists. Add one log row per work session (bottom of the file).
 
 | # | Phase | Plan | Done | Mkt |
 |---|---|---|---|---|
-| 1 | REST API spec (Swagger) + sequence diagrams | 2 d | | core - interface design; your spec is the AI's contract |
+| 1 | REST API spec (Swagger) + sequence diagrams | 2 d | 2026-11-14 | core - interface design; your spec is the AI's contract |
 | 2 | Backend in memory (Express, JWT) | 2 d | | core - auth bugs in AI code are yours to catch |
 | 3 | MongoDB schema + Mongoose | 1 d | | core - data model and atomic transfers decide correctness |
 | 4 | Figma: 5 pages | 0.5 d | | low - designers own Figma; you read it |
@@ -89,6 +89,7 @@ are decided when that phase starts; ★ marks the current recommendation.
 | D59 | Parallel sessions on this repo (WB-20) | One session at a time in `web-banking/`: it shares one working tree, so another session's branch switch moves your files. Worktrees were weighed and dropped for now: the D55 guard covers Claude's default `.claude/worktrees/`, the lint hook skips worktrees, and each needs its own `npm ci` | 2026-11-13 |
 | D62 | Email matching (spec review row 2) | Trim and lowercase every email at the API edge, and store it that way | 2026-11-14 |
 | D65 | Largest transfer amount (spec review row 7) | auto: no viable alternative (D48): `maximum: 9007199254740991` (2^53 - 1), since a larger whole number loses digits in JavaScript before the balance check. A business limit per transfer stays possible later | 2026-11-14 |
+| D61 | Repeat sign-up of an unverified email (spec review row 1) | Verify also takes the password: a code works only with the password of the sign-up that created it; the client keeps it from the sign-up form, and a mismatch is the same 401 as a wrong code | 2026-11-14 |
 
 **D10 - spec gaps:**
 
@@ -107,7 +108,6 @@ are decided when that phase starts; ★ marks the current recommendation.
 | # | Decision | Options (★ = recommended) | Before |
 |---|---|---|---|
 | D58 | Subagents for the flow (extends D43) | ★ two in `.claude/agents/`: a test-writer that sees only the spec (D41) and a reviewer with a fresh context (`/check-diff`) / none: the main session does both / one per stack area (client, server, DB) | 2 |
-| D61 | Repeat sign-up of an unverified email (spec review row 1; the review's first fix fell short, see row 1) | ★ verify also takes the password: a code works only with the password of the sign-up that created it; the client keeps it from the sign-up form / a short-lived httpOnly sign-up cookie ties the code to the browser that signed up: no extra field, but a code opened in another browser fails | 2 |
 | D64 | Transfers retried after a timeout (spec review row 4) | ★ an optional `Idempotency-Key` header on `POST /transfers`: a repeated key returns the first result / accept the risk for a course app | 2 |
 | D60 | How Claude reaches Postman (D43) | ★ none: Claude edits the collection files in `postman/` and runs them locally from the terminal (tool picked at the kickoff) / Postman's official MCP server, remote with OAuth: manages cloud workspaces, cannot reach `localhost` / the local MCP server: reaches `localhost`, needs a Postman API key stored as a secret | 2 |
 | D57 | AI reviewer on each pull request (D43, needs D26) | ★ Claude Code GitHub Action (`anthropics/claude-code-action`) / `/review` run locally before each merge, no CI reviewer; setup and cost checked in the vendor docs first | 2 |
@@ -173,7 +173,7 @@ questions (D44). Then a break: the next phase starts when you say so.
 - [x] The course repo ignores this folder (`GitProject1/.gitignore`)
 - [x] Phase-1 steps file: `~/GitProject/exports/95_web_banking_phase1_steps.md`
 - [x] D25 decided (D26 waits for the end of phase 1)
-- [ ] Project `AGENTS.md` written by you, reviewed by the AI; `CLAUDE.md` imports it (D27, AI_LEARNING part 1)
+- [x] Project `AGENTS.md` written by the AI (D35), rewritten for the flow (D46), read by you 2026-11-14; `CLAUDE.md` imports it (D27)
 - [x] Lint setup (D30): `package.json` with `@redocly/cli` 2.77.0 pinned, `npm run lint:api`, `redocly.yaml` extends `recommended-strict` (warnings fail the run)
 - [ ] Open: does the course need the code on the school GitLab? (D6)
 - [x] Postman sign-in for step 8: Import runs inside a workspace, and a workspace needs sign-in; signed out, the app is only the lightweight client (Postman docs, checked 2026-11-13). The VS Code extension is not needed, and it needs sign-in too
@@ -194,7 +194,8 @@ questions (D44). Then a break: the next phase starts when you say so.
   `SameSite=Lax` still sends cookies on a top-level GET; Q4 JWT half - can
   read the payload, missing that the signature stops a changed `sub`; Q5
   shared `Error` half - right place, missing `schema: $ref` in the 409.
-  Re-ask Q1-Q5 and Q6 (refresh after a 401) in the phase-1 quiz, D44)
+  The phase-1 quiz (D44) was skipped at your ask, 2026-11-14; Q1-Q6
+  stay open for a later quiz)
 - [x] OpenAPI (Swagger) file with every endpoint the requirements need:
   `docs/openapi.yaml`, 8 operations; `npm run lint:api` exits 0 and
   `npm run check:map` finds all 17 rows (2026-11-13)
@@ -281,7 +282,7 @@ requirements name.
 - [ ] MCP: the official `playwright` plugin (Microsoft's browser server),
   so the AI checks pages itself (D43); also a candidate for phase 13
 - [ ] Protected routes; sign out clears the session
-- [ ] Cursor trial (`../AI_LEARNING.md`, tool trials)
+- [ ] Cursor trial (`~/GitProject/AI_LEARNING.md`, tool trials)
 
 **Done when:** every requirement row works in the browser; `tsc --noEmit`
 reports no errors; a logged-out user who opens the dashboard URL lands on
@@ -434,6 +435,7 @@ evidence: fill them even when the answer is "nothing".
 
 | Date | Phase | Task | AI tool | AI got wrong | Caught by | Lesson |
 |---|---|---|---|---|---|---|
+| 2026-11-14 | 1 | Phase-1 close: review verdicts applied, D61 in the spec, diagram 1 and the Postman verify request | Claude Code, Opus 5.5 | nothing caught | the four checks and a render of the diagrams | - |
 | 2026-11-13 | 1 | Spec and sequence diagrams (steps 4, 7) | Claude Code, Opus 5.5 | the logout text promised a server-side cancel that D32 has not decided; the verify 401 never named `PASSCODE_EXPIRED`, though the enum listed it | re-reading the spec against the open decisions; `npm run check:diagrams`, the new cross-check | a script that checks two artifacts against each other in both directions finds gaps that reading misses |
 | 2026-11-13 | 1 | Postman collection (step 8, D33) | Postman import; Claude Code, Opus 5.5 | Postman's import turned the cookie login into an `access_token` header and kept a second copy of the spec; my hand fixes then broke 3 files (an empty `headers:` twice, one sync direction deleted); my cleanup script used Python's `glob`, which skips hidden folders, so it cleaned 0 files and its parse check skipped them | reading the generated files against D5; Postman's Issues tab (you); a grep for leftovers | read tool output against your decisions; after editing a tool's files by hand, run that tool's own validator; then guard it with a check (`check:postman`) |
 | 2026-11-13 | 1 | Pull-request flow and parallel sessions (D26, D56, D59) | Claude Code, Opus 5.5 | merged right after a push, while GitHub was still computing mergeability, so the merge failed; a second session in the same folder wrote the ledger from a stale copy (a repeated row, a reused ID) | the merge error; listing the ledger IDs after an edit | merge only at `mergeStateStatus` CLEAN; one session per working tree (D59) |
