@@ -193,7 +193,9 @@ paths:
                 code: EMAIL_NOT_VERIFIED
                 message: Verify your email first.
         '429':
-          description: Too many failed logins for this email (D10)
+          description: |
+            Too many failed logins for this email, or from this IP address
+            (D10; the per-IP number is set at the phase-2 kickoff)
           headers:
             Retry-After:
               $ref: '#/components/headers/RetryAfter'
@@ -357,6 +359,7 @@ components:
       type: string
       format: email
       maxLength: 254
+      description: The server trims and lowercases it before storing or comparing (D62)
       example: dana@example.com
     Password:
       type: string
@@ -418,7 +421,10 @@ components:
           type: integer
           format: int64
           minimum: 1
-          description: More than 0; at most the sender's balance (D4, D10)
+          maximum: 9007199254740991
+          description: |
+            More than 0; at most the sender's balance (D4, D10). The maximum
+            is 2^53 - 1, the largest whole number JavaScript holds exactly.
           example: 1050
     Transaction:
       type: object
