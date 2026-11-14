@@ -236,6 +236,9 @@ reason.
 - [ ] Jest + Supertest tests written by the AI from the spec, in a
   separate session, before the code (D41)
 - [ ] D12, D13, D14 decided
+- [ ] `/security-review` (Claude Code, built in) on the auth middleware
+  and transfer pull requests: the AI reminds you at the kickoff and runs
+  it when those PRs open (AI idea, your "try", 2026-11-14)
 - [ ] Plugins (D43), official marketplace, project scope: `typescript-lsp`
   (type errors as the AI edits), `security-guidance` (warns on risky edits,
   reviews the diff); picked at the phase kickoff
