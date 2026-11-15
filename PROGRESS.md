@@ -97,7 +97,7 @@ are decided when that phase starts; ★ marks the current recommendation.
 |---|---|
 | Unverified user | account exists but cannot log in or receive money; signing up again with the same email resends the code |
 | Passcode | expires in 5 minutes, 5 tries, resend after 60 seconds, stored hashed |
-| Login attempts | 5 failures per email per 15 minutes, then a wait; also a per-IP limit (spec review row 3), its number set at the phase-2 kickoff |
+| Login attempts | 5 failures per email per 15 minutes, then a wait; also a per-IP limit (spec review row 3), its number: D69 |
 | Transfer to yourself | rejected |
 | Amount | more than 0, at most 2 decimals, at most the balance |
 | Starting balance | random, 1,000-10,000 |
@@ -109,13 +109,20 @@ are decided when that phase starts; ★ marks the current recommendation.
 |---|---|---|---|
 | D58 | Subagents for the flow (extends D43) | ★ two in `.claude/agents/`: a test-writer that sees only the spec (D41) and a reviewer with a fresh context (`/check-diff`) / none: the main session does both / one per stack area (client, server, DB) | 2 |
 | D64 | Transfers retried after a timeout (spec review row 4) | ★ an optional `Idempotency-Key` header on `POST /transfers`: a repeated key returns the first result / accept the risk for a course app | 2 |
-| D60 | How Claude reaches Postman (D43) | ★ none: Claude edits the collection files in `postman/` and runs them locally from the terminal (tool picked at the kickoff) / Postman's official MCP server, remote with OAuth: manages cloud workspaces, cannot reach `localhost` / the local MCP server: reaches `localhost`, needs a Postman API key stored as a secret | 2 |
-| D57 | AI reviewer on each pull request (D43, needs D26) | ★ Claude Code GitHub Action (`anthropics/claude-code-action`) / `/review` run locally before each merge, no CI reviewer; setup and cost checked in the vendor docs first | 2 |
+| D60 | How Claude reaches Postman (D43) | ★ none: Claude edits the collection files in `postman/` and runs them locally with the Postman CLI (`postman collection run <path>` reads Git-Native files with no API key: Postman docs, 2026-11-15) / Postman's official MCP server, remote with OAuth: manages cloud workspaces, cannot reach `localhost` / the local MCP server: reaches `localhost`, needs a Postman API key stored as a secret | 2 |
+| D57 | AI reviewer on each pull request (D43, needs D26) | ★ no CI reviewer: D58's reviewer subagent checks each diff before the merge (★ moved 2026-11-15: the Action would repeat that review) / Claude Code GitHub Action (`anthropics/claude-code-action`): reviews on GitHub, needs a `CLAUDE_CODE_OAUTH_TOKEN` repo secret from `claude setup-token`, and each run uses your plan plus Actions minutes (Claude Code docs, 2026-11-15); the pick if D58 is "none" | 2 |
 | D12 | Backend language | ★ TypeScript / JavaScript | 2 |
 | D13 | Password hashing | ★ Argon2id / bcrypt | 2 |
 | D14 | Validation library | ★ Zod / express-validator | 2 |
 | D32 | Token lifetimes and sign-out (extends D5) | ★ access 15 min, refresh 7 days, rotated on each use, stored hashed, revoked at sign-out / same lifetimes, refresh not stored (sign-out only clears the cookies). Either way (spec review row 5): the refresh cookie gets `Path=/api/auth`, and both cookies get `Secure` once the site runs on HTTPS | 2 |
 | D34 | How `server/` and `client/` relate to the root `package.json` (from D30) | ★ npm workspaces: one install, one lockfile at the root / a separate `package.json` in each folder | 2 |
+| D66 | Server layout and the store seam (kickoff: where files live) | ★ `routes/` -> `services/` -> one store interface: phase 2 fills it with in-memory maps, phase 3 puts Mongoose behind the same interface / routes keep data in module-level objects: less code now, phase 3 rewrites the services | 2 |
+| D67 | Email in phase 2 (D3's test inbox) and how tests read the code | ★ a `Mailer` interface: tests inject a fake that records each code; dev uses Nodemailer's Ethereal (never delivers; a preview link per mail in the server log) / dev prints the code to the server log: no mail at all, the Nodemailer question stays theory | 2 |
+| D68 | How the TypeScript runs (needs D12 = TypeScript) | ★ `ts-jest` in Jest, `tsc` for the build: the tests are type-checked / Babel's TypeScript preset: faster, but Jest's docs say it does not type-check, so a type error can pass the tests | 2 |
+| D69 | Per-IP login limit (D10, "Login attempts") | ★ 20 failures per IP per 15 minutes: four users behind one office IP each keep their 5 / 50 per 15 minutes: looser, so a password spray across many emails gets more tries | 2 |
+| D70 | Secrets in dev and tests (kickoff: environment and secrets) | ★ `server/.env`, written by you and never read by Claude, loaded by Node's own `--env-file` (no `dotenv`); its key names in a committed `server/env.example`, a name outside the `.env.*` deny rule so Claude can keep it current; tests set throwaway secrets / the usual `.env.example`, plus a read exception in the deny rules (edits a `.claude/**` guard, D55) | 2 |
+| D71 | Phase-2 learning (kickoff: learning file) | ★ a learning file in `exports/` explaining the 22 worksheet questions phase 2 touches (Express, JWT, Jest, Supertest, Nodemailer, password storage, CORS ...), read before the quiz (D44) / no file: the quiz alone, each miss explained in chat | 2 |
+| D72 | Plugins for phase 2 (D43; the phase-2 list) | ★ `typescript-lsp` only: type errors as the AI edits, runs locally (you install `typescript-language-server` once); `/security-review` already covers the auth and transfer PRs / also `security-guidance`: catches IDOR and auth bypass, but runs an Opus diff review at every turn end and on every commit, on your plan / none | 2 |
 | D15 | Where transactions are stored | ★ separate collection / array inside each user | 3 |
 | D16 | Dev and test database | ★ Atlas free cluster + in-memory replica set for tests / local Docker replica set | 3 |
 | D17 | Figma plan for MCP | ★ Education plan if you qualify / free Starter (20 calls a month) | 4 |
@@ -235,6 +242,7 @@ reason.
 - [ ] Postman collection covering every endpoint and error
 - [ ] Jest + Supertest tests written by the AI from the spec, in a
   separate session, before the code (D41)
+- [x] Kickoff checklist walked (2026-11-15): gaps added as D66-D72; D57's ★ moved, D60's tool named
 - [ ] D12, D13, D14 decided
 - [ ] `/security-review` (Claude Code, built in) on the auth middleware
   and transfer pull requests: the AI reminds you at the kickoff and runs
@@ -252,7 +260,13 @@ wrong passcode, missing token, low balance).
 passwords stored or logged in plain text; the JWT secret
 in source code; a passcode from `Math.random` (not cryptographic) or with
 no expiry and no attempt limit; a transfer that accepts a negative, zero
-or non-numeric amount.
+or non-numeric amount; an `await` between the balance check and the
+debit (one thread does not stop two transfers from both passing the
+check); `cors()` with `origin: '*'` or any CORS at all (one site, D5);
+a 500 that sends `err.stack` or the raw message to the client; a JWT
+verified without pinning its algorithm; a refresh token that still works
+after it was used once (D32); a cookie set without `httpOnly` and an
+explicit `SameSite=Lax` (D5).
 
 ### Phase 3 - MongoDB
 
