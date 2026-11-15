@@ -105,7 +105,7 @@ are decided when that phase starts; ★ marks the current recommendation.
 | D57 | AI reviewer on each pull request | No CI reviewer: D58's reviewer checks each diff before the merge | 2026-11-15 |
 | D60 | How Claude reaches Postman | No MCP: Claude edits the files in `postman/` and runs them with the Postman CLI (local files, no API key) | 2026-11-15 |
 | D72 | Plugins for phase 2 | `typescript-lsp` at project scope; `security-guidance` installed but off, turned on now and then: for the auth-middleware and transfer tasks | 2026-11-15 |
-| D71 | Phase-2 learning | Already built by you: `exports/97_web_banking_phase2_learning.md`; the quiz (D44) is short, 2 questions each time (when: D75) | 2026-11-15 |
+| D71 | Phase-2 learning (kickoff: learning file) | A learning file, `exports/97_web_banking_phase2_learning.md` in GitProject: 25 sections in learning order, each naming the decisions it unlocks and the worksheet questions to answer aloud (24 questions, 2 keywords; the D71 option's count of 22 was short); its facts were run on Node 26 or quoted from vendor docs; read before the quiz (D44). The quiz is short: 2 questions each time (his pick, when: D75) | 2026-11-15 |
 | D76 | How the AI's merge (D56) passes auto mode | An `allow` entry in `autoMode` in your `~/.claude/settings.json`, added by you (auto mode reads it only from user settings) | 2026-11-15 |
 
 **D10 - spec gaps:**
