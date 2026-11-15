@@ -90,7 +90,23 @@ are decided when that phase starts; ★ marks the current recommendation.
 | D62 | Email matching (spec review row 2) | Trim and lowercase every email at the API edge, and store it that way | 2026-11-14 |
 | D65 | Largest transfer amount (spec review row 7) | auto: no viable alternative (D48): `maximum: 9007199254740991` (2^53 - 1), since a larger whole number loses digits in JavaScript before the balance check. A business limit per transfer stays possible later | 2026-11-14 |
 | D61 | Repeat sign-up of an unverified email (spec review row 1) | Verify also takes the password: a code works only with the password of the sign-up that created it; the client keeps it from the sign-up form, and a mismatch is the same 401 as a wrong code | 2026-11-14 |
-| D71 | Phase-2 learning (kickoff: learning file) | A learning file, `exports/97_web_banking_phase2_learning.md` in GitProject: 25 sections in learning order, each naming the decisions it unlocks and the worksheet questions to answer aloud (24 questions, 2 keywords; the D71 option's count of 22 was short); its facts were run on Node 26 or quoted from vendor docs; read before the quiz (D44) | 2026-11-15 |
+| D12 | Backend language | TypeScript | 2026-11-15 |
+| D68 | How the TypeScript runs | `ts-jest` in Jest, `tsc` for the build: the tests are type-checked | 2026-11-15 |
+| D34 | `server/`, `client/` and the root `package.json` | npm workspaces: one install, one lockfile at the root | 2026-11-15 |
+| D14 | Validation library | Zod: one schema gives both the check and the type | 2026-11-15 |
+| D66 | Server layout | `routes/` -> `services/` -> one store interface: in-memory maps now, Mongoose behind the same interface in phase 3 | 2026-11-15 |
+| D67 | Email in phase 2 | A `Mailer` interface: tests inject a fake that records each code; dev sends through Nodemailer's Ethereal, which never delivers (a preview link per mail in the server log) | 2026-11-15 |
+| D70 | Secrets in dev and tests | `server/.env`, written by you and never read by Claude, loaded by `node --env-file`; its key names in a committed `server/env.example`; tests set throwaway secrets | 2026-11-15 |
+| D13 | Password hashing | Argon2id, at OWASP's minimum or above (19 MiB memory, 2 iterations, 1 lane) | 2026-11-15 |
+| D32 | Token lifetimes and sign-out | Access 15 min, refresh 7 days, rotated on each use, stored hashed, revoked at sign-out; the refresh cookie gets `Path=/api/auth`, both cookies `Secure` once the site runs on HTTPS | 2026-11-15 |
+| D69 | Per-IP login limit | 20 failures per IP per 15 minutes | 2026-11-15 |
+| D64 | Transfers retried after a timeout | An optional `Idempotency-Key` header on `POST /transfers`: a repeated key returns the first result (a spec change) | 2026-11-15 |
+| D58 | Subagents for the flow | Two: a test-writer that sees only the spec (D41) and a reviewer with a fresh context; where they live and their models: D73, D74 | 2026-11-15 |
+| D57 | AI reviewer on each pull request | No CI reviewer: D58's reviewer checks each diff before the merge | 2026-11-15 |
+| D60 | How Claude reaches Postman | No MCP: Claude edits the files in `postman/` and runs them with the Postman CLI (local files, no API key) | 2026-11-15 |
+| D72 | Plugins for phase 2 | `typescript-lsp` at project scope; `security-guidance` installed but off, turned on now and then: for the auth-middleware and transfer tasks | 2026-11-15 |
+| D71 | Phase-2 learning | Already built by you: `exports/97_web_banking_phase2_learning.md`; the quiz (D44) is short, 2 questions each time (when: D75) | 2026-11-15 |
+| D76 | How the AI's merge (D56) passes auto mode | An `allow` entry in `autoMode` in your `~/.claude/settings.json`, added by you (auto mode reads it only from user settings) | 2026-11-15 |
 
 **D10 - spec gaps:**
 
@@ -98,7 +114,7 @@ are decided when that phase starts; ★ marks the current recommendation.
 |---|---|
 | Unverified user | account exists but cannot log in or receive money; signing up again with the same email resends the code |
 | Passcode | expires in 5 minutes, 5 tries, resend after 60 seconds, stored hashed |
-| Login attempts | 5 failures per email per 15 minutes, then a wait; also a per-IP limit (spec review row 3), its number: D69 |
+| Login attempts | 5 failures per email per 15 minutes, then a wait; also 20 failures per IP per 15 minutes (spec review row 3, D69) |
 | Transfer to yourself | rejected |
 | Amount | more than 0, at most 2 decimals, at most the balance |
 | Starting balance | random, 1,000-10,000 |
@@ -108,21 +124,9 @@ are decided when that phase starts; ★ marks the current recommendation.
 
 | # | Decision | Options (★ = recommended) | Before |
 |---|---|---|---|
-| D58 | Subagents for the flow (extends D43) | ★ two in `.claude/agents/`: a test-writer that sees only the spec (D41) and a reviewer with a fresh context (`/check-diff`) / none: the main session does both / one per stack area (client, server, DB) | 2 |
-| D64 | Transfers retried after a timeout (spec review row 4) | ★ an optional `Idempotency-Key` header on `POST /transfers`: a repeated key returns the first result / accept the risk for a course app | 2 |
-| D60 | How Claude reaches Postman (D43) | ★ none: Claude edits the collection files in `postman/` and runs them locally with the Postman CLI (`postman collection run <path>` reads Git-Native files with no API key: Postman docs, 2026-11-15) / Postman's official MCP server, remote with OAuth: manages cloud workspaces, cannot reach `localhost` / the local MCP server: reaches `localhost`, needs a Postman API key stored as a secret | 2 |
-| D57 | AI reviewer on each pull request (D43, needs D26) | ★ no CI reviewer: D58's reviewer subagent checks each diff before the merge (★ moved 2026-11-15: the Action would repeat that review) / Claude Code GitHub Action (`anthropics/claude-code-action`): reviews on GitHub, needs a `CLAUDE_CODE_OAUTH_TOKEN` repo secret from `claude setup-token`, and each run uses your plan plus Actions minutes (Claude Code docs, 2026-11-15); the pick if D58 is "none" | 2 |
-| D12 | Backend language | ★ TypeScript / JavaScript | 2 |
-| D13 | Password hashing | ★ Argon2id / bcrypt | 2 |
-| D14 | Validation library | ★ Zod / express-validator | 2 |
-| D32 | Token lifetimes and sign-out (extends D5) | ★ access 15 min, refresh 7 days, rotated on each use, stored hashed, revoked at sign-out / same lifetimes, refresh not stored (sign-out only clears the cookies). Either way (spec review row 5): the refresh cookie gets `Path=/api/auth`, and both cookies get `Secure` once the site runs on HTTPS | 2 |
-| D34 | How `server/` and `client/` relate to the root `package.json` (from D30) | ★ npm workspaces: one install, one lockfile at the root / a separate `package.json` in each folder | 2 |
-| D66 | Server layout and the store seam (kickoff: where files live) | ★ `routes/` -> `services/` -> one store interface: phase 2 fills it with in-memory maps, phase 3 puts Mongoose behind the same interface / routes keep data in module-level objects: less code now, phase 3 rewrites the services | 2 |
-| D67 | Email in phase 2 (D3's test inbox) and how tests read the code | ★ a `Mailer` interface: tests inject a fake that records each code; dev uses Nodemailer's Ethereal (never delivers; a preview link per mail in the server log) / dev prints the code to the server log: no mail at all, the Nodemailer question stays theory | 2 |
-| D68 | How the TypeScript runs (needs D12 = TypeScript) | ★ `ts-jest` in Jest, `tsc` for the build: the tests are type-checked / Babel's TypeScript preset: faster, but Jest's docs say it does not type-check, so a type error can pass the tests | 2 |
-| D69 | Per-IP login limit (D10, "Login attempts") | ★ 20 failures per IP per 15 minutes: four users behind one office IP each keep their 5 / 50 per 15 minutes: looser, so a password spray across many emails gets more tries | 2 |
-| D70 | Secrets in dev and tests (kickoff: environment and secrets) | ★ `server/.env`, written by you and never read by Claude, loaded by Node's own `--env-file` (no `dotenv`); its key names in a committed `server/env.example`, a name outside the `.env.*` deny rule so Claude can keep it current; tests set throwaway secrets / the usual `.env.example`, plus a read exception in the deny rules (edits a `.claude/**` guard, D55) | 2 |
-| D72 | Plugins for phase 2 (D43; the phase-2 list) | ★ `typescript-lsp` only: type errors as the AI edits, runs locally (you install `typescript-language-server` once); `/security-review` already covers the auth and transfer PRs / also `security-guidance`: catches IDOR and auth bypass, but runs an Opus diff review at every turn end and on every commit, on your plan / none | 2 |
+| D73 | Where D58's two agent files live | ★ `GitProject/.claude/agents/`, beside `lookup`: they load at every GitProject start (D50) and the hourly backup keeps them, but the app repo does not / in the app's `.claude/agents/`, linked from GitProject: versioned with the app, needs a load test first. (In the app alone they never load: Claude Code finds agents only from the start folder upward) | 2 |
+| D74 | Model and effort for D58's agents | ★ test-writer `sonnet` high, reviewer `opus` high: the reviewer is the last check before an auto-merge of auth and money code / both `opus` high: stronger tests too, costs most / both `sonnet` high: cheapest | 2 |
+| D75 | When the quiz (D44) asks its 2 questions | ★ at the phase break, in rounds of 2 until the phase's questions are done / 2 at the start of each phase-2 session / 2 in all, at the phase break | 2 |
 | D15 | Where transactions are stored | ★ separate collection / array inside each user | 3 |
 | D16 | Dev and test database | ★ Atlas free cluster + in-memory replica set for tests / local Docker replica set | 3 |
 | D17 | Figma plan for MCP | ★ Education plan if you qualify / free Starter (20 calls a month) | 4 |
@@ -243,13 +247,13 @@ reason.
 - [ ] Jest + Supertest tests written by the AI from the spec, in a
   separate session, before the code (D41)
 - [x] Kickoff checklist walked (2026-11-15): gaps added as D66-D72; D57's ★ moved, D60's tool named
-- [ ] D12, D13, D14 decided
+- [x] D12, D13, D14 decided (2026-11-15, with D32, D34, D57, D58, D60, D64, D66-D72)
 - [ ] `/security-review` (Claude Code, built in) on the auth middleware
   and transfer pull requests: the AI reminds you at the kickoff and runs
   it when those PRs open (AI idea, your "try", 2026-11-14)
-- [ ] Plugins (D43), official marketplace, project scope: `typescript-lsp`
-  (type errors as the AI edits), `security-guidance` (warns on risky edits,
-  reviews the diff); picked at the phase kickoff
+- [ ] Plugins (D72): `typescript-lsp` installed at project scope;
+  `security-guidance` installed, off, and on for the auth-middleware and
+  transfer tasks
 
 **Done when:** the tests written before the code pass, and so does the
 Postman collection runner, error requests included (duplicate email,
