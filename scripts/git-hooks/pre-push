@@ -1,0 +1,99 @@
+#!/usr/bin/env bash
+# Pre-push secret check (D86): scan every commit a push would send, with
+# CI's gitleaks flags (.github/workflows/gitleaks.yml), and refuse the push
+# on a hit or on any error: the check fails closed. CI still scans the
+# whole history after the push.
+# On: git config core.hooksPath scripts/git-hooks (once per clone).
+# Test: bash scripts/test-pre-push.sh (real pushes to a throwaway remote).
+# Not covered: a clone without core.hooksPath, a checkout whose copy of
+# this file is missing or changed, and pushes from other machines.
+set -euo pipefail
+
+want=8.30.1
+location=$2   # the URL this push goes to ($1 is the remote's name)
+
+refuse() {
+    echo "pre-push: $*; nothing was pushed" >&2
+    exit 1
+}
+
+command -v gitleaks >/dev/null ||
+    refuse "gitleaks not found; install $want, the checksum-pinned release in .github/workflows/gitleaks.yml"
+have=$(gitleaks version 2>/dev/null </dev/null) || have=unknown
+[ "$have" = "$want" ] || refuse "gitleaks is $have, CI runs $want"
+
+# In-repo allowlists: CI refuses them, and gitleaks would read them here.
+unset GITLEAKS_CONFIG GITLEAKS_CONFIG_TOML
+allowlists=(.gitleaks.toml .gitleaksignore)
+for f in "${allowlists[@]}"; do
+    [ ! -e "$f" ] || refuse "$f exists; an allowlist needs the developer's review (D79)"
+done
+
+# See the objects the push sends. Every git command here, gitleaks' own
+# git log included, would follow refs/replace/* and scan a stand-in, while
+# the pack holds the real commit (git-replace(1): pack transfer ignores
+# them). Grafts rewrite history the same way.
+export GIT_NO_REPLACE_OBJECTS=1
+[ ! -e "$(git rev-parse --git-path info/grafts)" ] ||
+    refuse "info/grafts rewrites history, so the scan would not see what is sent"
+
+# What the destination has now: its tips that exist here. $location is
+# the URL this push goes to (pushurl and pushInsteadOf applied; git runs
+# the hook once per URL), so excluding only these tips scans exactly the
+# commits the push sends, whatever the remote-tracking refs say.
+# ls-remote applies url.*.insteadOf again, and a rewrite would list
+# another repo, so a URL it rewrites is refused.
+[ "$(git ls-remote --get-url -- "$location" </dev/null)" = "$location" ] ||
+    refuse "an insteadOf rule rewrites $location, so its tips cannot be listed"
+# ls-remote also reads a remote section named after the URL itself
+# (remote.<url>.uploadpack, .vcs, ...), which the push to a named remote
+# never uses, so such a section could list another repo too.
+while read -r key; do
+    sub=${key#remote.}
+    [ "${sub%.*}" != "$location" ] ||
+        refuse "git config has $key, which ls-remote would use for $location"
+done < <(git config --name-only --get-regexp '^remote\.' </dev/null || true)
+listing=$(git ls-remote -- "$location" </dev/null) || refuse "cannot list $location"
+known=()
+while read -r sha _; do
+    if [ -n "$sha" ] && git cat-file -e "$sha^{commit}" 2>/dev/null; then
+        known+=("$sha")
+    fi
+done <<<"$listing"
+
+while read -r local_ref local_sha remote_ref _; do
+    [[ $local_sha =~ ^0+$ ]] && continue          # a delete sends no commits
+    git cat-file -e "$local_sha^{commit}" 2>/dev/null ||
+        refuse "$local_ref is not a commit, so gitleaks cannot scan it"
+    # The commits to send, and the boundary: the commits the remote has
+    # that they sit on. Excluding the boundary gives the same set as
+    # excluding every known tip, in an argument short enough for
+    # --log-opts (one exec argument is capped at 128 KiB on Linux).
+    walk=("$local_sha")
+    [ ${#known[@]} -eq 0 ] || walk+=(--not "${known[@]}")
+    listed=$(git rev-list --boundary "${walk[@]}" </dev/null) ||
+        refuse "git cannot list the commits for $local_ref"
+    grep -q '^[^-]' <<<"$listed" || continue      # the remote has them all
+    range=("$local_sha")
+    boundary=$(sed -n 's/^-//p' <<<"$listed" | sort -u)
+    [ -z "$boundary" ] || range+=(--not $boundary)
+    hits=$(git log -1 --full-history -m --format=%H "${range[@]}" -- "${allowlists[@]}" </dev/null) ||
+        refuse "git cannot check $local_ref for a gitleaks allowlist"
+    [ -z "$hits" ] || refuse "a commit for $local_ref adds or changes a gitleaks allowlist (D79)"
+    # git log reads the user's config: colour codes, textconv filters,
+    # combined merge diffs and a hidden root diff each blind gitleaks, so
+    # every diff option it depends on is pinned here. --diff-merges=separate
+    # is CI's -m without log.diffMerges, which -m follows.
+    pin="--diff-merges=separate --text --no-textconv --no-color --root"
+    rc=0
+    log=$(gitleaks git . --no-banner --redact --ignore-gitleaks-allow --verbose \
+            --no-color --exit-code 42 --log-opts="${range[*]} $pin" \
+            2>&1 </dev/null) || rc=$?
+    printf '%s\n' "$log" >&2
+    [ "$rc" -ne 42 ] || refuse "gitleaks found a secret in $local_ref -> $remote_ref; take it out and rotate the key"
+    [ "$rc" -eq 0 ] || refuse "gitleaks failed (exit $rc) on $local_ref"
+    if grep -qE '^[^ ]+ (ERR|FTL) ' <<<"$log"; then
+        refuse "gitleaks reported an error on $local_ref, so the scan is not trusted"
+    fi
+done
+exit 0
