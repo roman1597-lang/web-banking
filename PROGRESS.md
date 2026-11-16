@@ -119,6 +119,8 @@ are decided when that phase starts; ★ marks the current recommendation.
 | D79 | CI and secret scan (replaces S8, which said "from phase 12") | From phase 2, GitHub Actions on every pull request: `npm test`, `tsc --noEmit`, `npm run lint:api`, plus the Postman CLI run once every route exists; gitleaks on every push. Nothing on GitHub blocks a red merge (D26), so the AI's merge (D56) waits for green checks. A tests-first task (D41) shares one pull request with its code, or CI is red by design | 2026-11-16 |
 | D80 | Where the tests live | `server/test/`, apart from the code: the test-writer's guard hook (`GitProject/.claude/hooks/agent-guard.py`) lets it read only the spec files and that folder, and write only there | 2026-11-16 |
 | D81 | How a test builds the app (the seam the test-writer codes against) | `createApp(deps)` in `server/src/app.ts`, with `deps` = `{ store, mailer, clock, config }`; each test builds a fresh app with the in-memory store, a fake mailer that records each code, a fake clock and throwaway secrets; only `server/src/server.ts` calls `listen`, with the real ones. Consequence: services read time only from `clock`, and the JWT check gets it too (`jsonwebtoken`: `clockTimestamp`; `jose`: `currentDate`), or token expiry can't be tested. Chosen over Jest's fake timers: those fake time for the whole process, and a spec-only test-writer can't know which code reads time | 2026-11-16 |
+| D82 | Argon2id code for passwords (D13) | The `argon2` package (0.45.2): one PHC string holds the salt and the settings, with `verify` and a re-hash check; its README says it becomes a thin layer over Node's built-in `crypto.argon2` once every supported Node has it. Chosen over `@node-rs/argon2` (no gain here) and the built-in (raw bytes: the salt, the format and a constant-time compare would be AI-written) | 2026-11-16 |
+| D83 | JWT library (D5, D32) | `jose` (6.2.17): 0 dependencies, TypeScript built in; `jwtVerify` takes the algorithm allow-list and `currentDate` (D81). Chosen over `jsonwebtoken` (10 dependencies, separate types) | 2026-11-16 |
 
 **D10 - spec gaps:**
 
@@ -251,9 +253,11 @@ reason.
 
 **Kickoff nudge (D78):** CI and gitleaks: taken 2026-11-16 (D79).
 
-- [ ] CI (D79): a GitHub Actions workflow on every pull request runs
-  `npm test`, `tsc --noEmit` and `npm run lint:api`; the Postman CLI run
-  joins once every route exists
+- [x] CI (D79), 2026-11-16: `.github/workflows/ci.yml` runs on every pull
+  request: `npm run lint:api` and the three check scripts; a spec break
+  turned it red, its revert green again (PR #16)
+- [ ] CI joins (D79): `npm test` and `tsc --noEmit` in the pull request
+  that creates `server/`; the Postman CLI run once every route exists
 - [ ] gitleaks on every push (D79): a committed secret fails at once, not
   at the phase-6 scan (D23)
 - [ ] Express server, data in memory
@@ -520,6 +524,7 @@ evidence: fill them even when the answer is "nothing".
 
 | Date | Phase | Task | AI tool | AI got wrong | Caught by | Lesson |
 |---|---|---|---|---|---|---|
+| 2026-11-16 | 2 | CI on every pull request (D79), the reviewer's first real run; D82, D83 | Claude Code, Opus 5.5; the reviewer on Opus | my first try at downloading gitleaks to scan locally was blocked by auto mode (running a downloaded binary); my revert command had a bad flag (`-q`), so the red run stayed red until I redid it; the reviewer's guard refuses every `gh api` call, reads too, so it used `git ls-remote` | auto mode; the command's usage error; the reviewer's own report | prove a check can fail: push a break, watch it turn red, revert; read a command's exit before you trust the next step |
 | 2026-11-16 | 2 | D58's two agents (test-writer, reviewer), their guard hook, D80 | Claude Code, Opus 5.5; the agents on Sonnet and Opus | my first agent test ran in this session, which never saw the new agent files (it was a pre-spawned background session); the reviewer's report placed the guard in `web-banking/.claude/hooks/`, a path it guessed, marked "assuming" | the Agent tool's "not found" error; a fresh headless run; reading the report against the install | test a new agent in a fresh session; an agent's "assuming" is a guess to check, not a fact |
 | 2026-11-16 | 2 | Phase order (D77), kickoff nudges (D78), CI and gitleaks from phase 2 (D79) | Claude Code, Opus 5.5 | my first rating read only the sheet, so three of its fixes were already here: tests first (D41), the passcode in phase 2 (D3), the security picks | re-reading this file before the second pass | check the tracker, not only the spec, before suggesting a change |
 | 2026-11-15 | 2 | Phase-2 learning file (D71): 24 worksheet questions mapped to the 16 kickoff decisions and the "Watch AI for" list; facts run on Node 26 (both races, ts-jest vs Babel, bcrypt's 72 bytes) | Claude Code, Opus 5.5 | the D71 option, written by the AI at the kickoff, counted 22 worksheet questions; the map needs 24 | listing each question against each decision | a count in a decision row is a guess until it is listed out |
