@@ -52,6 +52,7 @@ commit_file() { echo "$2" >"$1" && git add "$1" && git commit -qm "$1"; }
 leak_branch() {
     git switch -q -c "$1" main && commit_file "$1.txt" "$(fake_key)" && git switch -q main
 }
+echo "* diff=hide" >"$tmp/conv-attrs"
 allow_all() { printf '[extend]\nuseDefault = true\n[[allowlists]]\nregexes = [".*"]\n'; }
 
 git init -q --bare -b main "$tmp/origin.git"
@@ -233,6 +234,34 @@ expect refuse "an allowlist added and removed in the pushed commits" git push -q
 said "adds or changes a gitleaks allowlist"
 absent origin.git refs/heads/allow
 git switch -q main
+
+# The developer's git config reaches gitleaks' own git log: each of these
+# settings blinded it until the hook pinned the diff options.
+leak_branch l-color
+expect refuse "a secret pushed under color.ui=always" \
+    git -c color.ui=always -c color.diff=always push -q origin l-color
+said "gitleaks found a secret"
+absent origin.git refs/heads/l-color
+
+leak_branch l-conv
+expect refuse "a secret under a textconv that hides it" \
+    git -c core.attributesFile="$tmp/conv-attrs" -c diff.hide.textconv=true push -q origin l-conv
+said "gitleaks found a secret"
+absent origin.git refs/heads/l-conv
+
+expect refuse "a merge secret under log.diffMerges=combined" \
+    git -c log.diffMerges=combined push -q origin m2
+said "gitleaks found a secret"
+absent origin.git refs/heads/m2
+
+git switch -q --orphan root-leak
+git rm -rqf . >/dev/null 2>&1 || true
+commit_file root.txt "$(fake_key)"
+git switch -q -f main
+expect refuse "a secret in a root commit under log.showRoot=false" \
+    git -c log.showRoot=false push -q origin root-leak
+said "gitleaks found a secret"
+absent origin.git refs/heads/root-leak
 
 # gitleaks itself: missing, another version, an error it exits 0 on.
 gl_dir=$(dirname "$(command -v gitleaks)")

@@ -72,9 +72,13 @@ while read -r local_ref local_sha remote_ref _; do
     hits=$(git log -1 --full-history -m --format=%H "${range[@]}" -- "${allowlists[@]}" </dev/null) ||
         refuse "git cannot check $local_ref for a gitleaks allowlist"
     [ -z "$hits" ] || refuse "a commit for $local_ref adds or changes a gitleaks allowlist (D79)"
+    # git log reads the user's config: colour codes, textconv filters,
+    # combined merge diffs and a hidden root diff each blind gitleaks, so
+    # every diff option it depends on is pinned here.
+    pin="-m --text --no-textconv --no-color --diff-merges=separate --root"
     rc=0
     log=$(gitleaks git . --no-banner --redact --ignore-gitleaks-allow --verbose \
-            --no-color --exit-code 42 --log-opts="${range[*]} -m --text" \
+            --no-color --exit-code 42 --log-opts="${range[*]} $pin" \
             2>&1 </dev/null) || rc=$?
     printf '%s\n' "$log" >&2
     [ "$rc" -ne 42 ] || refuse "gitleaks found a secret in $local_ref -> $remote_ref; take it out and rotate the key"
