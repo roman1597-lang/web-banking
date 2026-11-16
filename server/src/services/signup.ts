@@ -9,7 +9,7 @@
 import { randomInt } from 'node:crypto';
 import type { Deps } from '../app';
 import { ApiError } from '../errors';
-import type { Account } from '../store/store';
+import { type Account, newVersion } from '../store/store';
 import { hashPasscode, newPasscode, PASSCODE_LIFETIME_MS, PASSCODE_TRIES, RESEND_AFTER_MS } from './passcode';
 import { hashPassword } from './password';
 
@@ -34,24 +34,16 @@ function startingBalanceAgorot(): number {
 export async function signUp(deps: Deps, input: SignUpInput): Promise<SignUpResult> {
   const { store, mailer, clock, config } = deps;
   const { email } = input;
-  // The slow hash runs before the check-and-write, never between them.
+  // Cheap checks first, so a request that ends in 409 or 429 never pays for
+  // the slow hash; the write below checks again, against what it replaces.
+  refuseIfTakenOrTooSoon(await store.getAccount(email), clock.now());
   const passwordHash = await hashPassword(input.password);
   const code = newPasscode();
 
   for (let attempt = 0; attempt < SWAP_TRIES; attempt += 1) {
     const current = await store.getAccount(email);
     const now = clock.now();
-    if (current?.verified) {
-      throw new ApiError(409, 'EMAIL_TAKEN', 'This email is already registered.');
-    }
-    if (current?.pending) {
-      const waitMs = current.pending.sentAt.getTime() + RESEND_AFTER_MS - now.getTime();
-      if (waitMs > 0) {
-        throw new ApiError(429, 'RESEND_TOO_SOON', 'Wait a minute before asking for a new passcode.', undefined, {
-          'Retry-After': String(Math.max(1, Math.ceil(waitMs / 1000))),
-        });
-      }
-    }
+    refuseIfTakenOrTooSoon(current, now);
     const next: Account = {
       ...(current ?? { email, verified: false, balanceAgorot: startingBalanceAgorot() }),
       pending: {
@@ -62,7 +54,7 @@ export async function signUp(deps: Deps, input: SignUpInput): Promise<SignUpResu
         expiresAt: new Date(now.getTime() + PASSCODE_LIFETIME_MS),
         triesLeft: PASSCODE_TRIES,
       },
-      version: (current?.version ?? 0) + 1,
+      version: newVersion(),
     };
     if (!(await store.swapAccount(email, current, next))) continue; // another write came first
 
@@ -72,10 +64,24 @@ export async function signUp(deps: Deps, input: SignUpInput): Promise<SignUpResu
       // D93: put back what was there, under a new version, so no request
       // that read `next` mistakes the restored record for it; a later write
       // by another request stays.
-      await store.swapAccount(email, next, current && { ...current, version: next.version + 1 });
+      await store.swapAccount(email, next, current && { ...current, version: newVersion() });
       throw err;
     }
     return { status: current ? 200 : 201, email };
   }
   throw new Error(`sign-up for one email lost ${SWAP_TRIES} write races in a row`);
+}
+
+/** 409 for a verified email; 429 with Retry-After inside the 60 s window. */
+function refuseIfTakenOrTooSoon(current: Account | undefined, now: Date): void {
+  if (current?.verified) {
+    throw new ApiError(409, 'EMAIL_TAKEN', 'This email is already registered.');
+  }
+  if (!current?.pending) return;
+  const waitMs = current.pending.sentAt.getTime() + RESEND_AFTER_MS - now.getTime();
+  if (waitMs > 0) {
+    throw new ApiError(429, 'RESEND_TOO_SOON', 'Wait a minute before asking for a new passcode.', undefined, {
+      'Retry-After': String(Math.max(1, Math.ceil(waitMs / 1000))),
+    });
+  }
 }

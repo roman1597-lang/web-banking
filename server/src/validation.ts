@@ -7,8 +7,15 @@ import { ApiError, type FieldError } from './errors';
 
 const chars = (s: string) => [...s].length;
 
-/** Trimmed and lowercased at the API edge (D62); spec `Email`. */
-export const Email = z.string().trim().toLowerCase().max(254).pipe(z.email());
+/** Spec `Email`, checked as sent (after a trim), then lowercased (D62):
+ * lowercasing first would turn a non-ASCII address, such as one with the
+ * Kelvin sign U+212A, into a valid ASCII one. */
+export const Email = z
+  .string()
+  .trim()
+  .max(254)
+  .pipe(z.email())
+  .transform((s) => s.toLowerCase());
 
 /** Spec `Password` (D52): 15-64 characters, no character-type rules. */
 export const Password = z
