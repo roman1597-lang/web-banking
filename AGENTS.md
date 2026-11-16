@@ -20,9 +20,9 @@ React + TypeScript + Material UI in `client/`, Node.js + Express in
   drawn.
 - `npm run check:postman` - the collection in `postman/` has one request per
   spec operation and no header auth (D5, D33).
-- `bash scripts/test-pre-push.sh` - real pushes into throwaway remotes
-  show the pre-push secret check refuses each known bypass; it must print
-  `all cases passed` (D86).
+- `bash scripts/test-pre-push.sh` - real pushes into throwaway remotes,
+  in parallel (about 5 s), show the pre-push secret check refuses each
+  known bypass; it must print `all <N> cases passed` (D86).
 - The merge gate (D56, D79, D84), always main's copy, so a pull request
   cannot edit the gate it is judged by:
   `git fetch -q origin main && git show origin/main:scripts/merge-gate.py | python3 -I - <pr-number>`.

@@ -45,6 +45,14 @@ export GIT_NO_REPLACE_OBJECTS=1
 # another repo, so a URL it rewrites is refused.
 [ "$(git ls-remote --get-url -- "$location" </dev/null)" = "$location" ] ||
     refuse "an insteadOf rule rewrites $location, so its tips cannot be listed"
+# ls-remote also reads a remote section named after the URL itself
+# (remote.<url>.uploadpack, .vcs, ...), which the push to a named remote
+# never uses, so such a section could list another repo too.
+while read -r key; do
+    sub=${key#remote.}
+    [ "${sub%.*}" != "$location" ] ||
+        refuse "git config has $key, which ls-remote would use for $location"
+done < <(git config --name-only --get-regexp '^remote\.' </dev/null || true)
 listing=$(git ls-remote -- "$location" </dev/null) || refuse "cannot list $location"
 known=()
 while read -r sha _; do
@@ -74,8 +82,9 @@ while read -r local_ref local_sha remote_ref _; do
     [ -z "$hits" ] || refuse "a commit for $local_ref adds or changes a gitleaks allowlist (D79)"
     # git log reads the user's config: colour codes, textconv filters,
     # combined merge diffs and a hidden root diff each blind gitleaks, so
-    # every diff option it depends on is pinned here.
-    pin="-m --text --no-textconv --no-color --diff-merges=separate --root"
+    # every diff option it depends on is pinned here. --diff-merges=separate
+    # is CI's -m without log.diffMerges, which -m follows.
+    pin="--diff-merges=separate --text --no-textconv --no-color --root"
     rc=0
     log=$(gitleaks git . --no-banner --redact --ignore-gitleaks-allow --verbose \
             --no-color --exit-code 42 --log-opts="${range[*]} $pin" \
