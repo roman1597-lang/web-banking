@@ -1,0 +1,31 @@
+{
+  "name": "web-banking-server",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Web banking API: Express 5, TypeScript, data in memory (phase 2)",
+  "type": "commonjs",
+  "main": "dist/src/server.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node --env-file=.env dist/src/server.js",
+    "test": "jest",
+    "typecheck": "tsc --noEmit -p tsconfig.build.json && tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@types/express": "5.0.6",
+    "@types/jest": "30.0.0",
+    "@types/node": "26.6.6",
+    "@types/nodemailer": "8.0.2",
+    "@types/supertest": "7.2.1",
+    "jest": "30.5.2",
+    "supertest": "7.3.2",
+    "ts-jest": "29.4.15",
+    "typescript": "6.0.3"
+  },
+  "dependencies": {
+    "argon2": "0.45.2",
+    "express": "5.3.0",
+    "nodemailer": "10.6.0",
+    "zod": "4.6.7"
+  }
+}

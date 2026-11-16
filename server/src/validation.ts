@@ -1,0 +1,35 @@
+// Request bodies, checked with Zod (D14): one schema gives the check and the
+// type. A failed check becomes VALIDATION_FAILED with one entry per bad
+// field (D29). Lengths count characters (code points), as the spec's
+// JSON Schema does, not UTF-16 units: an emoji is one character.
+import { z } from 'zod';
+import { ApiError, type FieldError } from './errors';
+
+const chars = (s: string) => [...s].length;
+
+/** Trimmed and lowercased at the API edge (D62); spec `Email`. */
+export const Email = z.string().trim().toLowerCase().max(254).pipe(z.email());
+
+/** Spec `Password` (D52): 15-64 characters, no character-type rules. */
+export const Password = z
+  .string()
+  .refine((s) => chars(s) >= 15, 'Use at least 15 characters.')
+  .refine((s) => chars(s) <= 64, 'Use at most 64 characters.');
+
+/** Spec `Phone` (D51): E.164. */
+export const Phone = z
+  .string()
+  .regex(/^\+[1-9][0-9]{7,14}$/, 'Use the international format, such as +972501234567.');
+
+export const SignUpRequest = z.object({ email: Email, password: Password, phone: Phone });
+
+/** Parses `body` or throws VALIDATION_FAILED naming each bad field. */
+export function parseBody<T extends z.ZodType>(schema: T, body: unknown): z.output<T> {
+  const result = schema.safeParse(body);
+  if (result.success) return result.data;
+  const details: FieldError[] = result.error.issues.map((issue) => ({
+    field: issue.path.length > 0 ? issue.path.join('.') : 'body',
+    message: issue.message,
+  }));
+  throw new ApiError(400, 'VALIDATION_FAILED', 'Some fields are invalid.', details);
+}
