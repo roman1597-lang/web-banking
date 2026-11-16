@@ -19,7 +19,9 @@ export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@invalid
 export GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@invalid
 
-# Helpers. A case runs in its own folder, $dir, inside its clone.
+# Helpers. A case runs in its own folder, $dir, inside its clone. In a
+# case body, never chain setup steps with && on one line: set -e ignores a
+# failure in any but the last command of an && list.
 # expect <pass|refuse> <case name> <command...>
 expect() {
     local want=$1 name=$2 got=pass
@@ -93,7 +95,8 @@ exit 3'
 
 # The cases, one function each; the list below sets the order of the report.
 c_first_push() {
-    rm -rf ../origin.git && git init -q --bare -b main ../origin.git
+    rm -rf ../origin.git
+    git init -q --bare -b main ../origin.git
     expect pass "first push to an empty remote" git push -q origin main
 }
 c_clean_branch() {
@@ -228,7 +231,8 @@ c_merge() {
 c_attributes() {
     git switch -q -c attr main
     echo "*.secret -diff" >.gitattributes
-    git add .gitattributes && git commit -qm attributes
+    git add .gitattributes
+    git commit -qm attributes
     commit_file key.secret "$(fake_key)"
     expect refuse "a secret in a file .gitattributes marks -diff" git push -q origin attr
     said "gitleaks found a secret"
@@ -288,8 +292,10 @@ c_ignore() {
 c_allowlist_commit() {
     git switch -q -c allow main
     allow_all >.gitleaks.toml
-    git add .gitleaks.toml && git commit -qm "add an allowlist"
-    git rm -q .gitleaks.toml && git commit -qm "and take it out"
+    git add .gitleaks.toml
+    git commit -qm "add an allowlist"
+    git rm -q .gitleaks.toml
+    git commit -qm "and take it out"
     expect refuse "an allowlist added and removed in the pushed commits" git push -q origin allow
     said "adds or changes a gitleaks allowlist"
     absent origin.git refs/heads/allow
@@ -327,6 +333,21 @@ c_root() {
         git -c log.showRoot=false push -q origin root-leak
     said "gitleaks found a secret"
     absent origin.git refs/heads/root-leak
+}
+# Diff-header settings: the file names in the diff change shape.
+c_noprefix() {
+    leak_branch l-pfx
+    expect refuse "a secret pushed under diff.noprefix=true" \
+        git -c diff.noprefix=true push -q origin l-pfx
+    said "gitleaks found a secret"
+    absent origin.git refs/heads/l-pfx
+}
+c_mnemonic() {
+    leak_branch l-mnem
+    expect refuse "a secret pushed under diff.mnemonicPrefix=true" \
+        git -c diff.mnemonicPrefix=true push -q origin l-mnem
+    said "gitleaks found a secret"
+    absent origin.git refs/heads/l-mnem
 }
 # Commit-header settings: gitleaks then counts 0 commits, but must still
 # find the secret in the diff.
@@ -374,6 +395,7 @@ cases=(first_push clean_branch delete on_top at_old new_branch existing_branch
     force_push other_remote pushurl two_pushurls url insteadof url_section
     merge attributes inline_allow blob_tag replace grafts env_config toml
     ignore allowlist_commit color textconv combined root log_date pretty
+    noprefix mnemonic
     no_gitleaks version err_line exit_3)
 
 # run_case <name>: copy the fixture, run the case in it, keep its report.
