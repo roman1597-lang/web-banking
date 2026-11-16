@@ -29,6 +29,14 @@ expect() {
         fails=$((fails + 1))
     fi
 }
+# said <text>: the last push's output names the reason, so a refusal
+# for the wrong reason fails the case.
+said() {
+    if ! grep -qF "$1" "$tmp/out"; then
+        echo "FAIL  the hook did not say: $1"
+        fails=$((fails + 1))
+    fi
+}
 # remote_has <bare repo> <ref>: the ref exists there.
 remote_has() { git -C "$tmp/$1" rev-parse -q --verify "$2" >/dev/null; }
 # absent <bare repo> <ref>: a refused push must leave nothing behind.
@@ -68,6 +76,7 @@ absent origin.git refs/heads/clean
 git switch -q -c leak main
 commit_file leak.txt "$(fake_key)"
 expect refuse "a secret on a new branch" git push -q origin leak
+said "gitleaks found a secret"
 absent origin.git refs/heads/leak
 
 git switch -q main
@@ -82,6 +91,7 @@ git clone -q ../origin.git "$tmp/peer"
 peer_tip=$(git -C "$tmp/origin.git" rev-parse main)
 commit_file leak3.txt "$(fake_key)"
 expect refuse "a force push over a commit this clone lacks" git push -q --force origin main
+said "gitleaks found a secret"
 [ "$(git -C "$tmp/origin.git" rev-parse main)" = "$peer_tip" ] ||
     { echo "FAIL  main on origin moved"; fails=$((fails + 1)); }
 git reset -q --hard HEAD~1
@@ -98,6 +108,28 @@ expect refuse "a secret that only another remote's branch holds" \
     git push -q origin other/side:refs/heads/copy
 absent origin.git refs/heads/copy
 
+# Fetch from one repo, push to another: the tips must come from where the
+# push goes, or other.git's copy of the secret hides it.
+git remote add split ../other.git
+git config remote.split.pushurl ../origin.git
+expect refuse "a secret the fetch URL has and the push URL lacks" \
+    git push -q split other/side:refs/heads/split-copy
+said "gitleaks found a secret"
+absent origin.git refs/heads/split-copy
+
+# Two push URLs: git runs the hook once per URL; other.git has the secret,
+# origin.git does not.
+git remote add both ../other.git
+git config --add remote.both.pushurl ../other.git
+git config --add remote.both.pushurl ../origin.git
+expect refuse "a secret one of two push URLs lacks" \
+    git push -q both other/side:refs/heads/both-copy
+absent origin.git refs/heads/both-copy
+
+expect refuse "a secret pushed to a URL, not a remote's name" \
+    git push -q ../origin.git other/side:refs/heads/url-copy
+absent origin.git refs/heads/url-copy
+
 # A secret that only a merge commit adds (git log shows it only with -m).
 git switch -q -c m1 main
 commit_file m1.txt one
@@ -111,8 +143,27 @@ expect refuse "a secret added in a merge commit" git push -q origin m2
 absent origin.git refs/heads/m2
 git switch -q main
 
+# A file .gitattributes marks -diff: git log hides it without --text.
+git switch -q -c attr main
+echo "*.secret -diff" >.gitattributes
+git add .gitattributes && git commit -qm attributes
+commit_file key.secret "$(fake_key)"
+expect refuse "a secret in a file .gitattributes marks -diff" git push -q origin attr
+said "gitleaks found a secret"
+absent origin.git refs/heads/attr
+git switch -q main
+
+# A gitleaks:allow comment on the secret's line: CI ignores such comments.
+git switch -q -c inline main
+commit_file inline.txt "$(fake_key) # gitleaks:allow"
+expect refuse "a secret with a gitleaks:allow comment" git push -q origin inline
+said "gitleaks found a secret"
+absent origin.git refs/heads/inline
+git switch -q main
+
 git tag blobtag "$(fake_key | git hash-object -w --stdin)"
 expect refuse "a tag that points at a blob" git push -q origin refs/tags/blobtag
+said "is not a commit"
 absent origin.git refs/tags/blobtag
 
 # Each case below gets its own secret branch, so one leak that gets
@@ -126,6 +177,7 @@ absent origin.git refs/heads/l-env
 leak_branch l-toml
 allow_all >.gitleaks.toml
 expect refuse "an untracked .gitleaks.toml" git push -q origin l-toml
+said ".gitleaks.toml exists"
 rm .gitleaks.toml
 absent origin.git refs/heads/l-toml
 
@@ -141,6 +193,7 @@ allow_all >.gitleaks.toml
 git add .gitleaks.toml && git commit -qm "add an allowlist"
 git rm -q .gitleaks.toml && git commit -qm "and take it out"
 expect refuse "an allowlist added and removed in the pushed commits" git push -q origin allow
+said "adds or changes a gitleaks allowlist"
 absent origin.git refs/heads/allow
 git switch -q main
 
@@ -155,11 +208,18 @@ printf '#!/bin/sh\n[ "$1" = version ] && echo 8.29.0\nexit 0\n' >"$tmp/shim/gitl
 chmod +x "$tmp/shim/gitleaks"
 leak_branch l-ver
 expect refuse "another gitleaks version" env PATH="$tmp/shim:$no_gl" git push -q origin l-ver
+said "CI runs 8.30.1"
 absent origin.git refs/heads/l-ver
 printf '#!/bin/sh\nif [ "$1" = version ]; then echo 8.30.1; exit 0; fi\necho "6:00PM ERR [git] fatal: boom" >&2\nexit 0\n' >"$tmp/shim/gitleaks"
 leak_branch l-err
 expect refuse "gitleaks logs an error and exits 0" env PATH="$tmp/shim:$no_gl" git push -q origin l-err
+said "reported an error"
 absent origin.git refs/heads/l-err
+printf '#!/bin/sh\nif [ "$1" = version ]; then echo 8.30.1; exit 0; fi\nexit 3\n' >"$tmp/shim/gitleaks"
+leak_branch l-rc
+expect refuse "gitleaks exits 3, an error, not a leak" env PATH="$tmp/shim:$no_gl" git push -q origin l-rc
+said "gitleaks failed (exit 3)"
+absent origin.git refs/heads/l-rc
 
 if [ "$fails" -eq 0 ]; then
     echo "all cases passed"

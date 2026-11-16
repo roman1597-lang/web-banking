@@ -10,7 +10,7 @@
 set -euo pipefail
 
 want=8.30.1
-remote=$1
+location=$2   # the URL this push goes to ($1 is the remote's name)
 
 refuse() {
     echo "pre-push: $*; nothing was pushed" >&2
@@ -29,10 +29,11 @@ for f in "${allowlists[@]}"; do
     [ ! -e "$f" ] || refuse "$f exists; an allowlist needs the developer's review (D79)"
 done
 
-# What the remote has now: its tips that exist here. Excluding only these
-# scans exactly the commits the push sends, whatever the local
-# remote-tracking refs say (stale, or another remote's).
-listing=$(git ls-remote "$remote" </dev/null) || refuse "cannot list $remote"
+# What the destination has now: its tips that exist here. $location is
+# the URL this push goes to (pushurl and pushInsteadOf applied; git runs
+# the hook once per URL), so excluding only these tips scans exactly the
+# commits the push sends, whatever the remote-tracking refs say.
+listing=$(git ls-remote "$location" </dev/null) || refuse "cannot list $location"
 known=()
 while read -r sha _; do
     if [ -n "$sha" ] && git cat-file -e "$sha^{commit}" 2>/dev/null; then
@@ -44,13 +45,21 @@ while read -r local_ref local_sha remote_ref _; do
     [[ $local_sha =~ ^0+$ ]] && continue          # a delete sends no commits
     git cat-file -e "$local_sha^{commit}" 2>/dev/null ||
         refuse "$local_ref is not a commit, so gitleaks cannot scan it"
-    range=("$local_sha")
-    [ ${#known[@]} -eq 0 ] || range+=(--not "${known[@]}")
-    git rev-list --quiet "${range[@]}" </dev/null ||
+    # The commits to send, and the boundary: the commits the remote has
+    # that they sit on. Excluding the boundary gives the same set as
+    # excluding every known tip, in an argument short enough for
+    # --log-opts (one exec argument is capped at 128 KiB on Linux).
+    walk=("$local_sha")
+    [ ${#known[@]} -eq 0 ] || walk+=(--not "${known[@]}")
+    listed=$(git rev-list --boundary "${walk[@]}" </dev/null) ||
         refuse "git cannot list the commits for $local_ref"
-    if [ -n "$(git log -1 --full-history -m --format=%H "${range[@]}" -- "${allowlists[@]}" </dev/null)" ]; then
-        refuse "a commit for $local_ref adds or changes a gitleaks allowlist (D79)"
-    fi
+    grep -q '^[^-]' <<<"$listed" || continue      # the remote has them all
+    range=("$local_sha")
+    boundary=$(sed -n 's/^-//p' <<<"$listed" | sort -u)
+    [ -z "$boundary" ] || range+=(--not $boundary)
+    hits=$(git log -1 --full-history -m --format=%H "${range[@]}" -- "${allowlists[@]}" </dev/null) ||
+        refuse "git cannot check $local_ref for a gitleaks allowlist"
+    [ -z "$hits" ] || refuse "a commit for $local_ref adds or changes a gitleaks allowlist (D79)"
     rc=0
     log=$(gitleaks git . --no-banner --redact --ignore-gitleaks-allow --verbose \
             --no-color --exit-code 42 --log-opts="${range[*]} -m --text" \
