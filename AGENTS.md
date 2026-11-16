@@ -26,8 +26,10 @@ React + TypeScript + Material UI in `client/`, Node.js + Express in
   It waits for the pull request's checks, then exits 0 only when the PR's
   head is your local `HEAD`, every check on it passed, and both
   `CI / checks` and `gitleaks / scan` are among them. Exit 3: the PR
-  changes a guarded file (`.github/`, the gate, gitleaks settings), so the
-  developer reviews it (step 4).
+  changes what CI runs or how it is judged (`.github/`, `scripts/`,
+  `redocly.yaml`, `.nvmrc`, gitleaks settings, the `scripts` field of a
+  `package.json`; a rename counts under both paths), so the developer
+  reviews it (step 4).
 
 ## Rules for code
 

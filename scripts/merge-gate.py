@@ -9,8 +9,8 @@ with fewer checks.
   never as a commit status that borrows the name.
 - The head must match `git rev-parse HEAD`, so a push after the checks
   ran cannot merge untested; merge with --match-head-commit <that sha>.
-- A pull request that changes a guarded file (CI, this gate, gitleaks
-  settings) exits 3: the developer reviews it (D84). Pass --developer-ok
+- A pull request that changes a guarded file (what CI runs, this gate,
+  gitleaks settings) exits 3: the developer reviews it (D84). Pass --developer-ok
   only right after his chat message "merge #<number>".
 - Run main's copy, so a pull request cannot edit the gate it is judged by:
   git fetch -q origin main &&
@@ -23,8 +23,12 @@ import sys
 import time
 
 NEED = {("CI", "checks"), ("gitleaks", "scan")}
-GUARDED = (".github/", "scripts/merge-gate.py", ".gitleaks.toml",
-           ".gitleaksignore")
+# What CI runs or how it is judged (D84): the workflows, the scripts the
+# checks run (the gate too), their configs, and the `scripts` field of
+# any package.json (checked separately: a dependency bump is not guarded).
+GUARDED_DIRS = (".github/", "scripts/")
+GUARDED_FILES = (".gitleaks.toml", ".gitleaksignore", "redocly.yaml",
+                 ".nvmrc")
 TRIES = int(os.environ.get("GATE_TRIES", "60"))  # 60 x 10 s = 10 min
 WAIT = 10
 
@@ -49,10 +53,27 @@ def state(pr):
     return data["headRefOid"], entries
 
 
-def guarded(pr):
-    files = run("gh", "pr", "diff", pr, "--name-only").splitlines()
-    return [f for f in files
-            if f.startswith(GUARDED[0]) or f in GUARDED[1:]]
+def npm_scripts(rev, path):
+    try:
+        return json.loads(run("git", "show", f"{rev}:{path}")).get("scripts")
+    except (subprocess.CalledProcessError, ValueError):
+        return None  # absent on that side, or not valid JSON
+
+
+def guarded():
+    """Guarded files this branch changes against origin/main. Local git,
+    with --no-renames: a rename lists both paths, so a guarded file cannot
+    leave the list by moving. HEAD equals the PR head (checked first)."""
+    run("git", "fetch", "-q", "origin", "main")
+    files = run("git", "diff", "--name-only", "--no-renames",
+                "origin/main...HEAD").splitlines()
+    hits = [f for f in files
+            if f.startswith(GUARDED_DIRS) or f in GUARDED_FILES]
+    for f in files:
+        if f.rsplit("/", 1)[-1] == "package.json" and (
+                npm_scripts("origin/main", f) != npm_scripts("HEAD", f)):
+            hits.append(f + " (scripts)")
+    return hits
 
 
 def main():
@@ -74,7 +95,7 @@ def main():
             if bad:
                 sys.exit("gate: red: "
                          + ", ".join(f"{a} / {b}" for a, b in sorted(bad, key=str)))
-            touched = guarded(pr)
+            touched = guarded()
             if touched and not ok:
                 print("gate: guarded files changed: " + ", ".join(touched))
                 print("gate: the developer reviews this PR (D84); "
@@ -93,4 +114,5 @@ def main():
                 or "a check still running"))
 
 
-main()
+if __name__ == "__main__":
+    main()
