@@ -117,6 +117,7 @@ are decided when that phase starts; ★ marks the current recommendation.
 | D77 | Phase order (sheet numbers kept) | Run order under "Status": Docker inside deploy, phase 13's Cypress path inside the frontend, CI from phase 2 (D79), Jitsi last. His test: the natural order to learn and build; each phase uses only what earlier ones built | 2026-11-16 |
 | D78 | Kickoff nudges | A `Kickoff nudge` line in each phase: what it could take in at its kickoff. The kickoff checklist offers it; each item he takes becomes a task in that phase | 2026-11-16 |
 | D79 | CI and secret scan (replaces S8, which said "from phase 12") | From phase 2, GitHub Actions on every pull request: `npm test`, `tsc --noEmit`, `npm run lint:api`, plus the Postman CLI run once every route exists; gitleaks on every push. Nothing on GitHub blocks a red merge (D26), so the AI's merge (D56) waits for green checks. A tests-first task (D41) shares one pull request with its code, or CI is red by design | 2026-11-16 |
+| D80 | Where the tests live | `server/test/`, apart from the code: the test-writer's guard hook (`GitProject/.claude/hooks/agent-guard.py`) lets it read only the spec files and that folder, and write only there | 2026-11-16 |
 
 **D10 - spec gaps:**
 
@@ -262,6 +263,10 @@ reason.
   separate session, before the code (D41)
 - [x] Kickoff checklist walked (2026-11-15): gaps added as D66-D72; D57's ★ moved, D60's tool named
 - [x] D12, D13, D14 decided (2026-11-15, with D32, D34, D57, D58, D60, D64, D66-D72)
+- [x] D58's agents (2026-11-16): `test-writer` and `reviewer` in
+  `GitProject/.claude/agents/` (D73, D74), with a guard hook; a fresh
+  session's run showed each refusal and each allowed call; flow steps 3-4
+  in `AGENTS.md` name them
 - [ ] `/security-review` (Claude Code, built in) on the auth middleware
   and transfer pull requests: the AI reminds you at the kickoff and runs
   it when those PRs open (AI idea, your "try", 2026-11-14)
@@ -512,6 +517,7 @@ evidence: fill them even when the answer is "nothing".
 
 | Date | Phase | Task | AI tool | AI got wrong | Caught by | Lesson |
 |---|---|---|---|---|---|---|
+| 2026-11-16 | 2 | D58's two agents (test-writer, reviewer), their guard hook, D80 | Claude Code, Opus 5.5; the agents on Sonnet and Opus | my first agent test ran in this session, which never saw the new agent files (it was a pre-spawned background session); the reviewer's report placed the guard in `web-banking/.claude/hooks/`, a path it guessed, marked "assuming" | the Agent tool's "not found" error; a fresh headless run; reading the report against the install | test a new agent in a fresh session; an agent's "assuming" is a guess to check, not a fact |
 | 2026-11-16 | 2 | Phase order (D77), kickoff nudges (D78), CI and gitleaks from phase 2 (D79) | Claude Code, Opus 5.5 | my first rating read only the sheet, so three of its fixes were already here: tests first (D41), the passcode in phase 2 (D3), the security picks | re-reading this file before the second pass | check the tracker, not only the spec, before suggesting a change |
 | 2026-11-15 | 2 | Phase-2 learning file (D71): 24 worksheet questions mapped to the 16 kickoff decisions and the "Watch AI for" list; facts run on Node 26 (both races, ts-jest vs Babel, bcrypt's 72 bytes) | Claude Code, Opus 5.5 | the D71 option, written by the AI at the kickoff, counted 22 worksheet questions; the map needs 24 | listing each question against each decision | a count in a decision row is a guess until it is listed out |
 | 2026-11-14 | 1 | Phase-1 close: review verdicts applied, D61 in the spec, diagram 1 and the Postman verify request | Claude Code, Opus 5.5 | nothing caught | the four checks and a render of the diagrams | - |

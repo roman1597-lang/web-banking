@@ -47,13 +47,20 @@ decisions. He thinks while you keep writing.
 
 1. **Pick** the next task in `PROGRESS.md` whose decisions are made.
 2. **Brief** it in a few lines: goal, limits, the check that proves it.
-3. **Tests first** (from phase 2, D41): write them from the spec alone, in
-   a separate session or subagent that has not seen the code, so they
-   cannot copy a bug.
+3. **Tests first** (from phase 2, D41): give the brief to the
+   `test-writer` subagent (`GitProject/.claude/agents/`, D73). It writes
+   the tests from the spec alone, in `server/test/` (D80); a hook keeps it
+   out of the code, so the tests cannot copy a bug. Commit them as the
+   first commit on the task's branch (step 4 names it). Never change a
+   test to make the code pass: a test that looks wrong goes back to the
+   test-writer with the reason, or to the developer when the spec is
+   unclear.
 4. **Build**, run every check (the commands above, the tests), and fix
    until they pass. Then commit the task on its own branch,
    `<type>/<short-name>` with type `feat`, `fix`, `docs`, `test` or
-   `chore`, with the brief in the message. Push it and open a pull request
+   `chore`, with the brief in the message. Before you push, give the
+   branch to the `reviewer` subagent (D58); fix each finding in a new
+   commit and run it again until it says `ready to merge`. Push it and open a pull request
    whose description is the brief (D26). Never commit to `main` directly:
    GitHub cannot block it on this private repo. When every check passes
    and `gh pr view` shows `mergeStateStatus` CLEAN (GitHub needs a moment
