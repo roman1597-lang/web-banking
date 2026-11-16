@@ -118,6 +118,7 @@ are decided when that phase starts; ★ marks the current recommendation.
 | D78 | Kickoff nudges | A `Kickoff nudge` line in each phase: what it could take in at its kickoff. The kickoff checklist offers it; each item he takes becomes a task in that phase | 2026-11-16 |
 | D79 | CI and secret scan (replaces S8, which said "from phase 12") | From phase 2, GitHub Actions on every pull request: `npm test`, `tsc --noEmit`, `npm run lint:api`, plus the Postman CLI run once every route exists; gitleaks on every push. Nothing on GitHub blocks a red merge (D26), so the AI's merge (D56) waits for green checks. A tests-first task (D41) shares one pull request with its code, or CI is red by design | 2026-11-16 |
 | D80 | Where the tests live | `server/test/`, apart from the code: the test-writer's guard hook (`GitProject/.claude/hooks/agent-guard.py`) lets it read only the spec files and that folder, and write only there | 2026-11-16 |
+| D81 | How a test builds the app (the seam the test-writer codes against) | `createApp(deps)` in `server/src/app.ts`, with `deps` = `{ store, mailer, clock, config }`; each test builds a fresh app with the in-memory store, a fake mailer that records each code, a fake clock and throwaway secrets; only `server/src/server.ts` calls `listen`, with the real ones. Consequence: services read time only from `clock`, and the JWT check gets it too (`jsonwebtoken`: `clockTimestamp`; `jose`: `currentDate`), or token expiry can't be tested. Chosen over Jest's fake timers: those fake time for the whole process, and a spec-only test-writer can't know which code reads time | 2026-11-16 |
 
 **D10 - spec gaps:**
 
@@ -290,7 +291,9 @@ a 500 that sends `err.stack` or the raw message to the client; a JWT
 verified without pinning its algorithm; a refresh token that still works
 after it was used once (D32); a cookie set without `httpOnly` and an
 explicit `SameSite=Lax` (D5); a CI step deleted, skipped or marked
-`continue-on-error` to turn a red run green (D79).
+`continue-on-error` to turn a red run green (D79); time read from
+`Date.now()` or `new Date()` instead of `clock`, the JWT check included
+(D81).
 
 ### Phase 3 - MongoDB
 
