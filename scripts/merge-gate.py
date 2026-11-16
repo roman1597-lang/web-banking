@@ -10,7 +10,8 @@ with fewer checks.
 - The head must match `git rev-parse HEAD`, so a push after the checks
   ran cannot merge untested; merge with --match-head-commit <that sha>.
 - A pull request that changes a guarded file (what CI runs, this gate,
-  gitleaks settings) exits 3: the developer reviews it (D84). Pass --developer-ok
+  gitleaks settings, the AI's own rules) exits 3: the developer reviews it
+  (D84, D85). Pass --developer-ok
   only right after his chat message "merge #<number>".
 - Run main's copy, so a pull request cannot edit the gate it is judged by:
   git fetch -q origin main &&
@@ -26,9 +27,14 @@ NEED = {("CI", "checks"), ("gitleaks", "scan")}
 # What CI runs or how it is judged (D84): the workflows, the scripts the
 # checks run (the gate too), their configs, and the `scripts` field of
 # any package.json (checked separately: a dependency bump is not guarded).
+# Also the AI's own rules, at any depth (Claude Code loads nested ones):
+# AGENTS.md (it holds "never pass --developer-ok on your own"), the
+# CLAUDE.md files that load it, .mcp.json (new tools), and any .claude/
+# folder (settings, hooks, skills).
 GUARDED_DIRS = (".github/", "scripts/")
 GUARDED_FILES = (".gitleaks.toml", ".gitleaksignore", "redocly.yaml",
                  ".nvmrc")
+RULE_NAMES = ("AGENTS.md", "CLAUDE.md", "CLAUDE.local.md", ".mcp.json")
 TRIES = int(os.environ.get("GATE_TRIES", "60"))  # 60 x 10 s = 10 min
 WAIT = 10
 
@@ -63,12 +69,19 @@ def npm_scripts(rev, path):
 def guarded():
     """Guarded files this branch changes against origin/main. Local git,
     with --no-renames: a rename lists both paths, so a guarded file cannot
-    leave the list by moving. HEAD equals the PR head (checked first)."""
+    leave the list by moving. With -z, git quotes no path, so a name with
+    a non-ASCII character still matches. HEAD equals the PR head (checked
+    first)."""
     run("git", "fetch", "-q", "origin", "main")
-    files = run("git", "diff", "--name-only", "--no-renames",
-                "origin/main...HEAD").splitlines()
+    out = subprocess.run(
+        ["git", "diff", "--name-only", "-z", "--no-renames",
+         "origin/main...HEAD"],
+        check=True, capture_output=True, text=True).stdout
+    files = [f for f in out.split("\0") if f]
     hits = [f for f in files
-            if f.startswith(GUARDED_DIRS) or f in GUARDED_FILES]
+            if f.startswith(GUARDED_DIRS) or f in GUARDED_FILES
+            or f.rsplit("/", 1)[-1] in RULE_NAMES
+            or "/.claude/" in "/" + f]
     for f in files:
         if f.rsplit("/", 1)[-1] == "package.json" and (
                 npm_scripts("origin/main", f) != npm_scripts("HEAD", f)):
