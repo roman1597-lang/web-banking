@@ -51,6 +51,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/EmailOnly'
+        '418':
+          description: CI red-proof, reverted in the next commit
         '200':
           description: The account was unverified; a new passcode was sent
           content:
