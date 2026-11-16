@@ -9,6 +9,7 @@ import request = require('supertest');
 import { describe, it, expect } from '@jest/globals';
 import {
   buildApp,
+  createHoldingStore,
   postSignUp,
   postSignUpRaw,
   validBody,
@@ -295,6 +296,47 @@ describe('POST /api/auth/signup', () => {
       expectEmailOnly(firstRes, 201, 'dana@example.com');
       expect(mailer.sent).toHaveLength(1);
     });
+
+    it('race: A mid-send, +61 s, B held at its store write, A fails (500), D gets 201, B released: B is 429 and only D mails (D93, D61)', async () => {
+      const holding = createHoldingStore();
+      const { app, mailer, clock } = buildApp({ store: holding.store });
+
+      // a) hold A's send, and fail it when told
+      const failA = mailer.holdNextSendThenFail(new Error('A: send failed'));
+
+      // b) A: sign-up, not awaited; wait until A's send is in flight
+      const aSendStarted = mailer.nextSendStarted();
+      const a = postSignUp(app, validBody).then((res) => res);
+      await aSendStarted;
+
+      // c) 61 s pass
+      clock.advance(61 * 1000);
+
+      // d) B: sign-up, not awaited; wait until B's store write is held
+      const swap = holding.holdNextSwap();
+      const b = postSignUp(app, validBody).then((res) => res);
+      await swap.held;
+
+      // e) A's send fails: A answers 500 (its sign-up is rolled back)
+      failA();
+      const aRes = await a;
+      expectError(aRes, 500, 'INTERNAL_ERROR');
+
+      // f) D: sign-up: 201, one mail
+      const dRes = await postSignUp(app, validBody);
+      expectEmailOnly(dRes, 201, 'dana@example.com');
+      expect(mailer.sent).toHaveLength(1);
+      expect(mailer.sent.map((m) => m.to)).toEqual(['dana@example.com']);
+
+      // g) B's write is released: D's mail went out at this same instant, so B is 429
+      swap.release();
+      const bRes = await b;
+      expectError(bRes, 429, 'RESEND_TOO_SOON');
+      expectRetryAfter(bRes);
+      // no mail beyond D's after step c: A's failed attempt and D's are the only sends
+      expect(mailer.sent).toHaveLength(1);
+      expect(mailer.calls).toBe(2);
+    });
   });
 
   describe('400 VALIDATION_FAILED (D29, D51, D52, D62)', () => {
@@ -376,6 +418,12 @@ describe('POST /api/auth/signup', () => {
       it('edge: an email of 255 characters is refused', async () => {
         const email = emailOfLength(255);
         expect(email).toHaveLength(255);
+        await expectRefused({ ...validBody, email }, ['email']);
+      });
+
+      it('refuses an address with the Kelvin sign U+212A as sent: it is not a valid email (lowercasing it first would make it valid)', async () => {
+        const email = 'Kevin@example.com';
+        expect(email).not.toBe('Kevin@example.com');
         await expectRefused({ ...validBody, email }, ['email']);
       });
 

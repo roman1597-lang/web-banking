@@ -10,6 +10,7 @@ import type { Clock } from '../src/clock';
 import type { Config } from '../src/config';
 import type { Mailer } from '../src/mailer';
 import { createMemoryStore } from '../src/store/memory';
+import type { Store } from '../src/store/store';
 
 export interface SentMail {
   to: string;
@@ -24,7 +25,7 @@ export class FakeMailer implements Mailer {
   calls = 0;
 
   private failures: Error[] = [];
-  private gates: Array<Promise<void>> = [];
+  private gates: Array<Promise<Error | void>> = [];
   private startWaiters: Array<() => void> = [];
 
   async sendPasscode(to: string, code: string): Promise<void> {
@@ -35,7 +36,10 @@ export class FakeMailer implements Mailer {
 
     const gate = this.gates.shift();
     if (gate) {
-      await gate;
+      const gateFailure = await gate;
+      if (gateFailure) {
+        throw gateFailure;
+      }
     }
     const failure = this.failures.shift();
     if (failure) {
@@ -61,6 +65,20 @@ export class FakeMailer implements Mailer {
       }),
     );
     return release;
+  }
+
+  /**
+   * The next send waits; calling the returned function makes it reject with
+   * `error` (the mail is not recorded).
+   */
+  holdNextSendThenFail(error: Error = new Error('fake mailer failure')): () => void {
+    let fail!: () => void;
+    this.gates.push(
+      new Promise<Error>((resolve) => {
+        fail = () => resolve(error);
+      }),
+    );
+    return fail;
   }
 
   /** Resolves when the next `sendPasscode` call starts. */
@@ -90,6 +108,48 @@ export class FakeClock implements Clock {
   advance(ms: number): void {
     this.current = new Date(this.current.getTime() + ms);
   }
+}
+
+export interface HoldingStore {
+  store: Store;
+  /**
+   * The next `swapAccount` call is held (before it reaches the real store)
+   * until `release` is called. `held` resolves when that call arrives. Only
+   * one call is held per arming; later calls pass straight through.
+   */
+  holdNextSwap(): { held: Promise<void>; release: () => void };
+}
+
+/** The in-memory store behind a wrapper that can hold one `swapAccount` call. */
+export function createHoldingStore(): HoldingStore {
+  const inner = createMemoryStore();
+  const pending: Array<{ arrived: () => void; gate: Promise<void> }> = [];
+  const store: Store = {
+    getAccount: (email) => inner.getAccount(email),
+    swapAccount: async (email, expected, next) => {
+      const hold = pending.shift();
+      if (hold) {
+        hold.arrived();
+        await hold.gate;
+      }
+      return inner.swapAccount(email, expected, next);
+    },
+  };
+  return {
+    store,
+    holdNextSwap() {
+      let arrived!: () => void;
+      let release!: () => void;
+      const held = new Promise<void>((resolve) => {
+        arrived = resolve;
+      });
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      pending.push({ arrived, gate });
+      return { held, release };
+    },
+  };
 }
 
 /** Throwaway secrets (D70). Never a real key; add new Config fields here. */
