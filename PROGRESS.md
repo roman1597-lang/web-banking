@@ -360,7 +360,10 @@ deploy only on a merge with green CI (D79).
   Render deploys; phase 10's done-when check joins this phase's
 - [ ] Backend and frontend on public URLs
 - [ ] D7 decided
-- [ ] Repo made public after a gitleaks scan of the whole history (D23)
+- [ ] Repo made public after a gitleaks scan of the whole history (D23).
+  The scan fetches `+refs/pull/*:refs/remotes/pull/*` first: commits of
+  squash-merged branches live on there, outside `main`'s history, and
+  turn public with the repo (reviewer, 2026-11-16)
 
 **Done when:** sign up -> passcode -> dashboard -> transfer works on the
 deployed site, and phase 5's E2E path passes against it (D77); no secret
