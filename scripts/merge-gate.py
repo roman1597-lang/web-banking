@@ -9,8 +9,12 @@ with fewer checks.
   never as a commit status that borrows the name.
 - The head must match `git rev-parse HEAD`, so a push after the checks
   ran cannot merge untested; merge with --match-head-commit <that sha>.
-
-Usage: npm run -s gate -- <pr-number>
+- A pull request that changes a guarded file (CI, this gate, gitleaks
+  settings) exits 3: the developer reviews it (D84). Pass --developer-ok
+  only right after his chat message "merge #<number>".
+- Run main's copy, so a pull request cannot edit the gate it is judged by:
+  git fetch -q origin main &&
+  git show origin/main:scripts/merge-gate.py | python3 -I - <pr> [--developer-ok]
 """
 import json
 import os
@@ -19,6 +23,8 @@ import sys
 import time
 
 NEED = {("CI", "checks"), ("gitleaks", "scan")}
+GUARDED = (".github/", "scripts/merge-gate.py", ".gitleaks.toml",
+           ".gitleaksignore")
 TRIES = int(os.environ.get("GATE_TRIES", "60"))  # 60 x 10 s = 10 min
 WAIT = 10
 
@@ -43,10 +49,19 @@ def state(pr):
     return data["headRefOid"], entries
 
 
+def guarded(pr):
+    files = run("gh", "pr", "diff", pr, "--name-only").splitlines()
+    return [f for f in files
+            if f.startswith(GUARDED[0]) or f in GUARDED[1:]]
+
+
 def main():
-    if len(sys.argv) != 2:
-        sys.exit("usage: merge-gate.py <pr-number>")
-    pr, local = sys.argv[1], run("git", "rev-parse", "HEAD")
+    args = sys.argv[1:]
+    ok = "--developer-ok" in args
+    args = [a for a in args if a != "--developer-ok"]
+    if len(args) != 1:
+        sys.exit("usage: merge-gate.py <pr-number> [--developer-ok]")
+    pr, local = args[0], run("git", "rev-parse", "HEAD")
     for _ in range(TRIES):
         head, entries = state(pr)
         if head != local:
@@ -59,6 +74,16 @@ def main():
             if bad:
                 sys.exit("gate: red: "
                          + ", ".join(f"{a} / {b}" for a, b in sorted(bad, key=str)))
+            touched = guarded(pr)
+            if touched and not ok:
+                print("gate: guarded files changed: " + ", ".join(touched))
+                print("gate: the developer reviews this PR (D84); "
+                      "rerun with --developer-ok after his \"merge #"
+                      + pr + "\"")
+                sys.exit(3)
+            if touched:
+                print("gate: guarded files approved by the developer: "
+                      + ", ".join(touched))
             print(f"gate: green at {head}")
             return
         time.sleep(WAIT)
