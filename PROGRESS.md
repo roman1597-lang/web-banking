@@ -34,6 +34,10 @@ code exists. Add one log row per work session (bottom of the file).
 | 12 | Backend tests (Jest + Supertest) | 1 d | | core - the proof AI output works |
 | 13 | Frontend tests (Cypress) | 1 d | | core - E2E checks catch what unit tests miss |
 
+**Run order (D77):** 1 → 2 → 3, with 4 beside it → 5, ending with phase
+13's Cypress path → 6, starting with phase 10's Docker image → 7 → 8 → 9
+→ 12 → 11. The sheet's numbers stay: the "Before" column below uses them.
+
 ## Decisions (yours to make)
 
 Open decisions block the phase in the "Before" column. Write the pick and
@@ -110,6 +114,9 @@ are decided when that phase starts; ★ marks the current recommendation.
 | D73 | Where D58's two agent files live | `GitProject/.claude/agents/`, beside `lookup`: they load at every GitProject start (D50) and the hourly backup keeps them; the app repo does not hold them | 2026-11-16 |
 | D74 | Model and effort for D58's agents | Test-writer `sonnet` high, reviewer `opus` high: the reviewer is the last check before an auto-merge of auth and money code | 2026-11-16 |
 | D75 | When the quiz (D44) asks its 2 questions | At the phase break, in rounds of 2 until the phase's questions are done | 2026-11-16 |
+| D77 | Phase order (sheet numbers kept) | Run order under "Status": Docker inside deploy, phase 13's Cypress path inside the frontend, CI from phase 2 (D79), Jitsi last. His test: the natural order to learn and build; each phase uses only what earlier ones built | 2026-11-16 |
+| D78 | Kickoff nudges | A `Kickoff nudge` line in each phase: what it could take in at its kickoff. The kickoff checklist offers it; each item he takes becomes a task in that phase | 2026-11-16 |
+| D79 | CI and secret scan (replaces S8, which said "from phase 12") | From phase 2, GitHub Actions on every pull request: `npm test`, `tsc --noEmit`, `npm run lint:api`, plus the Postman CLI run once every route exists; gitleaks on every push. Nothing on GitHub blocks a red merge (D26), so the AI's merge (D56) waits for green checks. A tests-first task (D41) shares one pull request with its code, or CI is red by design | 2026-11-16 |
 
 **D10 - spec gaps:**
 
@@ -136,7 +143,7 @@ are decided when that phase starts; ★ marks the current recommendation.
 | D19 | What the LLM sees, where traces go | ★ own data only, other emails masked, Langfuse Cloud / self-hosted Langfuse / full records | 8 |
 | D20 | OpenAI model | ★ cheapest that passes the eval set / strongest | 8 |
 | D21 | Video service | ★ JaaS (hosted Jitsi) / self-hosted Jitsi | 11 |
-| D8 | E2E tool | ★ Cypress, plus Playwright on one flow as a trial / Playwright instead | 13 |
+| D8 | E2E tool | ★ Cypress, plus Playwright on one flow as a trial / Playwright instead | 5 (D77) |
 
 ## Requirements
 
@@ -240,6 +247,13 @@ reason.
 
 ### Phase 2 - Backend in memory
 
+**Kickoff nudge (D78):** CI and gitleaks: taken 2026-11-16 (D79).
+
+- [ ] CI (D79): a GitHub Actions workflow on every pull request runs
+  `npm test`, `tsc --noEmit` and `npm run lint:api`; the Postman CLI run
+  joins once every route exists
+- [ ] gitleaks on every push (D79): a committed secret fails at once, not
+  at the phase-6 scan (D23)
 - [ ] Express server, data in memory
 - [ ] Sign up, passcode, login, dashboard data, transfer, sign out
 - [ ] JWT issued at login, checked on protected routes
@@ -270,9 +284,15 @@ check); `cors()` with `origin: '*'` or any CORS at all (one site, D5);
 a 500 that sends `err.stack` or the raw message to the client; a JWT
 verified without pinning its algorithm; a refresh token that still works
 after it was used once (D32); a cookie set without `httpOnly` and an
-explicit `SameSite=Lax` (D5).
+explicit `SameSite=Lax` (D5); a CI step deleted, skipped or marked
+`continue-on-error` to turn a red run green (D79).
 
 ### Phase 3 - MongoDB
+
+**Kickoff nudge (D78):** a test of 50 parallel transfers that ends with
+the total money unchanged (core: it proves the transfer is atomic); TTL
+indexes that expire passcodes and idempotency keys (low: a Mongo detail).
+Phase 4 runs beside this phase (D77).
 
 - [ ] Schema designed in the OpenAPI file, as the sheet asks
 - [ ] Mongoose models replace the in-memory store
@@ -290,6 +310,9 @@ money as a float.
 
 ### Phase 4 - Figma
 
+**Kickoff nudge (D78):** a loading, an empty and an error state in each
+frame. Runs beside phase 3 (D77): phase 3 does not need it, phase 5 does.
+
 - [ ] Registration, Login, Logout, Money Transfer, Dashboard frames
 - [ ] MCP: the official `figma` plugin, so the AI reads the frames (D17, D43)
 - [ ] D17 decided
@@ -299,7 +322,11 @@ requirements name.
 
 ### Phase 5 - Frontend
 
+**Kickoff nudge (D78):** client types generated from `docs/openapi.yaml`,
+so the spec stays the contract on both sides.
+
 - [ ] React + TypeScript + Material UI app for the 5 pages
+- [ ] Last task, from phase 13 (D77): D8 decided, then its E2E path
 - [ ] MCP: the official `playwright` plugin (Microsoft's browser server),
   so the AI checks pages itself (D43); also a candidate for phase 13
 - [ ] Protected routes; sign out clears the session
@@ -314,16 +341,25 @@ login.
 
 ### Phase 6 - Deploy
 
+**Kickoff nudge (D78):** a `/health` route for Render's health check; a
+deploy only on a merge with green CI (D79).
+
+- [ ] First task, from phase 10 (D77): the backend's Docker image, which
+  Render deploys; phase 10's done-when check joins this phase's
 - [ ] Backend and frontend on public URLs
 - [ ] D7 decided
 - [ ] Repo made public after a gitleaks scan of the whole history (D23)
 
 **Done when:** sign up -> passcode -> dashboard -> transfer works on the
-deployed site; no secret is in the repo (`git log -p` holds none).
+deployed site, and phase 5's E2E path passes against it (D77); no secret
+is in the repo (`git log -p` holds none).
 
 **Watch AI for:** CORS set to allow every origin; `.env` committed.
 
 ### Phase 7 - Socket.IO notifications
+
+**Kickoff nudge (D78):** a test that user B's socket never receives user
+A's event.
 
 - [ ] Receiver is notified of an incoming transfer
 
@@ -334,6 +370,9 @@ other without a reload.
 another's channel.
 
 ### Phase 8 - Customer-service chatbot
+
+**Kickoff nudge (D78):** Langfuse traces and the eval set start here, and
+phase 9 grows them (S3).
 
 - [ ] D18, D19, D20 decided; OpenAI spend limit set
 - [ ] Chat UI + server route calling the OpenAI API
@@ -347,6 +386,9 @@ the Responses and Conversations APIs) or old SDK syntax; the key shipped
 to the browser.
 
 ### Phase 9 - AI banking assistant (LangGraph)
+
+**Kickoff nudge (D78):** the bank's read-only tools as an MCP server; the
+transfer confirmation through LangGraph's `interrupt` (human in the loop).
 
 - [ ] Explains balance and recent transactions from the user's own data
 - [ ] Guides a transfer, with an explicit confirmation step
@@ -363,6 +405,9 @@ a tool that moves money with no server-side checks.
 
 ### Phase 10 - Docker
 
+**Runs inside phase 6, as its first task (D77).** Its check joins phase
+6's done-when check.
+
 - [ ] Backend runs in a container
 
 **Done when:** the Postman collection passes against the container.
@@ -372,6 +417,9 @@ root.
 
 ### Phase 11 - Jitsi video call
 
+**Runs last (D77).** **Kickoff nudge (D78):** a JaaS room per transaction,
+joined with a JWT, so no one can guess the room.
+
 - [ ] D21 decided
 - [ ] Sender and receiver can start a call from a transaction
 
@@ -379,6 +427,10 @@ root.
 the room.
 
 ### Phase 12 - Backend tests
+
+**Runs after phase 9 (D77).** **Kickoff nudge (D78):** a StrykerJS
+mutation run, which breaks the code on purpose many times and checks that
+a test fails each time.
 
 - [ ] Fill the gaps in the suite started in phase 2 (D41): one test per
   requirement error path
@@ -390,6 +442,10 @@ a test fail.
 match the code's current (buggy) output.
 
 ### Phase 13 - Frontend tests
+
+**Runs inside phase 5, as its last task (D77);** D8 is decided before
+phase 5. **Kickoff nudge (D78):** the same path in CI against the deployed
+site.
 
 - [ ] D8 decided
 - [ ] Cypress (or D8 pick): sign up -> login -> transfer -> sign out
@@ -456,6 +512,7 @@ evidence: fill them even when the answer is "nothing".
 
 | Date | Phase | Task | AI tool | AI got wrong | Caught by | Lesson |
 |---|---|---|---|---|---|---|
+| 2026-11-16 | 2 | Phase order (D77), kickoff nudges (D78), CI and gitleaks from phase 2 (D79) | Claude Code, Opus 5.5 | my first rating read only the sheet, so three of its fixes were already here: tests first (D41), the passcode in phase 2 (D3), the security picks | re-reading this file before the second pass | check the tracker, not only the spec, before suggesting a change |
 | 2026-11-15 | 2 | Phase-2 learning file (D71): 24 worksheet questions mapped to the 16 kickoff decisions and the "Watch AI for" list; facts run on Node 26 (both races, ts-jest vs Babel, bcrypt's 72 bytes) | Claude Code, Opus 5.5 | the D71 option, written by the AI at the kickoff, counted 22 worksheet questions; the map needs 24 | listing each question against each decision | a count in a decision row is a guess until it is listed out |
 | 2026-11-14 | 1 | Phase-1 close: review verdicts applied, D61 in the spec, diagram 1 and the Postman verify request | Claude Code, Opus 5.5 | nothing caught | the four checks and a render of the diagrams | - |
 | 2026-11-13 | 1 | Spec and sequence diagrams (steps 4, 7) | Claude Code, Opus 5.5 | the logout text promised a server-side cancel that D32 has not decided; the verify 401 never named `PASSCODE_EXPIRED`, though the enum listed it | re-reading the spec against the open decisions; `npm run check:diagrams`, the new cross-check | a script that checks two artifacts against each other in both directions finds gaps that reading misses |
@@ -477,5 +534,5 @@ Not decided yet: ledger row WB-7. Say a number and "yes" or "no".
 | S5 | A one-line trade-off per option in the open Decisions rows | Your CLAUDE.md asks for it |
 | S6 | Mark the web-stack `Mkt` tiers "(provisional)" | My own calls, until the market refresh researches them |
 | S7 | Clickable links between this file and AI_LEARNING.md | Code spans are not links |
-| S8 | CI: run the tests on every push from phase 12 | The sheet's "CI/CD pipeline" keyword has no phase |
+| S8 | Decided 2026-11-16 as D79: CI from phase 2, not phase 12 | The sheet's "CI/CD pipeline" keyword has no phase |
 | S9 | Drop the LangGraph questions from phase 9 | They repeat the "Worksheet questions" section |
