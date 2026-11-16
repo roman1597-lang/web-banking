@@ -62,8 +62,9 @@ decisions. He thinks while you keep writing.
    branch to the `reviewer` subagent (D58); fix each finding in a new
    commit and run it again until it says `ready to merge`. Push it and open a pull request
    whose description is the brief (D26). Never commit to `main` directly:
-   GitHub cannot block it on this private repo. When every check passes
-   and `gh pr view` shows `mergeStateStatus` CLEAN (GitHub needs a moment
+   GitHub cannot block it on this private repo. When every check passes,
+   CI included (`gh pr checks <number> --watch` exits 0, D79), and
+   `gh pr view` shows `mergeStateStatus` CLEAN (GitHub needs a moment
    after a push), squash-merge it yourself and delete the branch (D56). He
    reviews the merged PRs at the phase break.
 5. **Look ahead.** Before the work needs a decision, ask it in chat: 2-4
