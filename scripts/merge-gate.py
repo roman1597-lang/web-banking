@@ -10,7 +10,8 @@ with fewer checks.
 - The head must match `git rev-parse HEAD`, so a push after the checks
   ran cannot merge untested; merge with --match-head-commit <that sha>.
 - A pull request that changes a guarded file (what CI runs, this gate,
-  gitleaks settings) exits 3: the developer reviews it (D84). Pass --developer-ok
+  gitleaks settings, the AI's own rules) exits 3: the developer reviews it
+  (D84, D85). Pass --developer-ok
   only right after his chat message "merge #<number>".
 - Run main's copy, so a pull request cannot edit the gate it is judged by:
   git fetch -q origin main &&
@@ -26,11 +27,14 @@ NEED = {("CI", "checks"), ("gitleaks", "scan")}
 # What CI runs or how it is judged (D84): the workflows, the scripts the
 # checks run (the gate too), their configs, and the `scripts` field of
 # any package.json (checked separately: a dependency bump is not guarded).
-# Also the AI's own rules: AGENTS.md (it holds "never pass --developer-ok
-# on your own") and .claude/ (settings, hooks, skills).
-GUARDED_DIRS = (".github/", "scripts/", ".claude/")
+# Also the AI's own rules, at any depth (Claude Code loads nested ones):
+# AGENTS.md (it holds "never pass --developer-ok on your own"), the
+# CLAUDE.md files that load it, .mcp.json (new tools), and any .claude/
+# folder (settings, hooks, skills).
+GUARDED_DIRS = (".github/", "scripts/")
 GUARDED_FILES = (".gitleaks.toml", ".gitleaksignore", "redocly.yaml",
-                 ".nvmrc", "AGENTS.md")
+                 ".nvmrc")
+RULE_NAMES = ("AGENTS.md", "CLAUDE.md", "CLAUDE.local.md", ".mcp.json")
 TRIES = int(os.environ.get("GATE_TRIES", "60"))  # 60 x 10 s = 10 min
 WAIT = 10
 
@@ -70,7 +74,9 @@ def guarded():
     files = run("git", "diff", "--name-only", "--no-renames",
                 "origin/main...HEAD").splitlines()
     hits = [f for f in files
-            if f.startswith(GUARDED_DIRS) or f in GUARDED_FILES]
+            if f.startswith(GUARDED_DIRS) or f in GUARDED_FILES
+            or f.rsplit("/", 1)[-1] in RULE_NAMES
+            or "/.claude/" in "/" + f]
     for f in files:
         if f.rsplit("/", 1)[-1] == "package.json" and (
                 npm_scripts("origin/main", f) != npm_scripts("HEAD", f)):
