@@ -1,8 +1,11 @@
 # A committed secret fails at once, not at the phase-6 scan (D23, D79).
-# Every push scans the whole history, every fetched ref. The gitleaks
-# action scans only a push's own commits (no merges, first parent only),
-# so this runs the CLI, checksum-pinned. A canary first proves the scanner
-# still catches a fake key, so a broken scanner cannot pass green.
+# Every push scans the whole history: every fetched ref, merge commits
+# included (`-m`; without it git log shows no diff for a merge). The
+# gitleaks action scans only a push's own commits, so this runs the CLI,
+# checksum-pinned. In-repo allowlists are refused: no `.gitleaks.toml` or
+# `.gitleaksignore`, and `gitleaks:allow` comments are ignored. A canary
+# merge commit holding a fake key goes through the same scan first, so a
+# scan that misses it fails the run.
 # The merge gate (scripts/merge-gate.py) requires this check by name.
 name: gitleaks
 
@@ -18,6 +21,10 @@ env:
   # sha256 of gitleaks_8.30.1_linux_x64.tar.gz: the release's checksums
   # file and GitHub's asset digest agree
   GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+  GIT_AUTHOR_NAME: ci
+  GIT_AUTHOR_EMAIL: ci@invalid
+  GIT_COMMITTER_NAME: ci
+  GIT_COMMITTER_EMAIL: ci@invalid
 
 jobs:
   scan:
@@ -33,19 +40,33 @@ jobs:
           curl -sSfL -o "$tarball" "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
           echo "${GITLEAKS_SHA256}  $tarball" | sha256sum -c -
           tar -xzf "$tarball" -C "$RUNNER_TEMP" gitleaks
-      - name: Canary - the scanner must catch a fake key
+      - name: Refuse in-repo allowlists
         run: |
-          repo="$RUNNER_TEMP/canary"
-          git init -q "$repo"
-          echo "aws_access_key_id = AKIA$(head -c 10 /dev/urandom | base32)" > "$repo/leak.txt"
-          git -C "$repo" add leak.txt
-          git -C "$repo" -c user.name=ci -c user.email=ci@invalid commit -q -m canary
+          for f in .gitleaks.toml .gitleaksignore; do
+            if git log --all --format=%H -1 -- "$f" | grep -q .; then
+              echo "$f is in the history: an allowlist needs the developer's review"
+              exit 1
+            fi
+          done
+      - name: Canary - a fake key in a merge commit must be caught
+        run: |
+          key="AKIA$(head -c 10 /dev/urandom | base32)"
+          blob=$(echo "aws_access_key_id = $key" | git hash-object -w --stdin)
+          tree=$(printf '100644 blob %s\tcanary.txt\n' "$blob" | git mktree)
+          empty=$(git mktree </dev/null)
+          p1=$(git commit-tree "$empty" -m canary-parent-1)
+          p2=$(git commit-tree "$empty" -m canary-parent-2)
+          leak=$(git commit-tree "$tree" -p "$p1" -p "$p2" -m canary-merge)
+          git update-ref refs/canary/leak "$leak"
           rc=0
-          "$RUNNER_TEMP/gitleaks" git "$repo" --no-banner --redact --exit-code 42 || rc=$?
+          "$RUNNER_TEMP/gitleaks" git . --no-banner --redact --ignore-gitleaks-allow \
+            --log-opts="--all -m" --exit-code 42 || rc=$?
+          git update-ref -d refs/canary/leak
           if [ "$rc" -ne 42 ]; then
             echo "canary: expected exit 42 (leak found), got $rc"
             exit 1
           fi
       - name: Scan the whole history
         run: |
-          "$RUNNER_TEMP/gitleaks" git . --no-banner --redact --verbose --log-opts="--all"
+          "$RUNNER_TEMP/gitleaks" git . --no-banner --redact --ignore-gitleaks-allow \
+            --log-opts="--all -m" --verbose

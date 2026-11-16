@@ -21,8 +21,9 @@ React + TypeScript + Material UI in `client/`, Node.js + Express in
 - `npm run check:postman` - the collection in `postman/` has one request per
   spec operation and no header auth (D5, D33).
 - `npm run -s gate -- <pr-number>` - the merge gate: waits for the pull
-  request's checks, then exits 0 only when all passed and both
-  `CI / checks` and `gitleaks / scan` are among them (D56, D79).
+  request's checks, then exits 0 only when the PR's head is your local
+  `HEAD`, every check on it passed, and both `CI / checks` and
+  `gitleaks / scan` are among them (D56, D79).
 
 ## Rules for code
 
@@ -68,8 +69,10 @@ decisions. He thinks while you keep writing.
    GitHub cannot block it on this private repo. When every check passes,
    CI included (`npm run -s gate -- <number>` exits 0, D79), and
    `gh pr view` shows `mergeStateStatus` CLEAN (GitHub needs a moment
-   after a push), squash-merge it yourself and delete the branch (D56). He
-   reviews the merged PRs at the phase break.
+   after a push), squash-merge it yourself, pinned to the commit the gate
+   checked: `gh pr merge <number> --squash --delete-branch
+   --match-head-commit "$(git rev-parse HEAD)"` (D56). He reviews the
+   merged PRs at the phase break.
 5. **Look ahead.** Before the work needs a decision, ask it in chat: 2-4
    options, the recommended one first, a one-line trade-off each. Add it to
    the "Open" table in `PROGRESS.md`. Keep working; never build on a guess.

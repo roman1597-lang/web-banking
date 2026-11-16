@@ -361,9 +361,11 @@ deploy only on a merge with green CI (D79).
 - [ ] Backend and frontend on public URLs
 - [ ] D7 decided
 - [ ] Repo made public after a gitleaks scan of the whole history (D23).
-  The scan fetches `+refs/pull/*:refs/remotes/pull/*` first: commits of
-  squash-merged branches live on there, outside `main`'s history, and
-  turn public with the repo (reviewer, 2026-11-16)
+  The scan fetches every ref first (`+refs/*:refs/mirror/*`): commits of
+  squash-merged branches live on under `refs/pull/*`, outside `main`'s
+  history, and turn public with the repo. A commit force-pushed away stays
+  reachable by its SHA on GitHub, so rewriting history removes nothing:
+  rotate any key a scan ever flagged (reviewer, 2026-11-16)
 
 **Done when:** sign up -> passcode -> dashboard -> transfer works on the
 deployed site, and phase 5's E2E path passes against it (D77); no secret
