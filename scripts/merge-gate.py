@@ -69,10 +69,15 @@ def npm_scripts(rev, path):
 def guarded():
     """Guarded files this branch changes against origin/main. Local git,
     with --no-renames: a rename lists both paths, so a guarded file cannot
-    leave the list by moving. HEAD equals the PR head (checked first)."""
+    leave the list by moving. With -z, git quotes no path, so a name with
+    a non-ASCII character still matches. HEAD equals the PR head (checked
+    first)."""
     run("git", "fetch", "-q", "origin", "main")
-    files = run("git", "diff", "--name-only", "--no-renames",
-                "origin/main...HEAD").splitlines()
+    out = subprocess.run(
+        ["git", "diff", "--name-only", "-z", "--no-renames",
+         "origin/main...HEAD"],
+        check=True, capture_output=True, text=True).stdout
+    files = [f for f in out.split("\0") if f]
     hits = [f for f in files
             if f.startswith(GUARDED_DIRS) or f in GUARDED_FILES
             or f.rsplit("/", 1)[-1] in RULE_NAMES
