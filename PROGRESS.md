@@ -107,6 +107,9 @@ are decided when that phase starts; ★ marks the current recommendation.
 | D72 | Plugins for phase 2 | `typescript-lsp` at project scope; `security-guidance` installed but off, turned on now and then: for the auth-middleware and transfer tasks | 2026-11-15 |
 | D71 | Phase-2 learning (kickoff: learning file) | A learning file, `exports/97_web_banking_phase2_learning.md` in GitProject: 25 sections in learning order, each naming the decisions it unlocks and the worksheet questions to answer aloud (24 questions, 2 keywords; the D71 option's count of 22 was short); its facts were run on Node 26 or quoted from vendor docs; read before the quiz (D44). The quiz is short: 2 questions each time (his pick, when: D75) | 2026-11-15 |
 | D76 | How the AI's merge (D56) passes auto mode | An `allow` entry in `autoMode` in your `~/.claude/settings.json`, added by you (auto mode reads it only from user settings) | 2026-11-15 |
+| D73 | Where D58's two agent files live | `GitProject/.claude/agents/`, beside `lookup`: they load at every GitProject start (D50) and the hourly backup keeps them; the app repo does not hold them | 2026-11-16 |
+| D74 | Model and effort for D58's agents | Test-writer `sonnet` high, reviewer `opus` high: the reviewer is the last check before an auto-merge of auth and money code | 2026-11-16 |
+| D75 | When the quiz (D44) asks its 2 questions | At the phase break, in rounds of 2 until the phase's questions are done | 2026-11-16 |
 
 **D10 - spec gaps:**
 
@@ -124,9 +127,6 @@ are decided when that phase starts; ★ marks the current recommendation.
 
 | # | Decision | Options (★ = recommended) | Before |
 |---|---|---|---|
-| D73 | Where D58's two agent files live | ★ `GitProject/.claude/agents/`, beside `lookup`: they load at every GitProject start (D50) and the hourly backup keeps them, but the app repo does not / in the app's `.claude/agents/`, linked from GitProject: versioned with the app, needs a load test first. (In the app alone they never load: Claude Code finds agents only from the start folder upward) | 2 |
-| D74 | Model and effort for D58's agents | ★ test-writer `sonnet` high, reviewer `opus` high: the reviewer is the last check before an auto-merge of auth and money code / both `opus` high: stronger tests too, costs most / both `sonnet` high: cheapest | 2 |
-| D75 | When the quiz (D44) asks its 2 questions | ★ at the phase break, in rounds of 2 until the phase's questions are done / 2 at the start of each phase-2 session / 2 in all, at the phase break | 2 |
 | D15 | Where transactions are stored | ★ separate collection / array inside each user | 3 |
 | D16 | Dev and test database | ★ Atlas free cluster + in-memory replica set for tests / local Docker replica set | 3 |
 | D17 | Figma plan for MCP | ★ Education plan if you qualify / free Starter (20 calls a month) | 4 |
@@ -177,7 +177,7 @@ questions (D44). Then a break: the next phase starts when you say so.
 
 **Setup (before the spec):**
 - [x] Node.js 26 LTS through nvm (v26.13.1, npm 11.20.0)
-- [x] Postman desktop app (v12.36.3; start it with `postman`)
+- [x] Postman desktop app (v12.36.3; start it with `postman-app`: `postman` is the Postman CLI since 2026-11-16)
 - [x] VS Code: Mermaid preview (`bierner.markdown-mermaid`) and OpenAPI editor (`42crunch.vscode-openapi`)
 - [x] This folder renamed `web-banking/`, `git init`, private GitHub repo `web-banking` (D22, D23)
 - [x] `.gitignore` with `.env*`, `node_modules/`, the course PDF
