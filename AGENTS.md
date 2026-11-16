@@ -114,3 +114,8 @@ decisions. He thinks while you keep writing.
   `git status`, then retry. Stage only your own files
   (`git add <paths>`), never `git add -A` or `commit -a`.
 - Never read, print or commit `.env` files.
+- A pre-push hook scans every push for secrets (D86; on with
+  `git config core.hooksPath scripts/git-hooks`). A refused push means a
+  secret is in the outgoing commits: take it out of those commits and
+  tell the developer, since the key must be rotated. Never push with
+  `--no-verify`.

@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Pre-push secret check (D86): scan the commits a push would send, with the
+# same gitleaks flags as CI (.github/workflows/gitleaks.yml), and refuse the
+# push on a hit, so a secret never reaches GitHub. CI still scans the whole
+# history after the push; this catches it before.
+# On: git config core.hooksPath scripts/git-hooks (once per clone).
+# No gitleaks installed: the push is refused, never let through unscanned.
+set -euo pipefail
+
+if ! command -v gitleaks >/dev/null; then
+    echo "pre-push: gitleaks not found; install it (PROGRESS.md D86) or the push stays blocked" >&2
+    exit 1
+fi
+
+zero=0000000000000000000000000000000000000000
+while read -r local_ref local_sha remote_ref remote_sha; do
+    [ "$local_sha" = "$zero" ] && continue          # a branch delete sends nothing
+    if [ "$remote_sha" = "$zero" ]; then
+        range="$local_sha --not --remotes"          # a new branch: what no remote has
+    else
+        range="$remote_sha..$local_sha"
+    fi
+    if ! gitleaks git . --no-banner --redact --ignore-gitleaks-allow \
+            --log-opts="$range -m --text"; then
+        echo "pre-push: gitleaks refused $local_ref -> $remote_ref; nothing was pushed" >&2
+        exit 1
+    fi
+done
+exit 0
