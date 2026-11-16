@@ -20,6 +20,9 @@ React + TypeScript + Material UI in `client/`, Node.js + Express in
   drawn.
 - `npm run check:postman` - the collection in `postman/` has one request per
   spec operation and no header auth (D5, D33).
+- `bash scripts/test-pre-push.sh` - real pushes into throwaway remotes
+  show the pre-push secret check refuses each known bypass; it must print
+  `all cases passed` (D86).
 - The merge gate (D56, D79, D84), always main's copy, so a pull request
   cannot edit the gate it is judged by:
   `git fetch -q origin main && git show origin/main:scripts/merge-gate.py | python3 -I - <pr-number>`.
@@ -114,8 +117,11 @@ decisions. He thinks while you keep writing.
   `git status`, then retry. Stage only your own files
   (`git add <paths>`), never `git add -A` or `commit -a`.
 - Never read, print or commit `.env` files.
-- A pre-push hook scans every push for secrets (D86; on with
-  `git config core.hooksPath scripts/git-hooks`). A refused push means a
-  secret is in the outgoing commits: take it out of those commits and
-  tell the developer, since the key must be rotated. Never push with
-  `--no-verify`.
+- A pre-push hook scans every commit a push sends for secrets and refuses
+  the push on a hit or on any error (D86; on with
+  `git config core.hooksPath scripts/git-hooks`). Read its message. A
+  found secret: take it out of those commits and tell the developer,
+  since the key must be rotated. A missing or wrong gitleaks, or a git
+  error: fix the setup; nothing leaked. Never skip or switch off the hook
+  (`--no-verify`, `-c core.hooksPath=...`, unsetting `core.hooksPath`),
+  and never add a `.gitleaks.toml` or `.gitleaksignore` to quiet it.

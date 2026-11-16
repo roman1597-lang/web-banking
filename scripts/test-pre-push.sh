@@ -1,0 +1,169 @@
+#!/usr/bin/env bash
+# Tests the pre-push secret check (D86) with real pushes into throwaway
+# bare remotes: each case checks the push's exit and what the remote holds.
+# Every secret is a fake AWS key made at run time, as in CI's canary.
+# Needs git and gitleaks 8.30.1. Exit 0 only when every case passes.
+# Run: bash scripts/test-pre-push.sh
+# Another copy of the hook (to prove a case fails): HOOKS=<its folder>.
+set -euo pipefail
+
+hooks=$(cd "${HOOKS:-$(dirname "$0")/git-hooks}" && pwd)
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+# No user or system git config: their hooks and settings stay out.
+export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@invalid
+export GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@invalid
+
+fails=0
+# expect <pass|refuse> <case name> <command...>: run it in the clone.
+expect() {
+    local want=$1 name=$2 got=pass
+    shift 2
+    "$@" >"$tmp/out" 2>&1 || got=refuse
+    if [ "$got" = "$want" ]; then
+        echo "ok    $name"
+    else
+        echo "FAIL  $name: wanted $want, got $got"
+        sed 's/^/      /' "$tmp/out"
+        fails=$((fails + 1))
+    fi
+}
+# remote_has <bare repo> <ref>: the ref exists there.
+remote_has() { git -C "$tmp/$1" rev-parse -q --verify "$2" >/dev/null; }
+# absent <bare repo> <ref>: a refused push must leave nothing behind.
+absent() {
+    if remote_has "$@"; then
+        echo "FAIL  $2 reached $1 anyway"
+        fails=$((fails + 1))
+    fi
+}
+fake_key() { echo "aws_access_key_id = AKIA$(head -c 10 /dev/urandom | base32)"; }
+commit_file() { echo "$2" >"$1" && git add "$1" && git commit -qm "$1"; }
+# leak_branch <name>: a new branch off main whose one commit holds a key.
+leak_branch() {
+    git switch -q -c "$1" main && commit_file "$1.txt" "$(fake_key)" && git switch -q main
+}
+allow_all() { printf '[extend]\nuseDefault = true\n[[allowlists]]\nregexes = [".*"]\n'; }
+
+git init -q --bare -b main "$tmp/origin.git"
+git init -q --bare -b main "$tmp/other.git"
+git init -q -b main "$tmp/clone"
+cd "$tmp/clone"
+git config core.hooksPath "$hooks"
+git remote add origin ../origin.git
+git remote add other ../other.git
+commit_file base.txt base
+
+expect pass "first push to an empty remote" git push -q origin main
+
+git switch -q -c clean main
+commit_file clean.txt "nothing secret"
+expect pass "a clean new branch" git push -q origin clean
+remote_has origin.git refs/heads/clean || { echo "FAIL  clean branch missing"; fails=$((fails + 1)); }
+
+expect pass "a branch delete" git push -q origin :clean
+absent origin.git refs/heads/clean
+
+git switch -q -c leak main
+commit_file leak.txt "$(fake_key)"
+expect refuse "a secret on a new branch" git push -q origin leak
+absent origin.git refs/heads/leak
+
+git switch -q main
+commit_file leak2.txt "$(fake_key)"
+expect refuse "a secret on an existing branch" git push -q origin main
+git reset -q --hard HEAD~1
+
+# Someone else pushes main; this clone never fetches it, then force-pushes
+# a secret. The old hook built an invalid range here and let it through.
+git clone -q ../origin.git "$tmp/peer"
+(cd "$tmp/peer" && commit_file peer.txt peer && git push -q origin main)
+peer_tip=$(git -C "$tmp/origin.git" rev-parse main)
+commit_file leak3.txt "$(fake_key)"
+expect refuse "a force push over a commit this clone lacks" git push -q --force origin main
+[ "$(git -C "$tmp/origin.git" rev-parse main)" = "$peer_tip" ] ||
+    { echo "FAIL  main on origin moved"; fails=$((fails + 1)); }
+git reset -q --hard HEAD~1
+
+# A secret only another remote holds: the old hook skipped every commit a
+# remote-tracking ref holds, of any remote.
+git switch -q -c side main
+commit_file side.txt "$(fake_key)"
+git -c core.hooksPath=/dev/null push -q other side   # setup, hook off
+git fetch -q other
+git switch -q main
+git branch -q -D side
+expect refuse "a secret that only another remote's branch holds" \
+    git push -q origin other/side:refs/heads/copy
+absent origin.git refs/heads/copy
+
+# A secret that only a merge commit adds (git log shows it only with -m).
+git switch -q -c m1 main
+commit_file m1.txt one
+git switch -q -c m2 main
+commit_file m2.txt two
+git merge -q --no-ff --no-commit m1 >/dev/null 2>&1
+fake_key >merge.txt
+git add merge.txt
+git commit -qm "merge with a secret"
+expect refuse "a secret added in a merge commit" git push -q origin m2
+absent origin.git refs/heads/m2
+git switch -q main
+
+git tag blobtag "$(fake_key | git hash-object -w --stdin)"
+expect refuse "a tag that points at a blob" git push -q origin refs/tags/blobtag
+absent origin.git refs/tags/blobtag
+
+# Each case below gets its own secret branch, so one leak that gets
+# through cannot make a later case pass or fail.
+allow_all >"$tmp/allow.toml"
+leak_branch l-env
+expect refuse "a secret with GITLEAKS_CONFIG set to an allow-all file" \
+    env GITLEAKS_CONFIG="$tmp/allow.toml" git push -q origin l-env
+absent origin.git refs/heads/l-env
+
+leak_branch l-toml
+allow_all >.gitleaks.toml
+expect refuse "an untracked .gitleaks.toml" git push -q origin l-toml
+rm .gitleaks.toml
+absent origin.git refs/heads/l-toml
+
+leak_branch l-ignore
+# the real fingerprint of that secret: without the refusal it would hide it
+echo "$(git rev-parse l-ignore):l-ignore.txt:aws-access-token:1" >.gitleaksignore
+expect refuse "an untracked .gitleaksignore" git push -q origin l-ignore
+rm .gitleaksignore
+absent origin.git refs/heads/l-ignore
+
+git switch -q -c allow main
+allow_all >.gitleaks.toml
+git add .gitleaks.toml && git commit -qm "add an allowlist"
+git rm -q .gitleaks.toml && git commit -qm "and take it out"
+expect refuse "an allowlist added and removed in the pushed commits" git push -q origin allow
+absent origin.git refs/heads/allow
+git switch -q main
+
+# gitleaks itself: missing, another version, an error it exits 0 on.
+gl_dir=$(dirname "$(command -v gitleaks)")
+no_gl=$(tr ':' '\n' <<<"$PATH" | grep -vxF "$gl_dir" | paste -sd: -)
+leak_branch l-none
+expect refuse "gitleaks not on PATH" env PATH="$no_gl" git push -q origin l-none
+absent origin.git refs/heads/l-none
+mkdir "$tmp/shim"
+printf '#!/bin/sh\n[ "$1" = version ] && echo 8.29.0\nexit 0\n' >"$tmp/shim/gitleaks"
+chmod +x "$tmp/shim/gitleaks"
+leak_branch l-ver
+expect refuse "another gitleaks version" env PATH="$tmp/shim:$no_gl" git push -q origin l-ver
+absent origin.git refs/heads/l-ver
+printf '#!/bin/sh\nif [ "$1" = version ]; then echo 8.30.1; exit 0; fi\necho "6:00PM ERR [git] fatal: boom" >&2\nexit 0\n' >"$tmp/shim/gitleaks"
+leak_branch l-err
+expect refuse "gitleaks logs an error and exits 0" env PATH="$tmp/shim:$no_gl" git push -q origin l-err
+absent origin.git refs/heads/l-err
+
+if [ "$fails" -eq 0 ]; then
+    echo "all cases passed"
+else
+    echo "$fails failed"
+    exit 1
+fi

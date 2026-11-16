@@ -1,29 +1,65 @@
 #!/usr/bin/env bash
-# Pre-push secret check (D86): scan the commits a push would send, with the
-# same gitleaks flags as CI (.github/workflows/gitleaks.yml), and refuse the
-# push on a hit, so a secret never reaches GitHub. CI still scans the whole
-# history after the push; this catches it before.
+# Pre-push secret check (D86): scan every commit a push would send, with
+# CI's gitleaks flags (.github/workflows/gitleaks.yml), and refuse the push
+# on a hit or on any error: the check fails closed. CI still scans the
+# whole history after the push.
 # On: git config core.hooksPath scripts/git-hooks (once per clone).
-# No gitleaks installed: the push is refused, never let through unscanned.
+# Test: bash scripts/test-pre-push.sh (real pushes to a throwaway remote).
+# Not covered: a clone without core.hooksPath, a checkout whose copy of
+# this file is missing or changed, and pushes from other machines.
 set -euo pipefail
 
-if ! command -v gitleaks >/dev/null; then
-    echo "pre-push: gitleaks not found; install it (PROGRESS.md D86) or the push stays blocked" >&2
-    exit 1
-fi
+want=8.30.1
+remote=$1
 
-zero=0000000000000000000000000000000000000000
-while read -r local_ref local_sha remote_ref remote_sha; do
-    [ "$local_sha" = "$zero" ] && continue          # a branch delete sends nothing
-    if [ "$remote_sha" = "$zero" ]; then
-        range="$local_sha --not --remotes"          # a new branch: what no remote has
-    else
-        range="$remote_sha..$local_sha"
+refuse() {
+    echo "pre-push: $*; nothing was pushed" >&2
+    exit 1
+}
+
+command -v gitleaks >/dev/null ||
+    refuse "gitleaks not found; install $want, the checksum-pinned release in .github/workflows/gitleaks.yml"
+have=$(gitleaks version 2>/dev/null </dev/null) || have=unknown
+[ "$have" = "$want" ] || refuse "gitleaks is $have, CI runs $want"
+
+# In-repo allowlists: CI refuses them, and gitleaks would read them here.
+unset GITLEAKS_CONFIG GITLEAKS_CONFIG_TOML
+allowlists=(.gitleaks.toml .gitleaksignore)
+for f in "${allowlists[@]}"; do
+    [ ! -e "$f" ] || refuse "$f exists; an allowlist needs the developer's review (D79)"
+done
+
+# What the remote has now: its tips that exist here. Excluding only these
+# scans exactly the commits the push sends, whatever the local
+# remote-tracking refs say (stale, or another remote's).
+listing=$(git ls-remote "$remote" </dev/null) || refuse "cannot list $remote"
+known=()
+while read -r sha _; do
+    if [ -n "$sha" ] && git cat-file -e "$sha^{commit}" 2>/dev/null; then
+        known+=("$sha")
     fi
-    if ! gitleaks git . --no-banner --redact --ignore-gitleaks-allow \
-            --log-opts="$range -m --text"; then
-        echo "pre-push: gitleaks refused $local_ref -> $remote_ref; nothing was pushed" >&2
-        exit 1
+done <<<"$listing"
+
+while read -r local_ref local_sha remote_ref _; do
+    [[ $local_sha =~ ^0+$ ]] && continue          # a delete sends no commits
+    git cat-file -e "$local_sha^{commit}" 2>/dev/null ||
+        refuse "$local_ref is not a commit, so gitleaks cannot scan it"
+    range=("$local_sha")
+    [ ${#known[@]} -eq 0 ] || range+=(--not "${known[@]}")
+    git rev-list --quiet "${range[@]}" </dev/null ||
+        refuse "git cannot list the commits for $local_ref"
+    if [ -n "$(git log -1 --full-history -m --format=%H "${range[@]}" -- "${allowlists[@]}" </dev/null)" ]; then
+        refuse "a commit for $local_ref adds or changes a gitleaks allowlist (D79)"
+    fi
+    rc=0
+    log=$(gitleaks git . --no-banner --redact --ignore-gitleaks-allow --verbose \
+            --no-color --exit-code 42 --log-opts="${range[*]} -m --text" \
+            2>&1 </dev/null) || rc=$?
+    printf '%s\n' "$log" >&2
+    [ "$rc" -ne 42 ] || refuse "gitleaks found a secret in $local_ref -> $remote_ref; take it out and rotate the key"
+    [ "$rc" -eq 0 ] || refuse "gitleaks failed (exit $rc) on $local_ref"
+    if grep -qE '^[^ ]+ (ERR|FTL) ' <<<"$log"; then
+        refuse "gitleaks reported an error on $local_ref, so the scan is not trusted"
     fi
 done
 exit 0
