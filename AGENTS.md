@@ -28,8 +28,8 @@ React + TypeScript + Material UI in `client/`, Node.js + Express in
   `CI / checks` and `gitleaks / scan` are among them. Exit 3: the PR
   changes what CI runs or how it is judged (`.github/`, `scripts/`,
   `redocly.yaml`, `.nvmrc`, gitleaks settings, the `scripts` field of a
-  `package.json`; a rename counts under both paths), so the developer
-  reviews it (step 4).
+  `package.json`) or the AI's own rules (`AGENTS.md`, `.claude/`); a
+  rename counts under both paths. The developer reviews it (step 4).
 
 ## Rules for code
 

@@ -26,9 +26,11 @@ NEED = {("CI", "checks"), ("gitleaks", "scan")}
 # What CI runs or how it is judged (D84): the workflows, the scripts the
 # checks run (the gate too), their configs, and the `scripts` field of
 # any package.json (checked separately: a dependency bump is not guarded).
-GUARDED_DIRS = (".github/", "scripts/")
+# Also the AI's own rules: AGENTS.md (it holds "never pass --developer-ok
+# on your own") and .claude/ (settings, hooks, skills).
+GUARDED_DIRS = (".github/", "scripts/", ".claude/")
 GUARDED_FILES = (".gitleaks.toml", ".gitleaksignore", "redocly.yaml",
-                 ".nvmrc")
+                 ".nvmrc", "AGENTS.md")
 TRIES = int(os.environ.get("GATE_TRIES", "60"))  # 60 x 10 s = 10 min
 WAIT = 10
 
