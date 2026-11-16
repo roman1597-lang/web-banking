@@ -328,6 +328,22 @@ c_root() {
     said "gitleaks found a secret"
     absent origin.git refs/heads/root-leak
 }
+# Commit-header settings: gitleaks then counts 0 commits, but must still
+# find the secret in the diff.
+c_log_date() {
+    leak_branch l-date
+    expect refuse "a secret pushed under log.date=relative" \
+        git -c log.date=relative push -q origin l-date
+    said "gitleaks found a secret"
+    absent origin.git refs/heads/l-date
+}
+c_pretty() {
+    leak_branch l-fmt
+    expect refuse "a secret pushed under format.pretty=oneline" \
+        git -c format.pretty=oneline push -q origin l-fmt
+    said "gitleaks found a secret"
+    absent origin.git refs/heads/l-fmt
+}
 # gitleaks itself: missing, another version, an error it exits 0 on.
 c_no_gitleaks() {
     leak_branch l-none
@@ -357,17 +373,27 @@ c_exit_3() {
 cases=(first_push clean_branch delete on_top at_old new_branch existing_branch
     force_push other_remote pushurl two_pushurls url insteadof url_section
     merge attributes inline_allow blob_tag replace grafts env_config toml
-    ignore allowlist_commit color textconv combined root no_gitleaks version
-    err_line exit_3)
+    ignore allowlist_commit color textconv combined root log_date pretty
+    no_gitleaks version err_line exit_3)
 
 # run_case <name>: copy the fixture, run the case in it, keep its report.
-# A case whose own setup fails is a failure too.
+# The case runs in a subshell with set -e of its own, outside any || or &&
+# (which would switch set -e off), so a setup step that fails stops the
+# case and counts as a failure; so does a case that reports no check.
 run_case() {
-    local name=$1 rc=0
+    local name=$1 rc
     dir=$tmp/case-$name
     cp -a "$tmp/base" "$dir"
-    (cd "$dir/clone" && "c_$name") >"$dir.log" 2>&1 || rc=$?
+    set +e
+    (
+        set -e
+        cd "$dir/clone"
+        "c_$name"
+    ) >"$dir.log" 2>&1
+    rc=$?
+    set -e
     [ "$rc" -eq 0 ] || echo "FAIL  case $name stopped (exit $rc)" >>"$dir.log"
+    grep -qE '^(ok|FAIL) ' "$dir.log" || echo "FAIL  case $name reported no check" >>"$dir.log"
 }
 for name in "${cases[@]}"; do
     while [ "$(jobs -rp | wc -l)" -ge "$jobs" ]; do wait -n || true; done
