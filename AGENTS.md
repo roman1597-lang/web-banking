@@ -20,6 +20,16 @@ React + TypeScript + Material UI in `client/`, Node.js + Express in
   drawn.
 - `npm run check:postman` - the collection in `postman/` has one request per
   spec operation and no header auth (D5, D33).
+- The merge gate (D56, D79, D84), always main's copy, so a pull request
+  cannot edit the gate it is judged by:
+  `git fetch -q origin main && git show origin/main:scripts/merge-gate.py | python3 -I - <pr-number>`.
+  It waits for the pull request's checks, then exits 0 only when the PR's
+  head is your local `HEAD`, every check on it passed, and both
+  `CI / checks` and `gitleaks / scan` are among them. Exit 3: the PR
+  changes what CI runs or how it is judged (`.github/`, `scripts/`,
+  `redocly.yaml`, `.nvmrc`, gitleaks settings, the `scripts` field of a
+  `package.json`; a rename counts under both paths), so the developer
+  reviews it (step 4).
 
 ## Rules for code
 
@@ -63,10 +73,18 @@ decisions. He thinks while you keep writing.
    commit and run it again until it says `ready to merge`. Push it and open a pull request
    whose description is the brief (D26). Never commit to `main` directly:
    GitHub cannot block it on this private repo. When every check passes,
-   CI included (`gh pr checks <number> --watch` exits 0, D79), and
+   CI included (the merge gate under Commands exits 0, D79), and
    `gh pr view` shows `mergeStateStatus` CLEAN (GitHub needs a moment
-   after a push), squash-merge it yourself and delete the branch (D56). He
-   reviews the merged PRs at the phase break.
+   after a push), squash-merge it yourself, pinned to the commit the gate
+   checked: `gh pr merge <number> --squash --delete-branch
+   --match-head-commit "$(git rev-parse HEAD)"` (D56). He reviews the
+   merged PRs at the phase break.
+   **Gate exit 3 (guarded files, D84):** run the `reviewer` again on a
+   second model (`sonnet`), then show him one card per guarded file: what
+   changed, each check stronger, weaker or the same, and the run that
+   proves it, plus both verdicts. Merge only after his message
+   `merge #<number>`: rerun the gate with `--developer-ok`, then merge as
+   above. Never pass `--developer-ok` on your own.
 5. **Look ahead.** Before the work needs a decision, ask it in chat: 2-4
    options, the recommended one first, a one-line trade-off each. Add it to
    the "Open" table in `PROGRESS.md`. Keep working; never build on a guess.
