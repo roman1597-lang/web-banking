@@ -1,6 +1,7 @@
 # A committed secret fails at once, not at the phase-6 scan (D23, D79).
 # Every push scans the whole history: every fetched ref, merge commits
-# included (`-m`; without it git log shows no diff for a merge). The
+# included (`-m`; without it git log shows no diff for a merge), and files
+# a `.gitattributes` marks binary or no-diff (`--text`). The
 # gitleaks action scans only a push's own commits, so this runs the CLI,
 # checksum-pinned. In-repo allowlists are refused: no `.gitleaks.toml` or
 # `.gitleaksignore`, and `gitleaks:allow` comments are ignored. A canary
@@ -58,9 +59,13 @@ jobs:
           p2=$(git commit-tree "$empty" -m canary-parent-2)
           leak=$(git commit-tree "$tree" -p "$p1" -p "$p2" -m canary-merge)
           git update-ref refs/canary/leak "$leak"
+          # mark the canary no-diff, as a committed .gitattributes could;
+          # --text must still show its content
+          echo "canary.txt -diff" > .git/info/attributes
           rc=0
           "$RUNNER_TEMP/gitleaks" git . --no-banner --redact --ignore-gitleaks-allow \
-            --log-opts="--all -m" --exit-code 42 || rc=$?
+            --log-opts="--all -m --text" --exit-code 42 || rc=$?
+          rm .git/info/attributes
           git update-ref -d refs/canary/leak
           if [ "$rc" -ne 42 ]; then
             echo "canary: expected exit 42 (leak found), got $rc"
@@ -69,4 +74,4 @@ jobs:
       - name: Scan the whole history
         run: |
           "$RUNNER_TEMP/gitleaks" git . --no-banner --redact --ignore-gitleaks-allow \
-            --log-opts="--all -m" --verbose
+            --log-opts="--all -m --text" --verbose
