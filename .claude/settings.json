@@ -6,6 +6,9 @@
       "Read(./.env.*)"
     ]
   },
+  "worktree": {
+    "bgIsolation": "none"
+  },
   "hooks": {
     "PostToolUse": [
       {

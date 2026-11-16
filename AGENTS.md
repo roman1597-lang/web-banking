@@ -81,7 +81,9 @@ decisions. He thinks while you keep writing.
 - Inside this folder, edit without asking (D47), except `.claude/**` and
   `.gitignore`, which guard secrets and ask first (D55). Ask before
   touching any file outside it.
-- One session at a time works in this folder (D59). Before your first
-  edit, run `git status`: if it shows a branch or uncommitted work that
-  is not yours, stop and tell him.
+- Several sessions may work in this folder at once (D59). Hooks guard
+  it: a refused edit or git command says why and gives a background
+  wait command. Run it; when it exits, re-read the file or run
+  `git status`, then retry. Stage only your own files
+  (`git add <paths>`), never `git add -A` or `commit -a`.
 - Never read, print or commit `.env` files.
