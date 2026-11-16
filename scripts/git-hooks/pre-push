@@ -29,11 +29,23 @@ for f in "${allowlists[@]}"; do
     [ ! -e "$f" ] || refuse "$f exists; an allowlist needs the developer's review (D79)"
 done
 
+# See the objects the push sends. Every git command here, gitleaks' own
+# git log included, would follow refs/replace/* and scan a stand-in, while
+# the pack holds the real commit (git-replace(1): pack transfer ignores
+# them). Grafts rewrite history the same way.
+export GIT_NO_REPLACE_OBJECTS=1
+[ ! -e "$(git rev-parse --git-path info/grafts)" ] ||
+    refuse "info/grafts rewrites history, so the scan would not see what is sent"
+
 # What the destination has now: its tips that exist here. $location is
 # the URL this push goes to (pushurl and pushInsteadOf applied; git runs
 # the hook once per URL), so excluding only these tips scans exactly the
 # commits the push sends, whatever the remote-tracking refs say.
-listing=$(git ls-remote "$location" </dev/null) || refuse "cannot list $location"
+# ls-remote applies url.*.insteadOf again, and a rewrite would list
+# another repo, so a URL it rewrites is refused.
+[ "$(git ls-remote --get-url -- "$location" </dev/null)" = "$location" ] ||
+    refuse "an insteadOf rule rewrites $location, so its tips cannot be listed"
+listing=$(git ls-remote -- "$location" </dev/null) || refuse "cannot list $location"
 known=()
 while read -r sha _; do
     if [ -n "$sha" ] && git cat-file -e "$sha^{commit}" 2>/dev/null; then

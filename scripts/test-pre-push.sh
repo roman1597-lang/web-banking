@@ -73,6 +73,18 @@ remote_has origin.git refs/heads/clean || { echo "FAIL  clean branch missing"; f
 expect pass "a branch delete" git push -q origin :clean
 absent origin.git refs/heads/clean
 
+# Commits the remote already has are not scanned again: an old secret on
+# the remote (pushed with the hook off) blocks neither a clean commit on
+# top nor a new branch at a commit the remote holds.
+git switch -q -c old main
+commit_file old.txt "$(fake_key)"
+git -c core.hooksPath=/dev/null push -q origin old   # setup, hook off
+commit_file on-top.txt "nothing secret"
+expect pass "a clean commit on top of a secret the remote has" git push -q origin old
+git branch -q at-old old~1
+expect pass "a new branch at a commit the remote has" git push -q origin at-old
+git switch -q main
+
 git switch -q -c leak main
 commit_file leak.txt "$(fake_key)"
 expect refuse "a secret on a new branch" git push -q origin leak
@@ -130,6 +142,15 @@ expect refuse "a secret pushed to a URL, not a remote's name" \
     git push -q ../origin.git other/side:refs/heads/url-copy
 absent origin.git refs/heads/url-copy
 
+# insteadOf sends the hook's ls-remote to other.git, which has the secret,
+# while pushInsteadOf keeps the push on origin.git, which lacks it.
+expect refuse "an insteadOf rule that would list another repo" \
+    git -c "url.$tmp/other.git.insteadOf=$tmp/origin.git" \
+        -c "url.$tmp/origin.git.pushInsteadOf=$tmp/origin.git" \
+        push -q "$tmp/origin.git" other/side:refs/heads/rewrite-copy
+said "insteadOf rule rewrites"
+absent origin.git refs/heads/rewrite-copy
+
 # A secret that only a merge commit adds (git log shows it only with -m).
 git switch -q -c m1 main
 commit_file m1.txt one
@@ -165,6 +186,22 @@ git tag blobtag "$(fake_key | git hash-object -w --stdin)"
 expect refuse "a tag that points at a blob" git push -q origin refs/tags/blobtag
 said "is not a commit"
 absent origin.git refs/tags/blobtag
+
+# A replace ref puts a clean stand-in over the secret commit: git log
+# shows the stand-in, the pack sends the real commit.
+git switch -q -c swap main
+commit_file swap.txt "$(fake_key)"
+git switch -q main
+git replace "$(git rev-parse swap)" "$(git rev-parse clean)"
+expect refuse "a secret hidden behind git replace" git push -q origin swap
+said "gitleaks found a secret"
+git replace -d "$(git rev-parse swap)" >/dev/null
+absent origin.git refs/heads/swap
+
+echo "$(git rev-parse clean)" >"$(git rev-parse --git-path info/grafts)"
+expect refuse "an info/grafts file" git push -q origin clean
+said "info/grafts rewrites history"
+rm "$(git rev-parse --git-path info/grafts)"
 
 # Each case below gets its own secret branch, so one leak that gets
 # through cannot make a later case pass or fail.
