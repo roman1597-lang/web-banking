@@ -278,7 +278,7 @@ reason.
   merge commit with a fake key must be caught; in-repo allowlists are
   refused. The merge gate needs this check and CI by name (PR #17, D84)
 - [x] Express server, data in memory, 2026-11-16: `server/` workspace, `createApp(deps)` (D81), the in-memory store behind one interface (D66), one error handler (D9); sign-up is its first route
-- [ ] Sign up, passcode, login, dashboard data, transfer, sign out (sign-up done 2026-11-16: 86 tests; its 409 waits for verify, D92)
+- [ ] Sign up, passcode, login, dashboard data, transfer, sign out (sign-up done 2026-11-16: 86 tests; verify and resend with the sign-up 409 done 2026-11-17, D92 settled)
 - [ ] JWT issued at login, checked on protected routes
 - [ ] Postman collection covering every endpoint and error
 - [ ] Jest + Supertest tests written by the AI from the spec, in a
@@ -330,6 +330,10 @@ Phase 4 runs beside this phase (D77).
 - [ ] MCP: the official `mongodb` plugin (MCP server + skills), read-only
   on the dev database (D43); its vendor docs read first
 - [ ] D15, D16 decided
+- [ ] One write for verify: today the account is marked verified before
+  the tokens are issued, so a failed issue answers 500 with the account
+  already verified (login recovers it); in Mongo, make both one
+  transaction (review note, 2026-11-17)
 
 **Done when:** the phase-2 Postman collection still passes; data survives
 a server restart; a duplicate email is refused by a unique index, not only
