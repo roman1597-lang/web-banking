@@ -2,8 +2,8 @@
 // and the decisions D4, D9, D10, D29, D51, D52, D61, D62, D67, D81, D89, D90,
 // D92, D93, before the code exists (D41).
 //
-// 409 EMAIL_TAKEN is NOT tested here: D92 moves it to the verify task, since a
-// verified account needs POST /auth/verify.
+// 409 EMAIL_TAKEN is tested here since the verify task (D92): sign up, verify,
+// sign up again (a verified account needs POST /auth/verify).
 
 import request = require('supertest');
 import { describe, it, expect } from '@jest/globals';
@@ -12,7 +12,10 @@ import {
   createHoldingStore,
   postSignUp,
   postSignUpRaw,
+  postVerify,
   validBody,
+  verifiedApp,
+  verifyBody,
   SIGNUP_PATH,
 } from './helpers';
 
@@ -620,9 +623,68 @@ describe('POST /api/auth/signup', () => {
     });
   });
 
-  describe('409 EMAIL_TAKEN', () => {
-    // Moved to the verify task (D92): a verified account needs POST /auth/verify.
-    it.todo('409 EMAIL_TAKEN for a verified account (tested in the verify task, D92)');
+  describe('409 EMAIL_TAKEN: a verified account has this email (D92)', () => {
+    // D92: sign up, verify, sign up again.
+    it('answers 409 EMAIL_TAKEN in the Error shape (no details), sends no mail, sets no cookie', async () => {
+      const { app, mailer } = await verifiedApp();
+      const res = await postSignUp(app, validBody);
+      expectError(res, 409, 'EMAIL_TAKEN');
+      expect(mailer.sent).toHaveLength(1);
+      expect(mailer.calls).toBe(1);
+      expect(res.headers['set-cookie']).toBeUndefined();
+    });
+
+    it('is 409, not 429, within 60 s of the last send (a verified account is checked first)', async () => {
+      const { app } = await verifiedApp();
+      expectError(await postSignUp(app, validBody), 409, 'EMAIL_TAKEN');
+    });
+
+    it('is still 409 long after (10 minutes), every time', async () => {
+      const { app, mailer, clock } = await verifiedApp();
+      clock.advance(10 * MINUTE);
+      expectError(await postSignUp(app, validBody), 409, 'EMAIL_TAKEN');
+      expectError(await postSignUp(app, validBody), 409, 'EMAIL_TAKEN');
+      expect(mailer.sent).toHaveLength(1);
+    });
+
+    it('is 409 with another password and phone, and does not change the account', async () => {
+      const { app, mailer, code } = await verifiedApp();
+      const res = await postSignUp(app, {
+        email: validBody.email,
+        password: 'another long password 1',
+        phone: '+14155550123',
+      });
+      expectError(res, 409, 'EMAIL_TAKEN');
+      expect(mailer.sent).toHaveLength(1);
+      // the old code is not revived by a refused sign-up
+      expectError(await postVerify(app, verifyBody(code)), 401, 'INVALID_PASSCODE');
+    });
+
+    it('treats the same email in another case or with spaces as the same account (D62)', async () => {
+      const { app, mailer } = await verifiedApp();
+      const res = await postSignUp(app, { ...validBody, email: '  DANA@Example.com ' });
+      expectError(res, 409, 'EMAIL_TAKEN');
+      expect(mailer.sent).toHaveLength(1);
+    });
+
+    it('does not block another email: a new sign-up is 201', async () => {
+      const { app, mailer } = await verifiedApp();
+      const res = await postSignUp(app, { ...validBody, email: 'noa@example.com' });
+      expectEmailOnly(res, 201, 'noa@example.com');
+      expect(mailer.sent).toHaveLength(2);
+    });
+
+    it('an invalid body for a verified email is 400, not 409', async () => {
+      const { app } = await verifiedApp();
+      expectError(await postSignUp(app, { ...validBody, phone: '0501234567' }), 400, 'VALIDATION_FAILED');
+    });
+
+    it('an unverified account is not taken: the same email signed up twice is 200, not 409', async () => {
+      const { app, clock } = buildApp();
+      expect((await postSignUp(app, validBody)).status).toBe(201);
+      clock.advance(60 * 1000);
+      expect((await postSignUp(app, validBody)).status).toBe(200);
+    });
   });
 
   describe('what no response may show', () => {
