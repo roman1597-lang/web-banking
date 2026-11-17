@@ -30,6 +30,17 @@ export const Phone = z
 
 export const SignUpRequest = z.object({ email: Email, password: Password, phone: Phone });
 
+/** Spec `VerifyRequest`: the password is checked for length only up to 64,
+ * so a wrong one is always 401, never a hint (D61). */
+export const VerifyRequest = z.object({
+  email: Email,
+  passcode: z.string().regex(/^[0-9]{6}$/, 'Use the 6-digit passcode from the email.'),
+  password: z.string().refine((s) => chars(s) <= 64, 'Use at most 64 characters.'),
+});
+
+/** Spec `EmailOnly`. */
+export const EmailOnly = z.object({ email: Email });
+
 /** Parses `body` or throws VALIDATION_FAILED naming each bad field. */
 export function parseBody<T extends z.ZodType>(schema: T, body: unknown): z.output<T> {
   const result = schema.safeParse(body);

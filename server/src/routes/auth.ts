@@ -1,9 +1,20 @@
 // Auth routes (spec tag Auth). Each route parses its body, calls its service
 // and sends the result; errors go to the one error handler (D9).
-import { Router } from 'express';
+import { type Response, Router } from 'express';
 import type { Deps } from '../app';
+import { resendPasscode } from '../services/resend';
 import { signUp } from '../services/signup';
-import { parseBody, SignUpRequest } from '../validation';
+import { ACCESS_LIFETIME_S, issueLoginTokens, type LoginTokens, REFRESH_LIFETIME_S } from '../services/tokens';
+import { verifyPasscode } from '../services/verify';
+import { EmailOnly, parseBody, SignUpRequest, VerifyRequest } from '../validation';
+
+/** Both login cookies (D5, D32): httpOnly and SameSite=Lax set explicitly;
+ * the refresh cookie goes only to /api/auth; Secure once on HTTPS. */
+function setLoginCookies(res: Response, tokens: LoginTokens, secure: boolean): void {
+  const base = { httpOnly: true, sameSite: 'lax', secure } as const;
+  res.cookie('access_token', tokens.accessToken, { ...base, path: '/api', maxAge: ACCESS_LIFETIME_S * 1000 });
+  res.cookie('refresh_token', tokens.refreshToken, { ...base, path: '/api/auth', maxAge: REFRESH_LIFETIME_S * 1000 });
+}
 
 export function authRoutes(deps: Deps): Router {
   const router = Router();
@@ -11,6 +22,17 @@ export function authRoutes(deps: Deps): Router {
     const input = parseBody(SignUpRequest, req.body);
     const result = await signUp(deps, input);
     res.status(result.status).json({ email: result.email });
+  });
+  router.post('/auth/verify', async (req, res) => {
+    const input = parseBody(VerifyRequest, req.body);
+    await verifyPasscode(deps, input);
+    setLoginCookies(res, await issueLoginTokens(deps, input.email), deps.config.secureCookies);
+    res.status(200).json({ email: input.email });
+  });
+  router.post('/auth/passcode/resend', async (req, res) => {
+    const { email } = parseBody(EmailOnly, req.body);
+    await resendPasscode(deps, email);
+    res.status(204).end();
   });
   return router;
 }

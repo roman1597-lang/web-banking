@@ -1,0 +1,37 @@
+// Login tokens (D5, D32, D83, D94, D95). The access token is a JWT signed
+// HS256 with the server secret, 15 minutes, its times from the clock (D81).
+// The refresh token is 32 random bytes; the store keeps only its SHA-256,
+// so a leaked store holds no usable token.
+import { createHash, randomBytes } from 'node:crypto';
+import { SignJWT } from 'jose';
+import type { Deps } from '../app';
+
+export const ACCESS_LIFETIME_S = 15 * 60; // D32
+export const REFRESH_LIFETIME_S = 7 * 24 * 60 * 60; // D32
+
+export interface LoginTokens {
+  accessToken: string;
+  refreshToken: string;
+}
+
+export function hashRefreshToken(token: string): string {
+  return createHash('sha256').update(token).digest('hex');
+}
+
+export async function issueLoginTokens(deps: Deps, email: string): Promise<LoginTokens> {
+  const now = deps.clock.now();
+  const nowS = Math.floor(now.getTime() / 1000);
+  const accessToken = await new SignJWT({})
+    .setProtectedHeader({ alg: 'HS256', typ: 'JWT' })
+    .setSubject(email)
+    .setIssuedAt(nowS)
+    .setExpirationTime(nowS + ACCESS_LIFETIME_S)
+    .sign(new TextEncoder().encode(deps.config.jwtSecret));
+  const refreshToken = randomBytes(32).toString('base64url');
+  await deps.store.putRefreshToken({
+    hash: hashRefreshToken(refreshToken),
+    email,
+    expiresAt: new Date(now.getTime() + REFRESH_LIFETIME_S * 1000),
+  });
+  return { accessToken, refreshToken };
+}

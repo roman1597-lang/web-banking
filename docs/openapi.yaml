@@ -9,7 +9,8 @@ info:
     - Money is integer agorot (D4): `amountAgorot: 1050` is 10.50 ILS.
     - Login state lives in two httpOnly cookies, `access_token` and
       `refresh_token`, both `SameSite=Lax` (D5). Their lifetimes are D32.
-    - Every error body is `Error` (D9, D29); clients switch on `code`.
+    - Every error body is `Error` (D9, D29); clients switch on `code`. An
+      unknown route or method answers 404 `NOT_FOUND` (D96).
     - Limits (passcode, login attempts, amounts, starting balance) are the
       D10 table in `PROGRESS.md`.
     - Requirement rows (1a-6b) are named in each operation's description.
@@ -496,6 +497,7 @@ components:
             - INSUFFICIENT_FUNDS
             - RECEIVER_NOT_FOUND
             - SELF_TRANSFER
+            - NOT_FOUND
             - INTERNAL_ERROR
         message:
           type: string

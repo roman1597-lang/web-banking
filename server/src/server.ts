@@ -12,7 +12,7 @@ async function main(): Promise<void> {
     store: createMemoryStore(),
     mailer: await createEtherealMailer(),
     clock: systemClock,
-    config: { passcodeKey: settings.passcodeKey },
+    config: { passcodeKey: settings.passcodeKey, jwtSecret: settings.jwtSecret, secureCookies: settings.secureCookies },
   });
   app.listen(settings.port, () => console.log(`API on http://localhost:${settings.port}/api`));
 }

@@ -10,7 +10,8 @@ import { randomInt } from 'node:crypto';
 import type { Deps } from '../app';
 import { ApiError } from '../errors';
 import { type Account, newVersion } from '../store/store';
-import { hashPasscode, newPasscode, PASSCODE_LIFETIME_MS, PASSCODE_TRIES, RESEND_AFTER_MS } from './passcode';
+import { freshPending, hashPasscode, newPasscode, refuseIfTooSoon } from './passcode';
+import { rollBackUnsentCode } from './rollback';
 import { hashPassword } from './password';
 
 export interface SignUpInput {
@@ -46,14 +47,7 @@ export async function signUp(deps: Deps, input: SignUpInput): Promise<SignUpResu
     refuseIfTakenOrTooSoon(current, now);
     const next: Account = {
       ...(current ?? { email, verified: false, balanceAgorot: startingBalanceAgorot() }),
-      pending: {
-        passwordHash,
-        phone: input.phone,
-        passcodeHash: hashPasscode(config.passcodeKey, email, code),
-        sentAt: now,
-        expiresAt: new Date(now.getTime() + PASSCODE_LIFETIME_MS),
-        triesLeft: PASSCODE_TRIES,
-      },
+      pending: freshPending({ passwordHash, phone: input.phone }, hashPasscode(config.passcodeKey, email, code), now),
       version: newVersion(),
     };
     if (!(await store.swapAccount(email, current, next))) continue; // another write came first
@@ -61,10 +55,8 @@ export async function signUp(deps: Deps, input: SignUpInput): Promise<SignUpResu
     try {
       await mailer.sendPasscode(email, code);
     } catch (err) {
-      // D93: put back what was there, under a new version, so no request
-      // that read `next` mistakes the restored record for it; a later write
-      // by another request stays.
-      await store.swapAccount(email, next, current && { ...current, version: newVersion() });
+      // D93: put back what was there, under a new version (rollback.ts).
+      await rollBackUnsentCode(store, email, next, current);
       throw err;
     }
     return { status: current ? 200 : 201, email };
@@ -77,11 +69,5 @@ function refuseIfTakenOrTooSoon(current: Account | undefined, now: Date): void {
   if (current?.verified) {
     throw new ApiError(409, 'EMAIL_TAKEN', 'This email is already registered.');
   }
-  if (!current?.pending) return;
-  const waitMs = current.pending.sentAt.getTime() + RESEND_AFTER_MS - now.getTime();
-  if (waitMs > 0) {
-    throw new ApiError(429, 'RESEND_TOO_SOON', 'Wait a minute before asking for a new passcode.', undefined, {
-      'Retry-After': String(Math.max(1, Math.ceil(waitMs / 1000))),
-    });
-  }
+  if (current?.pending) refuseIfTooSoon(current.pending, now);
 }

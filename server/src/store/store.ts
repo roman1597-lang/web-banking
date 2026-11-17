@@ -36,10 +36,18 @@ export interface Account {
   version: string;
 }
 
+/** A refresh token (D95): only the SHA-256 of the cookie's value is kept. */
+export interface RefreshToken {
+  hash: string;
+  email: string;
+  expiresAt: Date;
+}
+
 export interface Store {
   getAccount(email: string): Promise<Account | undefined>;
   /** Writes `next` (or deletes, when `next` is undefined) only if the stored
    * account is still `expected`: the same version, or both absent.
    * Returns false, and changes nothing, when another write came first. */
   swapAccount(email: string, expected: Account | undefined, next: Account | undefined): Promise<boolean>;
+  putRefreshToken(token: RefreshToken): Promise<void>;
 }
