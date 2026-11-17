@@ -29,5 +29,4 @@ body:
       ]
     }
 settings: {}
-examples: ./.resources/Send a new passcode.resources/examples
 order: 1000

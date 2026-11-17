@@ -49,5 +49,4 @@ body:
       ]
     }
 settings: {}
-examples: ./.resources/Sign up and get a passcode by email.resources/examples
 order: 1000

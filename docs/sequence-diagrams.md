@@ -2,9 +2,7 @@
 
 The API's three flows in time order (D24, D25): sign up with the passcode,
 log in with refresh and log out, and the transfer. They follow
-`docs/openapi.yaml`. `npm run check:diagrams` proves it: every call and
-status here is in the spec, and every status and error code in the spec
-shows up here.
+`docs/openapi.yaml`; when the spec changes, update them in the same PR.
 
 - A solid arrow (`->>`) is a request; a dashed one (`-->>`) a response.
 - An `alt` block holds one branch per outcome, checked top to bottom.

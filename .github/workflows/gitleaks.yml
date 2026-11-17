@@ -7,7 +7,6 @@
 # `.gitleaksignore`, and `gitleaks:allow` comments are ignored. A canary
 # merge commit holding a fake key goes through the same scan first, so a
 # scan that misses it fails the run.
-# The merge gate (scripts/merge-gate.py) requires this check by name.
 name: gitleaks
 
 on:

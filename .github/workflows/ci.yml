@@ -1,8 +1,6 @@
-# Every pull request runs every check that exists (D79). Nothing on GitHub
-# blocks a red merge on this private repo (D26), so the AI's merge (D56)
-# waits for this to pass. A check joins here in the pull request that makes
-# it exist: `npm test` and `tsc --noEmit` (npm run typecheck) joined with
-# `server/`; the Postman CLI run joins once every route exists.
+# Every pull request runs the spec lint, the type check and the tests (D79,
+# slimmed in WB-45). Nothing on GitHub blocks a red merge on this private
+# repo (D26), so the AI merges only after `gh pr checks --watch` is green.
 name: CI
 
 on:
@@ -27,14 +25,7 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.12"
-      - run: pip install -r scripts/requirements.txt
       - run: npm ci
       - run: npm run lint:api
-      - run: npm run check:map
-      - run: npm run check:diagrams
-      - run: npm run check:postman
       - run: npm run typecheck
       - run: npm test

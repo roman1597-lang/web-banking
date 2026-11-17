@@ -39,5 +39,4 @@ body:
       ]
     }
 settings: {}
-examples: ./.resources/Send money to another user by email.resources/examples
 order: 1000
