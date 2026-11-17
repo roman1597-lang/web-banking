@@ -35,6 +35,8 @@ export function createMemoryStore(): Store {
       return structuredClone(mine.slice(-limit).reverse());
     },
     async transfer(t) {
+      // One account on both sides would debit, then credit a stale copy: money from nothing.
+      if (t.fromEmail === t.toEmail) throw new Error('transfer: the sender is the receiver');
       const from = accounts.get(t.fromEmail);
       const to = accounts.get(t.toEmail);
       if (!from?.verified) throw new Error('transfer: the sender has no verified account');
