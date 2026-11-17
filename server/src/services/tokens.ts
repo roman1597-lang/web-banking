@@ -5,6 +5,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { SignJWT } from 'jose';
 import type { Deps } from '../app';
+import { ApiError } from '../errors';
 
 export const ACCESS_LIFETIME_S = 15 * 60; // D32
 export const REFRESH_LIFETIME_S = 7 * 24 * 60 * 60; // D32
@@ -34,4 +35,14 @@ export async function issueLoginTokens(deps: Deps, email: string): Promise<Login
     expiresAt: new Date(now.getTime() + REFRESH_LIFETIME_S * 1000),
   });
   return { accessToken, refreshToken };
+}
+
+/** Spends a refresh token (D32: each works once) and returns its email;
+ * 401 when it is missing, unknown, already used or expired. */
+export async function useRefreshToken(deps: Deps, token: string | undefined): Promise<string> {
+  const stored = token ? await deps.store.takeRefreshToken(hashRefreshToken(token)) : undefined;
+  if (!stored || stored.expiresAt.getTime() <= deps.clock.now().getTime()) {
+    throw new ApiError(401, 'INVALID_REFRESH', 'Log in again.');
+  }
+  return stored.email;
 }

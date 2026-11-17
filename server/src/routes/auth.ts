@@ -2,10 +2,11 @@
 // and sends the result; errors go to the one error handler (D9).
 import { type Response, Router } from 'express';
 import type { Deps } from '../app';
+import { readCookie } from '../cookies';
 import { createLoginLimits, logIn } from '../services/login';
 import { resendPasscode } from '../services/resend';
 import { signUp } from '../services/signup';
-import { ACCESS_LIFETIME_S, issueLoginTokens, type LoginTokens, REFRESH_LIFETIME_S } from '../services/tokens';
+import { ACCESS_LIFETIME_S, issueLoginTokens, type LoginTokens, REFRESH_LIFETIME_S, useRefreshToken } from '../services/tokens';
 import { verifyPasscode } from '../services/verify';
 import { EmailOnly, LoginRequest, parseBody, SignUpRequest, VerifyRequest } from '../validation';
 
@@ -36,6 +37,11 @@ export function authRoutes(deps: Deps): Router {
     await logIn(deps, loginLimits, email, password, req.ip ?? 'unknown');
     setLoginCookies(res, await issueLoginTokens(deps, email), deps.config.secureCookies);
     res.status(200).json({ email });
+  });
+  router.post('/auth/refresh', async (req, res) => {
+    const email = await useRefreshToken(deps, readCookie(req, 'refresh_token'));
+    setLoginCookies(res, await issueLoginTokens(deps, email), deps.config.secureCookies);
+    res.status(204).end();
   });
   router.post('/auth/passcode/resend', async (req, res) => {
     const { email } = parseBody(EmailOnly, req.body);
