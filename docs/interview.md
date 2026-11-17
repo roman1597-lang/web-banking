@@ -24,3 +24,11 @@ questions an interviewer would ask about it, with the answer.
 
 - **What:** `PROGRESS.md` keeps only what the current phase needs; D1-D98 moved to `docs/archive/`, frozen.
 - **"Did the old lines lose their history?"** No: `git blame -C -C` on the archive traces each line to the commit that wrote it, and `git log -- PROGRESS.md` still lists the old commits.
+
+## `feat/login`: log in with email and password (2026-11-17)
+
+- **What:** 200 + both cookies; 401 for a wrong password or an unknown email; 403 when not verified; 429 after 5 failures per email or 20 per IP in 15 minutes.
+- **"Why count the attempt before checking the password?"** The check awaits Argon2; counting after would let 100 parallel guesses all pass the limit first.
+- **"Why the same 401 for an unknown email?"** A different answer, or a faster one (`verifyNothing`), tells an attacker which emails have accounts.
+- **"What breaks behind a proxy?"** `req.ip` is the proxy's address, so all users share one limit: phase 6 sets Express's `trust proxy`.
+- **Dropped on purpose:** the 400 test (shared `parseBody`); cleanup of old counter keys (phase 3).

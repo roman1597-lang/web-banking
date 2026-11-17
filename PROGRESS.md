@@ -66,7 +66,7 @@ receive money; signing up again resends the code.
 | 3a | Dashboard only when logged in | `GET /account` 401 | [ ] | [ ] |
 | 3b-c | Random balance; last 10 transactions | `GET /account` 200 | [ ] | [ ] |
 | 3d | Sign out clears both cookies | `POST /auth/logout` 204 | [ ] | [ ] |
-| 4a-b | Log in; wrong 401, unverified 403, 429 | `POST /auth/login` | [ ] | [ ] |
+| 4a-b | Log in; wrong 401, unverified 403, 429 | `POST /auth/login` | [ ] | [x] |
 | 5a-c | Send by email; 422 rules; signed amounts | `POST /transfers` 201 | [ ] | [ ] |
 | 6a | Renew the login | `POST /auth/refresh` 204 | [ ] | [ ] |
 | 6b | Resend, not within 60 s | `POST /auth/passcode/resend` | [ ] | [x] |
@@ -97,4 +97,5 @@ secret check switched off; `Date.now()` instead of `clock` (D81).
 | Date | Task | AI got wrong | Caught by |
 |---|---|---|---|
 | 2026-11-17 | WB-45 PR 2 (#26): only CI and gitleaks kept | nothing found | CI, two hook runs |
-| 2026-11-17 | WB-45 PR 3: this file, D99, D1-D98 archived | | |
+| 2026-11-17 | WB-45 PR 3 (#27): this file, D99, D1-D98 archived | my card said `git mv` keeps history as a rename; git saw add + modify | `git diff -C -C` |
+| 2026-11-17 | Login (`feat/login`) | nothing found; 2 limits noted: `trust proxy` (phase 6), counter cleanup (phase 3) | self-review |
