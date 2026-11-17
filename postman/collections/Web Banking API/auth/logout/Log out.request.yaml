@@ -11,5 +11,4 @@ body:
   type: text
   content: ""
 settings: {}
-examples: ./.resources/Log out.resources/examples
 order: 1000

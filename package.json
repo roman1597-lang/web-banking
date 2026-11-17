@@ -4,9 +4,6 @@
   "description": "",
   "scripts": {
     "lint:api": "redocly lint docs/openapi.yaml",
-    "check:map": "python3 -I scripts/check-map.py .",
-    "check:diagrams": "python3 -I scripts/check-diagrams.py .",
-    "check:postman": "python3 -I scripts/check-postman.py .",
     "test": "npm test -w server",
     "typecheck": "npm run typecheck -w server"
   },

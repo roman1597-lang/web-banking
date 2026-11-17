@@ -11,5 +11,4 @@ body:
   type: text
   content: ""
 settings: {}
-examples: ./.resources/The dashboard data.resources/examples
 order: 1000
