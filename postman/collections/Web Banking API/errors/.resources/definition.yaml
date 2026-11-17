@@ -9,9 +9,10 @@ description: |
 
   Wrong passcode and missing token stand alone. Duplicate email and
   low balance need two verified accounts, and a passcode goes out by
-  email (D67), so the runner cannot create them. D98: the server makes
-  two dev seed users at start (seed env vars set, `NODE_ENV` not
-  production). Pass them to the run:
+  email (D67), so the runner cannot create them. D98 (decided 2026-11-17,
+  built in a later task): the server will make two dev seed users at
+  start (seed env vars set, `NODE_ENV` not production); until then these
+  two fail. Pass the seed users to the run:
   `npm run test:postman -- --env-var seedEmail=... --env-var
   seedPassword=... --env-var seedReceiverEmail=...`. The login request
   in this folder (POST /auth/login) puts the seed account's access
