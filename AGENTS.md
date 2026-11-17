@@ -22,7 +22,10 @@ React + TypeScript + Material UI in `client/`, Node.js + Express in
   spec operation and no header auth (D5, D33).
 - `npm run test:postman` - runs the collection in `postman/` with the Postman
   CLI against the dev server on localhost:3000 (start it first, see the build
-  entry below); it exits 0 only when every request's test passes (D60).
+  entry below; the seed users need D98's env vars). It fails on a refused
+  connection or a failed assertion. Only the "Error cases" folder has
+  assertions yet, so an exit 0 does not prove the other routes; until
+  every route exists, expect failures (D60, D98).
   Extra CLI options go after `--`, e.g. `-- --env-var key=value`.
 - `npm test` - the server's Jest + Supertest tests (D41, D68); every one
   must pass. A `todo` names its decision (D92).
