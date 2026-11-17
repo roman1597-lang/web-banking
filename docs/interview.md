@@ -62,3 +62,11 @@ questions an interviewer would ask about it, with the answer.
 - **"Why read the time from `clock`?"** Tests move it forward to expire a token; `Date.now()` would make them wait 15 minutes.
 - **"Why store a transfer once, unsigned?"** One record, two views: the sender sees -1050, the receiver +1050; no two rows to keep in step.
 - **"Expired, forged or missing: why one answer?"** The client does the same in each case (refresh, then retry); details would only help an attacker.
+
+## `feat/transfers`: send money by email (2026-11-17)
+
+- **What:** 201 with the sender's view (-amount); 422 `INSUFFICIENT_FUNDS`, `RECEIVER_NOT_FOUND`, `SELF_TRANSFER`; 400 for a zero, negative, fractional or text amount.
+- **"How do two transfers at once not overdraw?"** `store.transfer` checks the balance and debits with no `await` in between; a test sends the whole balance twice at once: one 201, one 422.
+- **"How do you know that test works?"** I added an `await` between check and debit on purpose: the test went red.
+- **"What changes in phase 3?"** The same `store.transfer` becomes a MongoDB transaction with a conditional update (`balance >= amount`).
+- **"Why integer agorot?"** `0.1 + 0.2 !== 0.3` in floating point; integers add exactly (D4).

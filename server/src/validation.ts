@@ -42,6 +42,12 @@ export const VerifyRequest = z.object({
  * characters, so a wrong one is always 401. */
 export const LoginRequest = z.object({ email: Email, password: VerifyRequest.shape.password });
 
+/** Spec `TransferRequest`: whole agorot, 1 up to the spec's maximum (D4). */
+export const TransferRequest = z.object({
+  toEmail: Email,
+  amountAgorot: z.number().int().min(1).max(9_007_199_254),
+});
+
 /** Spec `EmailOnly`. */
 export const EmailOnly = z.object({ email: Email });
 
