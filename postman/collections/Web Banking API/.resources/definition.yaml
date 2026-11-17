@@ -12,3 +12,7 @@ description: |
   - Requirement rows (1a-6b) are named in each operation's description.
 variables:
   baseUrl: http://localhost:3000/api
+  verifiedEmail: dana@example.com
+  verifiedPassword: correct horse battery
+  verifiedPhone: "+972501234567"
+  receiverEmail: sam@example.com
