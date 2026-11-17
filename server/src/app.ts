@@ -9,6 +9,7 @@ import { ApiError, errorHandler } from './errors';
 import type { Mailer } from './mailer';
 import { accountRoutes } from './routes/account';
 import { authRoutes } from './routes/auth';
+import { transferRoutes } from './routes/transfers';
 import type { Store } from './store/store';
 
 export interface Deps {
@@ -24,6 +25,7 @@ export function createApp(deps: Deps): Express {
   app.use(express.json());
   app.use('/api', authRoutes(deps));
   app.use('/api', accountRoutes(deps));
+  app.use('/api', transferRoutes(deps));
   // Anything no route answered (D96): JSON, like every other error.
   app.use((_req, _res, next) => next(new ApiError(404, 'NOT_FOUND', 'There is no such route.')));
   app.use(errorHandler);

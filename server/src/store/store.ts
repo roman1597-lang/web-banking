@@ -64,4 +64,7 @@ export interface Store {
   takeRefreshToken(hash: string): Promise<RefreshToken | undefined>;
   /** The `limit` newest transfers that `email` sent or received, newest first. */
   recentTransfers(email: string, limit: number): Promise<Transfer[]>;
+  /** In one step: refuses an unverified or unknown receiver or a low
+   * balance, else moves the money and records `transfer`. */
+  transfer(transfer: Transfer): Promise<'done' | 'RECEIVER_NOT_FOUND' | 'INSUFFICIENT_FUNDS'>;
 }
