@@ -43,6 +43,16 @@ export interface RefreshToken {
   expiresAt: Date;
 }
 
+/** A transfer, stored once with a positive amount; the account view signs it. */
+export interface Transfer {
+  id: string;
+  fromEmail: string;
+  toEmail: string;
+  /** Integer agorot, more than 0 (D4). */
+  amountAgorot: number;
+  createdAt: Date;
+}
+
 export interface Store {
   getAccount(email: string): Promise<Account | undefined>;
   /** Writes `next` (or deletes, when `next` is undefined) only if the stored
@@ -52,4 +62,6 @@ export interface Store {
   putRefreshToken(token: RefreshToken): Promise<void>;
   /** Removes the token and returns it, in one step, so it works once (D32). */
   takeRefreshToken(hash: string): Promise<RefreshToken | undefined>;
+  /** The `limit` newest transfers that `email` sent or received, newest first. */
+  recentTransfers(email: string, limit: number): Promise<Transfer[]>;
 }

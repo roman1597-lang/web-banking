@@ -1,6 +1,6 @@
 // The phase-2 store (D66): accounts in a Map. Each method checks and writes
 // with no await in between, so a swap is atomic on Node's one thread.
-import type { Account, RefreshToken, Store } from './store';
+import type { Account, RefreshToken, Store, Transfer } from './store';
 
 function copy(account: Account): Account {
   return structuredClone(account);
@@ -9,6 +9,7 @@ function copy(account: Account): Account {
 export function createMemoryStore(): Store {
   const accounts = new Map<string, Account>();
   const refreshTokens = new Map<string, RefreshToken>();
+  const transfers: Transfer[] = []; // oldest first
   return {
     async getAccount(email) {
       const found = accounts.get(email);
@@ -28,6 +29,10 @@ export function createMemoryStore(): Store {
       const found = refreshTokens.get(hash);
       refreshTokens.delete(hash);
       return found;
+    },
+    async recentTransfers(email, limit) {
+      const mine = transfers.filter((t) => t.fromEmail === email || t.toEmail === email);
+      return structuredClone(mine.slice(-limit).reverse());
     },
   };
 }

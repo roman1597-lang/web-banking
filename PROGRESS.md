@@ -63,8 +63,8 @@ receive money; signing up again resends the code.
 | 1a-c | Sign up; same email 409; formats 400 | `POST /auth/signup` | [ ] | [x] |
 | 2a | 6-digit passcode by email | signup, `POST /auth/passcode/resend` | [ ] | [x] |
 | 2b-c | Right passcode logs in; wrong 401, 429 | `POST /auth/verify` | [ ] | [x] |
-| 3a | Dashboard only when logged in | `GET /account` 401 | [ ] | [ ] |
-| 3b-c | Random balance; last 10 transactions | `GET /account` 200 | [ ] | [ ] |
+| 3a | Dashboard only when logged in | `GET /account` 401 | [ ] | [x] |
+| 3b-c | Random balance; last 10 transactions | `GET /account` 200 | [ ] | [~] |
 | 3d | Sign out clears both cookies | `POST /auth/logout` 204 | [ ] | [x] |
 | 4a-b | Log in; wrong 401, unverified 403, 429 | `POST /auth/login` | [ ] | [x] |
 | 5a-c | Send by email; 422 rules; signed amounts | `POST /transfers` 201 | [ ] | [ ] |
@@ -76,7 +76,7 @@ receive money; signing up again resends the code.
 - [x] CI and gitleaks (D79, slimmed by D99); Express app, data in memory (D66, D81)
 - [x] Sign-up, verify, resend (16 tests after WB-45 PR 1)
 - [ ] Login with dev seed users (D98), refresh, logout, account, transfers: one PR each
-- [ ] JWT checked on protected routes, algorithm pinned (D94)
+- [x] JWT checked on protected routes, algorithm pinned (D94), 2026-11-17
 - [ ] `/security-review` and `security-guidance` on the auth-middleware and transfer PRs (D72)
 - [ ] Postman collection runner passes
 - [ ] Phase quiz in `exports/`, learning file rebuilt from it (WB-45 task 4)

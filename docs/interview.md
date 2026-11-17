@@ -54,3 +54,11 @@ questions an interviewer would ask about it, with the answer.
 - **"Why fail the start, not skip the seed, in production?"** A skipped seed hides a wrong setting; a failed start is seen at once (fail closed).
 - **"Why not a test-only endpoint that verifies a user?"** It would ship in the API; a seed lives outside it, behind settings.
 - **Fixed on the way:** the low-balance request sent more than the spec's `maximum`, so it would get 400, never 422.
+
+## `feat/account`: the dashboard data and the login check (2026-11-17)
+
+- **What:** `requireLogin` checks the access cookie's JWT; `GET /account` returns email, phone, balance and the last 10 transfers, signed for the viewer.
+- **"Why pin `algorithms: ['HS256']`?"** Without it, a token whose header says `alg: none` could pass with no signature at all.
+- **"Why read the time from `clock`?"** Tests move it forward to expire a token; `Date.now()` would make them wait 15 minutes.
+- **"Why store a transfer once, unsigned?"** One record, two views: the sender sees -1050, the receiver +1050; no two rows to keep in step.
+- **"Expired, forged or missing: why one answer?"** The client does the same in each case (refresh, then retry); details would only help an attacker.

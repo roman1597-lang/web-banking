@@ -7,6 +7,7 @@ import type { Clock } from './clock';
 import type { Config } from './config';
 import { ApiError, errorHandler } from './errors';
 import type { Mailer } from './mailer';
+import { accountRoutes } from './routes/account';
 import { authRoutes } from './routes/auth';
 import type { Store } from './store/store';
 
@@ -22,6 +23,7 @@ export function createApp(deps: Deps): Express {
   app.disable('x-powered-by');
   app.use(express.json());
   app.use('/api', authRoutes(deps));
+  app.use('/api', accountRoutes(deps));
   // Anything no route answered (D96): JSON, like every other error.
   app.use((_req, _res, next) => next(new ApiError(404, 'NOT_FOUND', 'There is no such route.')));
   app.use(errorHandler);
