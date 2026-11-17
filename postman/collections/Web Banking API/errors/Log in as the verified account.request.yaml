@@ -1,0 +1,27 @@
+$kind: http-request
+description: |
+  Setup for the low-balance request: row 4a. Logs in as `verifiedEmail`
+  with `verifiedPassword`, so the access cookie sits in the run's cookie
+  jar (cookies only, never a token header, D5). It is not an error case;
+  it asserts 200 so a bad variable shows up here, not as a wrong error.
+url: "{{baseUrl}}/auth/login"
+method: POST
+headers:
+  Content-Type: application/json
+  Accept: application/json
+body:
+  type: json
+  content: |-
+    {
+      "email": "{{verifiedEmail}}",
+      "password": "{{verifiedPassword}}"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("status is 200", function () {
+        pm.response.to.have.status(200);
+      });
+settings: {}
+order: 2500

@@ -1,0 +1,31 @@
+$kind: http-request
+description: |
+  Row 2c. A passcode that does not match is 401 `INVALID_PASSCODE`,
+  and so is an unknown email (the answer does not reveal who has an
+  account). The email is new on every run, so no real passcode is
+  ever tried and no account is locked.
+url: "{{baseUrl}}/auth/verify"
+method: POST
+headers:
+  Content-Type: application/json
+  Accept: application/json
+body:
+  type: json
+  content: |-
+    {
+      "email": "nobody-{{$timestamp}}@example.com",
+      "passcode": "000000",
+      "password": "correct horse battery"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("status is 401", function () {
+        pm.response.to.have.status(401);
+      });
+      pm.test("error code is INVALID_PASSCODE", function () {
+        pm.expect(pm.response.json().code).to.eql("INVALID_PASSCODE");
+      });
+settings: {}
+order: 2000

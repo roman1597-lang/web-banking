@@ -1,0 +1,28 @@
+$kind: collection
+name: Error cases
+description: |
+  The error answers the phase-2 done-when names: duplicate email, wrong
+  passcode, missing token, low balance. Each request sends the
+  spec's trigger and a test script asserts the status and the `code`
+  (D9). Login travels in cookies only (D5, D33); no request here sets
+  a token header.
+
+  The first two stand alone. The other two need accounts that only
+  a real passcode can create (it goes out by email, D67), so the runner
+  cannot make them itself: sign up, verify and log in once by hand,
+  then pass `verifiedEmail`, `verifiedPassword` and `receiverEmail`, for
+  example `--env-var verifiedEmail=...`. The login request in this
+  folder (POST /auth/login) puts the access cookie in the run's cookie
+  jar. How the runner gets those accounts is an open decision.
+variables:
+  - key: verifiedEmail
+    value: dana@example.com
+    description: A verified account; the cookie jar holds its login for the low-balance request
+  - key: verifiedPassword
+    value: correct horse battery
+  - key: verifiedPhone
+    value: "+972501234567"
+  - key: receiverEmail
+    value: sam@example.com
+    description: Another verified account, so only the amount is wrong
+order: 9000
