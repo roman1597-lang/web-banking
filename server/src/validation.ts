@@ -38,6 +38,10 @@ export const VerifyRequest = z.object({
   password: z.string().refine((s) => chars(s) <= 64, 'Use at most 64 characters.'),
 });
 
+/** Spec `LoginRequest`: like verify, the password is checked only up to 64
+ * characters, so a wrong one is always 401. */
+export const LoginRequest = z.object({ email: Email, password: VerifyRequest.shape.password });
+
 /** Spec `EmailOnly`. */
 export const EmailOnly = z.object({ email: Email });
 

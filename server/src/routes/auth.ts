@@ -2,11 +2,12 @@
 // and sends the result; errors go to the one error handler (D9).
 import { type Response, Router } from 'express';
 import type { Deps } from '../app';
+import { createLoginLimits, logIn } from '../services/login';
 import { resendPasscode } from '../services/resend';
 import { signUp } from '../services/signup';
 import { ACCESS_LIFETIME_S, issueLoginTokens, type LoginTokens, REFRESH_LIFETIME_S } from '../services/tokens';
 import { verifyPasscode } from '../services/verify';
-import { EmailOnly, parseBody, SignUpRequest, VerifyRequest } from '../validation';
+import { EmailOnly, LoginRequest, parseBody, SignUpRequest, VerifyRequest } from '../validation';
 
 /** Both login cookies (D5, D32): httpOnly and SameSite=Lax set explicitly;
  * the refresh cookie goes only to /api/auth; Secure once on HTTPS. */
@@ -18,6 +19,7 @@ function setLoginCookies(res: Response, tokens: LoginTokens, secure: boolean): v
 
 export function authRoutes(deps: Deps): Router {
   const router = Router();
+  const loginLimits = createLoginLimits(); // one per app, so each test starts at zero
   router.post('/auth/signup', async (req, res) => {
     const input = parseBody(SignUpRequest, req.body);
     const result = await signUp(deps, input);
@@ -28,6 +30,12 @@ export function authRoutes(deps: Deps): Router {
     await verifyPasscode(deps, input);
     setLoginCookies(res, await issueLoginTokens(deps, input.email), deps.config.secureCookies);
     res.status(200).json({ email: input.email });
+  });
+  router.post('/auth/login', async (req, res) => {
+    const { email, password } = parseBody(LoginRequest, req.body);
+    await logIn(deps, loginLimits, email, password, req.ip ?? 'unknown');
+    setLoginCookies(res, await issueLoginTokens(deps, email), deps.config.secureCookies);
+    res.status(200).json({ email });
   });
   router.post('/auth/passcode/resend', async (req, res) => {
     const { email } = parseBody(EmailOnly, req.body);

@@ -66,7 +66,7 @@ receive money; signing up again resends the code.
 | 3a | Dashboard only when logged in | `GET /account` 401 | [ ] | [ ] |
 | 3b-c | Random balance; last 10 transactions | `GET /account` 200 | [ ] | [ ] |
 | 3d | Sign out clears both cookies | `POST /auth/logout` 204 | [ ] | [ ] |
-| 4a-b | Log in; wrong 401, unverified 403, 429 | `POST /auth/login` | [ ] | [ ] |
+| 4a-b | Log in; wrong 401, unverified 403, 429 | `POST /auth/login` | [ ] | [x] |
 | 5a-c | Send by email; 422 rules; signed amounts | `POST /transfers` 201 | [ ] | [ ] |
 | 6a | Renew the login | `POST /auth/refresh` 204 | [ ] | [ ] |
 | 6b | Resend, not within 60 s | `POST /auth/passcode/resend` | [ ] | [x] |
@@ -92,9 +92,7 @@ without a pinned algorithm; a refresh token that works twice (D32); a
 cookie without `httpOnly` and `SameSite=Lax`; a CI step skipped or a
 secret check switched off; `Date.now()` instead of `clock` (D81).
 
-## Session log (older rows: the archive)
+## Session log
 
-| Date | Task | AI got wrong | Caught by |
-|---|---|---|---|
-| 2026-11-17 | WB-45 PR 2 (#26): only CI and gitleaks kept | nothing found | CI, two hook runs |
-| 2026-11-17 | WB-45 PR 3: this file, D99, D1-D98 archived | | |
+One row per session in `docs/session-log.md`; rows before WB-45 PR 2 are
+in the archive.
