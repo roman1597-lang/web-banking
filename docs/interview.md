@@ -32,3 +32,11 @@ questions an interviewer would ask about it, with the answer.
 - **"Why the same 401 for an unknown email?"** A different answer, or a faster one (`verifyNothing`), tells an attacker which emails have accounts.
 - **"What breaks behind a proxy?"** `req.ip` is the proxy's address, so all users share one limit: phase 6 sets Express's `trust proxy`.
 - **Dropped on purpose:** the 400 test (shared `parseBody`); cleanup of old counter keys (phase 3).
+
+## `feat/refresh`: a new access cookie from the refresh cookie (2026-11-17)
+
+- **What:** 204 and both cookies new (rotation, D32); 401 `INVALID_REFRESH` when the cookie is missing, used or older than 7 days.
+- **"Why rotate the refresh token?"** A stolen one works once; when the owner refreshes first, the thief's copy is dead.
+- **"Why does the store take, not get?"** Get-and-delete in one step: two parallel refreshes with one cookie cannot both pass.
+- **"Why keep only a SHA-256 of it?"** A leaked store holds no token anyone can send (D95).
+- **Dropped on purpose:** reuse detection (log out every session when an old token comes back); cleanup of expired tokens (phase 3, a TTL index).

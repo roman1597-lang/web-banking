@@ -24,5 +24,10 @@ export function createMemoryStore(): Store {
     async putRefreshToken(token) {
       refreshTokens.set(token.hash, structuredClone(token));
     },
+    async takeRefreshToken(hash) {
+      const found = refreshTokens.get(hash);
+      refreshTokens.delete(hash);
+      return found;
+    },
   };
 }

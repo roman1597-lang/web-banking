@@ -13,6 +13,7 @@ export type ErrorCode =
   | 'INVALID_CREDENTIALS'
   | 'EMAIL_NOT_VERIFIED'
   | 'TOO_MANY_ATTEMPTS'
+  | 'INVALID_REFRESH'
   | 'NOT_FOUND'
   | 'INTERNAL_ERROR';
 

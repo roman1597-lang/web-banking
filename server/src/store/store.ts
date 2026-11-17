@@ -50,4 +50,6 @@ export interface Store {
    * Returns false, and changes nothing, when another write came first. */
   swapAccount(email: string, expected: Account | undefined, next: Account | undefined): Promise<boolean>;
   putRefreshToken(token: RefreshToken): Promise<void>;
+  /** Removes the token and returns it, in one step, so it works once (D32). */
+  takeRefreshToken(hash: string): Promise<RefreshToken | undefined>;
 }
