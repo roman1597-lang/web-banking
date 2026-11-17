@@ -3,22 +3,10 @@
 import request = require('supertest');
 import { describe, expect, it } from '@jest/globals';
 import type { Express } from 'express';
-import { expectError, setCookieLines, validBody, verifiedApp } from './helpers';
+import { expectError, setCookieLines } from './helpers';
+import { cookieValue, loggedIn } from './session';
 
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
-
-/** The value of cookie `name` in a response's Set-Cookie lines. */
-function cookieValue(res: request.Response, name: string): string {
-  const line = setCookieLines(res).find((c) => c.startsWith(`${name}=`)) ?? '';
-  return line.slice(name.length + 1).split(';')[0] ?? '';
-}
-
-async function loggedIn() {
-  const built = await verifiedApp();
-  const login = await request(built.app).post('/api/auth/login').send({ email: validBody.email, password: validBody.password });
-  expect(login.status).toBe(200);
-  return { ...built, refresh: cookieValue(login, 'refresh_token') };
-}
 
 function postRefresh(app: Express, refresh?: string) {
   const req = request(app).post('/api/auth/refresh');
