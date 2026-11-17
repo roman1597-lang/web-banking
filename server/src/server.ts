@@ -4,12 +4,18 @@ import { createApp } from './app';
 import { systemClock } from './clock';
 import { loadSettings } from './config';
 import { createEtherealMailer } from './mailer-ethereal';
+import { seedUsers } from './seed';
 import { createMemoryStore } from './store/memory';
 
 async function main(): Promise<void> {
   const settings = loadSettings(process.env);
+  const store = createMemoryStore();
+  if (settings.seed) {
+    await seedUsers(store, settings.seed);
+    console.log(`Seed users (D98): ${settings.seed.email}, ${settings.seed.receiverEmail}`);
+  }
   const app = createApp({
-    store: createMemoryStore(),
+    store,
     mailer: await createEtherealMailer(),
     clock: systemClock,
     config: { passcodeKey: settings.passcodeKey, jwtSecret: settings.jwtSecret, secureCookies: settings.secureCookies },

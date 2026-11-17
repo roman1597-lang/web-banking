@@ -2,7 +2,8 @@ $kind: http-request
 description: |
   Row 5b. An amount above the sender's balance: 422
   `INSUFFICIENT_FUNDS`. The starting balance is at most 10,000 ILS
-  (D10), so 999999999999 agorot is always too much. Needs the login
+  (D10), so 1000001 agorot is always too much; it stays under the spec's
+  maximum, which would answer 400 first. Needs the login
   cookie of `seedEmail`, set by "Log in as the seed account"
   just before it, and `seedReceiverEmail` to be a verified account, so no
   other rule refuses first. It runs before "Missing token", which
@@ -17,7 +18,7 @@ body:
   content: |-
     {
       "toEmail": "{{seedReceiverEmail}}",
-      "amountAgorot": 999999999999
+      "amountAgorot": 1000001
     }
 scripts:
   - type: afterResponse

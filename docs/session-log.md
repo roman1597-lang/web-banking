@@ -11,3 +11,4 @@ interview evidence: fill them even when the answer is "nothing".
 | 2026-11-17 | Login (`feat/login`) | nothing found; 2 limits noted: `trust proxy` (phase 6), counter cleanup (phase 3) | self-review |
 | 2026-11-17 | Refresh (`feat/refresh`) | nothing found | self-review |
 | 2026-11-17 | Logout (`feat/logout`) | nothing found | self-review |
+| 2026-11-17 | Seed users (`feat/seed-users`, D98) | an earlier session's low-balance Postman request sent 999999999999 agorot, above the spec's maximum: 400, not 422 | reading the request while wiring the seed |

@@ -1,5 +1,7 @@
 // Settings the app needs from outside (D70): the server reads them from
 // server/.env; tests pass throwaway values.
+import { Email } from './validation';
+
 export interface Config {
   /** HMAC key for stored passcodes (D89), 32 or more characters. */
   passcodeKey: string;
@@ -9,8 +11,27 @@ export interface Config {
   secureCookies: boolean;
 }
 
+/** Dev seed users (D98): two verified accounts sharing one password. */
+export interface SeedUsers {
+  email: string;
+  receiverEmail: string;
+  password: string;
+}
+
 export interface ServerSettings extends Config {
   port: number;
+  seed?: SeedUsers;
+}
+
+/** All three SEED_ settings or none; never in production (D98). */
+function loadSeed(env: NodeJS.ProcessEnv): SeedUsers | undefined {
+  const { SEED_EMAIL: email, SEED_RECEIVER_EMAIL: receiver, SEED_PASSWORD: password } = env;
+  if (!email && !receiver && !password) return undefined;
+  if (env.NODE_ENV === 'production') {
+    throw new Error('SEED_ users are for development only; unset them in production (D98)');
+  }
+  if (!email || !receiver || !password) throw new Error('Set all three SEED_ settings, or none (server/env.example)');
+  return { email: Email.parse(email), receiverEmail: Email.parse(receiver), password };
 }
 
 /** Reads and checks the settings; a missing or weak value stops the start. */
@@ -34,5 +55,6 @@ export function loadSettings(env: NodeJS.ProcessEnv): ServerSettings {
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
     throw new Error('PORT must be a whole number from 1 to 65535');
   }
-  return { passcodeKey, jwtSecret, secureCookies: secure === 'true', port };
+  const seed = loadSeed(env);
+  return { passcodeKey, jwtSecret, secureCookies: secure === 'true', port, ...(seed ? { seed } : {}) };
 }

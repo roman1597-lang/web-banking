@@ -28,7 +28,7 @@ export interface SignUpResult {
 const SWAP_TRIES = 3;
 
 /** D10 and D90: 1,000-10,000 whole shekels, in agorot (D4). */
-function startingBalanceAgorot(): number {
+export function startingBalanceAgorot(): number {
   return randomInt(1_000, 10_001) * 100;
 }
 
