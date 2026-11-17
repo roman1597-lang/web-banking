@@ -8,14 +8,16 @@ description: |
   a token header.
 
   Wrong passcode and missing token stand alone. Duplicate email and
-  low balance need accounts that only
-  a real passcode can create (it goes out by email, D67), so the runner
-  cannot make them itself: sign up, verify and log in once by hand,
-  then pass `verifiedEmail`, `verifiedPassword` and `receiverEmail`, for
-  example `--env-var verifiedEmail=...`. The login request in this
-  folder (POST /auth/login) puts the access cookie in the run's cookie
-  jar. How the runner gets those accounts is an open decision.
+  low balance need two verified accounts, and a passcode goes out by
+  email (D67), so the runner cannot create them. D98: the server makes
+  two dev seed users at start (seed env vars set, `NODE_ENV` not
+  production). Pass them to the run:
+  `npm run test:postman -- --env-var seedEmail=... --env-var
+  seedPassword=... --env-var seedReceiverEmail=...`. The login request
+  in this folder (POST /auth/login) puts the seed account's access
+  cookie in the run's cookie jar (cookies only, D5).
 
-  The values live in the collection's own variables (the CLI does not
-  resolve variables kept on a folder); their defaults are placeholders.
+  The values are empty in the collection on purpose: no account or
+  password is kept in a file. The CLI does not resolve variables kept
+  on a folder, so they live in the collection's own variables.
 order: 9000
