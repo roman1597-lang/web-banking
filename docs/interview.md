@@ -47,3 +47,10 @@ questions an interviewer would ask about it, with the answer.
 - **"Is the user logged out at once?"** The refresh token dies now; the access JWT is stateless and works until it expires, at most 15 minutes. That is why it is short.
 - **"Why does logout need only the refresh cookie?"** A user whose access token expired can still log out.
 - **"Why clear with the same `Path`?"** A browser treats a cookie with another path as a different cookie and keeps the old one.
+
+## `feat/seed-users`: dev seed users for the Postman runner (D98, 2026-11-17)
+
+- **What:** with `SEED_EMAIL`, `SEED_RECEIVER_EMAIL` and `SEED_PASSWORD` set, the server starts with two verified accounts; with `NODE_ENV=production` it refuses to start.
+- **"Why fail the start, not skip the seed, in production?"** A skipped seed hides a wrong setting; a failed start is seen at once (fail closed).
+- **"Why not a test-only endpoint that verifies a user?"** It would ship in the API; a seed lives outside it, behind settings.
+- **Fixed on the way:** the low-balance request sent more than the spec's `maximum`, so it would get 400, never 422.
