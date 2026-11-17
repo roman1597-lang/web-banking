@@ -11,7 +11,8 @@ scripts:
   - type: beforeRequest
     language: text/javascript
     code: |-
-      pm.cookies.jar().clear(pm.request.url, function () {});
+      // the URL still says {{baseUrl}} here; resolve it, or nothing matches
+      pm.cookies.jar().clear(pm.variables.replaceIn(pm.request.url.toString()), function () {});
   - type: afterResponse
     language: text/javascript
     code: |-

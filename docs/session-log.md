@@ -13,3 +13,4 @@ interview evidence: fill them even when the answer is "nothing".
 | 2026-11-17 | Logout (`feat/logout`) | nothing found | self-review |
 | 2026-11-17 | Seed users (`feat/seed-users`, D98) | an earlier session's low-balance Postman request sent 999999999999 agorot, above the spec's maximum: 400, not 422 | reading the request while wiring the seed |
 | 2026-11-17 | Account (#32) and transfers (`feat/transfers`) | a type error in my first middleware draft | `tsc`; the race test was checked by a planted `await` |
+| 2026-11-17 | Postman done-when run | an earlier session's cookie clear used the unresolved `{{baseUrl}}` URL, so "Missing token" got 200 | the first Postman CLI run |
