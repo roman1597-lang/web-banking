@@ -11,3 +11,16 @@ questions an interviewer would ask about it, with the answer.
 - **"Why test that an unknown email gets the same resend answer?"** Different answers would let anyone list which emails have accounts.
 - **"Why is the 6th wrong code a 429 even when it is right?"** The lockout is checked before the code, or brute force would still work (D10).
 - **Dropped on purpose:** parallel races, JWT internals, NFKC, field-by-field edges.
+
+## `chore/slim-tooling`: only CI and gitleaks kept (#26, 2026-11-17)
+
+- **What:** CI runs the spec lint, the type check and the tests on every PR; gitleaks scans every push; a 21-line pre-push hook scans the pushed commits first.
+- **"Why scan before the push if CI scans after?"** After the push the secret is on GitHub; you must rotate it. Before, it never leaves your machine.
+- **"What does `--not --remotes=origin` do?"** It drops the commits the remote already has, so only the new ones get scanned.
+- **"Why is a missing gitleaks a refusal, not a skip?"** A check that passes when it cannot run proves nothing: it fails closed.
+- **Dropped on purpose:** the merge-gate script, the hook's 555 lines of tests, the spec-to-docs checks.
+
+## `docs/slim-progress`: a 100-line tracker (2026-11-17)
+
+- **What:** `PROGRESS.md` keeps only what the current phase needs; D1-D98 moved to `docs/archive/`, frozen.
+- **"Did the old lines lose their history?"** No: `git blame -C -C` on the archive traces each line to the commit that wrote it, and `git log -- PROGRESS.md` still lists the old commits.
