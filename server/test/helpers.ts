@@ -61,8 +61,9 @@ function testConfig(): Config {
 export function buildApp() {
   const mailer = new FakeMailer();
   const clock = new FakeClock();
-  const app: Express = createApp({ store: createMemoryStore(), mailer, clock, config: testConfig() });
-  return { app, mailer, clock };
+  const store = createMemoryStore();
+  const app: Express = createApp({ store, mailer, clock, config: testConfig() });
+  return { app, mailer, clock, store };
 }
 
 export const validBody = {
