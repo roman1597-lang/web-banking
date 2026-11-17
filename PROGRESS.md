@@ -135,6 +135,7 @@ are decided when that phase starts; ★ marks the current recommendation.
 | D95 | Refresh token form (D32) | 32 random bytes (base64url) in the cookie; the store keeps only their SHA-256, with the email and expiry; revoked by deleting it. Chosen over a JWT with a stored id. Consequence: rotation (refresh task) needs an atomic use-once in the store | 2026-11-17 |
 | D96 | An unknown route or method (D9) | `NOT_FOUND` joins the spec's `Error` codes; the app answers 404 JSON from the one handler. Chosen over Express's HTML 404, which is not JSON | 2026-11-17 |
 | D97 | Unicode form of a password before hashing (D52; NIST SP 800-63B-4: verifiers SHOULD normalise) | NFKC at sign-up and at every check, so the same password typed on two keyboards hashes the same. The spec's length rule stays on the password as sent; only the hash input is normalised | 2026-11-17 |
+| D98 | How the Postman runner reaches a verified account (a passcode goes out by email, D67) | Dev seed users: with seed env vars set and `NODE_ENV` not production, the server makes two verified users at start; the runner logs in through POST /auth/login. No spec change, no endpoint; a test proves production refuses the seed. Built after login | 2026-11-17 |
 
 **D10 - spec gaps:**
 
