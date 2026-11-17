@@ -65,7 +65,7 @@ receive money; signing up again resends the code.
 | 2b-c | Right passcode logs in; wrong 401, 429 | `POST /auth/verify` | [ ] | [x] |
 | 3a | Dashboard only when logged in | `GET /account` 401 | [ ] | [ ] |
 | 3b-c | Random balance; last 10 transactions | `GET /account` 200 | [ ] | [ ] |
-| 3d | Sign out clears both cookies | `POST /auth/logout` 204 | [ ] | [ ] |
+| 3d | Sign out clears both cookies | `POST /auth/logout` 204 | [ ] | [x] |
 | 4a-b | Log in; wrong 401, unverified 403, 429 | `POST /auth/login` | [ ] | [x] |
 | 5a-c | Send by email; 422 rules; signed amounts | `POST /transfers` 201 | [ ] | [ ] |
 | 6a | Renew the login | `POST /auth/refresh` 204 | [ ] | [x] |
