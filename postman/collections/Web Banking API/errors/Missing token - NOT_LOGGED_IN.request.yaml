@@ -1,0 +1,25 @@
+$kind: http-request
+description: |
+  Row 3c. No access cookie: 401 `NOT_LOGGED_IN`. A script empties the
+  cookie jar for this URL first, so a login earlier in the run does
+  not hide the error. Cookies only; no token header (D5).
+url: "{{baseUrl}}/account"
+method: GET
+headers:
+  Accept: application/json
+scripts:
+  - type: beforeRequest
+    language: text/javascript
+    code: |-
+      pm.cookies.jar().clear(pm.request.url, function () {});
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("status is 401", function () {
+        pm.response.to.have.status(401);
+      });
+      pm.test("error code is NOT_LOGGED_IN", function () {
+        pm.expect(pm.response.json().code).to.eql("NOT_LOGGED_IN");
+      });
+settings: {}
+order: 4000

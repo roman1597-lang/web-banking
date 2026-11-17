@@ -1,0 +1,29 @@
+$kind: http-request
+description: |
+  Row 1b. Signing up with an email that a verified account already
+  has: 409 `EMAIL_TAKEN`. Needs `seedEmail` to be verified.
+url: "{{baseUrl}}/auth/signup"
+method: POST
+headers:
+  Content-Type: application/json
+  Accept: application/json
+body:
+  type: json
+  content: |-
+    {
+      "email": "{{seedEmail}}",
+      "password": "{{seedPassword}}",
+      "phone": "+972501234567"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("status is 409", function () {
+        pm.response.to.have.status(409);
+      });
+      pm.test("error code is EMAIL_TAKEN", function () {
+        pm.expect(pm.response.json().code).to.eql("EMAIL_TAKEN");
+      });
+settings: {}
+order: 1000
