@@ -8,7 +8,7 @@
 import type { Deps } from '../app';
 import { ApiError } from '../errors';
 import { type Account, newVersion } from '../store/store';
-import { passcodeMatches } from './passcode';
+import { passcodeMatches, samePending } from './passcode';
 import { verifyNothing, verifyPassword } from './password';
 
 export interface VerifyInput {
@@ -42,13 +42,14 @@ async function useOneTry(deps: Deps, email: string): Promise<Account | undefined
 /** Marks the account verified with the tried sign-up's password and phone,
  * if that sign-up is still the one waiting. */
 async function markVerified(deps: Deps, email: string, tried: Account): Promise<boolean> {
-  const triedCode = tried.pending?.passcodeHash;
+  const triedPending = tried.pending;
+  if (!triedPending) return false;
   for (let attempt = 0; attempt < SWAP_TRIES; attempt += 1) {
     const current = await deps.store.getAccount(email);
-    const pending = current?.pending;
-    if (!current || current.verified || !pending || pending.passcodeHash !== triedCode) return false;
+    // The same sign-up, not only the same code: a repeat sign-up may draw it.
+    if (!current || current.verified || !samePending(current.pending, triedPending)) return false;
     const { pending: _used, ...rest } = current;
-    const next: Account = { ...rest, verified: true, passwordHash: pending.passwordHash, phone: pending.phone, version: newVersion() };
+    const next: Account = { ...rest, verified: true, passwordHash: triedPending.passwordHash, phone: triedPending.phone, version: newVersion() };
     if (await deps.store.swapAccount(email, current, next)) return true;
   }
   throw new Error(`verify for one email lost ${SWAP_TRIES} write races in a row`);

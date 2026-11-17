@@ -46,3 +46,10 @@ export function refuseIfTooSoon(pending: PendingSignUp, now: Date): void {
     });
   }
 }
+
+/** The same sign-up with the same code: the code, the password hash (salted,
+ * so unique to one sign-up) and the send time all match. */
+export function samePending(a: PendingSignUp | undefined, b: PendingSignUp | undefined): boolean {
+  return a !== undefined && b !== undefined && a.passcodeHash === b.passcodeHash
+    && a.passwordHash === b.passwordHash && a.sentAt.getTime() === b.sentAt.getTime();
+}

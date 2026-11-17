@@ -11,6 +11,7 @@ import type { Deps } from '../app';
 import { ApiError } from '../errors';
 import { type Account, newVersion } from '../store/store';
 import { freshPending, hashPasscode, newPasscode, refuseIfTooSoon } from './passcode';
+import { rollBackUnsentCode } from './rollback';
 import { hashPassword } from './password';
 
 export interface SignUpInput {
@@ -54,10 +55,8 @@ export async function signUp(deps: Deps, input: SignUpInput): Promise<SignUpResu
     try {
       await mailer.sendPasscode(email, code);
     } catch (err) {
-      // D93: put back what was there, under a new version, so no request
-      // that read `next` mistakes the restored record for it; a later write
-      // by another request stays.
-      await store.swapAccount(email, next, current && { ...current, version: newVersion() });
+      // D93: put back what was there, under a new version (rollback.ts).
+      await rollBackUnsentCode(store, email, next, current);
       throw err;
     }
     return { status: current ? 200 : 201, email };

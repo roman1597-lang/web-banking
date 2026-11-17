@@ -7,6 +7,7 @@
 import type { Deps } from '../app';
 import { type Account, newVersion } from '../store/store';
 import { freshPending, hashPasscode, newPasscode, refuseIfTooSoon } from './passcode';
+import { rollBackUnsentCode } from './rollback';
 
 const SWAP_TRIES = 3;
 
@@ -28,7 +29,7 @@ export async function resendPasscode(deps: Deps, email: string): Promise<void> {
     try {
       await mailer.sendPasscode(email, code);
     } catch (err) {
-      await store.swapAccount(email, next, { ...current, version: newVersion() });
+      await rollBackUnsentCode(store, email, next, current);
       throw err;
     }
     return;
