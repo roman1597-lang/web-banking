@@ -6,7 +6,11 @@ import type { ErrorRequestHandler } from 'express';
 export type ErrorCode =
   | 'VALIDATION_FAILED'
   | 'EMAIL_TAKEN'
+  | 'INVALID_PASSCODE'
+  | 'PASSCODE_EXPIRED'
+  | 'TOO_MANY_TRIES'
   | 'RESEND_TOO_SOON'
+  | 'NOT_FOUND'
   | 'INTERNAL_ERROR';
 
 export interface FieldError {
