@@ -7,6 +7,7 @@
     "check:map": "python3 -I scripts/check-map.py .",
     "check:diagrams": "python3 -I scripts/check-diagrams.py .",
     "check:postman": "python3 -I scripts/check-postman.py .",
+    "test:postman": "postman collection run \"postman/collections/Web Banking API\" --no-report-events",
     "test": "npm test -w server",
     "typecheck": "npm run typecheck -w server"
   },

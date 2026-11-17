@@ -20,6 +20,10 @@ React + TypeScript + Material UI in `client/`, Node.js + Express in
   drawn.
 - `npm run check:postman` - the collection in `postman/` has one request per
   spec operation and no header auth (D5, D33).
+- `npm run test:postman` - runs the collection in `postman/` with the Postman
+  CLI against the dev server on localhost:3000 (start it first, see the build
+  entry below); it exits 0 only when every request's test passes (D60).
+  Extra CLI options go after `--`, e.g. `-- --env-var key=value`.
 - `npm test` - the server's Jest + Supertest tests (D41, D68); every one
   must pass. A `todo` names its decision (D92).
 - `npm run typecheck` - `tsc --noEmit` over `server/src` (with
