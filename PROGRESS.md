@@ -92,10 +92,7 @@ without a pinned algorithm; a refresh token that works twice (D32); a
 cookie without `httpOnly` and `SameSite=Lax`; a CI step skipped or a
 secret check switched off; `Date.now()` instead of `clock` (D81).
 
-## Session log (older rows: the archive)
+## Session log
 
-| Date | Task | AI got wrong | Caught by |
-|---|---|---|---|
-| 2026-11-17 | WB-45 PR 2 (#26): only CI and gitleaks kept | nothing found | CI, two hook runs |
-| 2026-11-17 | WB-45 PR 3 (#27): this file, D99, D1-D98 archived | my card said `git mv` keeps history as a rename; git saw add + modify | `git diff -C -C` |
-| 2026-11-17 | Login (`feat/login`) | nothing found; 2 limits noted: `trust proxy` (phase 6), counter cleanup (phase 3) | self-review |
+One row per session in `docs/session-log.md`; rows before WB-45 PR 2 are
+in the archive.

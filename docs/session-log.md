@@ -1,0 +1,11 @@
+# Session log
+
+One row per session (from WB-45 PR 2, 2026-11-17; older rows:
+`archive/progress-2026-11-17.md`). "AI got wrong" and "Caught by" are the
+interview evidence: fill them even when the answer is "nothing".
+
+| Date | Task | AI got wrong | Caught by |
+|---|---|---|---|
+| 2026-11-17 | WB-45 PR 2 (#26): only CI and gitleaks kept | nothing found | CI, two hook runs |
+| 2026-11-17 | WB-45 PR 3 (#27): this file, D99, D1-D98 archived | my card said `git mv` keeps history as a rename; git saw add + modify | `git diff -C -C` |
+| 2026-11-17 | Login (`feat/login`) | nothing found; 2 limits noted: `trust proxy` (phase 6), counter cleanup (phase 3) | self-review |
