@@ -46,3 +46,10 @@ export async function useRefreshToken(deps: Deps, token: string | undefined): Pr
   }
   return stored.email;
 }
+
+/** Logout (D32): cancels the refresh token on the server, whether or not it
+ * still works; 401 when no refresh cookie came. */
+export async function revokeRefreshToken(deps: Deps, token: string | undefined): Promise<void> {
+  if (!token) throw new ApiError(401, 'NOT_LOGGED_IN', 'You are not logged in.');
+  await deps.store.takeRefreshToken(hashRefreshToken(token));
+}

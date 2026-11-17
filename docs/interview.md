@@ -40,3 +40,10 @@ questions an interviewer would ask about it, with the answer.
 - **"Why does the store take, not get?"** Get-and-delete in one step: two parallel refreshes with one cookie cannot both pass.
 - **"Why keep only a SHA-256 of it?"** A leaked store holds no token anyone can send (D95).
 - **Dropped on purpose:** reuse detection (log out every session when an old token comes back); cleanup of expired tokens (phase 3, a TTL index).
+
+## `feat/logout`: log out (2026-11-17)
+
+- **What:** 204, both cookies cleared with `Max-Age=0`, the refresh token deleted on the server (D32); 401 `NOT_LOGGED_IN` with no refresh cookie.
+- **"Is the user logged out at once?"** The refresh token dies now; the access JWT is stateless and works until it expires, at most 15 minutes. That is why it is short.
+- **"Why does logout need only the refresh cookie?"** A user whose access token expired can still log out.
+- **"Why clear with the same `Path`?"** A browser treats a cookie with another path as a different cookie and keeps the old one.

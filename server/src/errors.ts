@@ -14,6 +14,7 @@ export type ErrorCode =
   | 'EMAIL_NOT_VERIFIED'
   | 'TOO_MANY_ATTEMPTS'
   | 'INVALID_REFRESH'
+  | 'NOT_LOGGED_IN'
   | 'NOT_FOUND'
   | 'INTERNAL_ERROR';
 
