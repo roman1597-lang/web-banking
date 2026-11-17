@@ -6,7 +6,9 @@
     "lint:api": "redocly lint docs/openapi.yaml",
     "check:map": "python3 -I scripts/check-map.py .",
     "check:diagrams": "python3 -I scripts/check-diagrams.py .",
-    "check:postman": "python3 -I scripts/check-postman.py ."
+    "check:postman": "python3 -I scripts/check-postman.py .",
+    "test": "npm test -w server",
+    "typecheck": "npm run typecheck -w server"
   },
   "repository": {
     "type": "git",
@@ -19,6 +21,9 @@
   },
   "homepage": "https://github.com/roman1597-lang/web-banking#readme",
   "private": true,
+  "workspaces": [
+    "server"
+  ],
   "devDependencies": {
     "@redocly/cli": "2.77.0"
   }

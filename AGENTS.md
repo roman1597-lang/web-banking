@@ -20,6 +20,13 @@ React + TypeScript + Material UI in `client/`, Node.js + Express in
   drawn.
 - `npm run check:postman` - the collection in `postman/` has one request per
   spec operation and no header auth (D5, D33).
+- `npm test` - the server's Jest + Supertest tests (D41, D68); every one
+  must pass. A `todo` names its decision (D92).
+- `npm run typecheck` - `tsc --noEmit` over `server/src` (with
+  `noUncheckedIndexedAccess`) and over the tests; it must exit 0.
+- `npm run build -w server`, then `npm start -w server` - the dev server
+  on port 3000; it reads `server/.env` (D70, keys in `server/env.example`)
+  and prints an Ethereal preview link per passcode mail (D67).
 - `bash scripts/test-pre-push.sh` - real pushes into throwaway remotes,
   in parallel (about 5 s), show the pre-push secret check refuses each
   known bypass; it must print `all <N> cases passed` (D86).
