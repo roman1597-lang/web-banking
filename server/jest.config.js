@@ -3,10 +3,18 @@
 // CommonJS runtime cannot load, so ts-jest compiles jose's .js files too;
 // every other package in node_modules stays untransformed.
 // This file is plain JavaScript (.js), so it has no type annotations.
+// `require('node:os')` = Node's built-in module about the machine.
+const os = require('node:os');
+
 /** @type {import('jest').Config} */
 // `module.exports = {...}`: CommonJS syntax, the way a .js file gives Jest its
 // settings (ES `export default` is not used in this project; D87).
 module.exports = {
+  // At most 10 test processes at once, and always 2 CPUs left free, so the
+  // machine stays usable (his ask, 2026-11-18: 12 CPUs, freezes). Jest's
+  // default is all CPUs but one. `availableParallelism()` = CPUs Node may use;
+  // a 4-CPU CI runner gets 2 workers. `Math.max(1, ...)` keeps at least one.
+  maxWorkers: Math.min(10, Math.max(1, os.availableParallelism() - 2)),
   // Run tests in a plain Node environment (no browser).
   testEnvironment: 'node',
   // `<rootDir>` = the folder holding this file; only look in `test/`.
