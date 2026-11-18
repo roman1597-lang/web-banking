@@ -23,7 +23,7 @@ a commit or an output behind it.
 ### Decisions this phase
 | # | Pick | How |
 |---|---|---|
-| D13 | Argon2id | you, 2026-11-14 / auto: no viable alternative (D48) |
+| D13 | Argon2id | you, 2026-11-14 / auto-picked (no viable alternative, D48) |
 
 ### What the AI got wrong, and what caught it
 - <from the phase's session-log rows; "nothing caught" if none>

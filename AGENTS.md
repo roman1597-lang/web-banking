@@ -42,7 +42,7 @@ React + TypeScript + Material UI in `client/`, Node.js + Express in
 - Versions, prices, limits and API names come from the vendor's own docs;
   anything else is tagged `[UNVERIFIED]`.
 
-## The flow (D38, D41, D46, D47, WB-45)
+## The flow (D41, D47, D99)
 
 You write everything: briefs, tests, code, docs, and you explain each PR
 so the developer can explain every file in an interview. He makes the
@@ -76,8 +76,8 @@ decisions.
    the "Open" table in `PROGRESS.md`. Keep working; never build on a guess.
    Ask only what you must (D48): when no other option is a real choice
    (it breaks a decision, the spec or a vendor limit), pick the
-   recommended one yourself, add it to "Decided" marked "auto: no viable
-   alternative", and say so in one line.
+   recommended one yourself, add it to "Decided" marked "auto-picked (no
+   viable alternative)", and say so in one line.
 6. **Blocked?** Move to another task that needs no open decision. Stop
    only when every remaining task waits on him, and say which decisions.
 7. **Phase end is a break (D49).** Stop, show him what the phase built

@@ -26,5 +26,5 @@ description: Pick the next web-banking task whose decisions are made, write its 
    the "Open" table in `PROGRESS.md`. Then start the task; do not wait.
    When no other option is a real choice (it breaks a decision, the spec
    or a vendor limit), do not ask: pick the recommended one, add it to
-   "Decided" marked "auto: no viable alternative", and say so in one line
+   "Decided" marked "auto-picked (no viable alternative)", and say so in one line
    (D48).
