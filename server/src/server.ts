@@ -1,5 +1,8 @@
 // The only place that listens (D81). It reads server/.env through
 // node --env-file (npm start, D70) and wires the real dependencies.
+
+// "Wiring" = creating the real store, mailer and clock and handing them to
+// createApp. This is the entry point: `node` starts running here.
 import { createApp } from './app';
 import { systemClock } from './clock';
 import { loadSettings } from './config';
@@ -7,23 +10,41 @@ import { createEtherealMailer } from './mailer-ethereal';
 import { seedUsers } from './seed';
 import { createMemoryStore } from './store/memory';
 
+// `main` holds the start-up steps so they can use `await`. (In this module
+// style, `await` is only allowed inside an async function.)
 async function main(): Promise<void> {
+  // `process.env` = the environment variables of this Node process, filled
+  // from server/.env by `node --env-file`. loadSettings checks them and
+  // throws if one is missing or weak.
   const settings = loadSettings(process.env);
+  // Accounts live in a Map in memory; they vanish when the server stops.
   const store = createMemoryStore();
+  // `settings.seed` exists only if the SEED_ variables were set (dev only).
   if (settings.seed) {
     await seedUsers(store, settings.seed);
     console.log(`Seed users (D98): ${settings.seed.email}, ${settings.seed.receiverEmail}`);
   }
+  // Build the Express app from its dependencies (an object = "Deps").
   const app = createApp({
-    store,
+    store, // shorthand for `store: store`
     mailer: await createEtherealMailer(),
     clock: systemClock,
+    // Pick only the three settings the app needs (not `port` or `seed`).
     config: { passcodeKey: settings.passcodeKey, jwtSecret: settings.jwtSecret, secureCookies: settings.secureCookies },
   });
+  // Start accepting HTTP connections on the port. The arrow function is a
+  // callback that runs once the server is listening.
   app.listen(settings.port, () => console.log(`API on http://localhost:${settings.port}/api`));
 }
 
+// Run main. It returns a Promise; `.catch(...)` handles a failure (a bad
+// setting, a network error) instead of leaving an "unhandled rejection".
+// `err: unknown` = we do not know what was thrown (anything can be thrown in
+// JS), so we must check before using it.
 main().catch((err: unknown) => {
+  // `instanceof Error` narrows the type: inside this branch `err.message` is
+  // legal. The `? :` is a ternary: condition ? if-true : if-false.
   console.error(err instanceof Error ? err.message : err);
+  // Exit code 1 = failure (0 = success), as in any Linux program.
   process.exit(1);
 });

@@ -8,24 +8,35 @@ import { ApiError } from '../errors';
 import { AttemptLimiter } from './limiter';
 import { verifyNothing, verifyPassword } from './password';
 
+// 15 minutes in milliseconds: 15 min * 60 s * 1000 ms.
 const WINDOW_MS = 15 * 60 * 1000;
 
+// The two counters used together.
 export interface LoginLimits {
-  perEmail: AttemptLimiter;
-  perIp: AttemptLimiter;
+  perEmail: AttemptLimiter; // stops guessing one account's password
+  perIp: AttemptLimiter; // stops one machine trying many accounts
 }
 
+// `new AttemptLimiter(5, WINDOW_MS)` = at most 5 tries per email per 15 min;
+// 20 per IP address.
 export function createLoginLimits(): LoginLimits {
   return { perEmail: new AttemptLimiter(5, WINDOW_MS), perIp: new AttemptLimiter(20, WINDOW_MS) };
 }
 
+// A helper that BUILDS (does not throw) a 429 error. `Retry-After` is the
+// standard HTTP header telling the client how many seconds to wait; headers
+// are strings, so `String(seconds)` converts the number. `undefined` skips
+// the `details` parameter.
 const tooMany = (seconds: number) =>
   new ApiError(429, 'TOO_MANY_ATTEMPTS', 'Too many failed logins. Try again later.', undefined, {
     'Retry-After': String(seconds),
   });
 
+// Resolves with nothing on success; throws an ApiError on any failure.
 export async function logIn(deps: Deps, limits: LoginLimits, email: string, password: string, ip: string): Promise<void> {
+  // The current time as a number of milliseconds (`getTime()`).
   const now = deps.clock.now().getTime();
+  // take() returns 0 if allowed, else the seconds to wait. Count the IP first.
   const ipWait = limits.perIp.take(ip, now);
   if (ipWait > 0) throw tooMany(ipWait);
   const emailWait = limits.perEmail.take(email, now);
@@ -35,10 +46,19 @@ export async function logIn(deps: Deps, limits: LoginLimits, email: string, pass
   }
   const account = await deps.store.getAccount(email);
   // An unverified account's password is the one its sign-up sent (D61).
+  // Pick which hash to check: the verified account's, else the pending
+  // sign-up's. `account?.x` is undefined when there is no account.
   const hash = account?.verified ? account.passwordHash : account?.pending?.passwordHash;
+  // If there is a hash, check the password against it. Otherwise run
+  // `verifyNothing` (a dummy check that takes the same time) and use `false`.
+  // `(a, b)` is the comma operator: do `a`, then the value is `b`.
   const ok = hash ? await verifyPassword(hash, password) : (await verifyNothing(password), false);
+  // Same message for "no such email" and "wrong password", so an attacker
+  // cannot learn which emails are registered.
   if (!ok) throw new ApiError(401, 'INVALID_CREDENTIALS', 'The email or password is wrong.');
+  // The password was right, so this was not a failed attempt: take both counts back.
   limits.perIp.giveBack(ip, now);
   limits.perEmail.giveBack(email, now);
+  // Right password but the email was never verified: 403 Forbidden.
   if (!account?.verified) throw new ApiError(403, 'EMAIL_NOT_VERIFIED', 'Verify your email first.');
 }

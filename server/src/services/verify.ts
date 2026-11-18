@@ -19,9 +19,13 @@ export interface VerifyInput {
 
 const SWAP_TRIES = 3;
 
+// A function that BUILDS the error each time (so it has a fresh stack trace).
+// One message for every wrong-answer case, so nothing leaks which part failed.
 const invalid = () => new ApiError(401, 'INVALID_PASSCODE', 'The passcode is wrong.');
 
 /** The pending sign-up with one try used, or the reason it cannot be tried. */
+// Returns the saved account (with one fewer try), or undefined if there is no
+// pending sign-up. Throws if no tries are left or the code expired.
 async function useOneTry(deps: Deps, email: string): Promise<Account | undefined> {
   for (let attempt = 0; attempt < SWAP_TRIES; attempt += 1) {
     const current = await deps.store.getAccount(email);
@@ -30,10 +34,14 @@ async function useOneTry(deps: Deps, email: string): Promise<Account | undefined
     if (pending.triesLeft <= 0) {
       throw new ApiError(429, 'TOO_MANY_TRIES', 'Too many wrong tries. Ask for a new passcode.');
     }
+    // Compare moments in time as numbers (ms): now later than the expiry = expired.
     if (deps.clock.now().getTime() > pending.expiresAt.getTime()) {
       throw new ApiError(401, 'PASSCODE_EXPIRED', 'The passcode has expired. Ask for a new one.');
     }
+    // Copy with `triesLeft` reduced by one. Nested spread: copy `current`,
+    // replace `pending` with a copy of itself that has the new count.
     const next: Account = { ...current, pending: { ...pending, triesLeft: pending.triesLeft - 1 }, version: newVersion() };
+    // Saved only if nobody else wrote first; otherwise loop and try again.
     if (await deps.store.swapAccount(email, current, next)) return next;
   }
   throw new Error(`verify for one email lost ${SWAP_TRIES} write races in a row`);
@@ -41,6 +49,7 @@ async function useOneTry(deps: Deps, email: string): Promise<Account | undefined
 
 /** Marks the account verified with the tried sign-up's password and phone,
  * if that sign-up is still the one waiting. */
+// Returns true if the account became verified, false if the situation changed.
 async function markVerified(deps: Deps, email: string, tried: Account): Promise<boolean> {
   const triedPending = tried.pending;
   if (!triedPending) return false;
@@ -48,15 +57,21 @@ async function markVerified(deps: Deps, email: string, tried: Account): Promise<
     const current = await deps.store.getAccount(email);
     // The same sign-up, not only the same code: a repeat sign-up may draw it.
     if (!current || current.verified || !samePending(current.pending, triedPending)) return false;
+    // Rest destructuring: take `pending` out (into `_used`, unused, hence the
+    // underscore) and keep every other field in `rest`. This DROPS `pending`
+    // from the saved account, since it is no longer needed.
     const { pending: _used, ...rest } = current;
+    // The verified account: rest + verified flag + the sign-up's password hash and phone.
     const next: Account = { ...rest, verified: true, passwordHash: triedPending.passwordHash, phone: triedPending.phone, version: newVersion() };
     if (await deps.store.swapAccount(email, current, next)) return true;
   }
   throw new Error(`verify for one email lost ${SWAP_TRIES} write races in a row`);
 }
 
+// The main entry point. Resolves on success; throws an ApiError otherwise.
 export async function verifyPasscode(deps: Deps, input: VerifyInput): Promise<void> {
   const { email, passcode, password } = input;
+  // Spend one try BEFORE comparing the code, so parallel guesses each cost one.
   const tried = await useOneTry(deps, email);
   const pending = tried?.pending;
   if (!tried || !pending) {
@@ -66,6 +81,7 @@ export async function verifyPasscode(deps: Deps, input: VerifyInput): Promise<vo
   // Both checks always run, so the timing does not tell which one failed.
   const codeOk = passcodeMatches(deps.config.passcodeKey, email, passcode, pending.passcodeHash);
   const passwordOk = await verifyPassword(pending.passwordHash, password);
+  // `||` = or; `!` = not. Fail if either check failed.
   if (!codeOk || !passwordOk) throw invalid();
   if (!(await markVerified(deps, email, tried))) throw invalid(); // a resend or another verify came first
 }

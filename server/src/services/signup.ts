@@ -14,12 +14,14 @@ import { freshPending, hashPasscode, newPasscode, refuseIfTooSoon } from './pass
 import { rollBackUnsentCode } from './rollback';
 import { hashPassword } from './password';
 
+// What the route passes in (already validated).
 export interface SignUpInput {
   email: string;
   password: string;
   phone: string;
 }
 
+// What we return. `200 | 201` = only these two numbers are allowed.
 export interface SignUpResult {
   status: 200 | 201;
   email: string;
@@ -29,6 +31,8 @@ const SWAP_TRIES = 3;
 
 /** D10 and D90: 1,000-10,000 whole shekels, in agorot (D4). */
 export function startingBalanceAgorot(): number {
+  // randomInt's upper bound is exclusive, so 10_001 allows 10,000. Times 100
+  // converts shekels to agorot (1 shekel = 100 agorot): always an integer.
   return randomInt(1_000, 10_001) * 100;
 }
 
@@ -38,14 +42,17 @@ export async function signUp(deps: Deps, input: SignUpInput): Promise<SignUpResu
   // Cheap checks first, so a request that ends in 409 or 429 never pays for
   // the slow hash; the write below checks again, against what it replaces.
   refuseIfTakenOrTooSoon(await store.getAccount(email), clock.now());
-  const passwordHash = await hashPassword(input.password);
+  const passwordHash = await hashPassword(input.password); // slow, on purpose
   const code = newPasscode();
 
+  // Retry loop for lost write races (see resend.ts).
   for (let attempt = 0; attempt < SWAP_TRIES; attempt += 1) {
     const current = await store.getAccount(email);
     const now = clock.now();
-    refuseIfTakenOrTooSoon(current, now);
+    refuseIfTakenOrTooSoon(current, now); // checked again: things may have changed
     const next: Account = {
+      // `current ?? {...}`: keep the existing account, or start a brand-new
+      // unverified one with a random balance.
       ...(current ?? { email, verified: false, balanceAgorot: startingBalanceAgorot() }),
       pending: freshPending({ passwordHash, phone: input.phone }, hashPasscode(config.passcodeKey, email, code), now),
       version: newVersion(),
@@ -59,12 +66,14 @@ export async function signUp(deps: Deps, input: SignUpInput): Promise<SignUpResu
       await rollBackUnsentCode(store, email, next, current);
       throw err;
     }
+    // 200 if the email already had an unverified account, 201 if it is new.
     return { status: current ? 200 : 201, email };
   }
   throw new Error(`sign-up for one email lost ${SWAP_TRIES} write races in a row`);
 }
 
 /** 409 for a verified email; 429 with Retry-After inside the 60 s window. */
+// Not exported, so only this file can call it. 409 = "Conflict".
 function refuseIfTakenOrTooSoon(current: Account | undefined, now: Date): void {
   if (current?.verified) {
     throw new ApiError(409, 'EMAIL_TAKEN', 'This email is already registered.');

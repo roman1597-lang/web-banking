@@ -1,12 +1,29 @@
 // Reads one cookie from the request's Cookie header. Express 5 does not
 // parse cookies, and ours (a JWT, base64url) hold no `=`, `;` or escapes,
 // so a split is enough.
+
+// A cookie header looks like: "access_token=abc; refresh_token=xyz".
+// `Request` = the type of Express's `req` object (type-only import).
 import type { Request } from 'express';
 
+// Returns the cookie's value, or `undefined` if the cookie is not there.
+// `string | undefined` is a union type: one of the two.
 export function readCookie(req: Request, name: string): string | undefined {
+  // `req.headers.cookie` is the raw header text, or undefined if the browser
+  // sent none. `??` (nullish coalescing) means "use the right side if the left
+  // is undefined or null", so we get '' instead of a crash.
+  // `.split(';')` cuts the text at each `;` into an array of "name=value" parts.
+  // `for (const part of array)` loops over each element in turn.
   for (const part of (req.headers.cookie ?? '').split(';')) {
+    // `.trim()` removes the space after the `;`. `.split('=')` cuts at `=`.
+    // `const [key, value] = ...` is array destructuring: first piece into
+    // `key`, second into `value`. (With `noUncheckedIndexedAccess` on, each
+    // may be undefined, which the check below handles.)
     const [key, value] = part.trim().split('=');
+    // `===` is strict equality (no type conversion, unlike `==`).
+    // `&& value` also requires a non-empty value (an empty string is falsy).
     if (key === name && value) return value;
   }
+  // No part matched: report "not found".
   return undefined;
 }
