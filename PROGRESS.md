@@ -10,7 +10,7 @@ worksheet questions: `docs/archive/progress-2026-11-17.md`.
 | # | Phase | Done | Mkt |
 |---|---|---|---|
 | 1 | REST API spec + sequence diagrams | 2026-11-14 | core |
-| 2 | Backend in memory (Express, JWT) | | core |
+| 2 | Backend in memory (Express, JWT) | 2026-11-18 | core |
 | 3 | MongoDB schema + Mongoose | | core |
 | 4 | Figma: 5 pages | | low |
 | 5 | Frontend (React, TS, MUI) | | core |
