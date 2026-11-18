@@ -10,3 +10,12 @@ rules:
   # D54: the license is chosen before phase 6, when the repo turns public
   # (D23); a private course repo has no license to name yet.
   info-license: off
+# `redocly lint` with no file lints both; each inherits the rules above.
+apis:
+  api:
+    root: docs/openapi.yaml
+  db:
+    root: docs/db-schema.yaml
+    rules:
+      # DB documents only (the sheet's "DB schema using swagger"): no path uses them.
+      no-unused-components: off
