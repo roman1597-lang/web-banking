@@ -8,66 +8,95 @@
 // runtime, so data from the network must be checked by real code.)
 // `{ z }` is a named import (curly braces); `z` holds all of Zod.
 import { z } from 'zod';
+// `type FieldError` inside the braces imports only the type, not runtime code.
 import { ApiError, type FieldError } from './errors';
 
 // Counts characters. `[...s]` spreads the string into an array of code
 // points, so an emoji counts 1 (`s.length` would count 2). `.length` of that
-// array is the count. No type is written: TypeScript infers `(s: string) => number`
+// array is the count. No type is written: TypeScript infers `(s: string) =>
+// number`
 // from the usage.
+// `const chars = (s) => ...` is an arrow function stored in a constant.
 const chars = (s: string) => [...s].length;
 
 /** Spec `Email`, checked as sent (after a trim), then lowercased (D62):
  * lowercasing first would turn a non-ASCII address, such as one with the
  * Kelvin sign U+212A, into a valid ASCII one. */
 // A schema is built by chaining steps, run in order:
+// Each `.name(...)` call is one step; each step returns the schema so far,
+// so the next `.` can follow. `export const` makes it usable elsewhere.
 export const Email = z
   .string() // must be a string
   .trim() // remove spaces at both ends
   .max(254) // at most 254 chars (the email length limit)
   .pipe(z.email()) // hand the trimmed value to Zod's email check
   .transform((s) => s.toLowerCase()); // then lowercase it
+// `(s) => s.toLowerCase()` is the step's function: `s` is the value so far,
+// and `.toLowerCase()` returns it in lower case.
 
 /** Spec `Password` (D52): 15-64 characters, no character-type rules. */
 export const Password = z
   .string()
   // `refine(test, message)`: if the test returns false, the check fails with
   // that message. `s` is the string being checked.
+  // `>=` = at least; `<=` = at most.
   .refine((s) => chars(s) >= 15, 'Use at least 15 characters.')
   .refine((s) => chars(s) <= 64, 'Use at most 64 characters.');
 
 /** Spec `Phone` (D51): E.164. */
 // A regular expression between slashes: `^` start; `\+` a literal plus;
 // `[1-9]` one digit 1-9; `[0-9]{7,14}` 7 to 14 more digits; `$` end.
+// `.regex(pattern, message)` checks the text matches the pattern.
 export const Phone = z
   .string()
-  .regex(/^\+[1-9][0-9]{7,14}$/, 'Use the international format, such as +972501234567.');
+  .regex(
+    /^\+[1-9][0-9]{7,14}$/,
+    'Use the international format, such as +972501234567.',
+  );
 
 // An object schema: each key names a field and its schema.
-export const SignUpRequest = z.object({ email: Email, password: Password, phone: Phone });
+// `z.object({...})` checks that the value is an object with these fields.
+export const SignUpRequest = z.object({
+  email: Email,
+  password: Password,
+  phone: Phone,
+});
 
 /** Spec `VerifyRequest`: the password is checked for length only up to 64,
  * so a wrong one is always 401, never a hint (D61). */
 export const VerifyRequest = z.object({
   email: Email,
-  // Exactly 6 digits. The `z.string().regex(...)` message is what the client sees.
-  passcode: z.string().regex(/^[0-9]{6}$/, 'Use the 6-digit passcode from the email.'),
-  password: z.string().refine((s) => chars(s) <= 64, 'Use at most 64 characters.'),
+  // Exactly 6 digits. The `z.string().regex(...)` message is what the client
+  // sees.
+  // `^[0-9]{6}$` = start, exactly six digits 0-9, end.
+  passcode: z
+    .string()
+    .regex(/^[0-9]{6}$/, 'Use the 6-digit passcode from the email.'),
+  password: z
+    .string()
+    .refine((s) => chars(s) <= 64, 'Use at most 64 characters.'),
 });
 
 /** Spec `LoginRequest`: like verify, the password is checked only up to 64
  * characters, so a wrong one is always 401. */
 // `.shape` = the object's fields, so we reuse VerifyRequest's password rule.
-export const LoginRequest = z.object({ email: Email, password: VerifyRequest.shape.password });
+// `.password` picks that one field's schema out of the shape.
+export const LoginRequest = z.object({
+  email: Email,
+  password: VerifyRequest.shape.password,
+});
 
 /** Spec `TransferRequest`: whole agorot, 1 up to the spec's maximum (D4). */
 export const TransferRequest = z.object({
   toEmail: Email,
   // number, whole (no decimals: money is integer agorot), 1 or more, at most
   // the limit. `9_007_199_254` - the `_` is a digit separator, ignored.
+  // `.int()` = whole number; `.min(1)` / `.max(...)` = the range limits.
   amountAgorot: z.number().int().min(1).max(9_007_199_254),
 });
 
 /** Spec `EmailOnly`. */
+// `{ email: Email }` = an object literal with one field.
 export const EmailOnly = z.object({ email: Email });
 
 /** Parses `body` or throws VALIDATION_FAILED naming each bad field. */
@@ -75,19 +104,33 @@ export const EmailOnly = z.object({ email: Email });
 // the caller's actual schema fills it in. `body: unknown` = anything, since
 // we do not trust the client. `z.output<T>` = the type the schema produces
 // (after transforms), so each caller gets the right type back.
-export function parseBody<T extends z.ZodType>(schema: T, body: unknown): z.output<T> {
+export function parseBody<T extends z.ZodType>(
+  schema: T,
+  body: unknown,
+): z.output<T> {
   // safeParse never throws; it returns { success: true, data } or
   // { success: false, error }.
+  // `const result` holds that answer; the next line checks it.
   const result = schema.safeParse(body);
+  // `if (result.success)` is true when the body passed. `return result.data`
+  // hands back the checked (and transformed) value and ends the function.
   if (result.success) return result.data;
   // Turn each Zod issue into our { field, message } shape. `.map` builds a
   // new array by applying the arrow function to every element.
+  // `: FieldError[]` = an array of FieldError objects.
   const details: FieldError[] = result.error.issues.map((issue) => ({
     // `issue.path` = where the problem is, e.g. ['email']; joined with '.'
     // for nested fields. An empty path means the whole body.
+    // `? :` is the ternary: pick the first text if the test is true.
     field: issue.path.length > 0 ? issue.path.join('.') : 'body',
     message: issue.message,
   }));
   // The error handler (errors.ts) turns this into the 400 JSON reply.
-  throw new ApiError(400, 'VALIDATION_FAILED', 'Some fields are invalid.', details);
+  // `throw` stops the code here and hands the error to the caller.
+  throw new ApiError(
+    400,
+    'VALIDATION_FAILED',
+    'Some fields are invalid.',
+    details,
+  );
 }

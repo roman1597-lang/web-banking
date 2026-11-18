@@ -5,6 +5,8 @@
 // `SeedUsers` is a type (the three seed settings). `type` imports are erased
 // at runtime.
 import type { SeedUsers } from './config';
+// Real functions from the services folder: password hashing and the start
+// balance.
 import { hashPassword } from './services/password';
 import { startingBalanceAgorot } from './services/signup';
 // Inline `type` marks which names are types only; `newVersion` is real code.
@@ -12,11 +14,13 @@ import { startingBalanceAgorot } from './services/signup';
 import { type Account, newVersion, type Store } from './store/store';
 
 // Creates the two accounts in the store. `Promise<void>` = async, no result.
+// `store: Store` and `seed: SeedUsers` are the two parameters.
 export async function seedUsers(store: Store, seed: SeedUsers): Promise<void> {
   // Hash the password once and share it: both accounts use the same password.
   // `await` waits for the slow Argon2 hash to finish.
   const passwordHash = await hashPassword(seed.password);
-  // Loop over an array literal with the two emails.
+  // Loop over an array literal with the two emails. `const email` = one
+  // email per turn of the loop.
   for (const email of [seed.email, seed.receiverEmail]) {
     // Build an object that must match the `Account` type; the compiler
     // rejects missing or misspelled fields.
@@ -35,6 +39,7 @@ export async function seedUsers(store: Store, seed: SeedUsers): Promise<void> {
     // `!` = NOT; the extra parentheses make `await` finish before the `!`.
     // `throw new Error(...)` stops start-up with a message; the backtick
     // string (template literal) inserts `${email}` into the text.
-    if (!(await store.swapAccount(email, undefined, account))) throw new Error(`seed: ${email} already exists`);
+    if (!(await store.swapAccount(email, undefined, account)))
+      throw new Error(`seed: ${email} already exists`);
   }
 }

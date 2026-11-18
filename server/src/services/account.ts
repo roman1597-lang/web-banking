@@ -1,32 +1,41 @@
 // The dashboard data (spec `getAccount`, rows 3b, 3c, 5c): the balance and
 // the last 10 transfers, newest first (D10), each signed for the viewer:
 // -1050 when the viewer sent it, +1050 when the viewer received it (D37).
+// `services/` holds the business rules; routes only call these functions.
+// `../app` = up one folder, to src/app.ts. `import type` = type-only.
 import type { Deps } from '../app';
+// ApiError = our error class with an HTTP status and a code.
 import { ApiError } from '../errors';
 
 // No return type is written: TypeScript infers it from the `return` below
 // (an object with email, phone, balance and transactions).
+// `async` = the function waits on the store and returns a Promise.
 export async function getAccount(deps: Deps, email: string) {
+  // `await` pauses until the store finishes reading the account.
   const account = await deps.store.getAccount(email);
   // `?.` stops safely if `account` is undefined. The condition is true when
   // the account is missing, unverified, or has no phone. (Checking
   // `!account.phone` also tells TypeScript that `phone` is a string below.)
+  // `!` = not, `||` = or.
   if (!account?.verified || !account.phone) {
+    // `throw` stops this function and sends the error to the error handler.
     throw new ApiError(401, 'NOT_LOGGED_IN', 'You are not logged in.');
   }
   // The 10 newest transfers involving this user.
   const transfers = await deps.store.recentTransfers(email, 10);
+  // `return` sends the dashboard object back to the route.
   return {
     email,
     phone: account.phone,
     balanceAgorot: account.balanceAgorot,
     // `.map` turns each stored Transfer into the shape the client sees.
     transactions: transfers.map((t) => {
-      // true if this user was the sender
+      // true if this user was the sender. `===` = exact equality.
       const sent = t.fromEmail === email;
       return {
         id: t.id,
         // `cond ? a : b` (ternary): negative when sent, positive when received.
+        // The leading `-` flips the sign of a number.
         amountAgorot: sent ? -t.amountAgorot : t.amountAgorot,
         // Show the OTHER person: the receiver if I sent it, else the sender.
         counterpartyEmail: sent ? t.toEmail : t.fromEmail,

@@ -5,6 +5,7 @@
 // built-in date-and-time object). Code asks `deps.clock.now()` instead of
 // calling `new Date()` itself, so a test can pass a fake clock that returns
 // any moment it likes (e.g. "6 minutes later" to test an expired passcode).
+// `now(): Date` = a method named now that takes nothing and returns a Date.
 export interface Clock {
   now(): Date;
 }
