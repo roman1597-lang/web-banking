@@ -27,18 +27,20 @@ Run order (D77): 1, 2, 3 (4 beside it), 5 + 13, 10 + 6, 7, 8, 9, 12, 11.
 
 ## Decisions
 
-**D99 (2026-11-17, WB-45):** files <=150 lines; per endpoint 1 success +
-<=4 error tests; CI (lint, typecheck, tests) + gitleaks, 21-line pre-push
-hook; no test-writer or reviewer agents; 1 endpoint per PR, <=300 added
-lines; this file <=100 lines; a 10-line card per PR (`docs/interview.md`);
+**D99 (2026-11-17, WB-45):** files <=150 lines of code (comments not
+counted, 2026-11-18); per endpoint 1 success + <=4 error tests; CI + gitleaks,
+21-line pre-push hook; no test-writer or reviewer agents; 1 endpoint per
+PR, <=300 added code lines; this file <=100 lines; a 10-line card per PR (`docs/interview.md`);
 a 10-question phase quiz in `exports/`. Replaces D38/D46 and D58.
+
+**D16 (2026-11-18):** dev DB = Atlas free cluster (string in `server/.env`);
+tests = in-memory replica set, never Atlas (transactions need a replica set).
 
 Open, each decided when its phase starts (★ = recommended):
 
 | # | Decision | Before |
 |---|---|---|
 | D15 | Transactions: ★ own collection / array in each user | 3 |
-| D16 | Dev and test DB: ★ Atlas + in-memory replica set / local Docker | 3 |
 | D17 | Figma plan for MCP: ★ Education / free Starter | 4 |
 | D8 | E2E tool: ★ Cypress + one Playwright trial / Playwright | 5 |
 | D7 | Hosting: ★ one Render service / Vercel + Render / paid | 6 |
