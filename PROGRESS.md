@@ -36,11 +36,16 @@ a 10-question phase quiz in `exports/`. Replaces D38/D46 and D58.
 **D16 (2026-11-18):** dev DB = Atlas free cluster (string in `server/.env`);
 tests = in-memory replica set, never Atlas (transactions need a replica set).
 
+**2026-11-18:** D15 transfers = own collection, one transaction each. D100
+tests on Mongo only, a database per Jest worker; `memory.ts` goes. D101
+login counters + refresh tokens in Mongo, TTL for cleanup only. Auto-picked:
+integer-checked `Number` (D4), `withTransaction`, no passcode TTL (it is
+inside the account), code in `server/src/store/mongo/`.
+
 Open, each decided when its phase starts (★ = recommended):
 
 | # | Decision | Before |
 |---|---|---|
-| D15 | Transactions: ★ own collection / array in each user | 3 |
 | D17 | Figma plan for MCP: ★ Education / free Starter | 4 |
 | D8 | E2E tool: ★ Cypress + one Playwright trial / Playwright | 5 |
 | D7 | Hosting: ★ one Render service / Vercel + Render / paid | 6 |
@@ -73,26 +78,21 @@ receive money; signing up again resends the code.
 | 6a | Renew the login | `POST /auth/refresh` 204 | [ ] | [x] |
 | 6b | Resend, not within 60 s | `POST /auth/passcode/resend` | [ ] | [x] |
 
-## Phase 2 - Backend in memory
+## Phase 3 - MongoDB + Mongoose
 
-- [x] CI and gitleaks (D79, slimmed by D99); Express app, data in memory (D66, D81)
-- [x] Sign-up, verify, resend (16 tests after WB-45 PR 1)
-- [x] Login with dev seed users (D98), refresh, logout, account, transfers: one PR each (#28-#33)
-- [x] JWT checked on protected routes, algorithm pinned (D94), 2026-11-17
-- [x] `/security-review` on #32 and #33 (no findings; one hardening fix); `security-guidance` on for them, then off (D72)
-- [x] Postman runner, "Error cases" folder: 5/5 requests, 9/9 assertions, twice (2026-11-17)
-- [x] Phase quiz `exports/102`, learning file `exports/97` rebuilt from it (WB-45 task 4, 2026-11-18)
+- [ ] Learning file `exports/105` (Part 0 first); DB schema in `docs/openapi.yaml`
+- [ ] Mongoose + test replica set (D100); accounts, unique email index
+- [ ] Refresh tokens, login counters, TTL (D101); verify in one transaction
+- [ ] Transfers (D15); 50 parallel transfers keep the total; `memory.ts` gone
+- [ ] Connect at start, exit 1 on failure (Atlas, D16); `mongodb` MCP read-only (D43)
 
-**Done when:** the tests and the Postman runner pass, errors included
-(duplicate email, wrong passcode, missing token, low balance).
+**Done when:** the phase-2 Postman run passes; data survives a restart; a
+unique index refuses a duplicate email; a failed transfer moves no money.
 
-**Watch AI for:** a token sent as a header, not a cookie (D5); plain-text
-passwords or a logged secret; `Math.random` for a passcode; a negative,
-zero or non-integer amount; an `await` between the balance check and the
-debit; any CORS (one site, D5); `err.stack` in a 500; a JWT checked
-without a pinned algorithm; a refresh token that works twice (D32); a
-cookie without `httpOnly` and `SameSite=Lax`; a CI step skipped or a
-secret check switched off; `Date.now()` instead of `clock` (D81).
+**Watch AI for:** a check-then-update transfer; a write outside the
+transaction or without `{ session }`; an unchecked `Number`; a test on
+Atlas; a logged connection string; TTL trusted as a time limit. Phase 2's
+lists still apply: `git show 9967fb3:PROGRESS.md`.
 
 ## Session log
 
