@@ -2,6 +2,9 @@
 // store, a fake mailer, a fake clock and throwaway config; server.ts passes
 // the real ones and is the only caller of listen. No CORS: the client is
 // served from the same site (D5).
+
+// `express` (default import) is the function that creates an app. `Express`
+// is its type; the inline `type` keyword marks it as type-only.
 import express, { type Express } from 'express';
 import type { Clock } from './clock';
 import type { Config } from './config';
@@ -12,22 +15,34 @@ import { authRoutes } from './routes/auth';
 import { transferRoutes } from './routes/transfers';
 import type { Store } from './store/store';
 
+// "Deps" = dependencies: everything the app needs from outside. Passing them
+// in (dependency injection) lets tests swap each one for a fake.
 export interface Deps {
-  store: Store;
-  mailer: Mailer;
-  clock: Clock;
-  config: Config;
+  store: Store; // where accounts and transfers are kept
+  mailer: Mailer; // how passcodes are sent
+  clock: Clock; // what time it is
+  config: Config; // secrets and flags
 }
 
+// Builds a configured Express app and returns it WITHOUT starting a server.
+// Tests can call it and send requests directly.
 export function createApp(deps: Deps): Express {
   const app = express();
+  // Remove the "X-Powered-By: Express" header, which tells attackers the
+  // framework.
   app.disable('x-powered-by');
+  // Middleware that reads a JSON request body into `req.body`.
   app.use(express.json());
+  // Mount each router under the prefix `/api`: a route '/account' becomes
+  // `/api/account`. Each routes function receives `deps` and returns a Router.
   app.use('/api', authRoutes(deps));
   app.use('/api', accountRoutes(deps));
   app.use('/api', transferRoutes(deps));
   // Anything no route answered (D96): JSON, like every other error.
+  // Express runs middleware in order; a request reaches this one only if no
+  // route above replied. `_req`, `_res` start with `_` = "unused parameter".
   app.use((_req, _res, next) => next(new ApiError(404, 'NOT_FOUND', 'There is no such route.')));
+  // A middleware with 4 parameters is an error handler. It must come last.
   app.use(errorHandler);
   return app;
 }

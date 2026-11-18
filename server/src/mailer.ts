@@ -1,5 +1,15 @@
 // How a passcode reaches the user (D3, D67). Tests inject a fake that
 // records each code; dev sends through Nodemailer's Ethereal (mailer-ethereal.ts).
+
+// An `interface` describes a SHAPE: which methods an object must have. It
+// has no code and vanishes at runtime. Any object with this method counts as
+// a Mailer: the real one, or a fake in tests. That is what "inject" means:
+// callers receive a Mailer and never care which one it is.
 export interface Mailer {
+  // A method signature: name(parameter: type): return type.
+  //   to: string   = the email address to send to.
+  //   code: string = the passcode text (a string, so "000123" keeps its zeros).
+  // `Promise<void>` = it is async (the mail takes time) and returns nothing
+  // useful. If sending fails, the Promise rejects (throws for `await`).
   sendPasscode(to: string, code: string): Promise<void>;
 }
