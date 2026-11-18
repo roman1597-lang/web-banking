@@ -1,8 +1,14 @@
 // Shared setup for the server tests (D81). Every test builds a fresh app with
 // a fresh in-memory store, a fake mailer, a fake clock and throwaway secrets.
 
+// `import request = require('supertest')` = the CommonJS way to import a
+// module that uses `module.exports` (the project compiles to CommonJS, D87).
+// supertest sends fake HTTP requests to the app without a real network port.
 import request = require('supertest');
+// `expect` = Jest's assertion function: `expect(x).toBe(y)` fails the test
+// when x is not y. `@jest/globals` gives it as an explicit import.
 import { expect } from '@jest/globals';
+// Types only (`import type`): they describe shapes, nothing is loaded.
 import type { Express } from 'express';
 import { createApp } from '../src/app';
 import type { Clock } from '../src/clock';
@@ -10,47 +16,68 @@ import type { Config } from '../src/config';
 import type { Mailer } from '../src/mailer';
 import { createMemoryStore } from '../src/store/memory';
 
+// A type alias: a name for the shape `{ to, code }`. `export` lets other test
+// files use it.
 export type SentMail = { to: string; code: string };
 
 /** A mailer that records each mail and can be told to fail. */
+// `implements Mailer` = this class must have every method the Mailer shape
+// lists. The compiler checks it.
 export class FakeMailer implements Mailer {
   /** Every mail the "server" sent successfully, in order. */
+  // `readonly` = the array itself is never replaced; its contents can change.
+  // `SentMail[]` = an array of { to, code } objects.
   readonly sent: SentMail[] = [];
   /** How many times `sendPasscode` was called, failed calls included. */
+  // A plain number field, starting at 0.
   calls = 0;
 
+  // `private` = only this class uses it. A queue of errors to throw next.
   private failures: Error[] = [];
 
+  // Same signature as the real mailer; it records instead of sending.
   async sendPasscode(to: string, code: string): Promise<void> {
+    // `+= 1` adds one to the call count.
     this.calls += 1;
+    // `.shift()` removes and returns the first queued failure (or undefined).
     const failure = this.failures.shift();
     if (failure) {
+      // A queued failure: throw it, so the caller sees a failed send.
       throw failure;
     }
+    // Otherwise record the mail, as if it was delivered.
     this.sent.push({ to, code });
   }
 
   /** The next send rejects with `error` (and is not recorded). */
+  // The default value `new Error(...)` is used when no argument is given.
   failNextSend(error: Error = new Error('fake mailer failure')): void {
+    // `.push` adds the error to the end of the queue.
     this.failures.push(error);
   }
 }
 
 /** A clock whose time the test advances, so time limits run without waiting. */
+// `implements Clock` = must provide `now()`.
 export class FakeClock implements Clock {
+  // `new Date('...').getTime()` = the fixed start moment in milliseconds.
   private current = new Date('2026-01-01T12:00:00.000Z').getTime();
 
+  // Returns a Date for the fake current time.
   now(): Date {
     return new Date(this.current);
   }
 
+  // Moves the fake time forward by `ms` milliseconds.
   advance(ms: number): void {
     this.current += ms;
   }
 }
 
 /** Throwaway config (D70). Never real keys; add new Config fields here. */
+// A `function` that is not exported: only this file uses it.
 function testConfig(): Config {
+  // Fake keys that are long enough to pass the 32-character rule.
   return {
     passcodeKey: 'test-only-passcode-key-0123456789-abcdefghijklmnop',
     jwtSecret: 'test-only-jwt-secret-9876543210-ZYXWVUTSRQPONMLKJIHG',
@@ -58,93 +85,174 @@ function testConfig(): Config {
   };
 }
 
+// Builds one complete test setup: the app plus the fakes the test can inspect.
+// No return type: TypeScript infers it from the object returned below.
 export function buildApp() {
+  // Fresh fakes for every call, so tests do not share state.
   const mailer = new FakeMailer();
   const clock = new FakeClock();
   const store = createMemoryStore();
-  const app: Express = createApp({ store, mailer, clock, config: testConfig() });
+  // `: Express` = a type annotation on the variable.
+  const app: Express = createApp({
+    store,
+    mailer,
+    clock,
+    config: testConfig(),
+  });
+  // Return the app and the fakes, so the test can check them.
   return { app, mailer, clock, store };
 }
 
+// A valid sign-up body used by many tests. `export const` = shared value.
 export const validBody = {
   email: 'dana@example.com',
   password: 'correct horse battery',
   phone: '+972501234567',
 };
 
+// Sends a sign-up request to the app. `body: unknown` = any value, so tests
+// can also send bad bodies.
 export function postSignUp(app: Express, body: unknown) {
-  return request(app).post('/api/auth/signup').send(body as object);
+  // supertest chain: pick the method and path, then attach the body.
+  return request(app)
+    .post('/api/auth/signup')
+    // `body as object` = a type assertion; `.send` wants an object.
+    .send(body as object);
 }
 
+// Same idea for the verify endpoint.
 export function postVerify(app: Express, body: unknown) {
-  return request(app).post('/api/auth/verify').send(body as object);
+  return request(app)
+    .post('/api/auth/verify')
+    .send(body as object);
 }
 
 /** POST /api/auth/verify with a raw string body sent as JSON. */
+// Sends text as-is (for testing malformed JSON), with the JSON header set.
 export function postVerifyRaw(app: Express, raw: string) {
-  return request(app).post('/api/auth/verify').set('Content-Type', 'application/json').send(raw);
+  return request(app)
+    .post('/api/auth/verify')
+    // `.set(name, value)` sets one HTTP header.
+    .set('Content-Type', 'application/json')
+    .send(raw);
 }
 
+// Same idea for the resend endpoint.
 export function postResend(app: Express, body: unknown) {
-  return request(app).post('/api/auth/passcode/resend').send(body as object);
+  return request(app)
+    .post('/api/auth/passcode/resend')
+    .send(body as object);
 }
 
+// The verify body for the valid email and password, with a given code.
+// `{ email: validBody.email, ... }` reads the shared sample values.
 export function verifyBody(passcode: string) {
   return { email: validBody.email, passcode, password: validBody.password };
 }
 
-/** A 6-digit code that is not `code` (offsets 1..999999 give distinct codes). */
+/**
+ * A 6-digit code that is not `code` (offsets 1..999999 give distinct codes).
+ */
+// `offset = 1` is a default value. `% 1_000_000` wraps the number around
+// to stay six digits. `padStart(6, '0')` adds leading zeros.
 export function wrongCode(code: string, offset = 1): string {
   return String((Number(code) + offset) % 1_000_000).padStart(6, '0');
 }
 
-/** A fresh app with `validBody` signed up; returns the app, fakes and the mailed code. */
+/**
+ * A fresh app with `validBody` signed up; returns the app, fakes and the mailed
+ * code.
+ */
+// Builds an app and signs up one user. `expect(...)` checks the 201 status.
 export async function signedUpApp() {
   const built = buildApp();
   expect((await postSignUp(built.app, validBody)).status).toBe(201);
+  // `as SentMail` = tell TypeScript the first sent mail has that shape.
+  // `...built` copies the fields; `code` is the passcode from that mail.
   return { ...built, code: (built.mailer.sent[0] as SentMail).code };
 }
 
 /** A fresh app with `validBody` signed up and verified (a verified account). */
+// Signs up, then verifies the code from the mail; returns the same parts.
 export async function verifiedApp() {
   const built = await signedUpApp();
-  expect((await postVerify(built.app, verifyBody(built.code))).status).toBe(200);
+  expect((await postVerify(built.app, verifyBody(built.code))).status).toBe(
+    200,
+  );
   return built;
 }
 
-/** The `Error` schema (D9, D29): `code` and `message`; `details` only with VALIDATION_FAILED. */
-export function expectError(res: request.Response, status: number, code: string): void {
+/**
+ * The `Error` schema (D9, D29): `code` and `message`; `details` only with
+ * VALIDATION_FAILED.
+ */
+// Checks that a reply is an error of the right status and code. `void` = no
+// return value; it only asserts.
+export function expectError(
+  res: request.Response,
+  status: number,
+  code: string,
+): void {
+  // Each `expect` line is one check; the test fails on the first mismatch.
   expect(res.status).toBe(status);
+  // Errors must be JSON.
   expect(res.headers['content-type']).toMatch(/application\/json/);
+  // `Record<string, unknown>` = an object with text keys, any value type.
   const body = res.body as Record<string, unknown>;
   expect(body.code).toBe(code);
   expect(typeof body.message).toBe('string');
+  // Only validation errors carry `details`; others must not.
   if (code === 'VALIDATION_FAILED') {
+    // `Array.isArray` = true when the value is an array.
     expect(Array.isArray(body.details)).toBe(true);
   } else {
+    // `Object.keys(...).sort()` lists the field names in order; they must be
+    // exactly code and message.
     expect(Object.keys(body).sort()).toEqual(['code', 'message']);
   }
 }
 
+// Returns the list of field names that failed validation, sorted.
 export function detailFields(res: request.Response): string[] {
-  return (res.body.details as Array<{ field: string }>).map((d) => d.field).sort();
+  // `as Array<{ field: string }>` = tell TypeScript the shape of details.
+  return (res.body.details as Array<{ field: string }>)
+    .map((d) => d.field)
+    .sort();
 }
 
-export function expectEmailOnly(res: request.Response, status: number, email: string): void {
+// Checks a reply has this status and body `{ email }` exactly.
+export function expectEmailOnly(
+  res: request.Response,
+  status: number,
+  email: string,
+): void {
   expect(res.status).toBe(status);
+  // `toEqual` = deep equality: same keys and values.
   expect(res.body).toEqual({ email });
 }
 
 /** `Retry-After`: whole seconds, at least 1 and at most the 60 s window. */
+// `toMatch(/^\d+$/)` = the header is only digits. `\d` = a digit.
 export function expectRetryAfter(res: request.Response): void {
   expect(res.headers['retry-after']).toMatch(/^\d+$/);
+  // `Number(...)` converts the header text to a number.
   const seconds = Number(res.headers['retry-after']);
   expect(seconds).toBeGreaterThanOrEqual(1);
   expect(seconds).toBeLessThanOrEqual(60);
 }
 
-/** The raw `Set-Cookie` header lines of a response (empty when there are none). */
+/**
+ * The raw `Set-Cookie` header lines of a response (empty when there are none).
+ */
+// Reads the Set-Cookie header. It can be one string, a list, or missing.
 export function setCookieLines(res: request.Response): string[] {
+  // `as unknown` = we do not yet know its shape; checked below.
   const raw = res.headers['set-cookie'] as unknown;
-  return Array.isArray(raw) ? raw.map(String) : typeof raw === 'string' ? [raw] : [];
+  // Nested ternary: a list -> copy it as text; one text -> wrap it in a list;
+  // anything else -> an empty list.
+  return Array.isArray(raw)
+    ? raw.map(String)
+    : typeof raw === 'string'
+      ? [raw]
+      : [];
 }

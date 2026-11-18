@@ -9,10 +9,13 @@
 
 // `node:crypto` = Node's built-in cryptography module (the `node:` prefix
 // says "built in, not from npm"). randomUUID makes a random unique id.
+// `{ randomUUID }` picks one function out of the module.
 import { randomUUID } from 'node:crypto';
 
 /** A version token no other write has used (see Account.version). */
+// `export function` = usable from other files. `: string` = it returns text.
 export function newVersion(): string {
+  // `return` hands back a random id such as "3f2a...-...".
   return randomUUID();
 }
 
@@ -20,13 +23,16 @@ export function newVersion(): string {
  * the password and phone sent with the sign-up that created it. */
 // A `/** ... */` comment above a declaration shows up when you hover the name
 // in VS Code. Field-level ones below do the same for each field.
+// `interface` = the shape of an object. Each line below is `name: type;`.
 export interface PendingSignUp {
   passwordHash: string; // the Argon2 hash of the password, never the password
   phone: string;
   /** HMAC-SHA256 of the code (D89), never the code itself. */
   passcodeHash: string;
+  // `Date` = a point in time. Stored as an object, not as text.
   sentAt: Date; // when the code was sent (for the 60 s resend rule)
   expiresAt: Date; // after this the code is dead
+  // `number` = a plain JavaScript number (here, a count).
   triesLeft: number; // wrong guesses still allowed
 }
 
@@ -34,6 +40,7 @@ export interface PendingSignUp {
 export interface Account {
   /** Trimmed and lowercased (D62). */
   email: string;
+  // `boolean` = true or false. A new account is false until its code is OK.
   verified: boolean;
   /** Integer agorot (D4). */
   balanceAgorot: number;
@@ -41,19 +48,25 @@ export interface Account {
   // `?` = optional: absent until verification.
   passwordHash?: string;
   phone?: string;
+  // Points to a PendingSignUp (above), or is absent when none is waiting.
   pending?: PendingSignUp;
-  /** A new random token (newVersion) on every write; swapAccount compares it. */
+  /**
+   * A new random token (newVersion) on every write; swapAccount compares it.
+   */
   version: string;
 }
 
 /** A refresh token (D95): only the SHA-256 of the cookie's value is kept. */
+// Stored as a hash: if the database leaks, the raw token is not exposed.
 export interface RefreshToken {
   hash: string;
   email: string;
   expiresAt: Date;
 }
 
-/** A transfer, stored once with a positive amount; the account view signs it. */
+/**
+ * A transfer, stored once with a positive amount; the account view signs it.
+ */
 export interface Transfer {
   id: string;
   fromEmail: string;
@@ -65,21 +78,35 @@ export interface Transfer {
 
 // The contract every store (memory now, MongoDB later) must follow. Every
 // method returns a Promise because a real database call takes time.
+// `interface` lists method signatures only; the code lives in memory.ts.
 export interface Store {
   // `Account | undefined` = the account, or nothing if there is none.
+  // `Promise<...>` = a value that arrives later (`await` waits for it).
   getAccount(email: string): Promise<Account | undefined>;
   /** Writes `next` (or deletes, when `next` is undefined) only if the stored
    * account is still `expected`: the same version, or both absent.
    * Returns false, and changes nothing, when another write came first. */
-  swapAccount(email: string, expected: Account | undefined, next: Account | undefined): Promise<boolean>;
+  // `Promise<boolean>` = later, a true (written) or false (someone was first).
+  swapAccount(
+    email: string,
+    expected: Account | undefined,
+    next: Account | undefined,
+  ): Promise<boolean>;
+  // `Promise<void>` = later, with nothing returned.
   putRefreshToken(token: RefreshToken): Promise<void>;
   /** Removes the token and returns it, in one step, so it works once (D32). */
   takeRefreshToken(hash: string): Promise<RefreshToken | undefined>;
-  /** The `limit` newest transfers that `email` sent or received, newest first. */
+  /**
+   * The `limit` newest transfers that `email` sent or received, newest first.
+   */
+  // `Transfer[]` = an array of Transfer objects.
   recentTransfers(email: string, limit: number): Promise<Transfer[]>;
   /** In one step: refuses an unverified or unknown receiver or a low
    * balance, else moves the money and records `transfer`. */
   // The return type is a union of three exact strings, so callers must handle
   // each outcome.
-  transfer(transfer: Transfer): Promise<'done' | 'RECEIVER_NOT_FOUND' | 'INSUFFICIENT_FUNDS'>;
+  // `'done' | 'RECEIVER_NOT_FOUND' | ...` = one of three exact words.
+  transfer(
+    transfer: Transfer,
+  ): Promise<'done' | 'RECEIVER_NOT_FOUND' | 'INSUFFICIENT_FUNDS'>;
 }

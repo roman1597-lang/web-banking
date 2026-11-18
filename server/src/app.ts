@@ -5,11 +5,16 @@
 
 // `express` (default import) is the function that creates an app. `Express`
 // is its type; the inline `type` keyword marks it as type-only.
+// `{ type Express }` inside the braces = a type-only name from the same line.
 import express, { type Express } from 'express';
+// Each `import type` below brings a shape or type only; nothing is loaded
+// at runtime for them.
 import type { Clock } from './clock';
 import type { Config } from './config';
+// `{ ApiError, errorHandler }` = two real things from errors.ts.
 import { ApiError, errorHandler } from './errors';
 import type { Mailer } from './mailer';
+// Each router function is a real value (code) imported from its file.
 import { accountRoutes } from './routes/account';
 import { authRoutes } from './routes/auth';
 import { transferRoutes } from './routes/transfers';
@@ -17,6 +22,7 @@ import type { Store } from './store/store';
 
 // "Deps" = dependencies: everything the app needs from outside. Passing them
 // in (dependency injection) lets tests swap each one for a fake.
+// `export` lets other files name this type (auth.ts and routes use it).
 export interface Deps {
   store: Store; // where accounts and transfers are kept
   mailer: Mailer; // how passcodes are sent
@@ -26,12 +32,15 @@ export interface Deps {
 
 // Builds a configured Express app and returns it WITHOUT starting a server.
 // Tests can call it and send requests directly.
+// `(deps: Deps): Express` = takes the Deps bundle, returns an Express app.
 export function createApp(deps: Deps): Express {
+  // `express()` creates a new, empty app. `const` = the name is fixed.
   const app = express();
   // Remove the "X-Powered-By: Express" header, which tells attackers the
   // framework.
   app.disable('x-powered-by');
   // Middleware that reads a JSON request body into `req.body`.
+  // A "middleware" is a step every request passes through, in order.
   app.use(express.json());
   // Mount each router under the prefix `/api`: a route '/account' becomes
   // `/api/account`. Each routes function receives `deps` and returns a Router.
@@ -41,8 +50,12 @@ export function createApp(deps: Deps): Express {
   // Anything no route answered (D96): JSON, like every other error.
   // Express runs middleware in order; a request reaches this one only if no
   // route above replied. `_req`, `_res` start with `_` = "unused parameter".
-  app.use((_req, _res, next) => next(new ApiError(404, 'NOT_FOUND', 'There is no such route.')));
+  // `next(new ApiError(...))` passes a 404 error on to the error handler.
+  app.use((_req, _res, next) =>
+    next(new ApiError(404, 'NOT_FOUND', 'There is no such route.')),
+  );
   // A middleware with 4 parameters is an error handler. It must come last.
   app.use(errorHandler);
+  // Hand the finished app back to the caller.
   return app;
 }

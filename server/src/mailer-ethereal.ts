@@ -5,6 +5,7 @@
 // Nodemailer = the Node library that sends email over SMTP. A *default*
 // import (no braces) takes the package's main export and names it here.
 import nodemailer from 'nodemailer';
+// `import type` = the Mailer shape only; nothing is loaded at runtime.
 import type { Mailer } from './mailer';
 
 // Builds a Mailer. It is async because creating the test account is a
@@ -12,8 +13,10 @@ import type { Mailer } from './mailer';
 // promises an object with a sendPasscode method.
 export async function createEtherealMailer(): Promise<Mailer> {
   // Ethereal makes a throwaway SMTP account (host, port, user, password).
+  // `await` pauses here until the network call finishes.
   const account = await nodemailer.createTestAccount();
   // A "transport" is the connection object that actually sends mail.
+  // `{ ... }` below is an options object: each `key: value` is one setting.
   const transport = nodemailer.createTransport({
     host: account.smtp.host, // the mail server's address
     port: account.smtp.port,
@@ -24,10 +27,13 @@ export async function createEtherealMailer(): Promise<Mailer> {
   return {
     // No type annotations on (to, code): TypeScript infers them from `Mailer`
     // ("contextual typing").
+    // `async` method: sending takes time, so it returns a Promise.
     async sendPasscode(to, code) {
       // sendMail resolves with an `info` object describing the sent message.
       const info = await transport.sendMail({
-        from: 'Web Banking <no-reply@web-banking.invalid>', // `.invalid` can never be a real domain
+        // `.invalid` can never be a real domain
+        from: 'Web Banking <no-reply@web-banking.invalid>',
+        // `to,` is short for `to: to` (the address passed in).
         to,
         subject: 'Your web banking passcode',
         // Backticks = template literal: `${code}` is replaced by its value.
@@ -36,7 +42,9 @@ export async function createEtherealMailer(): Promise<Mailer> {
       // Ethereal never delivers; instead it gives a web link where you can view
       // the mail. `||` = "if the left side is falsy (undefined/false/''), use
       // the right side".
-      console.log(`passcode mail for ${to}: ${nodemailer.getTestMessageUrl(info) || '(no preview link)'}`);
+      const link = nodemailer.getTestMessageUrl(info) || '(no preview link)';
+      // Print the link in the server terminal (not sent to the user).
+      console.log(`passcode mail for ${to}: ${link}`);
     },
   };
 }

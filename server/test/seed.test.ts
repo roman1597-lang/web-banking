@@ -7,39 +7,70 @@ import { loadSettings } from '../src/config';
 import { buildApp } from './helpers';
 import { seedUsers } from '../src/seed';
 
+// Fake settings to feed loadSettings. The SEED_ values are the test accounts.
 const env = {
   PASSCODE_KEY: 'test-only-passcode-key-0123456789-abcdefghijklmnop',
   JWT_SECRET: 'test-only-jwt-secret-9876543210-ZYXWVUTSRQPONMLKJIHG',
+  // Mixed case on purpose: the server must lowercase it (D62).
   SEED_EMAIL: 'Seed@Example.com',
   SEED_RECEIVER_EMAIL: 'receiver@example.com',
   SEED_PASSWORD: 'seed password for dev only',
 };
 
 describe('dev seed users (D98)', () => {
-  it('both seed accounts can log in, and the sender cannot sign up again (409)', async () => {
-    const settings = loadSettings(env);
-    expect(settings.seed).toBeDefined();
-    const { app, store } = buildApp();
-    if (settings.seed) await seedUsers(store, settings.seed);
-    for (const email of ['seed@example.com', 'receiver@example.com']) {
-      const res = await request(app).post('/api/auth/login').send({ email, password: env.SEED_PASSWORD });
-      expect(res.status).toBe(200);
-    }
-    const again = await request(app).post('/api/auth/signup').send({ email: 'seed@example.com', password: env.SEED_PASSWORD, phone: '+972501234567' });
-    expect(again.status).toBe(409);
-  });
+  it(
+    'both seed accounts can log in, and the sender ' +
+      'cannot sign up again (409)',
+    async () => {
+      // Read the settings, then make the app and seed its store.
+      const settings = loadSettings(env);
+      // `toBeDefined()` = the seed is present.
+      expect(settings.seed).toBeDefined();
+      const { app, store } = buildApp();
+      // `if (x) await ...` = seed only when the settings have a seed.
+      if (settings.seed) await seedUsers(store, settings.seed);
+      // `for ... of` over both (already lowercased) emails.
+      for (const email of ['seed@example.com', 'receiver@example.com']) {
+        const res = await request(app)
+          .post('/api/auth/login')
+          .send({ email, password: env.SEED_PASSWORD });
+        expect(res.status).toBe(200);
+      }
+      // Signing up with an existing verified email must give 409 EMAIL_TAKEN.
+      const again = await request(app).post('/api/auth/signup').send({
+        email: 'seed@example.com',
+        password: env.SEED_PASSWORD,
+        phone: '+972501234567',
+      });
+      expect(again.status).toBe(409);
+    },
+  );
 
+  // `() => { expect(() => ...).toThrow(...) }`: the inner arrow function is
+  // needed, because `toThrow` must call the code to see if it throws.
   it('NODE_ENV=production with SEED_ settings stops the start', () => {
-    expect(() => loadSettings({ ...env, NODE_ENV: 'production' })).toThrow(/development only/);
+    // `{ ...env, NODE_ENV: 'production' }` = a copy of env with one more field.
+    expect(() => loadSettings({ ...env, NODE_ENV: 'production' })).toThrow(
+      /development only/,
+    );
   });
 
   it('a partial seed (one SEED_ setting missing) stops the start', () => {
+    // `const { X: _omitted, ...partial } = env` = take X out (unused, hence the
+    // underscore) and keep the rest in `partial`.
     const { SEED_RECEIVER_EMAIL: _omitted, ...partial } = env;
     expect(() => loadSettings(partial)).toThrow(/SEED_/);
   });
 
   it('no SEED_ settings: no seed users', () => {
-    const { SEED_EMAIL: _a, SEED_RECEIVER_EMAIL: _b, SEED_PASSWORD: _c, ...plain } = env;
+    // Remove all three SEED_ fields by destructuring them out.
+    const {
+      SEED_EMAIL: _a,
+      SEED_RECEIVER_EMAIL: _b,
+      SEED_PASSWORD: _c,
+      ...plain
+    } = env;
+    // Without the SEED_ fields, `settings.seed` must be undefined.
     expect(loadSettings(plain).seed).toBeUndefined();
   });
 });

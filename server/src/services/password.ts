@@ -6,6 +6,7 @@
 // (Argon2id = a deliberately slow, memory-hungry password hash, so guessing
 // at scale is expensive. A "salt" = random bytes mixed in so equal passwords
 // give different hashes.)
+// `randomBytes` = Node's secure random byte generator.
 import { randomBytes } from 'node:crypto';
 // A default import: `argon2` is the package's main export.
 import argon2 from 'argon2';
@@ -14,20 +15,32 @@ import argon2 from 'argon2';
 // literal types, which the library's types need.
 //   memoryCost 19 * 1024 = 19 MiB (it counts KiB); timeCost = iterations;
 //   parallelism = threads ("lanes").
-const OPTIONS = { type: argon2.argon2id, memoryCost: 19 * 1024, timeCost: 2, parallelism: 1 } as const;
+// `argon2.argon2id` = which of the three Argon2 variants to use.
+const OPTIONS = {
+  type: argon2.argon2id,
+  memoryCost: 19 * 1024,
+  timeCost: 2,
+  parallelism: 1,
+} as const;
 
 // NFKC is a Unicode normal form: look-alike characters (e.g. a letter with
 // an accent typed as one char or as two) become the same text.
+// `.normalize('NFKC')` is the built-in method that does it.
 const form = (password: string) => password.normalize('NFKC');
 
 // Returns a Promise: hashing is slow, so it runs off the main thread.
+// No `async` keyword: it returns the library's Promise directly.
 export function hashPassword(password: string): Promise<string> {
   return argon2.hash(form(password), OPTIONS);
 }
 
 // `true` if `password` matches `hash`. The hash text carries its own salt and
 // settings, so no options are passed.
-export function verifyPassword(hash: string, password: string): Promise<boolean> {
+// `Promise<boolean>` = the answer arrives later.
+export function verifyPassword(
+  hash: string,
+  password: string,
+): Promise<boolean> {
   return argon2.verify(hash, form(password));
 }
 
@@ -37,10 +50,13 @@ let dummy: Promise<string> | undefined;
 
 /** Spends one password check's time when there is no hash to check, so an
  * unknown email answers as slowly as a wrong password. */
+// `async` + `Promise<void>` = it waits and returns nothing.
 export async function verifyNothing(password: string): Promise<void> {
   // `??=` = "assign only if currently undefined": build the fake hash once
   // from random text, then reuse it.
+  // `randomBytes(16).toString('hex')` = 16 random bytes shown as 32 letters.
   dummy ??= argon2.hash(randomBytes(16).toString('hex'), OPTIONS);
   // Do a real (slow) check whose result we ignore: only the time matters.
+  // The second `await` waits for the cached hash Promise to resolve.
   await argon2.verify(await dummy, form(password));
 }

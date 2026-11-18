@@ -16,6 +16,7 @@ import type { RequestHandler, Response } from 'express';
 // jwtVerify (from the `jose` library) checks a JWT: that the signature is
 // valid, that it has not expired, and that the algorithm is allowed.
 // JWT = JSON Web Token: a signed string that says "this user is logged in".
+// `from 'jose'` with no `./` = a package installed in node_modules.
 import { jwtVerify } from 'jose';
 // `Deps` is the bundle of shared things (config, clock, ...) the app passes
 // around. It is a type only, so it uses `import type`. './app' = a file in
@@ -69,12 +70,16 @@ export function requireLogin(deps: Deps): RequestHandler {
         //   forged tokens that claim `alg: none` or a different algorithm.
         //   currentDate = "now", taken from our clock object instead of the
         //   system time, so tests can set the time (D81).
-        const { payload } = await jwtVerify(token, key, { algorithms: ['HS256'],
-             currentDate: deps.clock.now() });
+        // `{ ... }` after the key is an options object: named settings.
+        const { payload } = await jwtVerify(token, key, {
+          algorithms: ['HS256'],
+          currentDate: deps.clock.now(),
+        });
         // `payload.sub` ("subject") is the standard JWT field for who the
         // token is about; here it holds the user's email. `typeof` checks
         // the runtime type. After this check TypeScript knows `sub` is a
         // string, so the assignment type-checks.
+        // `if (...) x = y;` on one line runs the assignment only when true.
         if (typeof payload.sub === 'string') email = payload.sub;
       } catch {
         // `catch` with no (error) variable: we do not need the error.
@@ -87,6 +92,7 @@ export function requireLogin(deps: Deps): RequestHandler {
       // which sends the 401 JSON reply. 401 = "Unauthorized" (not logged
       // in). 'NOT_LOGGED_IN' is the machine-readable code; the last string
       // is the human message.
+      // `new ApiError(...)` builds the error object; `next(...)` passes it on.
       next(new ApiError(401, 'NOT_LOGGED_IN', 'You are not logged in.'));
       // `return` stops the function. Without it, the code below would also
       // run and call next() a second time.
@@ -96,6 +102,7 @@ export function requireLogin(deps: Deps): RequestHandler {
     // this one request. Later handlers read the email from it.
     res.locals.email = email;
     // Success: continue to the next middleware or the route handler.
+    // `next()` with no argument means "no error, carry on".
     next();
   };
 }

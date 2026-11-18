@@ -4,6 +4,7 @@
 // so a leaked store holds no usable token.
 // (Two tokens: a short-lived ACCESS token proves who you are on each call;
 // a long-lived REFRESH token only buys a new access token.)
+// `createHash` = make a SHA-256 hash; `randomBytes` = secure random bytes.
 import { createHash, randomBytes } from 'node:crypto';
 // SignJWT = jose's builder for creating (signing) a token; auth.ts uses
 // jwtVerify, the matching checker.
@@ -12,9 +13,11 @@ import type { Deps } from '../app';
 import { ApiError } from '../errors';
 
 // Lifetimes in SECONDS (JWT times are in seconds): 15 min, and 7 days.
+// `export const` = other files (routes/auth.ts) read these numbers.
 export const ACCESS_LIFETIME_S = 15 * 60; // D32
 export const REFRESH_LIFETIME_S = 7 * 24 * 60 * 60; // D32
 
+// The pair of tokens we give the client. `string` = each is plain text.
 export interface LoginTokens {
   accessToken: string;
   refreshToken: string;
@@ -22,51 +25,81 @@ export interface LoginTokens {
 
 // SHA-256 = a one-way hash: easy to compute, impossible to reverse. Storing
 // the hash means a stolen database cannot be used to log in.
+// `.update(token)` feeds the text in; `.digest('hex')` returns the hash.
 export function hashRefreshToken(token: string): string {
   return createHash('sha256').update(token).digest('hex');
 }
 
-export async function issueLoginTokens(deps: Deps, email: string): Promise<LoginTokens> {
+// Makes both tokens for a logged-in user and saves the refresh token's hash.
+export async function issueLoginTokens(
+  deps: Deps,
+  email: string,
+): Promise<LoginTokens> {
+  // The current moment from our clock.
   const now = deps.clock.now();
   // Current time in whole seconds: ms / 1000, rounded down.
+  // `Math.floor` rounds down to a whole number.
   const nowS = Math.floor(now.getTime() / 1000);
   // Build the JWT by chaining calls (a "builder"). `new SignJWT({})` starts
   // with an empty payload; the chain adds the standard claims:
+  // `await` waits for the signing to finish.
   const accessToken = await new SignJWT({})
-    .setProtectedHeader({ alg: 'HS256', typ: 'JWT' }) // the algorithm; auth.ts insists on it
+    // the algorithm; auth.ts insists on it
+    // The header says which algorithm signed it: HS256.
+    .setProtectedHeader({ alg: 'HS256', typ: 'JWT' })
     .setSubject(email) // `sub`: who the token is about
     .setIssuedAt(nowS) // `iat`: when it was made
     .setExpirationTime(nowS + ACCESS_LIFETIME_S) // `exp`: when it dies
-    // `.sign(key)` signs with the secret as bytes (TextEncoder: string -> bytes)
+    // `.sign(key)` signs with the secret as bytes (TextEncoder: string ->
+    // bytes)
     // and returns the finished token text.
     .sign(new TextEncoder().encode(deps.config.jwtSecret));
   // 32 random bytes as URL-safe text: unguessable. This is the cookie value.
+  // `base64url` = letters, digits, `-` and `_`: safe inside a cookie.
   const refreshToken = randomBytes(32).toString('base64url');
   // Save only the HASH, with the owner and the expiry date.
+  // `expiresAt` = now plus the lifetime (seconds * 1000 = milliseconds).
   await deps.store.putRefreshToken({
     hash: hashRefreshToken(refreshToken),
     email,
     expiresAt: new Date(now.getTime() + REFRESH_LIFETIME_S * 1000),
   });
+  // Return both tokens; `{ accessToken, refreshToken }` = shorthand for the
+  // two `name: name` pairs.
   return { accessToken, refreshToken };
 }
 
 /** Spends a refresh token (D32: each works once) and returns its email;
  * 401 when it is missing, unknown, already used or expired. */
-export async function useRefreshToken(deps: Deps, token: string | undefined): Promise<string> {
-  // No cookie -> nothing to look up. Otherwise take (fetch and delete) it by hash.
-  const stored = token ? await deps.store.takeRefreshToken(hashRefreshToken(token)) : undefined;
+// The return type `Promise<string>` = resolves to the email.
+export async function useRefreshToken(
+  deps: Deps,
+  token: string | undefined,
+): Promise<string> {
+  // No cookie -> nothing to look up. Otherwise take (fetch and delete) it by
+  // hash.
+  const stored = token
+    ? await deps.store.takeRefreshToken(hashRefreshToken(token))
+    : undefined;
   // `<=` so a token expiring exactly now counts as expired.
+  // `!stored` = not found (or already used, since take() deletes it).
   if (!stored || stored.expiresAt.getTime() <= deps.clock.now().getTime()) {
     throw new ApiError(401, 'INVALID_REFRESH', 'Log in again.');
   }
+  // The token is valid: return the email it belongs to.
   return stored.email;
 }
 
 /** Logout (D32): cancels the refresh token on the server, whether or not it
  * still works; 401 when no refresh cookie came. */
-export async function revokeRefreshToken(deps: Deps, token: string | undefined): Promise<void> {
-  if (!token) throw new ApiError(401, 'NOT_LOGGED_IN', 'You are not logged in.');
+// `Promise<void>` = resolves with no value.
+export async function revokeRefreshToken(
+  deps: Deps,
+  token: string | undefined,
+): Promise<void> {
+  // `!token` = no cookie was sent, so refuse.
+  if (!token)
+    throw new ApiError(401, 'NOT_LOGGED_IN', 'You are not logged in.');
   // Taking it deletes it; the returned value is ignored.
   await deps.store.takeRefreshToken(hashRefreshToken(token));
 }
