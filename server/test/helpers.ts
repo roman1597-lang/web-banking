@@ -82,6 +82,9 @@ function testConfig(): Config {
     passcodeKey: 'test-only-passcode-key-0123456789-abcdefghijklmnop',
     jwtSecret: 'test-only-jwt-secret-9876543210-ZYXWVUTSRQPONMLKJIHG',
     secureCookies: false,
+    // WB-46: a light Argon2 cost (1 MiB, 1 pass), so parallel tests stay
+    // under Jest's 5 s limit. Production sets none: OWASP's 19 MiB, 2 passes.
+    passwordCost: { memoryCost: 1024, timeCost: 1 },
   };
 }
 

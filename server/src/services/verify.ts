@@ -136,7 +136,7 @@ export async function verifyPasscode(
   const pending = tried?.pending;
   // No sign-up to check: do a dummy password check (same timing), then fail.
   if (!tried || !pending) {
-    await verifyNothing(password); // the same time as a wrong password
+    await verifyNothing(password, deps.config.passwordCost); // the same time as a wrong password
     throw invalid();
   }
   // Both checks always run, so the timing does not tell which one failed.

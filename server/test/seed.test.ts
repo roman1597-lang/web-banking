@@ -36,6 +36,13 @@ describe('dev seed users (D98)', () => {
           .send({ email, password: env.SEED_PASSWORD });
         expect(res.status).toBe(200);
       }
+      // WB-46: the real settings carry no light test cost, and a hash made
+      // outside the tests' config uses OWASP's 19 MiB (19456 KiB), 2 passes.
+      expect('passwordCost' in settings).toBe(false);
+      const seeded = await store.getAccount('seed@example.com');
+      expect(seeded?.passwordHash).toMatch(
+        /^\$argon2id\$v=19\$m=19456,t=2,p=1\$/,
+      );
       // Signing up with an existing verified email must give 409 EMAIL_TAKEN.
       const again = await request(app).post('/api/auth/signup').send({
         email: 'seed@example.com',
