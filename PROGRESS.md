@@ -79,7 +79,7 @@ receive money; signing up again resends the code.
 - [x] JWT checked on protected routes, algorithm pinned (D94), 2026-11-17
 - [x] `/security-review` on #32 and #33 (no findings; one hardening fix); `security-guidance` on for them, then off (D72)
 - [x] Postman runner, "Error cases" folder: 5/5 requests, 9/9 assertions, twice (2026-11-17)
-- [ ] Phase quiz in `exports/`, learning file rebuilt from it (WB-45 task 4)
+- [x] Phase quiz `exports/102`, learning file `exports/97` rebuilt from it (WB-45 task 4, 2026-11-18)
 
 **Done when:** the tests and the Postman runner pass, errors included
 (duplicate email, wrong passcode, missing token, low balance).
