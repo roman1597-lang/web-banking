@@ -80,8 +80,6 @@ receive money; signing up again resends the code.
 
 ## Phase 3 - MongoDB + Mongoose
 
-Phase 2's list and Watch list still apply: `git show 9967fb3:PROGRESS.md`.
-
 - [ ] Learning file `exports/105` (Part 0 first); DB schema in `docs/openapi.yaml`
 - [ ] Mongoose + test replica set (D100); accounts, unique email index
 - [ ] Refresh tokens, login counters, TTL (D101); verify in one transaction
@@ -93,7 +91,8 @@ unique index refuses a duplicate email; a failed transfer moves no money.
 
 **Watch AI for:** a check-then-update transfer; a write outside the
 transaction or without `{ session }`; an unchecked `Number`; a test on
-Atlas; a logged connection string; TTL trusted as a time limit.
+Atlas; a logged connection string; TTL trusted as a time limit. Phase 2's
+lists still apply: `git show 9967fb3:PROGRESS.md`.
 
 ## Session log
 
