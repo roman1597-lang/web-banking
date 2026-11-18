@@ -6,6 +6,8 @@
 // is the file path, relative to this file (`./` = same folder).
 // `Email` is a Zod schema (see validation.ts); here it checks the seed emails.
 import { Email } from './validation';
+// `import type` = only the type, erased when compiled.
+import type { PasswordCost } from './services/password';
 
 // The settings every part of the app may read. (D-numbers are decisions
 // recorded in PROGRESS.md.)
@@ -21,6 +23,8 @@ export interface Config {
   jwtSecret: string;
   /** Mark both login cookies Secure; true once the site runs on HTTPS (D32). */
   secureCookies: boolean;
+  /** Argon2 cost for new hashes. Tests only (WB-46); absent = OWASP_COST. */
+  passwordCost?: PasswordCost;
 }
 
 // Shape of the optional dev-seed accounts. Three plain text fields.

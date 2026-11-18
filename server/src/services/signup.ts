@@ -58,7 +58,10 @@ export async function signUp(
   // the slow hash; the write below checks again, against what it replaces.
   refuseIfTakenOrTooSoon(await store.getAccount(email), clock.now());
   // The password hash is slow on purpose: it makes guessing expensive.
-  const passwordHash = await hashPassword(input.password); // slow, on purpose
+  const passwordHash = await hashPassword(
+    input.password,
+    deps.config.passwordCost,
+  ); // slow, on purpose
   // The code is made once; each retry below reuses it.
   const code = newPasscode();
 

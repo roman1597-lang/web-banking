@@ -82,7 +82,7 @@ export async function logIn(
   // Here `false` is the value, so `ok` ends up false in the else branch.
   const ok = hash
     ? await verifyPassword(hash, password)
-    : (await verifyNothing(password), false);
+    : (await verifyNothing(password, deps.config.passwordCost), false);
   // Same message for "no such email" and "wrong password", so an attacker
   // cannot learn which emails are registered.
   // `!ok` = not ok: the password did not match.

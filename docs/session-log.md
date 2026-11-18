@@ -15,3 +15,4 @@ interview evidence: fill them even when the answer is "nothing".
 | 2026-11-17 | Account (#32) and transfers (`feat/transfers`) | a type error in my first middleware draft | `tsc`; the race test was checked by a planted `await` |
 | 2026-11-17 | Postman done-when run | an earlier session's cookie clear used the unresolved `{{baseUrl}}` URL, so "Missing token" got 200 | the first Postman CLI run |
 | 2026-11-18 | Phase-2 quiz (`exports/102`) and learning file rebuild (`exports/97`) | the race test stays green with a one-tick `await` (red only at 50 ms); the suite is flaky: 1 of 6 clean runs had 2 tests over Jest's 5 s limit | planted mutations, 6 repeat runs |
+| 2026-11-18 | Light Argon2 cost in tests (`fix/test-password-cost`, WB-46) | Prettier without a repo config switched files to double quotes and rewrapped untouched lines | `git diff --stat` (137/105 lines for a 3-line fix); reformatted with `--single-quote`, untouched hunks restored |
