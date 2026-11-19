@@ -31,7 +31,7 @@ Run order (D77): 1, 2, 3 (4 beside it), 5 + 13, 10 + 6, 7, 8, 9, 12, 11.
 counted, 2026-11-18); per endpoint 1 success + <=4 error tests; CI + gitleaks,
 21-line pre-push hook; no test-writer or reviewer agents; 1 endpoint per
 PR, <=300 added code lines; this file <=100 lines; a 10-line card per PR (`docs/interview.md`);
-a 10-question phase quiz in `exports/`. Replaces D38/D46 and D58.
+a phase quiz in `exports/`, sized to the phase (his ask 2026-11-19: phase 3 has 6). Replaces D38/D46 and D58.
 
 **D16 (2026-11-18):** dev DB = Atlas free cluster (string in `server/.env`);
 tests = in-memory replica set, never Atlas (transactions need a replica set).
