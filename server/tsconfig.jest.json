@@ -1,0 +1,7 @@
+{
+  "//": "Jest only (jest.config.js): tsconfig.json plus isolatedModules, so ts-jest transpiles each file without type-checking it. `npm run typecheck` does the type-checking (D68).",
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "isolatedModules": true
+  }
+}
