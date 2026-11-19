@@ -70,3 +70,11 @@ questions an interviewer would ask about it, with the answer.
 - **"How do you know that test works?"** I added an `await` between check and debit on purpose: the test went red.
 - **"What changes in phase 3?"** The same `store.transfer` becomes a MongoDB transaction with a conditional update (`balance >= amount`).
 - **"Why integer agorot?"** `0.1 + 0.2 !== 0.3` in floating point; integers add exactly (D4).
+
+## `feat/mongoose-store`: MongoDB accounts and the test replica set (2026-11-19)
+
+- **What:** `createMongoStore` implements the account half of `Store` with Mongoose; tests run on one in-memory replica set, a database per Jest worker.
+- **"Why a replica set in tests?"** MongoDB transactions need one; a single node counts, and the transfers task needs transactions.
+- **"How is a duplicate email refused?"** A unique index on `email`: two sign-ups racing past the code's check still give one win, one loss.
+- **"How do you know that test works?"** Without the index the race test went red.
+- **"Why `runValidators: true`?"** `replaceOne` skips the schema's checks by default; a fractional balance would be written.

@@ -26,6 +26,13 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      # The tests' in-memory MongoDB (D100) downloads a ~120 MB mongod on
+      # first use; keep it between runs. The key hashes server/package.json,
+      # which pins the mongod version, so a bump downloads it anew.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/mongodb-binaries
+          key: mongod-${{ runner.os }}-${{ hashFiles('server/package.json') }}
       - run: npm run lint:api
       - run: npm run typecheck
       - run: npm test
