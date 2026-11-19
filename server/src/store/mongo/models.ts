@@ -1,5 +1,5 @@
-// The Mongoose models of the `transfers` and `refreshtokens` collections
-// (docs/db-schema.yaml: DbTransfer, DbRefreshToken). The accounts model
+// The Mongoose models of the `transfers`, `refreshtokens` and
+// `loginattempts` collections (docs/db-schema.yaml). The accounts model
 // lives in account-model.ts.
 
 import { type Connection, type Model, Schema, Types } from 'mongoose';
@@ -52,12 +52,33 @@ const refreshTokenSchema = new Schema<RefreshTokenDoc>(
 // Cleanup only: the deletion can lag, so tokens.ts still checks the date.
 refreshTokenSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
+/** One counted login failure (DbLoginAttempt); `key` = email: or ip:. */
+export interface LoginAttemptDoc {
+  key: string;
+  at: Date;
+  expiresAt: Date;
+}
+
+const loginAttemptSchema = new Schema<LoginAttemptDoc>(
+  {
+    key: { type: String, required: true },
+    at: { type: Date, required: true },
+    expiresAt: { type: Date, required: true },
+  },
+  { versionKey: false, strict: 'throw' },
+);
+// The count inside the window reads `key` and `at` from this index alone.
+loginAttemptSchema.index({ key: 1, at: 1 });
+// TTL cleanup only (D101): the limiter counts by `at`, never trusts this.
+loginAttemptSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+
 export interface Models {
   transfers: Model<TransferDoc>;
   refreshTokens: Model<RefreshTokenDoc>;
+  loginAttempts: Model<LoginAttemptDoc>;
 }
 
-/** Both models on `connection`; resolves once their indexes exist. */
+/** The three models on `connection`; resolves once their indexes exist. */
 export async function otherModels(connection: Connection): Promise<Models> {
   const transfers = connection.model('Transfer', transferSchema, 'transfers');
   const refreshTokens = connection.model(
@@ -65,6 +86,13 @@ export async function otherModels(connection: Connection): Promise<Models> {
     refreshTokenSchema,
     'refreshtokens',
   );
-  await Promise.all([transfers.init(), refreshTokens.init()]);
-  return { transfers, refreshTokens };
+  const loginAttempts = connection.model(
+    'LoginAttempt',
+    loginAttemptSchema,
+    'loginattempts',
+  );
+  await Promise.all(
+    [transfers, refreshTokens, loginAttempts].map((m) => m.init()),
+  );
+  return { transfers, refreshTokens, loginAttempts };
 }

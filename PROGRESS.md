@@ -82,7 +82,7 @@ receive money; signing up again resends the code.
 
 - [x] Learning file `exports/105` (Part 0 first); DB schema in `docs/db-schema.yaml`
 - [x] Mongoose + test replica set (D100); accounts, unique email index
-- [ ] Refresh tokens, login counters, TTL (D101); verify in one transaction
+- [x] Refresh tokens, login counters, TTL (D101); verify in one transaction
 - [x] Transfers (D15); 50 parallel transfers keep the total; `memory.ts` gone
 - [ ] Connect at start, exit 1 on failure (Atlas, D16); `mongodb` MCP read-only (D43)
 

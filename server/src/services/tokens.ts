@@ -11,6 +11,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { SignJWT } from 'jose';
 import type { Deps } from '../app';
 import { ApiError } from '../errors';
+import type { RefreshToken } from '../store/store';
 
 // Lifetimes in SECONDS (JWT times are in seconds): 15 min, and 7 days.
 // `export const` = other files (routes/auth.ts) read these numbers.
@@ -31,10 +32,12 @@ export function hashRefreshToken(token: string): string {
 }
 
 // Makes both tokens for a logged-in user and saves the refresh token's hash.
-export async function issueLoginTokens(
+/** Signs the access token and makes the refresh token, writing nothing:
+ * `record` is what the store keeps (verify writes it in its transaction). */
+export async function makeLoginTokens(
   deps: Deps,
   email: string,
-): Promise<LoginTokens> {
+): Promise<LoginTokens & { record: RefreshToken }> {
   // The current moment from our clock.
   const now = deps.clock.now();
   // Current time in whole seconds: ms / 1000, rounded down.
@@ -59,14 +62,24 @@ export async function issueLoginTokens(
   const refreshToken = randomBytes(32).toString('base64url');
   // Save only the HASH, with the owner and the expiry date.
   // `expiresAt` = now plus the lifetime (seconds * 1000 = milliseconds).
-  await deps.store.putRefreshToken({
+  const record: RefreshToken = {
     hash: hashRefreshToken(refreshToken),
     email,
     expiresAt: new Date(now.getTime() + REFRESH_LIFETIME_S * 1000),
-  });
+  };
   // Return both tokens; `{ accessToken, refreshToken }` = shorthand for the
   // two `name: name` pairs.
-  return { accessToken, refreshToken };
+  return { accessToken, refreshToken, record };
+}
+
+/** Makes both tokens and stores the refresh token (login, refresh). */
+export async function issueLoginTokens(
+  deps: Deps,
+  email: string,
+): Promise<LoginTokens> {
+  const { record, ...tokens } = await makeLoginTokens(deps, email);
+  await deps.store.putRefreshToken(record);
+  return tokens;
 }
 
 /** Spends a refresh token (D32: each works once) and returns its email;

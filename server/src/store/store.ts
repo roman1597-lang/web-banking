@@ -85,13 +85,22 @@ export interface Store {
   getAccount(email: string): Promise<Account | undefined>;
   /** Writes `next` (or deletes, when `next` is undefined) only if the stored
    * account is still `expected`: the same version, or both absent.
-   * Returns false, and changes nothing, when another write came first. */
+   * Returns false, and changes nothing, when another write came first.
+   * With `token`, stores it in the same transaction as the write: both
+   * commit, or neither does (verify, D101). */
   // `Promise<boolean>` = later, a true (written) or false (someone was first).
   swapAccount(
     email: string,
     expected: Account | undefined,
     next: Account | undefined,
+    token?: RefreshToken,
   ): Promise<boolean>;
+  /** Records one login attempt for `key` (D10) and returns its id. */
+  addAttempt(key: string, at: Date, expiresAt: Date): Promise<string>;
+  /** The times of `key`'s attempts after `since`, oldest first. */
+  attemptsSince(key: string, since: Date): Promise<Date[]>;
+  /** Removes the attempt `addAttempt` returned this id for. */
+  removeAttempt(id: string): Promise<void>;
   // `Promise<void>` = later, with nothing returned.
   putRefreshToken(token: RefreshToken): Promise<void>;
   /** Removes the token and returns it, in one step, so it works once (D32). */
