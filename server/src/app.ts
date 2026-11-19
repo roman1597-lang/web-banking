@@ -1,5 +1,5 @@
-// The app, built from its dependencies (D81): tests pass the in-memory
-// store, a fake mailer, a fake clock and throwaway config; server.ts passes
+// The app, built from its dependencies (D81): tests pass a store on the
+// in-memory replica set, a fake mailer, a fake clock and throwaway config; server.ts passes
 // the real ones and is the only caller of listen. No CORS: the client is
 // served from the same site (D5).
 

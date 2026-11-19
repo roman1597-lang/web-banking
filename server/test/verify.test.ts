@@ -91,7 +91,7 @@ describe('POST /api/auth/verify', () => {
 
   describe('400 VALIDATION_FAILED (D29, D62)', () => {
     it('invalid JSON: 400 VALIDATION_FAILED, no cookie', async () => {
-      const { app } = buildApp();
+      const { app } = await buildApp();
       // The text is cut off in the middle: it is not valid JSON.
       const res = await postVerifyRaw(
         app,

@@ -10,6 +10,8 @@ import { seedUsers } from '../src/seed';
 // Fake settings to feed loadSettings. The SEED_ values are the test accounts.
 const env = {
   PASSCODE_KEY: 'test-only-passcode-key-0123456789-abcdefghijklmnop',
+  // Never dialled: loadSettings only checks its scheme.
+  MONGODB_URI: 'mongodb://127.0.0.1:1/never-used',
   JWT_SECRET: 'test-only-jwt-secret-9876543210-ZYXWVUTSRQPONMLKJIHG',
   // Mixed case on purpose: the server must lowercase it (D62).
   SEED_EMAIL: 'Seed@Example.com',
@@ -26,7 +28,7 @@ describe('dev seed users (D98)', () => {
       const settings = loadSettings(env);
       // `toBeDefined()` = the seed is present.
       expect(settings.seed).toBeDefined();
-      const { app, store } = buildApp();
+      const { app, store } = await buildApp();
       // `if (x) await ...` = seed only when the settings have a seed.
       if (settings.seed) await seedUsers(store, settings.seed);
       // `for ... of` over both (already lowercased) emails.

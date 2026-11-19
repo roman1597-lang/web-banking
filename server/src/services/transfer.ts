@@ -3,7 +3,7 @@
 // moves the money in one step, so no await sits between the balance check
 // and the debit. The 201 body is the sender's view: a negative amount.
 // `randomBytes` = secure random bytes, used to make a transfer id.
-import { randomBytes } from 'node:crypto';
+import { Types } from 'mongoose';
 import type { Deps } from '../app';
 import { ApiError } from '../errors';
 import type { Transfer } from '../store/store';
@@ -42,7 +42,7 @@ export async function sendMoney(
   const transfer: Transfer = {
     // the shape of a MongoDB ObjectId (phase 3)
     // 12 random bytes shown as 24 hex letters.
-    id: randomBytes(12).toString('hex'),
+    id: new Types.ObjectId().toHexString(),
     fromEmail,
     toEmail: input.toEmail,
     amountAgorot: input.amountAgorot,

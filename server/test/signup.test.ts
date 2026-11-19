@@ -19,7 +19,7 @@ import {
 describe('POST /api/auth/signup', () => {
   describe('201 Created: a new email', () => {
     it('answers 201 with the EmailOnly body', async () => {
-      const { app } = buildApp();
+      const { app } = await buildApp();
       const res = await postSignUp(app, validBody);
       expectEmailOnly(res, 201, 'dana@example.com');
     });
@@ -27,7 +27,7 @@ describe('POST /api/auth/signup', () => {
 
   describe('400 VALIDATION_FAILED (D29, D51, D52, D62)', () => {
     it('all three bad at once: one entry per bad field', async () => {
-      const { app, mailer } = buildApp();
+      const { app, mailer } = await buildApp();
       // Three invalid fields in one request.
       const res = await postSignUp(app, {
         email: 'nope',
@@ -47,7 +47,7 @@ describe('POST /api/auth/signup', () => {
       'edge: 59.999 s after the first sign-up is refused,' +
         ' with Retry-After of at least 1',
       async () => {
-        const { app, clock } = buildApp();
+        const { app, clock } = await buildApp();
         await postSignUp(app, validBody);
         // `60 * 1000 - 1` = 59,999 ms: one millisecond short of the window.
         clock.advance(60 * 1000 - 1);
@@ -63,7 +63,7 @@ describe('POST /api/auth/signup', () => {
       'the failed sign-up is rolled back: an immediate ' +
         'retry is 201, not 429 or 200',
       async () => {
-        const { app, mailer } = buildApp();
+        const { app, mailer } = await buildApp();
         // The first mail fails: the sign-up must be undone.
         mailer.failNextSend();
         expectError(await postSignUp(app, validBody), 500, 'INTERNAL_ERROR');

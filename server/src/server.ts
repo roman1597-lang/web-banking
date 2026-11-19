@@ -9,7 +9,8 @@ import { systemClock } from './clock';
 import { loadSettings } from './config';
 import { createEtherealMailer } from './mailer-ethereal';
 import { seedUsers } from './seed';
-import { createMemoryStore } from './store/memory';
+import { createConnection } from 'mongoose';
+import { createMongoStore } from './store/mongo/store';
 
 // `main` holds the start-up steps so they can use `await`. (In this module
 // style, `await` is only allowed inside an async function.)
@@ -20,8 +21,18 @@ async function main(): Promise<void> {
   // from server/.env by `node --env-file`. loadSettings checks them and
   // throws if one is missing or weak.
   const settings = loadSettings(process.env);
-  // Accounts live in a Map in memory; they vanish when the server stops.
-  const store = createMemoryStore();
+  // Connect before listening (D16): no database, no server. 10 s, then
+  // the error below ends the process with exit code 1.
+  const connection = await createConnection(settings.mongoUri, {
+    serverSelectionTimeoutMS: 10_000,
+  })
+    .asPromise()
+    .catch((err: unknown) => {
+      // The driver's message can name the host; the string stays out.
+      const name = err instanceof Error ? err.name : 'unknown error';
+      throw new Error(`Cannot connect to MongoDB (MONGODB_URI): ${name}`);
+    });
+  const store = await createMongoStore(connection);
   // `settings.seed` exists only if the SEED_ variables were set (dev only).
   if (settings.seed) {
     // `await` waits for the seeding to finish before going on.

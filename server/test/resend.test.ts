@@ -95,7 +95,7 @@ describe('POST /api/auth/passcode/resend', () => {
 
   describe('400 VALIDATION_FAILED', () => {
     it('email missing: details names email', async () => {
-      const { app } = buildApp();
+      const { app } = await buildApp();
       // An empty body: the `email` field is missing.
       const res = await postResend(app, {});
       expectError(res, 400, 'VALIDATION_FAILED');

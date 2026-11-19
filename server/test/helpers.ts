@@ -14,7 +14,7 @@ import { createApp } from '../src/app';
 import type { Clock } from '../src/clock';
 import type { Config } from '../src/config';
 import type { Mailer } from '../src/mailer';
-import { createMemoryStore } from '../src/store/memory';
+import { fileStore } from './mongo';
 
 // A type alias: a name for the shape `{ to, code }`. `export` lets other test
 // files use it.
@@ -90,11 +90,16 @@ function testConfig(): Config {
 
 // Builds one complete test setup: the app plus the fakes the test can inspect.
 // No return type: TypeScript infers it from the object returned below.
-export function buildApp() {
+export async function buildApp() {
   // Fresh fakes for every call, so tests do not share state.
   const mailer = new FakeMailer();
   const clock = new FakeClock();
-  const store = createMemoryStore();
+  const { connection, store } = await fileStore();
+  // A fresh app = empty collections. `deleteMany`, not a drop, keeps the
+  // indexes, so the unique email index is there from the first test.
+  await Promise.all(
+    Object.values(connection.collections).map((c) => c.deleteMany({})),
+  );
   // `: Express` = a type annotation on the variable.
   const app: Express = createApp({
     store,
@@ -168,7 +173,7 @@ export function wrongCode(code: string, offset = 1): string {
  */
 // Builds an app and signs up one user. `expect(...)` checks the 201 status.
 export async function signedUpApp() {
-  const built = buildApp();
+  const built = await buildApp();
   expect((await postSignUp(built.app, validBody)).status).toBe(201);
   // `as SentMail` = tell TypeScript the first sent mail has that shape.
   // `...built` copies the fields; `code` is the passcode from that mail.
