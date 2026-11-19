@@ -80,7 +80,7 @@ receive money; signing up again resends the code.
 
 ## Phase 3 - MongoDB + Mongoose
 
-- [ ] Learning file `exports/105` (Part 0 first); DB schema in `docs/openapi.yaml`
+- [x] Learning file `exports/105` (Part 0 first); DB schema in `docs/db-schema.yaml`
 - [ ] Mongoose + test replica set (D100); accounts, unique email index
 - [ ] Refresh tokens, login counters, TTL (D101); verify in one transaction
 - [ ] Transfers (D15); 50 parallel transfers keep the total; `memory.ts` gone

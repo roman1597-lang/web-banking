@@ -1,0 +1,137 @@
+openapi: 3.0.3
+info:
+  title: Web Banking database schema
+  version: 0.1.0
+  description: |
+    The MongoDB documents the server stores (phase 3; the sheet: "Design DB
+    schema using swagger"). The API's shapes are in `openapi.yaml`; these are
+    what sits on disk, hashes and versions included, and no endpoint returns
+    them. Each schema names its collection (`x-collection`) and its indexes
+    (`x-indexes`). Money is integer agorot (D4); every time is a BSON date.
+servers:
+  - url: http://localhost:3000
+security: []
+paths: {}
+components:
+  schemas:
+    DbAccount:
+      type: object
+      description: One user. Compare-and-set writes filter on `version` (D66).
+      x-collection: accounts
+      x-indexes:
+        - '{ email: 1 }, unique: a duplicate email is refused here, not only in code'
+      required: [email, verified, balanceAgorot, version]
+      properties:
+        email:
+          $ref: 'openapi.yaml#/components/schemas/Email'
+        verified:
+          type: boolean
+          description: False until the passcode is verified; an unverified user cannot log in or receive money (D10)
+        balanceAgorot:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Integer agorot (D4); random 100,000-1,000,000 at sign-up (D90)
+          example: 523000
+        passwordHash:
+          type: string
+          description: Argon2id PHC string (D13, D82); set when the passcode is verified
+        phone:
+          $ref: 'openapi.yaml#/components/schemas/Phone'
+        pending:
+          $ref: '#/components/schemas/DbPendingSignUp'
+        version:
+          type: string
+          format: uuid
+          description: A new random UUID on every write, never a counter (ABA)
+    DbPendingSignUp:
+      type: object
+      description: A sign-up waiting for its passcode, nested in its account (D61).
+      required: [passwordHash, phone, passcodeHash, sentAt, expiresAt, triesLeft]
+      properties:
+        passwordHash:
+          type: string
+          description: Argon2id hash of the password sent with this sign-up
+        phone:
+          $ref: 'openapi.yaml#/components/schemas/Phone'
+        passcodeHash:
+          type: string
+          description: HMAC-SHA256 of the 6-digit code with PASSCODE_KEY (D89), never the code
+        sentAt:
+          type: string
+          format: date-time
+          description: For the 60 s resend rule (D10)
+        expiresAt:
+          type: string
+          format: date-time
+          description: 5 minutes after sentAt (D10); checked in code, no TTL index (it would delete the account)
+        triesLeft:
+          type: integer
+          minimum: 0
+          maximum: 5
+    DbTransfer:
+      type: object
+      description: One transfer, stored once with a positive amount (D15); the account view signs it.
+      x-collection: transfers
+      x-indexes:
+        - '{ fromEmail: 1, createdAt: -1 }: the sent half of the last-10 query'
+        - '{ toEmail: 1, createdAt: -1 }: the received half'
+      required: [_id, fromEmail, toEmail, amountAgorot, createdAt]
+      properties:
+        _id:
+          type: string
+          description: ObjectId, 24 hex characters; the API's `Transaction.id`
+          example: 6738a1f0c2e4b5d6a7f80912
+        fromEmail:
+          $ref: 'openapi.yaml#/components/schemas/Email'
+        toEmail:
+          $ref: 'openapi.yaml#/components/schemas/Email'
+        amountAgorot:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Integer agorot, more than 0 (D4)
+        createdAt:
+          type: string
+          format: date-time
+    DbRefreshToken:
+      type: object
+      description: A refresh token (D32, D95); taken (deleted) on use, so it works once.
+      x-collection: refreshtokens
+      x-indexes:
+        - '{ hash: 1 }, unique'
+        - '{ expiresAt: 1 }, expireAfterSeconds 0: TTL cleanup only (D101); code still checks expiresAt'
+      required: [hash, email, expiresAt]
+      properties:
+        hash:
+          type: string
+          description: SHA-256 of the cookie's 32 random bytes, never the token itself
+        email:
+          $ref: 'openapi.yaml#/components/schemas/Email'
+        expiresAt:
+          type: string
+          format: date-time
+          description: 7 days after issue (D32)
+    DbLoginAttempt:
+      type: object
+      description: |
+        One counted login failure (D10: 5 per email, 20 per IP per 15
+        minutes). The limiter counts the documents for a key inside the
+        window; a success deletes its own attempt again.
+      x-collection: loginattempts
+      x-indexes:
+        - '{ key: 1, at: 1 }: the count inside the window'
+        - '{ expiresAt: 1 }, expireAfterSeconds 0: TTL cleanup only (D101)'
+      required: [key, at, expiresAt]
+      properties:
+        key:
+          type: string
+          description: '`email:<address>` or `ip:<address>`'
+          example: 'email:dana@example.com'
+        at:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+          description: at + 15 minutes, the end of the window

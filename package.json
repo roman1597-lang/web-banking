@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "",
   "scripts": {
-    "lint:api": "redocly lint docs/openapi.yaml",
+    "lint:api": "redocly lint",
     "test": "npm test -w server",
     "typecheck": "npm run typecheck -w server"
   },
