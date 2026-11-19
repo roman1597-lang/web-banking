@@ -16,6 +16,7 @@ import {
   ACCESS_LIFETIME_S,
   issueLoginTokens,
   type LoginTokens,
+  makeLoginTokens,
   REFRESH_LIFETIME_S,
   revokeRefreshToken,
   useRefreshToken,
@@ -83,7 +84,7 @@ export function authRoutes(deps: Deps): Router {
   const router = Router();
   // one per app, so each test starts at zero
   // The limiter counts failed logins; it lives as long as this router.
-  const loginLimits = createLoginLimits();
+  const loginLimits = createLoginLimits(deps.store);
   // POST /api/auth/signup: start a sign-up.
   // `router.post(path, handler)` = answer POST requests to that path.
   // `async (req, res) => ...` = the handler; req = request, res = response.
@@ -101,13 +102,13 @@ export function authRoutes(deps: Deps): Router {
   router.post('/auth/verify', async (req, res) => {
     // Check the body; `input` now has the exact fields of VerifyRequest.
     const input = parseBody(VerifyRequest, req.body);
-    await verifyPasscode(deps, input); // throws if wrong
-    // Reached only if verification passed: make tokens and set the cookies.
-    setLoginCookies(
-      res,
-      await issueLoginTokens(deps, input.email),
-      deps.config.secureCookies,
-    );
+    // Tokens first, outside the transaction (signing is CPU work); verify
+    // then stores the refresh token together with the verified account
+    // (D101): a failed token write leaves the account unverified.
+    const { record, ...tokens } = await makeLoginTokens(deps, input.email);
+    await verifyPasscode(deps, input, record); // throws if wrong
+    // Reached only if verification passed: set the cookies.
+    setLoginCookies(res, tokens, deps.config.secureCookies);
     res.status(200).json({ email: input.email });
   });
   // POST /api/auth/login: email + password.

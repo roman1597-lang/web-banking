@@ -86,3 +86,11 @@ questions an interviewer would ask about it, with the answer.
 - **"How do you know the 50-transfer test works?"** Without that filter it went red; a first version (a ring of transfers) stayed green, so I changed it.
 - **"Why `{ session }` on every call?"** A call without it commits on its own, outside the transaction, and an abort would not undo it.
 - **"What if the server can't reach the DB?"** It exits 1 after 10 s, naming `MONGODB_URI` but never printing it.
+
+## `feat/mongo-login-limits`: login counters and verify in one transaction (2026-11-19)
+
+- **What:** login failures are documents in `loginattempts` (TTL cleanup); verify stores the verified account and its refresh token in one transaction.
+- **"Why insert, then count?"** Count-then-insert lets two requests both read 4 and both pass; inserting first, each sees the other.
+- **"Why is TTL not the time limit?"** MongoDB deletes expired documents in a background sweep that can lag; the code counts by `at`.
+- **"What did the verify transaction fix?"** A failed token write used to leave a verified account behind a 500; now both roll back. A test proves it, and fails without `{ session }`.
+- **"Why sign the JWT outside the transaction?"** A transaction holds locks; keep it to the writes only.

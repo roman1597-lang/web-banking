@@ -75,4 +75,17 @@ describe('mongo store: accounts', () => {
     ).rejects.toThrow(/whole number/);
     expect(await store.getAccount(odd.email)).toBeUndefined();
   });
+  it('verify: a failed token write leaves the account unchanged (D101)', async () => {
+    const before = { ...account('tx@example.com'), verified: false };
+    await store.swapAccount(before.email, undefined, before);
+    const token = { hash: 'h-tx', email: before.email, expiresAt: new Date() };
+    await store.putRefreshToken(token); // the same hash again will fail
+    const verified = { ...before, verified: true, version: newVersion() };
+    // The token's unique index refuses the duplicate inside the transaction,
+    // so the account write is rolled back too.
+    await expect(
+      store.swapAccount(before.email, before, verified, token),
+    ).rejects.toThrow();
+    expect(await store.getAccount(before.email)).toEqual(before);
+  });
 });

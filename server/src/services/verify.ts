@@ -9,7 +9,7 @@
 // in password.ts.
 import type { Deps } from '../app';
 import { ApiError } from '../errors';
-import { type Account, newVersion } from '../store/store';
+import { type Account, newVersion, type RefreshToken } from '../store/store';
 import { passcodeMatches, samePending } from './passcode';
 import { verifyNothing, verifyPassword } from './password';
 
@@ -87,6 +87,7 @@ async function markVerified(
   deps: Deps,
   email: string,
   tried: Account,
+  token: RefreshToken,
 ): Promise<boolean> {
   // The pending sign-up this request tried; undefined means nothing to verify.
   const triedPending = tried.pending;
@@ -115,7 +116,9 @@ async function markVerified(
       version: newVersion(),
     };
     // `if (await ...) return true;` = save, and report success if it worked.
-    if (await deps.store.swapAccount(email, current, next)) return true;
+    // One transaction (D101): verified + its refresh token, or neither.
+    if (await deps.store.swapAccount(email, current, next, token))
+      return true;
   }
   // Every try lost the race: give up with a server error.
   throw new Error(
@@ -127,6 +130,7 @@ async function markVerified(
 export async function verifyPasscode(
   deps: Deps,
   input: VerifyInput,
+  token: RefreshToken,
 ): Promise<void> {
   // Pull the three fields out of `input`.
   const { email, passcode, password } = input;
@@ -153,5 +157,5 @@ export async function verifyPasscode(
   if (!codeOk || !passwordOk) throw invalid();
   // a resend or another verify came first
   // Mark the account verified; if that failed, the situation changed.
-  if (!(await markVerified(deps, email, tried))) throw invalid();
+  if (!(await markVerified(deps, email, tried, token))) throw invalid();
 }

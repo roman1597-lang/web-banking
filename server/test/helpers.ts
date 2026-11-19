@@ -61,7 +61,9 @@ export class FakeMailer implements Mailer {
 // `implements Clock` = must provide `now()`.
 export class FakeClock implements Clock {
   // `new Date('...').getTime()` = the fixed start moment in milliseconds.
-  private current = new Date('2026-01-01T12:00:00.000Z').getTime();
+  // In the far future on purpose: mongod's TTL monitor uses the real
+  // clock, so an `expiresAt` in the real past could vanish mid-test.
+  private current = new Date('2100-01-01T12:00:00.000Z').getTime();
 
   // Returns a Date for the fake current time.
   now(): Date {

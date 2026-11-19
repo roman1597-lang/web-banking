@@ -24,7 +24,8 @@ function toTransfer(doc: TransferDoc): Transfer {
 /** A store on `connection`; resolves once its indexes exist. */
 export async function createMongoStore(connection: Connection): Promise<Store> {
   const accounts = await accountModel(connection);
-  const { transfers, refreshTokens } = await otherModels(connection);
+  const { transfers, refreshTokens, loginAttempts } =
+    await otherModels(connection);
 
   return {
     async getAccount(email) {
@@ -40,7 +41,24 @@ export async function createMongoStore(connection: Connection): Promise<Store> {
 
     // Compare-and-set (D66): every write filters on the version the caller
     // read, so a write that lost a race matches nothing and returns false.
-    async swapAccount(email, expected, next) {
+    async swapAccount(email, expected, next, token) {
+      if (token) {
+        if (!expected || !next)
+          throw new Error('swapAccount: a token goes with a replace only');
+        // Verify (D101): the verified account and its refresh token commit
+        // together. A failed token write aborts the account write too, so
+        // no verified account is left behind a 500.
+        return connection.transaction(async (session) => {
+          const swapped = await accounts.replaceOne(
+            { email, version: expected.version },
+            next,
+            { runValidators: true, session },
+          );
+          if (swapped.matchedCount !== 1) return false;
+          await refreshTokens.create([token], { session });
+          return true;
+        });
+      }
       if (!expected) {
         // Expected absent, stays absent: true only if it really is absent.
         if (!next) return (await accounts.exists({ email })) === null;
@@ -62,6 +80,24 @@ export async function createMongoStore(connection: Connection): Promise<Store> {
         runValidators: true,
       });
       return result.matchedCount === 1;
+    },
+
+    async addAttempt(key, at, expiresAt) {
+      const doc = await loginAttempts.create({ key, at, expiresAt });
+      return doc._id.toHexString();
+    },
+
+    async attemptsSince(key, since) {
+      // `$gt` = strictly after: an attempt exactly one window old is out.
+      const docs = await loginAttempts
+        .find({ key, at: { $gt: since } }, { at: 1, _id: 0 })
+        .sort({ at: 1 })
+        .lean();
+      return docs.map((d) => d.at);
+    },
+
+    async removeAttempt(id) {
+      await loginAttempts.deleteOne({ _id: id });
     },
 
     async putRefreshToken(token) {

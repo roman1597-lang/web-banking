@@ -7,6 +7,7 @@
 // are in this folder.
 import type { Deps } from '../app';
 import { ApiError } from '../errors';
+import type { Store } from '../store/store';
 import { AttemptLimiter } from './limiter';
 import { verifyNothing, verifyPassword } from './password';
 
@@ -24,10 +25,10 @@ export interface LoginLimits {
 // `new AttemptLimiter(5, WINDOW_MS)` = at most 5 tries per email per 15 min;
 // 20 per IP address.
 // `new` builds an object from a class; the two numbers go to its constructor.
-export function createLoginLimits(): LoginLimits {
+export function createLoginLimits(store: Store): LoginLimits {
   return {
-    perEmail: new AttemptLimiter(5, WINDOW_MS),
-    perIp: new AttemptLimiter(20, WINDOW_MS),
+    perEmail: new AttemptLimiter(store, 'email:', 5, WINDOW_MS),
+    perIp: new AttemptLimiter(store, 'ip:', 20, WINDOW_MS),
   };
 }
 
@@ -58,15 +59,16 @@ export async function logIn(
 ): Promise<void> {
   // The current time as a number of milliseconds (`getTime()`).
   const now = deps.clock.now().getTime();
-  // take() returns 0 if allowed, else the seconds to wait. Count the IP first.
-  const ipWait = limits.perIp.take(ip, now);
+  // take() counts the attempt; `.wait` is 0 if allowed, else the seconds
+  // to wait. Count the IP first.
+  const ipTaken = await limits.perIp.take(ip, now);
   // `> 0` = a wait is needed, so refuse with the 429 error.
-  if (ipWait > 0) throw tooMany(ipWait);
+  if (ipTaken.wait > 0) throw tooMany(ipTaken.wait);
   // Same check per email.
-  const emailWait = limits.perEmail.take(email, now);
-  if (emailWait > 0) {
-    limits.perIp.giveBack(ip, now); // refused before any check: not a failure
-    throw tooMany(emailWait);
+  const emailTaken = await limits.perEmail.take(email, now);
+  if (emailTaken.wait > 0) {
+    await limits.perIp.giveBack(ipTaken); // refused before any check: not a failure
+    throw tooMany(emailTaken.wait);
   }
   // Read the account (undefined if the email is unknown).
   const account = await deps.store.getAccount(email);
@@ -94,8 +96,8 @@ export async function logIn(
     );
   // The password was right, so this was not a failed attempt: take both counts
   // back.
-  limits.perIp.giveBack(ip, now);
-  limits.perEmail.giveBack(email, now);
+  await limits.perIp.giveBack(ipTaken);
+  await limits.perEmail.giveBack(emailTaken);
   // Right password but the email was never verified: 403 Forbidden.
   // `?.verified` is undefined when there is no account, and `!` makes that a
   // true check too.
