@@ -19,6 +19,10 @@ module.exports = {
   testEnvironment: 'node',
   // `<rootDir>` = the folder holding this file; only look in `test/`.
   roots: ['<rootDir>/test'],
+  // Once per run: start the in-memory replica set first, stop it last
+  // (D100). The mongod version is pinned in package.json's `config`.
+  globalSetup: '<rootDir>/test/mongo-setup.ts',
+  globalTeardown: '<rootDir>/test/mongo-teardown.ts',
   // `transform` = how to convert files before Jest runs them.
   transform: {
     // Regex: any file ending in .ts uses ts-jest with our tsconfig.json.
