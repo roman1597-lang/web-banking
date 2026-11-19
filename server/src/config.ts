@@ -40,6 +40,8 @@ export interface SeedUsers {
 export interface ServerSettings extends Config {
   // `number` is a JavaScript number; the port is one.
   port: number;
+  /** The Atlas connection string (D16): a secret, never logged. */
+  mongoUri: string;
   // The `?` makes the field optional: it may be missing entirely.
   seed?: SeedUsers;
 }
@@ -125,6 +127,14 @@ export function loadSettings(env: NodeJS.ProcessEnv): ServerSettings {
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
     throw new Error('PORT must be a whole number from 1 to 65535');
   }
+  // Only the scheme is checked, and the message never repeats the value:
+  // it holds the database password (Watch AI for: a logged string).
+  const mongoUri = env.MONGODB_URI ?? '';
+  if (!/^mongodb(\+srv)?:\/\//.test(mongoUri)) {
+    throw new Error(
+      'MONGODB_URI must start with mongodb+srv:// (server/env.example)',
+    );
+  }
   // Read the optional seed settings (undefined when none are set).
   const seed = loadSeed(env);
   // `secureCookies: secure === 'true'` turns the text into a real boolean.
@@ -137,6 +147,7 @@ export function loadSettings(env: NodeJS.ProcessEnv): ServerSettings {
     jwtSecret,
     secureCookies: secure === 'true',
     port,
+    mongoUri,
     ...(seed ? { seed } : {}),
   };
 }

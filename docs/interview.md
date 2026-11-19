@@ -78,3 +78,11 @@ questions an interviewer would ask about it, with the answer.
 - **"How is a duplicate email refused?"** A unique index on `email`: two sign-ups racing past the code's check still give one win, one loss.
 - **"How do you know that test works?"** Without the index the race test went red.
 - **"Why `runValidators: true`?"** `replaceOne` skips the schema's checks by default; a fractional balance would be written.
+
+## `feat/mongo-transfers`: transfers in one transaction (2026-11-19)
+
+- **What:** `store.transfer` runs the debit, the credit and the record in one MongoDB transaction; the app and every test now use MongoDB; `memory.ts` is gone.
+- **"How does it not overdraw?"** The debit's filter holds `balanceAgorot >= amount`, so check and debit are one atomic update; no read-then-write.
+- **"How do you know the 50-transfer test works?"** Without that filter it went red; a first version (a ring of transfers) stayed green, so I changed it.
+- **"Why `{ session }` on every call?"** A call without it commits on its own, outside the transaction, and an abort would not undo it.
+- **"What if the server can't reach the DB?"** It exits 1 after 10 s, naming `MONGODB_URI` but never printing it.

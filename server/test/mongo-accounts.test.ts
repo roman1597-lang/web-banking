@@ -1,6 +1,6 @@
 // The MongoDB store's account half (D100) on the in-memory replica set.
-// The app still runs on memory.ts until the transfers task, so these tests
-// call the store directly instead of going through HTTP.
+// These call the store directly, below HTTP, to test the compare-and-set
+// writes and the unique index themselves.
 
 import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
 import type { Connection } from 'mongoose';

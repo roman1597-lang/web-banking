@@ -1,13 +1,13 @@
-// The MongoDB store (phase 3, D100): the same `Store` interface as
-// memory.ts, so services and routes do not change. This task builds the
-// account half; refresh tokens and transfers follow in the next two tasks,
-// and the app switches to this store when `memory.ts` goes (D100).
+// The MongoDB store (phase 3, D100): the one `Store` the app uses, so
+// services and routes do not know which database sits behind it.
 
 // `mongo` = the MongoDB driver that Mongoose wraps; its error class tells
 // a duplicate-key refusal apart from a real failure.
 import { type Connection, mongo } from 'mongoose';
-import type { Account, Store } from '../store';
+import type { Account, Store, Transfer } from '../store';
 import { accountModel } from './account-model';
+import { otherModels, type TransferDoc } from './models';
+import { mongoTransfer } from './transfer';
 
 // 11000 = MongoDB's "duplicate key" error code: a unique index refused
 // the write.
@@ -15,15 +15,16 @@ function isDuplicateKey(error: unknown): boolean {
   return error instanceof mongo.MongoServerError && error.code === 11000;
 }
 
-// A method whose task has not landed yet fails loudly instead of
-// pretending to work.
-function notYet(name: string, task: string): never {
-  throw new Error(`mongo store: ${name} comes with the ${task} task`);
+// A stored transfer in the interface's shape: `_id` becomes `id`.
+function toTransfer(doc: TransferDoc): Transfer {
+  const { _id, ...rest } = doc;
+  return { id: _id.toHexString(), ...rest };
 }
 
 /** A store on `connection`; resolves once its indexes exist. */
 export async function createMongoStore(connection: Connection): Promise<Store> {
   const accounts = await accountModel(connection);
+  const { transfers, refreshTokens } = await otherModels(connection);
 
   return {
     async getAccount(email) {
@@ -63,17 +64,30 @@ export async function createMongoStore(connection: Connection): Promise<Store> {
       return result.matchedCount === 1;
     },
 
-    async putRefreshToken() {
-      notYet('putRefreshToken', 'refresh tokens (D101)');
+    async putRefreshToken(token) {
+      await refreshTokens.create(token);
     },
-    async takeRefreshToken() {
-      return notYet('takeRefreshToken', 'refresh tokens (D101)');
+
+    // `findOneAndDelete` finds and removes in one atomic step, so two
+    // requests with the same token cannot both get it (D32: it works once).
+    async takeRefreshToken(hash) {
+      const found = await refreshTokens
+        .findOneAndDelete({ hash }, { projection: { _id: 0 } })
+        .lean();
+      return found ?? undefined;
     },
-    async recentTransfers() {
-      return notYet('recentTransfers', 'transfers (D15)');
+
+    async recentTransfers(email, limit) {
+      // `$or` = sent or received. `_id` breaks ties between transfers made
+      // in the same millisecond: an ObjectId grows with time.
+      const docs = await transfers
+        .find({ $or: [{ fromEmail: email }, { toEmail: email }] })
+        .sort({ createdAt: -1, _id: -1 })
+        .limit(limit)
+        .lean<TransferDoc[]>();
+      return docs.map(toTransfer);
     },
-    async transfer() {
-      return notYet('transfer', 'transfers (D15)');
-    },
+
+    transfer: mongoTransfer(connection, accounts, transfers),
   };
 }

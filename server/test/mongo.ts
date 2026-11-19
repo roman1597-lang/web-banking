@@ -3,6 +3,8 @@
 
 import os = require('node:os');
 import { type Connection, createConnection } from 'mongoose';
+import { createMongoStore } from '../src/store/mongo/store';
+import type { Store } from '../src/store/store';
 
 /** A connection to this worker's empty database on the in-memory set. */
 export async function testDatabase(): Promise<Connection> {
@@ -33,4 +35,22 @@ async function connect(dbName: string): Promise<Connection> {
   // need this (an experimental option of the mongodb driver 7.8).
   return createConnection(uri, { dbName, runtimeAdapters: { os } })
     .asPromise();
+}
+
+// One connection per test file (mongo-hooks.ts closes it), made on first
+// use. `??=` = assign only if still undefined.
+let shared: Promise<{ connection: Connection; store: Store }> | undefined;
+
+export function fileStore() {
+  shared ??= testDatabase().then(async (connection) => ({
+    connection,
+    store: await createMongoStore(connection),
+  }));
+  return shared;
+}
+
+/** Closes this file's connection; mongo-hooks.ts calls it after the file. */
+export async function closeFileStore(): Promise<void> {
+  if (shared) await (await shared).connection.close();
+  shared = undefined;
 }

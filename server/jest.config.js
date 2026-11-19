@@ -23,6 +23,11 @@ module.exports = {
   // (D100). The mongod version is pinned in package.json's `config`.
   globalSetup: '<rootDir>/test/mongo-setup.ts',
   globalTeardown: '<rootDir>/test/mongo-teardown.ts',
+  // 20 s per test, not 5: every test now waits on the shared mongod, and
+  // under 10 workers a slow one passed 5 s (2026-11-19, 1 run in 5).
+  testTimeout: 20_000,
+  // In each test file: close its database connection at the end.
+  setupFilesAfterEnv: ['<rootDir>/test/mongo-hooks.ts'],
   // `transform` = how to convert files before Jest runs them.
   transform: {
     // Regex: any file ending in .ts uses ts-jest with our tsconfig.json.

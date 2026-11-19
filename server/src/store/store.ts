@@ -1,5 +1,5 @@
-// The one store interface (D66): in memory now (memory.ts), Mongoose behind
-// the same interface in phase 3. Writes are compare-and-set on a version, so
+// The one store interface (D66), built on MongoDB with Mongoose
+// (store/mongo/, phase 3). Writes are compare-and-set on a version, so
 // a service's check and its write cannot interleave with another request's.
 // A version is a random token, never a counter: a deleted record and a later
 // one with the same email must never share a version (ABA).
@@ -76,9 +76,9 @@ export interface Transfer {
   createdAt: Date;
 }
 
-// The contract every store (memory now, MongoDB later) must follow. Every
+// The contract the store must follow. Every
 // method returns a Promise because a real database call takes time.
-// `interface` lists method signatures only; the code lives in memory.ts.
+// `interface` lists method signatures only; the code lives in mongo/store.ts.
 export interface Store {
   // `Account | undefined` = the account, or nothing if there is none.
   // `Promise<...>` = a value that arrives later (`await` waits for it).
