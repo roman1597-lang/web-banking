@@ -94,3 +94,12 @@ questions an interviewer would ask about it, with the answer.
 - **"Why is TTL not the time limit?"** MongoDB deletes expired documents in a background sweep that can lag; the code counts by `at`.
 - **"What did the verify transaction fix?"** A failed token write used to leave a verified account behind a 500; now both roll back. A test proves it, and fails without `{ session }`.
 - **"Why sign the JWT outside the transaction?"** A transaction holds locks; keep it to the writes only.
+
+## `docs/design-spec`: the error map and text list for the frames (2026-11-21)
+
+- **What:** `docs/design.md`: per page, its requirement rows and every response (status, code, message, place on screen); the states per page; every text each SVG must hold.
+- **"Why list the text before drawing?"** The list is the test: the SVGs are diffed against it, so a missing error shows as a failed check, not a review guess.
+- **"Where do the messages come from?"** The spec's examples; per-field 400 text from `validation.ts` or Zod's defaults. Each one is grepped in its source.
+- **"Why does the client switch on `code`?"** `message` is for people and may change; `code` is a stable enum.
+- **"Why no Retry on a failed transfer?"** A money `POST` may have committed before the error; a retry could send it twice.
+- **"How do you know the grep works?"** A planted typo ("incorrect" for "wrong") failed it.
