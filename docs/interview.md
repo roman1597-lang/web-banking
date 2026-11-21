@@ -127,3 +127,11 @@ questions an interviewer would ask about it, with the answer.
 - **"Why may the Dashboard retry but Transfer may not?"** `GET /account` changes nothing (D5: no state change on GET), so a second try is safe.
 - **"Is the sample data consistent?"** Start ₪5,000.00 (whole shekels, D90) plus the 10 signed rows is ₪5,230.00: checked in agorot, 500000 + rows = 523000.
 - **"Where is the 401?"** No board: the client refreshes and retries once; a failed refresh shows Login's "Log in again." board.
+
+## `docs/design-transfer`: Transfer frames and the check results (2026-11-21)
+
+- **What:** `docs/design/transfer.svg` (8 boards) and `docs/design.md` section 5: what the text check covers and its two passing runs.
+- **"Why is the amount a text field?"** The user types "10.50"; phase 5 turns the string into 1050 agorot with integers, never `parseFloat(x) * 100` (D4).
+- **"Why does each 422 sit under a field?"** `INSUFFICIENT_FUNDS` is about the amount; `RECEIVER_NOT_FOUND` and `SELF_TRANSFER` are about the email: the place tells the user what to change.
+- **"Why run the check on a fresh worktree too?"** It proves the committed files pass, not only what is on my disk.
+- **"What can't the check see?"** Layout and overlap: I rendered each board in headless Chrome and found a doubled "Web Banking" on Transfer, which no text diff catches.
