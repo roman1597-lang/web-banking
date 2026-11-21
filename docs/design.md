@@ -317,6 +317,38 @@ Transfer done
 Send another
 ```
 
+## 5. Check results
+
+A Python script (run from the session scratchpad, not committed) checks
+the 4 SVGs against this file. It fails when:
+
+- a section 1 message is not found in its source (`docs/openapi.yaml`,
+  `server/src/validation.ts`, or Zod's output, run live), or a spec error
+  code has no row;
+- a `<text>` or `<tspan>` string is in an SVG and not in section 4, or the
+  other way round;
+- a section 1 message has no place on its page's boards, or a board
+  label's code has no section 1 row on that page;
+- an SVG is not valid XML, a board is not 1440 x 1024, or boards and
+  labels differ in number;
+- a box is off the 8 px grid (a text baseline off the 4 px half-step), a
+  colour is outside section 3, a text node is not Roboto, money is not in
+  `₪0.00` form, or any text holds "lorem".
+
+**It can fail:** planted faults each failed it: a changed message, a
+lorem string, `₪5230.5`, a 161 px width, an off-palette colour, an extra
+text node, a broken tag, a message missing from its source, and an extra
+board labelled `NOT_FOUND` added to both the SVG and section 4.
+
+| Run | When | Files | Result |
+|---|---|---|---|
+| 1 | 2026-11-21 23:09 | working tree at `50fa04a` | XML ok x4; text nodes 179 + 97 + 65 + 102, 0 `<tspan>`; missing 0, not in the spec 0, failures 0; exit 0 |
+| 2 | 2026-11-21 23:10 | a fresh `git worktree` of `50fa04a` | the same counts; missing 0, not in the spec 0, failures 0; exit 0 |
+
+Per SVG (both runs): `registration.svg` 15 boards, 56 distinct strings;
+`login.svg` 10, 32; `dashboard.svg` 4, 45; `transfer.svg` 8, 36. Map: 35
+rows, 16 spec codes, every message found in its source.
+
 ## Auto-picked (low)
 
 - auto-picked (low): one board per response, never two codes on a board.
@@ -326,3 +358,7 @@ Send another
 - auto-picked (low): the Transfer page shows no balance, so it makes no
   second request; the Dashboard shows it.
 - auto-picked (low): MUI's default palette and type sizes.
+- auto-picked (low): D99's 300-line cap counts code; an SVG is drawing
+  data, one element per line, so `registration.svg` has 301 lines.
+- auto-picked (low): the check script stays out of the repo, as the task
+  set; committing it to `scripts/` would be a guarded change (D84).
