@@ -11,7 +11,7 @@ worksheet questions: `docs/archive/progress-2026-11-17.md`.
 |---|---|---|---|
 | 1 | REST API spec + sequence diagrams | 2026-11-14 | core |
 | 2 | Backend in memory (Express, JWT) | 2026-11-18 | core |
-| 3 | MongoDB schema + Mongoose | | core |
+| 3 | MongoDB schema + Mongoose | 2026-11-21 | core |
 | 4 | Figma: 5 pages | | low |
 | 5 | Frontend (React, TS, MUI) | | core |
 | 6 | Deploy BE/FE | | core |
@@ -84,7 +84,7 @@ receive money; signing up again resends the code.
 - [x] Mongoose + test replica set (D100); accounts, unique email index
 - [x] Refresh tokens, login counters, TTL (D101); verify in one transaction
 - [x] Transfers (D15); 50 parallel transfers keep the total; `memory.ts` gone
-- [ ] Connect at start, exit 1 on failure (Atlas, D16); `mongodb` MCP read-only (D43)
+- [x] Connect at start, exit 1 on failure (Atlas, D16); `mongodb` MCP (D43) moved to phase 4
 
 **Done when:** the phase-2 Postman run passes; data survives a restart; a
 unique index refuses a duplicate email; a failed transfer moves no money.
