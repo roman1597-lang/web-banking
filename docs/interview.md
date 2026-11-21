@@ -135,3 +135,9 @@ questions an interviewer would ask about it, with the answer.
 - **"Why does each 422 sit under a field?"** `INSUFFICIENT_FUNDS` is about the amount; `RECEIVER_NOT_FOUND` and `SELF_TRANSFER` are about the email: the place tells the user what to change.
 - **"Why run the check on a fresh worktree too?"** It proves the committed files pass, not only what is on my disk.
 - **"What can't the check see?"** Layout and overlap: I rendered each board in headless Chrome and found a doubled "Web Banking" on Transfer, which no text diff catches.
+
+## `docs/phase4-built`: phase 4 ticked but the import (2026-11-21)
+
+- **What:** four of phase 4's five boxes ticked; two session-log rows (the prep session and this run).
+- **"Why is phase 4 not 'Done' in the Status table?"** Its done-when needs your import and your check at the break (D49); my passing check is not your check.
+- **"What did the AI get wrong this phase?"** A plan on a Figma plan you could not get (caught by your account check), a doubled brand (caught by a render), a grid rule text cannot meet (caught while laying out).
