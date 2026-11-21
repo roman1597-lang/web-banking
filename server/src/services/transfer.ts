@@ -3,38 +3,63 @@
 // moves the money in one step, so no await sits between the balance check
 // and the debit. The 201 body is the sender's view: a negative amount.
 // `randomBytes` = secure random bytes, used to make a transfer id.
+
+// `import { X } from 'm'` = bring the name X out of module 'm'.
+// `Types` holds Mongoose's helper types; we use `Types.ObjectId` for ids.
 import { Types } from 'mongoose';
+// `import type` = import a name used only as a type. It vanishes when the
+// code is compiled to JavaScript. `Deps` = the bundle of tools (store,
+// clock) that the app hands to each service.
 import type { Deps } from '../app';
+// `ApiError` = our error class: an HTTP status, a code and a message.
 import { ApiError } from '../errors';
+// `Transfer` = the shape of one transfer record, defined by the store.
 import type { Transfer } from '../store/store';
 
 // The input shape: the receiver and the amount.
+// `export` = other files may import this. `interface` = a type that only
+// describes the shape of an object; it makes no code at run time.
 export interface TransferInput {
+  // `: string` = a type annotation: this field must hold text.
   toEmail: string;
+  // `: number` = a numeric field. TypeScript has no separate integer type.
   amountAgorot: number; // integer agorot (D4): 1050 = 10.50 shekels
 }
 
 // A lookup table from error code to user message. `as const` keeps the keys
 // as exact types, so `refused[result]` below is type-checked.
 // The keys are the two refusal codes the store can return.
+// `const` = a name that cannot be pointed at another value later.
 const refused = {
+  // key: the code the store returns. Value: the text shown to the user.
   INSUFFICIENT_FUNDS: 'The amount is more than your balance.',
   RECEIVER_NOT_FOUND: 'No verified account has that email.',
+  // `as const` closes the object: read-only, and the values are exact text.
 } as const;
 
 // Sends the money. Returns the sender's view of the transfer.
 // No return type is written: TypeScript infers it from the `return` below.
+// `async` = the function returns a Promise and may use `await` inside.
 export async function sendMoney(
+  // `deps: Deps` = a parameter named deps, whose type is Deps.
   deps: Deps,
+  // The signed-in user's email, taken from the login (not from the body).
   fromEmail: string,
+  // The request data: who gets the money and how much.
   input: TransferInput,
 ) {
   // 422 = "Unprocessable": the request is well-formed but not allowed.
   // Sending money to yourself is refused here, before the store is called.
+  // `===` = strict equal: same value and same type, no silent conversion.
   if (input.toEmail === fromEmail) {
+    // `throw` stops the function; the Express error handler catches it.
+    // `new ApiError(...)` builds the error object.
     throw new ApiError(
+      // the HTTP status code
       422,
+      // a short machine-readable code the client can test for
       'SELF_TRANSFER',
+      // the text a person reads
       'You cannot send money to yourself.',
     );
   }
@@ -42,26 +67,39 @@ export async function sendMoney(
   const transfer: Transfer = {
     // the shape of a MongoDB ObjectId (phase 3)
     // 12 random bytes shown as 24 hex letters.
+    // `new Types.ObjectId()` makes a fresh id; `.toHexString()` turns it
+    // into text.
     id: new Types.ObjectId().toHexString(),
+    // Shorthand for `fromEmail: fromEmail` (key and variable share a name).
     fromEmail,
+    // Copy the receiver's email from the input.
     toEmail: input.toEmail,
+    // Copy the amount; it is already whole agorot.
     amountAgorot: input.amountAgorot,
     // `createdAt` = the time now, from our clock.
+    // We call `deps.clock` instead of `new Date()` so a test can fake time.
     createdAt: deps.clock.now(),
   };
   // The store does the check-and-move in one step. It answers 'done' or a
   // refusal code.
+  // `await` = wait for the Promise to finish, then give its value.
   const result = await deps.store.transfer(transfer);
   // Here `result` is narrowed to the two refusal strings, so it is a valid key
   // of `refused` (as the error code and as the message lookup).
   // `!==` = not equal: anything except 'done' is a refusal.
+  // `refused[result]` = look up the message for that code.
   if (result !== 'done') throw new ApiError(422, result, refused[result]);
   // The reply is the SENDER's view: the amount is negative.
   // `-` in front of the number flips its sign.
+  // `return` hands this object back to the caller (the route).
   return {
+    // The new transfer's id.
     id: transfer.id,
+    // Negative: money left the sender's account.
     amountAgorot: -transfer.amountAgorot,
+    // The other side of the transfer, from the sender's point of view.
     counterpartyEmail: transfer.toEmail,
+    // `.toISOString()` gives text like "2026-11-19T10:00:00.000Z".
     createdAt: transfer.createdAt.toISOString(), // Date -> text for JSON
   };
 }

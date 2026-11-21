@@ -1,5 +1,6 @@
 # Secrets: never commit them (.env.example, with empty values, is the exception)
 .env*
+*.env
 !.env.example
 
 # Dependencies and build output
