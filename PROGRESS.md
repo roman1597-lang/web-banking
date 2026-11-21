@@ -84,10 +84,10 @@ receive money; signing up again resends the code.
 ## Phase 4 - Figma: 5 pages (phase 3's list: `git show a431c21:PROGRESS.md`)
 
 - [ ] You, at the break: drag `docs/design/*.svg` into one free Figma draft
-- [ ] Learning file `exports/113` (Part 0 first)
-- [ ] `docs/design.md`: page -> requirement rows -> every error code in the spec
-- [ ] One SVG per page: Registration (+ passcode), Login (+ logged out), Dashboard, Transfer
-- [ ] States side by side (D103); every `<text>` matches `docs/design.md`; quiz in `exports/`
+- [x] Learning file `exports/113` (Part 0 first)
+- [x] `docs/design.md`: page -> requirement rows -> every error code in the spec
+- [x] One SVG per page: Registration (+ passcode), Login (+ logged out), Dashboard, Transfer
+- [x] States side by side (D103); every `<text>` matches `docs/design.md`; quiz in `exports/`
 
 **Done when:** every error `docs/design.md` lists is on its frame; each
 frame has its loading, empty and error states. **Watch AI for:** a field or
