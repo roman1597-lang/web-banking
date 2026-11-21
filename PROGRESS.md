@@ -42,11 +42,14 @@ login counters + refresh tokens in Mongo, TTL for cleanup only. Auto-picked:
 integer-checked `Number` (D4), `withTransaction`, no passcode TTL (it is
 inside the account), code in `server/src/store/mongo/`.
 
+**2026-11-21, phase 4:** D17 Figma Education plan. D102 `mongodb` MCP
+(D43) moves to phase 5's first task. D103 loading, empty, error state per
+frame (D78). Auto-picked (low): Logout = login's signed-out state; `use_figma`.
+
 Open, each decided when its phase starts (★ = recommended):
 
 | # | Decision | Before |
 |---|---|---|
-| D17 | Figma plan for MCP: ★ Education / free Starter | 4 |
 | D8 | E2E tool: ★ Cypress + one Playwright trial / Playwright | 5 |
 | D7 | Hosting: ★ one Render service / Vercel + Render / paid | 6 |
 | D54 | License: ★ MIT / none | 6 |
@@ -78,21 +81,17 @@ receive money; signing up again resends the code.
 | 6a | Renew the login | `POST /auth/refresh` 204 | [ ] | [x] |
 | 6b | Resend, not within 60 s | `POST /auth/passcode/resend` | [ ] | [x] |
 
-## Phase 3 - MongoDB + Mongoose
+## Phase 4 - Figma: 5 pages (phase 3's list: `git show a431c21:PROGRESS.md`)
 
-- [x] Learning file `exports/105` (Part 0 first); DB schema in `docs/db-schema.yaml`
-- [x] Mongoose + test replica set (D100); accounts, unique email index
-- [x] Refresh tokens, login counters, TTL (D101); verify in one transaction
-- [x] Transfers (D15); 50 parallel transfers keep the total; `memory.ts` gone
-- [x] Connect at start, exit 1 on failure (Atlas, D16); `mongodb` MCP (D43) moved to phase 4
+- [ ] You, before the run: Figma Education verified; `figma` plugin signed in
+- [ ] Learning file `exports/113` (Part 0 first)
+- [ ] `docs/design.md`: page -> requirement rows -> every error code in the spec
+- [ ] One Figma file: Registration (+ passcode), Login, Dashboard, Transfer, Logout
+- [ ] States (D103); a text-node check matches `docs/design.md`; quiz in `exports/`
 
-**Done when:** the phase-2 Postman run passes; data survives a restart; a
-unique index refuses a duplicate email; a failed transfer moves no money.
-
-**Watch AI for:** a check-then-update transfer; a write outside the
-transaction or without `{ session }`; an unchecked `Number`; a test on
-Atlas; a logged connection string; TTL trusted as a time limit. Phase 2's
-lists still apply: `git show 9967fb3:PROGRESS.md`.
+**Done when:** every error `docs/design.md` lists is on its frame; each
+frame has its loading, empty and error states. **Watch AI for:** a field or
+error not in the spec; a float amount; lorem text; a missing state.
 
 ## Session log
 
