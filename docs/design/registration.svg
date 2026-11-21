@@ -1,0 +1,301 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="13760" height="2384" viewBox="0 0 13760 2384" font-family="Roboto">
+<title>Registration (rows 1a-1c, 2a-2c, 6b)</title>
+<rect x="0" y="0" width="13760" height="2384" fill="#ffffff"/>
+<text x="80" y="72" font-family="Roboto" font-size="24" font-weight="500" fill="#212121">Registration (rows 1a-1c, 2a-2c, 6b)</text>
+<g id="board-1-sign up">
+<text x="80" y="104" font-family="Roboto" font-size="16" font-weight="500" fill="#212121">Sign up - default</text>
+<rect id="board-1" x="80" y="128" width="1440" height="1024" fill="#f5f5f5"/>
+<rect x="528" y="272" width="544" height="576" rx="8" fill="#ffffff" stroke="#e0e0e0"/>
+<text x="528" y="232" font-family="Roboto" font-size="20" font-weight="500" fill="#1976d2">Web Banking</text>
+<text x="560" y="316" font-family="Roboto" font-size="12" font-weight="400" fill="#666666">Step 1 of 2</text>
+<text x="560" y="352" font-family="Roboto" font-size="24" font-weight="500" fill="#212121">Create your account</text>
+<text x="560" y="392" font-family="Roboto" font-size="14" font-weight="400" fill="#666666">Email</text>
+<rect x="560" y="400" width="480" height="56" rx="4" fill="#ffffff" stroke="#c4c4c4"/>
+<text x="576" y="432" font-family="Roboto" font-size="16" font-weight="400" fill="#212121">dana@example.com</text>
+<text x="560" y="512" font-family="Roboto" font-size="14" font-weight="400" fill="#666666">Password</text>
+<rect x="560" y="520" width="480" height="56" rx="4" fill="#ffffff" stroke="#c4c4c4"/>
+<text x="576" y="552" font-family="Roboto" font-size="16" font-weight="400" fill="#212121">•••••••••••••••••••••</text>
+<text x="560" y="596" font-family="Roboto" font-size="12" font-weight="400" fill="#666666">15-64 characters</text>
+<text x="560" y="632" font-family="Roboto" font-size="14" font-weight="400" fill="#666666">Phone</text>
+<rect x="560" y="640" width="480" height="56" rx="4" fill="#ffffff" stroke="#c4c4c4"/>
+<text x="576" y="672" font-family="Roboto" font-size="16" font-weight="400" fill="#212121">+972501234567</text>
+<text x="560" y="716" font-family="Roboto" font-size="12" font-weight="400" fill="#666666">International format, such as +972501234567</text>
+<rect x="560" y="736" width="480" height="48" rx="4" fill="#1976d2"/>
+<text x="800" y="764" font-family="Roboto" font-size="15" font-weight="500" fill="#ffffff" text-anchor="middle">Create account</text>
+<text x="800" y="824" font-family="Roboto" font-size="14" font-weight="500" fill="#1976d2" text-anchor="middle">Already have an account? Log in</text>
+</g>
+<g id="board-2-sign up">
+<text x="1600" y="104" font-family="Roboto" font-size="16" font-weight="500" fill="#212121">Sign up - loading</text>
+<rect id="board-2" x="1600" y="128" width="1440" height="1024" fill="#f5f5f5"/>
+<rect x="2048" y="272" width="544" height="576" rx="8" fill="#ffffff" stroke="#e0e0e0"/>
+<text x="2048" y="232" font-family="Roboto" font-size="20" font-weight="500" fill="#1976d2">Web Banking</text>
+<text x="2080" y="316" font-family="Roboto" font-size="12" font-weight="400" fill="#666666">Step 1 of 2</text>
+<text x="2080" y="352" font-family="Roboto" font-size="24" font-weight="500" fill="#212121">Create your account</text>
+<text x="2080" y="392" font-family="Roboto" font-size="14" font-weight="400" fill="#9e9e9e">Email</text>
+<rect x="2080" y="400" width="480" height="56" rx="4" fill="#ffffff" stroke="#e0e0e0"/>
+<text x="2096" y="432" font-family="Roboto" font-size="16" font-weight="400" fill="#9e9e9e">dana@example.com</text>
+<text x="2080" y="512" font-family="Roboto" font-size="14" font-weight="400" fill="#9e9e9e">Password</text>
+<rect x="2080" y="520" width="480" height="56" rx="4" fill="#ffffff" stroke="#e0e0e0"/>
+<text x="2096" y="552" font-family="Roboto" font-size="16" font-weight="400" fill="#9e9e9e">•••••••••••••••••••••</text>
+<text x="2080" y="596" font-family="Roboto" font-size="12" font-weight="400" fill="#666666">15-64 characters</text>
+<text x="2080" y="632" font-family="Roboto" font-size="14" font-weight="400" fill="#9e9e9e">Phone</text>
+<rect x="2080" y="640" width="480" height="56" rx="4" fill="#ffffff" stroke="#e0e0e0"/>
+<text x="2096" y="672" font-family="Roboto" font-size="16" font-weight="400" fill="#9e9e9e">+972501234567</text>
+<text x="2080" y="716" font-family="Roboto" font-size="12" font-weight="400" fill="#666666">International format, such as +972501234567</text>
+<rect x="2080" y="736" width="480" height="48" rx="4" fill="#e0e0e0"/>
+<text x="2320" y="764" font-family="Roboto" font-size="15" font-weight="500" fill="#9e9e9e" text-anchor="middle">Create account</text>
+<circle cx="2224" cy="760" r="8" fill="none" stroke="#9e9e9e" stroke-width="2" stroke-dasharray="36 14"/>
+<text x="2320" y="824" font-family="Roboto" font-size="14" font-weight="500" fill="#1976d2" text-anchor="middle">Already have an account? Log in</text>
+</g>
+<g id="board-3-sign up">
+<text x="3120" y="104" font-family="Roboto" font-size="16" font-weight="500" fill="#212121">Sign up - 400 VALIDATION_FAILED</text>
+<rect id="board-3" x="3120" y="128" width="1440" height="1024" fill="#f5f5f5"/>
+<rect x="3568" y="272" width="544" height="648" rx="8" fill="#ffffff" stroke="#e0e0e0"/>
+<text x="3568" y="232" font-family="Roboto" font-size="20" font-weight="500" fill="#1976d2">Web Banking</text>
+<text x="3600" y="316" font-family="Roboto" font-size="12" font-weight="400" fill="#666666">Step 1 of 2</text>
+<text x="3600" y="352" font-family="Roboto" font-size="24" font-weight="500" fill="#212121">Create your account</text>
+<rect x="3600" y="376" width="480" height="48" rx="4" fill="#fdeded"/>
+<circle cx="3624" cy="400" r="8" fill="#d32f2f"/>
+<text x="3648" y="404" font-family="Roboto" font-size="14" font-weight="400" fill="#5f2120">Some fields are invalid.</text>
+<text x="3600" y="464" font-family="Roboto" font-size="14" font-weight="400" fill="#666666">Email</text>
+<rect x="3600" y="472" width="480" height="56" rx="4" fill="#ffffff" stroke="#d32f2f"/>
+<text x="3616" y="504" font-family="Roboto" font-size="16" font-weight="400" fill="#212121">dana@</text>
+<text x="3600" y="548" font-family="Roboto" font-size="12" font-weight="400" fill="#d32f2f">Invalid email address</text>
+<text x="3600" y="584" font-family="Roboto" font-size="14" font-weight="400" fill="#666666">Password</text>
+<rect x="3600" y="592" width="480" height="56" rx="4" fill="#ffffff" stroke="#d32f2f"/>
+<text x="3616" y="624" font-family="Roboto" font-size="16" font-weight="400" fill="#212121">••••••••</text>
+<text x="3600" y="668" font-family="Roboto" font-size="12" font-weight="400" fill="#d32f2f">Use at least 15 characters.</text>
+<text x="3600" y="704" font-family="Roboto" font-size="14" font-weight="400" fill="#666666">Phone</text>
+<rect x="3600" y="712" width="480" height="56" rx="4" fill="#ffffff" stroke="#d32f2f"/>
+<text x="3616" y="744" font-family="Roboto" font-size="16" font-weight="400" fill="#212121">0501234567</text>
+<text x="3600" y="788" font-family="Roboto" font-size="12" font-weight="400" fill="#d32f2f">Use the international format, such as +972501234567.</text>
+<rect x="3600" y="808" width="480" height="48" rx="4" fill="#1976d2"/>
+<text x="3840" y="836" font-family="Roboto" font-size="15" font-weight="500" fill="#ffffff" text-anchor="middle">Create account</text>
+<text x="3840" y="896" font-family="Roboto" font-size="14" font-weight="500" fill="#1976d2" text-anchor="middle">Already have an account? Log in</text>
+</g>
+<g id="board-4-sign up">
+<text x="4640" y="104" font-family="Roboto" font-size="16" font-weight="500" fill="#212121">Sign up - 409 EMAIL_TAKEN</text>
+<rect id="board-4" x="4640" y="128" width="1440" height="1024" fill="#f5f5f5"/>
+<rect x="5088" y="272" width="544" height="576" rx="8" fill="#ffffff" stroke="#e0e0e0"/>
+<text x="5088" y="232" font-family="Roboto" font-size="20" font-weight="500" fill="#1976d2">Web Banking</text>
+<text x="5120" y="316" font-family="Roboto" font-size="12" font-weight="400" fill="#666666">Step 1 of 2</text>
+<text x="5120" y="352" font-family="Roboto" font-size="24" font-weight="500" fill="#212121">Create your account</text>
+<text x="5120" y="392" font-family="Roboto" font-size="14" font-weight="400" fill="#666666">Email</text>
+<rect x="5120" y="400" width="480" height="56" rx="4" fill="#ffffff" stroke="#d32f2f"/>
+<text x="5136" y="432" font-family="Roboto" font-size="16" font-weight="400" fill="#212121">dana@example.com</text>
+<text x="5120" y="476" font-family="Roboto" font-size="12" font-weight="400" fill="#d32f2f">This email is already registered.</text>
+<text x="5600" y="476" font-family="Roboto" font-size="12" font-weight="500" fill="#1976d2" text-anchor="end">Log in instead</text>
+<text x="5120" y="512" font-family="Roboto" font-size="14" font-weight="400" fill="#666666">Password</text>
+<rect x="5120" y="520" width="480" height="56" rx="4" fill="#ffffff" stroke="#c4c4c4"/>
+<text x="5136" y="552" font-family="Roboto" font-size="16" font-weight="400" fill="#212121">•••••••••••••••••••••</text>
+<text x="5120" y="596" font-family="Roboto" font-size="12" font-weight="400" fill="#666666">15-64 characters</text>
+<text x="5120" y="632" font-family="Roboto" font-size="14" font-weight="400" fill="#666666">Phone</text>
+<rect x="5120" y="640" width="480" height="56" rx="4" fill="#ffffff" stroke="#c4c4c4"/>
+<text x="5136" y="672" font-family="Roboto" font-size="16" font-weight="400" fill="#212121">+972501234567</text>
+<text x="5120" y="716" font-family="Roboto" font-size="12" font-weight="400" fill="#666666">International format, such as +972501234567</text>
+<rect x="5120" y="736" width="480" height="48" rx="4" fill="#1976d2"/>
+<text x="5360" y="764" font-family="Roboto" font-size="15" font-weight="500" fill="#ffffff" text-anchor="middle">Create account</text>
+<text x="5360" y="824" font-family="Roboto" font-size="14" font-weight="500" fill="#1976d2" text-anchor="middle">Already have an account? Log in</text>
+</g>
+<g id="board-5-sign up">
+<text x="6160" y="104" font-family="Roboto" font-size="16" font-weight="500" fill="#212121">Sign up - 429 RESEND_TOO_SOON</text>
+<rect id="board-5" x="6160" y="128" width="1440" height="1024" fill="#f5f5f5"/>
+<rect x="6608" y="272" width="544" height="672" rx="8" fill="#ffffff" stroke="#e0e0e0"/>
+<text x="6608" y="232" font-family="Roboto" font-size="20" font-weight="500" fill="#1976d2">Web Banking</text>
+<text x="6640" y="316" font-family="Roboto" font-size="12" font-weight="400" fill="#666666">Step 1 of 2</text>
+<text x="6640" y="352" font-family="Roboto" font-size="24" font-weight="500" fill="#212121">Create your account</text>
+<rect x="6640" y="376" width="480" height="72" rx="4" fill="#fff4e5"/>
+<circle cx="6664" cy="400" r="8" fill="#ed6c02"/>
+<text x="6688" y="404" font-family="Roboto" font-size="14" font-weight="400" fill="#663c00">Wait a minute before asking for a new passcode.</text>
+<text x="6688" y="428" font-family="Roboto" font-size="14" font-weight="400" fill="#663c00">You can ask again in 42 s.</text>
+<text x="6640" y="488" font-family="Roboto" font-size="14" font-weight="400" fill="#666666">Email</text>
+<rect x="6640" y="496" width="480" height="56" rx="4" fill="#ffffff" stroke="#c4c4c4"/>
+<text x="6656" y="528" font-family="Roboto" font-size="16" font-weight="400" fill="#212121">dana@example.com</text>
+<text x="6640" y="608" font-family="Roboto" font-size="14" font-weight="400" fill="#666666">Password</text>
+<rect x="6640" y="616" width="480" height="56" rx="4" fill="#ffffff" stroke="#c4c4c4"/>
+<text x="6656" y="648" font-family="Roboto" font-size="16" font-weight="400" fill="#212121">•••••••••••••••••••••</text>
+<text x="6640" y="692" font-family="Roboto" font-size="12" font-weight="400" fill="#666666">15-64 characters</text>
+<text x="6640" y="728" font-family="Roboto" font-size="14" font-weight="400" fill="#666666">Phone</text>
+<rect x="6640" y="736" width="480" height="56" rx="4" fill="#ffffff" stroke="#c4c4c4"/>
+<text x="6656" y="768" font-family="Roboto" font-size="16" font-weight="400" fill="#212121">+972501234567</text>
+<text x="6640" y="812" font-family="Roboto" font-size="12" font-weight="400" fill="#666666">International format, such as +972501234567</text>
+<rect x="6640" y="832" width="480" height="48" rx="4" fill="#1976d2"/>
+<text x="6880" y="860" font-family="Roboto" font-size="15" font-weight="500" fill="#ffffff" text-anchor="middle">Create account</text>
+<text x="6880" y="920" font-family="Roboto" font-size="14" font-weight="500" fill="#1976d2" text-anchor="middle">Already have an account? Log in</text>
+</g>
+<g id="board-6-sign up">
+<text x="7680" y="104" font-family="Roboto" font-size="16" font-weight="500" fill="#212121">Sign up - 500 INTERNAL_ERROR</text>
+<rect id="board-6" x="7680" y="128" width="1440" height="1024" fill="#f5f5f5"/>
+<rect x="8128" y="272" width="544" height="648" rx="8" fill="#ffffff" stroke="#e0e0e0"/>
+<text x="8128" y="232" font-family="Roboto" font-size="20" font-weight="500" fill="#1976d2">Web Banking</text>
+<text x="8160" y="316" font-family="Roboto" font-size="12" font-weight="400" fill="#666666">Step 1 of 2</text>
+<text x="8160" y="352" font-family="Roboto" font-size="24" font-weight="500" fill="#212121">Create your account</text>
+<rect x="8160" y="376" width="480" height="48" rx="4" fill="#fdeded"/>
+<circle cx="8184" cy="400" r="8" fill="#d32f2f"/>
+<text x="8208" y="404" font-family="Roboto" font-size="14" font-weight="400" fill="#5f2120">Something went wrong on our side.</text>
+<text x="8160" y="464" font-family="Roboto" font-size="14" font-weight="400" fill="#666666">Email</text>
+<rect x="8160" y="472" width="480" height="56" rx="4" fill="#ffffff" stroke="#c4c4c4"/>
+<text x="8176" y="504" font-family="Roboto" font-size="16" font-weight="400" fill="#212121">dana@example.com</text>
+<text x="8160" y="584" font-family="Roboto" font-size="14" font-weight="400" fill="#666666">Password</text>
+<rect x="8160" y="592" width="480" height="56" rx="4" fill="#ffffff" stroke="#c4c4c4"/>
+<text x="8176" y="624" font-family="Roboto" font-size="16" font-weight="400" fill="#212121">•••••••••••••••••••••</text>
+<text x="8160" y="668" font-family="Roboto" font-size="12" font-weight="400" fill="#666666">15-64 characters</text>
+<text x="8160" y="704" font-family="Roboto" font-size="14" font-weight="400" fill="#666666">Phone</text>
+<rect x="8160" y="712" width="480" height="56" rx="4" fill="#ffffff" stroke="#c4c4c4"/>
+<text x="8176" y="744" font-family="Roboto" font-size="16" font-weight="400" fill="#212121">+972501234567</text>
+<text x="8160" y="788" font-family="Roboto" font-size="12" font-weight="400" fill="#666666">International format, such as +972501234567</text>
+<rect x="8160" y="808" width="480" height="48" rx="4" fill="#1976d2"/>
+<text x="8400" y="836" font-family="Roboto" font-size="15" font-weight="500" fill="#ffffff" text-anchor="middle">Create account</text>
+<text x="8400" y="896" font-family="Roboto" font-size="14" font-weight="500" fill="#1976d2" text-anchor="middle">Already have an account? Log in</text>
+</g>
+<g id="board-7-passcode">
+<text x="80" y="1256" font-family="Roboto" font-size="16" font-weight="500" fill="#212121">Passcode - default</text>
+<rect id="board-7" x="80" y="1280" width="1440" height="1024" fill="#f5f5f5"/>
+<rect x="528" y="1424" width="544" height="368" rx="8" fill="#ffffff" stroke="#e0e0e0"/>
+<text x="528" y="1384" font-family="Roboto" font-size="20" font-weight="500" fill="#1976d2">Web Banking</text>
+<text x="560" y="1468" font-family="Roboto" font-size="12" font-weight="400" fill="#666666">Step 2 of 2</text>
+<text x="560" y="1504" font-family="Roboto" font-size="24" font-weight="500" fill="#212121">Enter your passcode</text>
+<text x="560" y="1544" font-family="Roboto" font-size="14" font-weight="400" fill="#666666">We sent a 6-digit passcode to dana@example.com.</text>
+<text x="560" y="1576" font-family="Roboto" font-size="14" font-weight="400" fill="#666666">Passcode</text>
+<rect x="560" y="1584" width="480" height="56" rx="4" fill="#ffffff" stroke="#c4c4c4"/>
+<text x="576" y="1616" font-family="Roboto" font-size="16" font-weight="400" fill="#212121">493817</text>
+<rect x="560" y="1680" width="480" height="48" rx="4" fill="#1976d2"/>
+<text x="800" y="1708" font-family="Roboto" font-size="15" font-weight="500" fill="#ffffff" text-anchor="middle">Verify</text>
+<text x="800" y="1768" font-family="Roboto" font-size="14" font-weight="500" fill="#1976d2" text-anchor="middle">Send a new passcode</text>
+</g>
+<g id="board-8-passcode">
+<text x="1600" y="1256" font-family="Roboto" font-size="16" font-weight="500" fill="#212121">Passcode - loading</text>
+<rect id="board-8" x="1600" y="1280" width="1440" height="1024" fill="#f5f5f5"/>
+<rect x="2048" y="1424" width="544" height="368" rx="8" fill="#ffffff" stroke="#e0e0e0"/>
+<text x="2048" y="1384" font-family="Roboto" font-size="20" font-weight="500" fill="#1976d2">Web Banking</text>
+<text x="2080" y="1468" font-family="Roboto" font-size="12" font-weight="400" fill="#666666">Step 2 of 2</text>
+<text x="2080" y="1504" font-family="Roboto" font-size="24" font-weight="500" fill="#212121">Enter your passcode</text>
+<text x="2080" y="1544" font-family="Roboto" font-size="14" font-weight="400" fill="#666666">We sent a 6-digit passcode to dana@example.com.</text>
+<text x="2080" y="1576" font-family="Roboto" font-size="14" font-weight="400" fill="#9e9e9e">Passcode</text>
+<rect x="2080" y="1584" width="480" height="56" rx="4" fill="#ffffff" stroke="#e0e0e0"/>
+<text x="2096" y="1616" font-family="Roboto" font-size="16" font-weight="400" fill="#9e9e9e">493817</text>
+<rect x="2080" y="1680" width="480" height="48" rx="4" fill="#e0e0e0"/>
+<text x="2320" y="1708" font-family="Roboto" font-size="15" font-weight="500" fill="#9e9e9e" text-anchor="middle">Verify</text>
+<circle cx="2224" cy="1704" r="8" fill="none" stroke="#9e9e9e" stroke-width="2" stroke-dasharray="36 14"/>
+<text x="2320" y="1768" font-family="Roboto" font-size="14" font-weight="500" fill="#1976d2" text-anchor="middle">Send a new passcode</text>
+</g>
+<g id="board-9-passcode">
+<text x="3120" y="1256" font-family="Roboto" font-size="16" font-weight="500" fill="#212121">Passcode - 400 VALIDATION_FAILED</text>
+<rect id="board-9" x="3120" y="1280" width="1440" height="1024" fill="#f5f5f5"/>
+<rect x="3568" y="1424" width="544" height="440" rx="8" fill="#ffffff" stroke="#e0e0e0"/>
+<text x="3568" y="1384" font-family="Roboto" font-size="20" font-weight="500" fill="#1976d2">Web Banking</text>
+<text x="3600" y="1468" font-family="Roboto" font-size="12" font-weight="400" fill="#666666">Step 2 of 2</text>
+<text x="3600" y="1504" font-family="Roboto" font-size="24" font-weight="500" fill="#212121">Enter your passcode</text>
+<rect x="3600" y="1528" width="480" height="48" rx="4" fill="#fdeded"/>
+<circle cx="3624" cy="1552" r="8" fill="#d32f2f"/>
+<text x="3648" y="1556" font-family="Roboto" font-size="14" font-weight="400" fill="#5f2120">Some fields are invalid.</text>
+<text x="3600" y="1616" font-family="Roboto" font-size="14" font-weight="400" fill="#666666">We sent a 6-digit passcode to dana@example.com.</text>
+<text x="3600" y="1648" font-family="Roboto" font-size="14" font-weight="400" fill="#666666">Passcode</text>
+<rect x="3600" y="1656" width="480" height="56" rx="4" fill="#ffffff" stroke="#d32f2f"/>
+<text x="3616" y="1688" font-family="Roboto" font-size="16" font-weight="400" fill="#212121">4938</text>
+<text x="3600" y="1732" font-family="Roboto" font-size="12" font-weight="400" fill="#d32f2f">Use the 6-digit passcode from the email.</text>
+<rect x="3600" y="1752" width="480" height="48" rx="4" fill="#1976d2"/>
+<text x="3840" y="1780" font-family="Roboto" font-size="15" font-weight="500" fill="#ffffff" text-anchor="middle">Verify</text>
+<text x="3840" y="1840" font-family="Roboto" font-size="14" font-weight="500" fill="#1976d2" text-anchor="middle">Send a new passcode</text>
+</g>
+<g id="board-10-passcode">
+<text x="4640" y="1256" font-family="Roboto" font-size="16" font-weight="500" fill="#212121">Passcode - 401 INVALID_PASSCODE</text>
+<rect id="board-10" x="4640" y="1280" width="1440" height="1024" fill="#f5f5f5"/>
+<rect x="5088" y="1424" width="544" height="368" rx="8" fill="#ffffff" stroke="#e0e0e0"/>
+<text x="5088" y="1384" font-family="Roboto" font-size="20" font-weight="500" fill="#1976d2">Web Banking</text>
+<text x="5120" y="1468" font-family="Roboto" font-size="12" font-weight="400" fill="#666666">Step 2 of 2</text>
+<text x="5120" y="1504" font-family="Roboto" font-size="24" font-weight="500" fill="#212121">Enter your passcode</text>
+<text x="5120" y="1544" font-family="Roboto" font-size="14" font-weight="400" fill="#666666">We sent a 6-digit passcode to dana@example.com.</text>
+<text x="5120" y="1576" font-family="Roboto" font-size="14" font-weight="400" fill="#666666">Passcode</text>
+<rect x="5120" y="1584" width="480" height="56" rx="4" fill="#ffffff" stroke="#d32f2f"/>
+<text x="5136" y="1616" font-family="Roboto" font-size="16" font-weight="400" fill="#212121">493871</text>
+<text x="5120" y="1660" font-family="Roboto" font-size="12" font-weight="400" fill="#d32f2f">The passcode is wrong.</text>
+<rect x="5120" y="1680" width="480" height="48" rx="4" fill="#1976d2"/>
+<text x="5360" y="1708" font-family="Roboto" font-size="15" font-weight="500" fill="#ffffff" text-anchor="middle">Verify</text>
+<text x="5360" y="1768" font-family="Roboto" font-size="14" font-weight="500" fill="#1976d2" text-anchor="middle">Send a new passcode</text>
+</g>
+<g id="board-11-passcode">
+<text x="6160" y="1256" font-family="Roboto" font-size="16" font-weight="500" fill="#212121">Passcode - 401 PASSCODE_EXPIRED</text>
+<rect id="board-11" x="6160" y="1280" width="1440" height="1024" fill="#f5f5f5"/>
+<rect x="6608" y="1424" width="544" height="368" rx="8" fill="#ffffff" stroke="#e0e0e0"/>
+<text x="6608" y="1384" font-family="Roboto" font-size="20" font-weight="500" fill="#1976d2">Web Banking</text>
+<text x="6640" y="1468" font-family="Roboto" font-size="12" font-weight="400" fill="#666666">Step 2 of 2</text>
+<text x="6640" y="1504" font-family="Roboto" font-size="24" font-weight="500" fill="#212121">Enter your passcode</text>
+<text x="6640" y="1544" font-family="Roboto" font-size="14" font-weight="400" fill="#666666">We sent a 6-digit passcode to dana@example.com.</text>
+<text x="6640" y="1576" font-family="Roboto" font-size="14" font-weight="400" fill="#666666">Passcode</text>
+<rect x="6640" y="1584" width="480" height="56" rx="4" fill="#ffffff" stroke="#d32f2f"/>
+<text x="6656" y="1616" font-family="Roboto" font-size="16" font-weight="400" fill="#212121">493817</text>
+<text x="6640" y="1660" font-family="Roboto" font-size="12" font-weight="400" fill="#d32f2f">The passcode has expired. Ask for a new one.</text>
+<rect x="6640" y="1680" width="480" height="48" rx="4" fill="#1976d2"/>
+<text x="6880" y="1708" font-family="Roboto" font-size="15" font-weight="500" fill="#ffffff" text-anchor="middle">Verify</text>
+<text x="6880" y="1768" font-family="Roboto" font-size="14" font-weight="500" fill="#1976d2" text-anchor="middle">Send a new passcode</text>
+</g>
+<g id="board-12-passcode">
+<text x="7680" y="1256" font-family="Roboto" font-size="16" font-weight="500" fill="#212121">Passcode - 429 TOO_MANY_TRIES</text>
+<rect id="board-12" x="7680" y="1280" width="1440" height="1024" fill="#f5f5f5"/>
+<rect x="8128" y="1424" width="544" height="440" rx="8" fill="#ffffff" stroke="#e0e0e0"/>
+<text x="8128" y="1384" font-family="Roboto" font-size="20" font-weight="500" fill="#1976d2">Web Banking</text>
+<text x="8160" y="1468" font-family="Roboto" font-size="12" font-weight="400" fill="#666666">Step 2 of 2</text>
+<text x="8160" y="1504" font-family="Roboto" font-size="24" font-weight="500" fill="#212121">Enter your passcode</text>
+<rect x="8160" y="1528" width="480" height="48" rx="4" fill="#fdeded"/>
+<circle cx="8184" cy="1552" r="8" fill="#d32f2f"/>
+<text x="8208" y="1556" font-family="Roboto" font-size="14" font-weight="400" fill="#5f2120">Too many wrong tries. Ask for a new passcode.</text>
+<text x="8160" y="1616" font-family="Roboto" font-size="14" font-weight="400" fill="#666666">We sent a 6-digit passcode to dana@example.com.</text>
+<text x="8160" y="1648" font-family="Roboto" font-size="14" font-weight="400" fill="#666666">Passcode</text>
+<rect x="8160" y="1656" width="480" height="56" rx="4" fill="#ffffff" stroke="#c4c4c4"/>
+<text x="8176" y="1688" font-family="Roboto" font-size="16" font-weight="400" fill="#212121">493871</text>
+<rect x="8160" y="1752" width="480" height="48" rx="4" fill="#e0e0e0"/>
+<text x="8400" y="1780" font-family="Roboto" font-size="15" font-weight="500" fill="#9e9e9e" text-anchor="middle">Verify</text>
+<text x="8400" y="1840" font-family="Roboto" font-size="14" font-weight="500" fill="#1976d2" text-anchor="middle">Send a new passcode</text>
+</g>
+<g id="board-13-passcode">
+<text x="9200" y="1256" font-family="Roboto" font-size="16" font-weight="500" fill="#212121">Passcode - resend 204</text>
+<rect id="board-13" x="9200" y="1280" width="1440" height="1024" fill="#f5f5f5"/>
+<rect x="9648" y="1424" width="544" height="440" rx="8" fill="#ffffff" stroke="#e0e0e0"/>
+<text x="9648" y="1384" font-family="Roboto" font-size="20" font-weight="500" fill="#1976d2">Web Banking</text>
+<text x="9680" y="1468" font-family="Roboto" font-size="12" font-weight="400" fill="#666666">Step 2 of 2</text>
+<text x="9680" y="1504" font-family="Roboto" font-size="24" font-weight="500" fill="#212121">Enter your passcode</text>
+<rect x="9680" y="1528" width="480" height="48" rx="4" fill="#edf7ed"/>
+<circle cx="9704" cy="1552" r="8" fill="#2e7d32"/>
+<text x="9728" y="1556" font-family="Roboto" font-size="14" font-weight="400" fill="#1e4620">A new passcode was sent, if the account needs one.</text>
+<text x="9680" y="1616" font-family="Roboto" font-size="14" font-weight="400" fill="#666666">We sent a 6-digit passcode to dana@example.com.</text>
+<text x="9680" y="1648" font-family="Roboto" font-size="14" font-weight="400" fill="#666666">Passcode</text>
+<rect x="9680" y="1656" width="480" height="56" rx="4" fill="#ffffff" stroke="#c4c4c4"/>
+<rect x="9680" y="1752" width="480" height="48" rx="4" fill="#1976d2"/>
+<text x="9920" y="1780" font-family="Roboto" font-size="15" font-weight="500" fill="#ffffff" text-anchor="middle">Verify</text>
+<text x="9920" y="1840" font-family="Roboto" font-size="14" font-weight="500" fill="#1976d2" text-anchor="middle">Send a new passcode</text>
+</g>
+<g id="board-14-passcode">
+<text x="10720" y="1256" font-family="Roboto" font-size="16" font-weight="500" fill="#212121">Passcode - resend 429 RESEND_TOO_SOON</text>
+<rect id="board-14" x="10720" y="1280" width="1440" height="1024" fill="#f5f5f5"/>
+<rect x="11168" y="1424" width="544" height="392" rx="8" fill="#ffffff" stroke="#e0e0e0"/>
+<text x="11168" y="1384" font-family="Roboto" font-size="20" font-weight="500" fill="#1976d2">Web Banking</text>
+<text x="11200" y="1468" font-family="Roboto" font-size="12" font-weight="400" fill="#666666">Step 2 of 2</text>
+<text x="11200" y="1504" font-family="Roboto" font-size="24" font-weight="500" fill="#212121">Enter your passcode</text>
+<text x="11200" y="1544" font-family="Roboto" font-size="14" font-weight="400" fill="#666666">We sent a 6-digit passcode to dana@example.com.</text>
+<text x="11200" y="1576" font-family="Roboto" font-size="14" font-weight="400" fill="#666666">Passcode</text>
+<rect x="11200" y="1584" width="480" height="56" rx="4" fill="#ffffff" stroke="#c4c4c4"/>
+<rect x="11200" y="1680" width="480" height="48" rx="4" fill="#1976d2"/>
+<text x="11440" y="1708" font-family="Roboto" font-size="15" font-weight="500" fill="#ffffff" text-anchor="middle">Verify</text>
+<text x="11440" y="1768" font-family="Roboto" font-size="14" font-weight="500" fill="#9e9e9e" text-anchor="middle">Send a new passcode (42 s)</text>
+<text x="11440" y="1792" font-family="Roboto" font-size="12" font-weight="400" fill="#d32f2f" text-anchor="middle">Wait a minute before asking for a new passcode.</text>
+</g>
+<g id="board-15-passcode">
+<text x="12240" y="1256" font-family="Roboto" font-size="16" font-weight="500" fill="#212121">Passcode - 500 INTERNAL_ERROR</text>
+<rect id="board-15" x="12240" y="1280" width="1440" height="1024" fill="#f5f5f5"/>
+<rect x="12688" y="1424" width="544" height="440" rx="8" fill="#ffffff" stroke="#e0e0e0"/>
+<text x="12688" y="1384" font-family="Roboto" font-size="20" font-weight="500" fill="#1976d2">Web Banking</text>
+<text x="12720" y="1468" font-family="Roboto" font-size="12" font-weight="400" fill="#666666">Step 2 of 2</text>
+<text x="12720" y="1504" font-family="Roboto" font-size="24" font-weight="500" fill="#212121">Enter your passcode</text>
+<rect x="12720" y="1528" width="480" height="48" rx="4" fill="#fdeded"/>
+<circle cx="12744" cy="1552" r="8" fill="#d32f2f"/>
+<text x="12768" y="1556" font-family="Roboto" font-size="14" font-weight="400" fill="#5f2120">Something went wrong on our side.</text>
+<text x="12720" y="1616" font-family="Roboto" font-size="14" font-weight="400" fill="#666666">We sent a 6-digit passcode to dana@example.com.</text>
+<text x="12720" y="1648" font-family="Roboto" font-size="14" font-weight="400" fill="#666666">Passcode</text>
+<rect x="12720" y="1656" width="480" height="56" rx="4" fill="#ffffff" stroke="#c4c4c4"/>
+<text x="12736" y="1688" font-family="Roboto" font-size="16" font-weight="400" fill="#212121">493817</text>
+<rect x="12720" y="1752" width="480" height="48" rx="4" fill="#1976d2"/>
+<text x="12960" y="1780" font-family="Roboto" font-size="15" font-weight="500" fill="#ffffff" text-anchor="middle">Verify</text>
+<text x="12960" y="1840" font-family="Roboto" font-size="14" font-weight="500" fill="#1976d2" text-anchor="middle">Send a new passcode</text>
+</g>
+</svg>

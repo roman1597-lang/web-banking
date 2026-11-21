@@ -92,7 +92,8 @@ tells the user to check the list first.
 
 - **Boards** 1440 x 1024 px, side by side in one row per step, 80 px
   apart; each has its label 24 px above it.
-- **Grid** 8 px: every position, size and gap is a multiple of 8.
+- **Grid** 8 px: every box's position, size and gap is a multiple of 8;
+  a text baseline sits on a 4 px half-step, where the font needs it.
 - **Type** Roboto: 34 px balance, 24 px headings, 20 px app bar and
   section titles, 16 px field values, 14 px labels and body, 12 px helper
   and field-error text. Buttons in sentence case (MUI theme

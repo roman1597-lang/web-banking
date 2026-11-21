@@ -103,3 +103,11 @@ questions an interviewer would ask about it, with the answer.
 - **"Why does the client switch on `code`?"** `message` is for people and may change; `code` is a stable enum.
 - **"Why no Retry on a failed transfer?"** A money `POST` may have committed before the error; a retry could send it twice.
 - **"How do you know the grep works?"** A planted typo ("incorrect" for "wrong") failed it.
+
+## `docs/design-registration`: Registration frames, 15 boards (2026-11-21)
+
+- **What:** `docs/design/registration.svg`: sign up (6 boards) and the passcode step (9); each signup, verify and resend answer has its own board.
+- **"Why is the passcode a step, not its own page?"** Verify needs the sign-up password (D61); the page that collected it still holds it in memory, so it never goes to storage.
+- **"Why does the resend 204 say 'if the account needs one'?"** The server answers 204 for any email so it reveals nothing; the page must not claim more than the server knows.
+- **"Where does '42 s' come from?"** The 429's `Retry-After` header, in seconds.
+- **"How do you know every error has a place?"** A script diffs each `<text>` node against `docs/design.md`; planted faults (a wrong message, lorem, an off-grid size) each failed it.
