@@ -12,6 +12,6 @@ description: |
   - Requirement rows (1a-6b) are named in each operation's description.
 variables:
   baseUrl: http://localhost:3000/api
-  seedEmail: ""
+  seedEmail: sender@example.com
   seedPassword: ""
-  seedReceiverEmail: ""
+  seedReceiverEmail: receiver@example.com
