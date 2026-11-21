@@ -119,3 +119,11 @@ questions an interviewer would ask about it, with the answer.
 - **"What does the user see when the refresh token expires?"** Login with "Log in again." (`INVALID_REFRESH`), after the client's one refresh try failed.
 - **"Why is Log in disabled on the 429 board?"** Every try inside the window fails anyway; `Retry-After` says when it opens.
 - **"What does 'Sign up again' on the 403 do?"** Signing up with an unverified email resends the code (D10), so it is the way back to the passcode step.
+
+## `docs/design-dashboard`: Dashboard frames (2026-11-21)
+
+- **What:** `docs/design/dashboard.svg`: default (balance + last 10 rows), loading (skeleton), empty, and the 500 banner with Retry.
+- **"Why a skeleton, not a spinner?"** Grey bars hold the layout, so nothing jumps when the data arrives; the user sees what is coming.
+- **"Why may the Dashboard retry but Transfer may not?"** `GET /account` changes nothing (D5: no state change on GET), so a second try is safe.
+- **"Is the sample data consistent?"** Start ₪5,000.00 (whole shekels, D90) plus the 10 signed rows is ₪5,230.00: checked in agorot, 500000 + rows = 523000.
+- **"Where is the 401?"** No board: the client refreshes and retries once; a failed refresh shows Login's "Log in again." board.
