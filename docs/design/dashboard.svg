@@ -1,0 +1,151 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="6160" height="1232" viewBox="0 0 6160 1232" font-family="Roboto">
+<title>Dashboard (rows 3a-3c, 5c)</title>
+<rect x="0" y="0" width="6160" height="1232" fill="#ffffff"/>
+<text x="80" y="72" font-family="Roboto" font-size="24" font-weight="500" fill="#212121">Dashboard (rows 3a-3c, 5c)</text>
+<g id="board-1-dashboard">
+<text x="80" y="104" font-family="Roboto" font-size="16" font-weight="500" fill="#212121">Dashboard - default</text>
+<rect id="board-1" x="80" y="128" width="1440" height="1024" fill="#f5f5f5"/>
+<rect x="80" y="128" width="1440" height="64" fill="#1976d2"/>
+<text x="112" y="168" font-family="Roboto" font-size="20" font-weight="500" fill="#ffffff">Web Banking</text>
+<text x="1352" y="164" font-family="Roboto" font-size="14" font-weight="400" fill="#ffffff" text-anchor="end">sender@example.com</text>
+<rect x="1376" y="144" width="112" height="32" rx="4" fill="none" stroke="#ffffff"/>
+<text x="1432" y="164" font-family="Roboto" font-size="14" font-weight="500" fill="#ffffff" text-anchor="middle">Log out</text>
+<rect x="320" y="240" width="960" height="128" rx="8" fill="#ffffff" stroke="#e0e0e0"/>
+<text x="352" y="280" font-family="Roboto" font-size="14" font-weight="400" fill="#666666">Balance</text>
+<text x="352" y="336" font-family="Roboto" font-size="34" font-weight="400" fill="#212121">₪5,230.00</text>
+<rect x="1088" y="280" width="160" height="48" rx="4" fill="#1976d2"/>
+<text x="1168" y="308" font-family="Roboto" font-size="15" font-weight="500" fill="#ffffff" text-anchor="middle">Send money</text>
+<rect x="320" y="400" width="960" height="608" rx="8" fill="#ffffff" stroke="#e0e0e0"/>
+<text x="352" y="448" font-family="Roboto" font-size="20" font-weight="500" fill="#212121">Recent transactions</text>
+<text x="352" y="496" font-family="Roboto" font-size="14" font-weight="500" fill="#666666">Date</text>
+<text x="640" y="496" font-family="Roboto" font-size="14" font-weight="500" fill="#666666">With</text>
+<text x="1248" y="496" font-family="Roboto" font-size="14" font-weight="500" fill="#666666" text-anchor="end">Amount</text>
+<line x1="352" y1="512" x2="1248" y2="512" stroke="#e0e0e0"/>
+<text x="352" y="540" font-family="Roboto" font-size="14" font-weight="400" fill="#666666">21 Nov 2026, 09:30</text>
+<text x="640" y="540" font-family="Roboto" font-size="14" font-weight="400" fill="#212121">receiver@example.com</text>
+<text x="1248" y="540" font-family="Roboto" font-size="14" font-weight="500" fill="#212121" text-anchor="end">-₪10.50</text>
+<line x1="352" y1="560" x2="1248" y2="560" stroke="#e0e0e0"/>
+<text x="352" y="588" font-family="Roboto" font-size="14" font-weight="400" fill="#666666">20 Nov 2026, 18:05</text>
+<text x="640" y="588" font-family="Roboto" font-size="14" font-weight="400" fill="#212121">noa@example.com</text>
+<text x="1248" y="588" font-family="Roboto" font-size="14" font-weight="500" fill="#2e7d32" text-anchor="end">+₪250.00</text>
+<line x1="352" y1="608" x2="1248" y2="608" stroke="#e0e0e0"/>
+<text x="352" y="636" font-family="Roboto" font-size="14" font-weight="400" fill="#666666">19 Nov 2026, 12:40</text>
+<text x="640" y="636" font-family="Roboto" font-size="14" font-weight="400" fill="#212121">avi@example.com</text>
+<text x="1248" y="636" font-family="Roboto" font-size="14" font-weight="500" fill="#212121" text-anchor="end">-₪120.00</text>
+<line x1="352" y1="656" x2="1248" y2="656" stroke="#e0e0e0"/>
+<text x="352" y="684" font-family="Roboto" font-size="14" font-weight="400" fill="#666666">18 Nov 2026, 08:15</text>
+<text x="640" y="684" font-family="Roboto" font-size="14" font-weight="400" fill="#212121">receiver@example.com</text>
+<text x="1248" y="684" font-family="Roboto" font-size="14" font-weight="500" fill="#2e7d32" text-anchor="end">+₪75.25</text>
+<line x1="352" y1="704" x2="1248" y2="704" stroke="#e0e0e0"/>
+<text x="352" y="732" font-family="Roboto" font-size="14" font-weight="400" fill="#666666">17 Nov 2026, 21:50</text>
+<text x="640" y="732" font-family="Roboto" font-size="14" font-weight="400" fill="#212121">maya@example.com</text>
+<text x="1248" y="732" font-family="Roboto" font-size="14" font-weight="500" fill="#212121" text-anchor="end">-₪300.00</text>
+<line x1="352" y1="752" x2="1248" y2="752" stroke="#e0e0e0"/>
+<text x="352" y="780" font-family="Roboto" font-size="14" font-weight="400" fill="#666666">15 Nov 2026, 10:00</text>
+<text x="640" y="780" font-family="Roboto" font-size="14" font-weight="400" fill="#212121">noa@example.com</text>
+<text x="1248" y="780" font-family="Roboto" font-size="14" font-weight="500" fill="#2e7d32" text-anchor="end">+₪1,200.00</text>
+<line x1="352" y1="800" x2="1248" y2="800" stroke="#e0e0e0"/>
+<text x="352" y="828" font-family="Roboto" font-size="14" font-weight="400" fill="#666666">14 Nov 2026, 16:20</text>
+<text x="640" y="828" font-family="Roboto" font-size="14" font-weight="400" fill="#212121">yoni@example.com</text>
+<text x="1248" y="828" font-family="Roboto" font-size="14" font-weight="500" fill="#212121" text-anchor="end">-₪45.90</text>
+<line x1="352" y1="848" x2="1248" y2="848" stroke="#e0e0e0"/>
+<text x="352" y="876" font-family="Roboto" font-size="14" font-weight="400" fill="#666666">12 Nov 2026, 13:10</text>
+<text x="640" y="876" font-family="Roboto" font-size="14" font-weight="400" fill="#212121">maya@example.com</text>
+<text x="1248" y="876" font-family="Roboto" font-size="14" font-weight="500" fill="#212121" text-anchor="end">-₪500.00</text>
+<line x1="352" y1="896" x2="1248" y2="896" stroke="#e0e0e0"/>
+<text x="352" y="924" font-family="Roboto" font-size="14" font-weight="400" fill="#666666">11 Nov 2026, 07:45</text>
+<text x="640" y="924" font-family="Roboto" font-size="14" font-weight="400" fill="#212121">avi@example.com</text>
+<text x="1248" y="924" font-family="Roboto" font-size="14" font-weight="500" fill="#2e7d32" text-anchor="end">+₪80.00</text>
+<line x1="352" y1="944" x2="1248" y2="944" stroke="#e0e0e0"/>
+<text x="352" y="972" font-family="Roboto" font-size="14" font-weight="400" fill="#666666">10 Nov 2026, 19:30</text>
+<text x="640" y="972" font-family="Roboto" font-size="14" font-weight="400" fill="#212121">yoni@example.com</text>
+<text x="1248" y="972" font-family="Roboto" font-size="14" font-weight="500" fill="#212121" text-anchor="end">-₪398.85</text>
+</g>
+<g id="board-2-dashboard">
+<text x="1600" y="104" font-family="Roboto" font-size="16" font-weight="500" fill="#212121">Dashboard - loading</text>
+<rect id="board-2" x="1600" y="128" width="1440" height="1024" fill="#f5f5f5"/>
+<rect x="1600" y="128" width="1440" height="64" fill="#1976d2"/>
+<text x="1632" y="168" font-family="Roboto" font-size="20" font-weight="500" fill="#ffffff">Web Banking</text>
+<rect x="2896" y="144" width="112" height="32" rx="4" fill="none" stroke="#ffffff"/>
+<text x="2952" y="164" font-family="Roboto" font-size="14" font-weight="500" fill="#ffffff" text-anchor="middle">Log out</text>
+<rect x="1840" y="240" width="960" height="128" rx="8" fill="#ffffff" stroke="#e0e0e0"/>
+<text x="1872" y="280" font-family="Roboto" font-size="14" font-weight="400" fill="#666666">Balance</text>
+<rect x="1872" y="304" width="192" height="40" rx="4" fill="#eeeeee"/>
+<rect x="2608" y="280" width="160" height="48" rx="4" fill="#1976d2"/>
+<text x="2688" y="308" font-family="Roboto" font-size="15" font-weight="500" fill="#ffffff" text-anchor="middle">Send money</text>
+<rect x="1840" y="400" width="960" height="608" rx="8" fill="#ffffff" stroke="#e0e0e0"/>
+<text x="1872" y="448" font-family="Roboto" font-size="20" font-weight="500" fill="#212121">Recent transactions</text>
+<text x="1872" y="496" font-family="Roboto" font-size="14" font-weight="500" fill="#666666">Date</text>
+<text x="2160" y="496" font-family="Roboto" font-size="14" font-weight="500" fill="#666666">With</text>
+<text x="2768" y="496" font-family="Roboto" font-size="14" font-weight="500" fill="#666666" text-anchor="end">Amount</text>
+<line x1="1872" y1="512" x2="2768" y2="512" stroke="#e0e0e0"/>
+<rect x="1872" y="528" width="144" height="16" rx="4" fill="#eeeeee"/>
+<rect x="2160" y="528" width="192" height="16" rx="4" fill="#eeeeee"/>
+<rect x="2672" y="528" width="96" height="16" rx="4" fill="#eeeeee"/>
+<line x1="1872" y1="560" x2="2768" y2="560" stroke="#e0e0e0"/>
+<rect x="1872" y="576" width="144" height="16" rx="4" fill="#eeeeee"/>
+<rect x="2160" y="576" width="192" height="16" rx="4" fill="#eeeeee"/>
+<rect x="2672" y="576" width="96" height="16" rx="4" fill="#eeeeee"/>
+<line x1="1872" y1="608" x2="2768" y2="608" stroke="#e0e0e0"/>
+<rect x="1872" y="624" width="144" height="16" rx="4" fill="#eeeeee"/>
+<rect x="2160" y="624" width="192" height="16" rx="4" fill="#eeeeee"/>
+<rect x="2672" y="624" width="96" height="16" rx="4" fill="#eeeeee"/>
+<line x1="1872" y1="656" x2="2768" y2="656" stroke="#e0e0e0"/>
+<rect x="1872" y="672" width="144" height="16" rx="4" fill="#eeeeee"/>
+<rect x="2160" y="672" width="192" height="16" rx="4" fill="#eeeeee"/>
+<rect x="2672" y="672" width="96" height="16" rx="4" fill="#eeeeee"/>
+<line x1="1872" y1="704" x2="2768" y2="704" stroke="#e0e0e0"/>
+<rect x="1872" y="720" width="144" height="16" rx="4" fill="#eeeeee"/>
+<rect x="2160" y="720" width="192" height="16" rx="4" fill="#eeeeee"/>
+<rect x="2672" y="720" width="96" height="16" rx="4" fill="#eeeeee"/>
+<line x1="1872" y1="752" x2="2768" y2="752" stroke="#e0e0e0"/>
+<rect x="1872" y="768" width="144" height="16" rx="4" fill="#eeeeee"/>
+<rect x="2160" y="768" width="192" height="16" rx="4" fill="#eeeeee"/>
+<rect x="2672" y="768" width="96" height="16" rx="4" fill="#eeeeee"/>
+<line x1="1872" y1="800" x2="2768" y2="800" stroke="#e0e0e0"/>
+<rect x="1872" y="816" width="144" height="16" rx="4" fill="#eeeeee"/>
+<rect x="2160" y="816" width="192" height="16" rx="4" fill="#eeeeee"/>
+<rect x="2672" y="816" width="96" height="16" rx="4" fill="#eeeeee"/>
+<line x1="1872" y1="848" x2="2768" y2="848" stroke="#e0e0e0"/>
+<rect x="1872" y="864" width="144" height="16" rx="4" fill="#eeeeee"/>
+<rect x="2160" y="864" width="192" height="16" rx="4" fill="#eeeeee"/>
+<rect x="2672" y="864" width="96" height="16" rx="4" fill="#eeeeee"/>
+<line x1="1872" y1="896" x2="2768" y2="896" stroke="#e0e0e0"/>
+<rect x="1872" y="912" width="144" height="16" rx="4" fill="#eeeeee"/>
+<rect x="2160" y="912" width="192" height="16" rx="4" fill="#eeeeee"/>
+<rect x="2672" y="912" width="96" height="16" rx="4" fill="#eeeeee"/>
+<line x1="1872" y1="944" x2="2768" y2="944" stroke="#e0e0e0"/>
+<rect x="1872" y="960" width="144" height="16" rx="4" fill="#eeeeee"/>
+<rect x="2160" y="960" width="192" height="16" rx="4" fill="#eeeeee"/>
+<rect x="2672" y="960" width="96" height="16" rx="4" fill="#eeeeee"/>
+</g>
+<g id="board-3-dashboard">
+<text x="3120" y="104" font-family="Roboto" font-size="16" font-weight="500" fill="#212121">Dashboard - empty</text>
+<rect id="board-3" x="3120" y="128" width="1440" height="1024" fill="#f5f5f5"/>
+<rect x="3120" y="128" width="1440" height="64" fill="#1976d2"/>
+<text x="3152" y="168" font-family="Roboto" font-size="20" font-weight="500" fill="#ffffff">Web Banking</text>
+<text x="4392" y="164" font-family="Roboto" font-size="14" font-weight="400" fill="#ffffff" text-anchor="end">dana@example.com</text>
+<rect x="4416" y="144" width="112" height="32" rx="4" fill="none" stroke="#ffffff"/>
+<text x="4472" y="164" font-family="Roboto" font-size="14" font-weight="500" fill="#ffffff" text-anchor="middle">Log out</text>
+<rect x="3360" y="240" width="960" height="128" rx="8" fill="#ffffff" stroke="#e0e0e0"/>
+<text x="3392" y="280" font-family="Roboto" font-size="14" font-weight="400" fill="#666666">Balance</text>
+<text x="3392" y="336" font-family="Roboto" font-size="34" font-weight="400" fill="#212121">₪4,200.00</text>
+<rect x="4128" y="280" width="160" height="48" rx="4" fill="#1976d2"/>
+<text x="4208" y="308" font-family="Roboto" font-size="15" font-weight="500" fill="#ffffff" text-anchor="middle">Send money</text>
+<rect x="3360" y="400" width="960" height="200" rx="8" fill="#ffffff" stroke="#e0e0e0"/>
+<text x="3392" y="448" font-family="Roboto" font-size="20" font-weight="500" fill="#212121">Recent transactions</text>
+<text x="3840" y="528" font-family="Roboto" font-size="14" font-weight="400" fill="#666666" text-anchor="middle">No transactions yet</text>
+</g>
+<g id="board-4-dashboard">
+<text x="4640" y="104" font-family="Roboto" font-size="16" font-weight="500" fill="#212121">Dashboard - 500 INTERNAL_ERROR</text>
+<rect id="board-4" x="4640" y="128" width="1440" height="1024" fill="#f5f5f5"/>
+<rect x="4640" y="128" width="1440" height="64" fill="#1976d2"/>
+<text x="4672" y="168" font-family="Roboto" font-size="20" font-weight="500" fill="#ffffff">Web Banking</text>
+<rect x="5936" y="144" width="112" height="32" rx="4" fill="none" stroke="#ffffff"/>
+<text x="5992" y="164" font-family="Roboto" font-size="14" font-weight="500" fill="#ffffff" text-anchor="middle">Log out</text>
+<rect x="4880" y="240" width="960" height="48" rx="4" fill="#fdeded"/>
+<circle cx="4904" cy="264" r="8" fill="#d32f2f"/>
+<text x="4928" y="268" font-family="Roboto" font-size="14" font-weight="400" fill="#5f2120">Something went wrong on our side.</text>
+<text x="5808" y="268" font-family="Roboto" font-size="14" font-weight="500" fill="#5f2120" text-anchor="end">Retry</text>
+</g>
+</svg>
