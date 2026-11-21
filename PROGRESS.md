@@ -42,9 +42,9 @@ login counters + refresh tokens in Mongo, TTL for cleanup only. Auto-picked:
 integer-checked `Number` (D4), `withTransaction`, no passcode TTL (it is
 inside the account), code in `server/src/store/mongo/`.
 
-**2026-11-21, phase 4:** D17 Figma Education plan. D102 `mongodb` MCP
-(D43) moves to phase 5's first task. D103 loading, empty, error state per
-frame (D78). Auto-picked (low): Logout = login's signed-out state; `use_figma`.
+**2026-11-21, phase 4:** D17 free Figma Starter: the agent draws SVGs in
+`docs/design/`, you import them (no Education; write tools need a paid seat).
+D102 `mongodb` MCP (D43) -> phase 5. D103 loading, empty, error states.
 
 Open, each decided when its phase starts (★ = recommended):
 
@@ -83,11 +83,11 @@ receive money; signing up again resends the code.
 
 ## Phase 4 - Figma: 5 pages (phase 3's list: `git show a431c21:PROGRESS.md`)
 
-- [ ] You, before the run: Figma Education verified; `figma` plugin signed in
+- [ ] You, at the break: drag `docs/design/*.svg` into one free Figma draft
 - [ ] Learning file `exports/113` (Part 0 first)
 - [ ] `docs/design.md`: page -> requirement rows -> every error code in the spec
-- [ ] One Figma file: Registration (+ passcode), Login, Dashboard, Transfer, Logout
-- [ ] States (D103); a text-node check matches `docs/design.md`; quiz in `exports/`
+- [ ] One SVG per page: Registration (+ passcode), Login (+ logged out), Dashboard, Transfer
+- [ ] States side by side (D103); every `<text>` matches `docs/design.md`; quiz in `exports/`
 
 **Done when:** every error `docs/design.md` lists is on its frame; each
 frame has its loading, empty and error states. **Watch AI for:** a field or
