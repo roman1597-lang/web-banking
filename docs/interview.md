@@ -111,3 +111,11 @@ questions an interviewer would ask about it, with the answer.
 - **"Why does the resend 204 say 'if the account needs one'?"** The server answers 204 for any email so it reveals nothing; the page must not claim more than the server knows.
 - **"Where does '42 s' come from?"** The 429's `Retry-After` header, in seconds.
 - **"How do you know every error has a place?"** A script diffs each `<text>` node against `docs/design.md`; planted faults (a wrong message, lorem, an off-grid size) each failed it.
+
+## `docs/design-login`: Login frames with the signed-out states (2026-11-21)
+
+- **What:** `docs/design/login.svg`: 10 boards; logout has no page of its own, it lands on Login with "You are logged out.".
+- **"Why is a wrong password a banner, not a message under Password?"** The server sends one 401 for an unknown email and a wrong password, so the page cannot know which field is wrong, and must not hint who has an account.
+- **"What does the user see when the refresh token expires?"** Login with "Log in again." (`INVALID_REFRESH`), after the client's one refresh try failed.
+- **"Why is Log in disabled on the 429 board?"** Every try inside the window fails anyway; `Retry-After` says when it opens.
+- **"What does 'Sign up again' on the 403 do?"** Signing up with an unverified email resends the code (D10), so it is the way back to the passcode step.
