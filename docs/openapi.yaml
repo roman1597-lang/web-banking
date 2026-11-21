@@ -112,9 +112,15 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-              example:
-                code: INVALID_PASSCODE
-                message: The passcode is wrong.
+              examples:
+                invalidPasscode:
+                  value:
+                    code: INVALID_PASSCODE
+                    message: The passcode is wrong.
+                passcodeExpired:
+                  value:
+                    code: PASSCODE_EXPIRED
+                    message: The passcode has expired. Ask for a new one.
         '429':
           description: |
             Too many wrong tries for this passcode (D10); it no longer
@@ -324,9 +330,19 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-              example:
-                code: INSUFFICIENT_FUNDS
-                message: The amount is more than your balance.
+              examples:
+                insufficientFunds:
+                  value:
+                    code: INSUFFICIENT_FUNDS
+                    message: The amount is more than your balance.
+                receiverNotFound:
+                  value:
+                    code: RECEIVER_NOT_FOUND
+                    message: No verified account has that email.
+                selfTransfer:
+                  value:
+                    code: SELF_TRANSFER
+                    message: You cannot send money to yourself.
         default:
           $ref: '#/components/responses/Unexpected'
 components:
