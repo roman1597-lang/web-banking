@@ -25,9 +25,19 @@ export interface Config {
   secureCookies: boolean;
   /** Argon2 cost for new hashes. Tests only (WB-46); absent = OWASP_COST. */
   passwordCost?: PasswordCost;
-  /** The built client's folder (client/dist), served for page URLs (D7);
-   * absent = API only. */
-  clientDir?: string;
+  /** The one origin the client runs on (D7), e.g. https://app.example.com:
+   * CORS allows it, and a POST from any other origin gets 403. */
+  appOrigin: string;
+}
+
+/** True when `text` is exactly an origin as a browser sends it in the
+ * Origin header: scheme + lowercase host + port, with no path, no slash and
+ * no default port. `new URL(text).origin` rebuilds that form; any other
+ * text comes back changed. */
+function isExactOrigin(text: string): boolean {
+  // `URL.canParse` = would `new URL(text)` succeed? ('*' and
+  // 'app.example.com' have no scheme, so they fail here.)
+  return URL.canParse(text) && new URL(text).origin === text;
 }
 
 // Shape of the optional dev-seed accounts. Three plain text fields.
@@ -139,7 +149,23 @@ export function loadSettings(env: NodeJS.ProcessEnv): ServerSettings {
     );
   }
   // Read the optional seed settings (undefined when none are set).
+  // First: in production, known seed passwords are the worse mistake.
   const seed = loadSeed(env);
+  // D7: unset = the Vite dev server, whose proxy forwards the browser's
+  // Origin header unchanged. CORS and the Origin check compare with `===`,
+  // so a trailing slash or a capital letter would refuse every request.
+  const appOrigin = env.APP_ORIGIN ?? 'http://localhost:5173';
+  if (!isExactOrigin(appOrigin)) {
+    throw new Error(
+      'APP_ORIGIN must be an exact origin, such as https://app.example.com: ' +
+        'no path, no trailing slash, a lowercase host (server/env.example)',
+    );
+  }
+  // Production cookies are Secure (HTTPS only), so the app must be https.
+  // `startsWith` is safe here: the check above made it a whole origin.
+  if (env.NODE_ENV === 'production' && !appOrigin.startsWith('https://')) {
+    throw new Error('APP_ORIGIN must be an https:// origin in production');
+  }
   // `secureCookies: secure === 'true'` turns the text into a real boolean.
   // `...(seed ? { seed } : {})` is the spread operator: it copies the fields
   // of the object after it. When there is no seed it spreads `{}` (nothing),
@@ -149,6 +175,7 @@ export function loadSettings(env: NodeJS.ProcessEnv): ServerSettings {
     passcodeKey,
     jwtSecret,
     secureCookies: secure === 'true',
+    appOrigin,
     port,
     mongoUri,
     ...(seed ? { seed } : {}),

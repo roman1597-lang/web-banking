@@ -240,3 +240,12 @@ questions an interviewer would ask about it, with the answer.
 - **"Why ask the server whether the user is logged in?"** The cookie is httpOnly: JavaScript can't see it, so only `GET /api/account` can answer.
 - **"Why one banner for a wrong email or password?"** A message under one field would tell an attacker which emails have accounts (E1).
 - **"How was it checked?"** Page tests once (D109: 8 tests, jsdom), then Chrome driven by Playwright against the real API: logged-out /dashboard landed on Login with "Log in again.", a wrong password showed one banner, a reload on /login worked.
+
+## `feat/cors-origin-check`: CORS for one origin, 403 for a foreign one (D7, 2026-11-22)
+
+- **What:** `server/src/cross-origin.ts`: `cors` 2.8.6 for `APP_ORIGIN` only, with credentials, GET/POST, `Content-Type` + `Idempotency-Key`; then a 403 `FOREIGN_ORIGIN` for a POST whose `Origin` is another origin. `APP_ORIGIN` must be an exact origin (https in production). PR #71's static serving is gone: Vercel serves the client.
+- **"Why do the cookies still work across two hosts?"** `app.<domain>` and `api.<domain>` are two origins but one site (same registrable domain), and `SameSite=Lax` is about sites. On `*.vercel.app` + `*.onrender.com` they would be two sites, and `fetch` would carry no cookie.
+- **"Why an Origin check if CORS is there?"** CORS only hides the answer from the page; the request still runs. A sibling host (say `old.<domain>`) is same-site, so Lax sends the cookies too. Only the exact `Origin` tells them apart.
+- **"Why `origin: [x]`, not `origin: x`?"** With a string, `cors` sends that Allow-Origin to every caller; with an array it compares with `===` and sends none on a miss. The test asserts the header is absent for six near-miss origins.
+- **"Why does a missing Origin pass?"** Browsers send `Origin` on every POST, so no `Origin` means curl or Postman: no browser, no victim's cookies to abuse.
+- **"How was it checked?"** 5 CORS + 3 config tests first; three planted bugs (string origin, `startsWith`, no Origin check) each turned one test red.

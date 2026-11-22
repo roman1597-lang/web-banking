@@ -34,8 +34,11 @@ counted, 2026-11-18); per endpoint 1 success + <=4 error tests; CI + gitleaks,
 PR, <=300 added code lines; this file <=100 lines; a 10-line card per PR (`docs/interview.md`; none owed for PRs merged before 2026-11-22, his pick);
 a phase quiz in `exports/`, sized to the phase (his ask 2026-11-19: phase 3 has 6). Replaces D38/D46 and D58.
 
-**2026-11-22, phase 5 kickoff (his picks):** D7 one Render service, Express
-serves the built client (same origin, no CORS). D104 Vite SPA, React Router.
+**2026-11-22, phase 5 kickoff (his picks):** D7 (reopened, `exports/123`):
+client on Vercel at `app.<domain>`, API on Render at `api.<domain>`: one
+site, so the Lax cookies stay; `cors` for `APP_ORIGIN` only, with
+credentials; a POST with another `Origin` gets 403 `FOREIGN_ORIGIN`; the
+domain's source is open (WB-72). D104 Vite SPA, React Router.
 D105 the client maps field + rule to its own text (WB-56). D106 types from
 the spec (openapi-typescript). D64 built now: optional `Idempotency-Key` on
 `POST /transfers`; reuse with another body 422 `IDEMPOTENCY_KEY_REUSED`;
@@ -88,7 +91,7 @@ receive money; signing up again resends the code.
 
 **Done when:** each requirement row works in the browser; `tsc --noEmit` is clean; logged out, the
 dashboard URL lands on login; E2E passes headless twice. **Watch AI for:** client-only validation;
-old MUI or React APIs; a client secret; fixed waits; styling-class selectors. **Break:**
+old MUI or React APIs; a client secret; fixed waits; styling-class selectors; CORS `*` or any origin but `APP_ORIGIN`. **Break:**
 explain-back = 3 on the diff (D42) + phase 4's E1-E3 (E3 updated for D64) + 1 on D7; the quiz covers `exports/116`.
 
 ## Session log

@@ -272,7 +272,7 @@ export interface components {
              * @description Stable and machine-readable; the client switches on it
              * @enum {string}
              */
-            code: "VALIDATION_FAILED" | "EMAIL_TAKEN" | "INVALID_PASSCODE" | "PASSCODE_EXPIRED" | "TOO_MANY_TRIES" | "RESEND_TOO_SOON" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "TOO_MANY_ATTEMPTS" | "NOT_LOGGED_IN" | "INVALID_REFRESH" | "INSUFFICIENT_FUNDS" | "RECEIVER_NOT_FOUND" | "SELF_TRANSFER" | "IDEMPOTENCY_KEY_REUSED" | "NOT_FOUND" | "INTERNAL_ERROR";
+            code: "VALIDATION_FAILED" | "EMAIL_TAKEN" | "INVALID_PASSCODE" | "PASSCODE_EXPIRED" | "TOO_MANY_TRIES" | "RESEND_TOO_SOON" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "TOO_MANY_ATTEMPTS" | "NOT_LOGGED_IN" | "INVALID_REFRESH" | "INSUFFICIENT_FUNDS" | "RECEIVER_NOT_FOUND" | "SELF_TRANSFER" | "IDEMPOTENCY_KEY_REUSED" | "FOREIGN_ORIGIN" | "NOT_FOUND" | "INTERNAL_ERROR";
             /** @description For people; the wording may change */
             message: string;
             /** @description Only with `VALIDATION_FAILED`, one entry per bad field (D29) */
@@ -285,6 +285,24 @@ export interface components {
         };
     };
     responses: {
+        /**
+         * @description The request's `Origin` header names another origin than the app's
+         *     (D7): refused before the body is read
+         */
+        ForeignOrigin: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "code": "FOREIGN_ORIGIN",
+                 *       "message": "This request came from another origin."
+                 *     }
+                 */
+                "application/json": components["schemas"]["Error"];
+            };
+        };
         /** @description The body breaks the schema; `details` names each bad field */
         ValidationFailed: {
             headers: {
@@ -401,6 +419,7 @@ export interface operations {
                 };
             };
             400: components["responses"]["ValidationFailed"];
+            403: components["responses"]["ForeignOrigin"];
             /** @description A verified account already has this email */
             409: {
                 headers: {
@@ -457,6 +476,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            403: components["responses"]["ForeignOrigin"];
             /**
              * @description Too many wrong tries for this passcode (D10); it no longer
              *     works. Ask for a new one with `POST /auth/passcode/resend`.
@@ -499,6 +519,7 @@ export interface operations {
                 content?: never;
             };
             400: components["responses"]["ValidationFailed"];
+            403: components["responses"]["ForeignOrigin"];
             429: components["responses"]["ResendTooSoon"];
             default: components["responses"]["Unexpected"];
         };
@@ -542,7 +563,11 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description The password is right, but the email is not verified yet */
+            /**
+             * @description The password is right, but the email is not verified yet
+             *     (`EMAIL_NOT_VERIFIED`); or the request came from another origin
+             *     (`FOREIGN_ORIGIN`, D7)
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -611,6 +636,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            403: components["responses"]["ForeignOrigin"];
             default: components["responses"]["Unexpected"];
         };
     };
@@ -646,6 +672,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            403: components["responses"]["ForeignOrigin"];
             default: components["responses"]["Unexpected"];
         };
     };
@@ -703,6 +730,7 @@ export interface operations {
             };
             400: components["responses"]["ValidationFailed"];
             401: components["responses"]["NotLoggedIn"];
+            403: components["responses"]["ForeignOrigin"];
             /**
              * @description Valid input that a rule refuses: `INSUFFICIENT_FUNDS`,
              *     `RECEIVER_NOT_FOUND` (no verified account has that email),

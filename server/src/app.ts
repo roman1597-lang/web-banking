@@ -1,18 +1,19 @@
 // The app, built from its dependencies (D81): tests pass a store on the
 // in-memory replica set, a fake mailer, a fake clock and throwaway config; server.ts passes
-// the real ones and is the only caller of listen. No CORS: the client is
-// served from the same site (D5).
+// the real ones and is the only caller of listen. The client runs on
+// another origin of the same site (D7), so CORS and the Origin check come
+// first (cross-origin.ts).
 
 // `express` (default import) is the function that creates an app. `Express`
 // is its type; the inline `type` keyword marks it as type-only.
 // `{ type Express }` inside the braces = a type-only name from the same line.
-// `join` builds a file path from parts, with the right separators.
-import { join } from 'node:path';
 import express, { type Express } from 'express';
 // Each `import type` below brings a shape or type only; nothing is loaded
 // at runtime for them.
 import type { Clock } from './clock';
 import type { Config } from './config';
+// The two D7 steps: CORS for APP_ORIGIN, then the 403 for any other origin.
+import { corsFor, rejectForeignOrigin } from './cross-origin';
 // `{ ApiError, errorHandler }` = two real things from errors.ts.
 import { ApiError, errorHandler } from './errors';
 import type { Mailer } from './mailer';
@@ -41,6 +42,12 @@ export function createApp(deps: Deps): Express {
   // Remove the "X-Powered-By: Express" header, which tells attackers the
   // framework.
   app.disable('x-powered-by');
+  // D7, before anything reads the request: CORS answers preflights and
+  // adds the Access-Control-* headers (errors included, so the client can
+  // read their code); the Origin check stops a foreign POST before its body
+  // is parsed.
+  app.use(corsFor(deps.config.appOrigin));
+  app.use(rejectForeignOrigin(deps.config.appOrigin));
   // Middleware that reads a JSON request body into `req.body`.
   // A "middleware" is a step every request passes through, in order.
   app.use(express.json());
@@ -53,18 +60,7 @@ export function createApp(deps: Deps): Express {
   // Express runs middleware in order; a request reaches this one only if no
   // route above replied. `_req`, `_res` start with `_` = "unused parameter".
   // `next(new ApiError(...))` passes a 404 error on to the error handler.
-  // D7: one origin. With a built client, Express also serves its files
-  // (JS, CSS, fonts) and, for any other GET outside /api, its index.html:
-  // React Router then shows the page for that URL. /api paths and other
-  // methods fall through to the JSON 404 (D96).
-  const dir = deps.config.clientDir;
-  if (dir !== undefined) {
-    app.use(express.static(dir));
-    app.use((req, res, next) => {
-      if (req.method !== 'GET' || req.path.startsWith('/api')) return next();
-      res.sendFile(join(dir, 'index.html'));
-    });
-  }
+  // The client's pages are Vercel's job (D7), so every path is API or 404.
   app.use((_req, _res, next) =>
     next(new ApiError(404, 'NOT_FOUND', 'There is no such route.')),
   );

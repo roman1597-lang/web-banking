@@ -14,6 +14,12 @@ info:
     - Limits (passcode, login attempts, amounts, starting balance) are the
       D10 table in `PROGRESS.md`.
     - Requirement rows (1a-6b) are named in each operation's description.
+    - Hosting (D7): the client runs on `app.<domain>`, this API on
+      `api.<domain>`. One site, so the `Lax` cookies ride on `fetch` with
+      `credentials: 'include'`; two origins, so the API answers CORS for
+      that one origin, with credentials. A POST whose `Origin` header names
+      any other origin gets 403 `FOREIGN_ORIGIN` (CSRF defence on top of
+      `Lax`); one with no `Origin` (curl, Postman) passes.
 servers:
   - url: http://localhost:3000/api
     description: Local dev server; the deployed URL is added in phase 6
@@ -60,6 +66,8 @@ paths:
                 $ref: '#/components/schemas/EmailOnly'
         '400':
           $ref: '#/components/responses/ValidationFailed'
+        '403':
+          $ref: '#/components/responses/ForeignOrigin'
         '409':
           description: A verified account already has this email
           content:
@@ -121,6 +129,8 @@ paths:
                   value:
                     code: PASSCODE_EXPIRED
                     message: The passcode has expired. Ask for a new one.
+        '403':
+          $ref: '#/components/responses/ForeignOrigin'
         '429':
           description: |
             Too many wrong tries for this passcode (D10); it no longer
@@ -154,6 +164,8 @@ paths:
           description: A new passcode was sent, if the account needs one
         '400':
           $ref: '#/components/responses/ValidationFailed'
+        '403':
+          $ref: '#/components/responses/ForeignOrigin'
         '429':
           $ref: '#/components/responses/ResendTooSoon'
         default:
@@ -195,7 +207,10 @@ paths:
                 code: INVALID_CREDENTIALS
                 message: The email or password is wrong.
         '403':
-          description: The password is right, but the email is not verified yet
+          description: |
+            The password is right, but the email is not verified yet
+            (`EMAIL_NOT_VERIFIED`); or the request came from another origin
+            (`FOREIGN_ORIGIN`, D7)
           content:
             application/json:
               schema:
@@ -245,6 +260,8 @@ paths:
               example:
                 code: INVALID_REFRESH
                 message: Log in again.
+        '403':
+          $ref: '#/components/responses/ForeignOrigin'
         default:
           $ref: '#/components/responses/Unexpected'
   /auth/logout:
@@ -273,6 +290,8 @@ paths:
               example:
                 code: NOT_LOGGED_IN
                 message: You are not logged in.
+        '403':
+          $ref: '#/components/responses/ForeignOrigin'
         default:
           $ref: '#/components/responses/Unexpected'
   /account:
@@ -337,6 +356,8 @@ paths:
           $ref: '#/components/responses/ValidationFailed'
         '401':
           $ref: '#/components/responses/NotLoggedIn'
+        '403':
+          $ref: '#/components/responses/ForeignOrigin'
         '422':
           description: |
             Valid input that a rule refuses: `INSUFFICIENT_FUNDS`,
@@ -535,6 +556,7 @@ components:
             - RECEIVER_NOT_FOUND
             - SELF_TRANSFER
             - IDEMPOTENCY_KEY_REUSED
+            - FOREIGN_ORIGIN
             - NOT_FOUND
             - INTERNAL_ERROR
         message:
@@ -554,6 +576,17 @@ components:
                 type: string
                 example: Use the international format, such as +972501234567.
   responses:
+    ForeignOrigin:
+      description: |
+        The request's `Origin` header names another origin than the app's
+        (D7): refused before the body is read
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: FOREIGN_ORIGIN
+            message: This request came from another origin.
     ValidationFailed:
       description: The body breaks the schema; `details` names each bad field
       content:
