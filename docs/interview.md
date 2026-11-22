@@ -281,3 +281,9 @@ questions an interviewer would ask about it, with the answer.
 - **"Why a skeleton in the page's own frame?"** The bars sit where the numbers will be, so nothing jumps when the data comes (D103); 10 rows is the most the list holds (D10).
 - **"Does the client sort the rows?"** No: the server sends the last 10, newest first (D10); the test checks the order is kept.
 - **"What went wrong on the way?"** The "Send money" test clicked the skeleton's link, which React replaced a moment later: a click on a removed node does nothing. The test now waits for the balance first.
+
+## `feat/client-field-errors`: each error under its field (D105, 2026-11-22)
+
+- **What:** `fieldErrors(code, details)` in `client/src/api/errors.ts`: a 400's `details[].field` gets the client's text for that field; a 422 that belongs to one field (`INSUFFICIENT_FUNDS` -> amount, `RECEIVER_NOT_FOUND`, `SELF_TRANSFER` -> email) gets its own text there. An empty result means "banner only".
+- **"Why key by field, not by message?"** The server's `message` is for developers and may change; `field` and `code` are the contract (spec, `Error`). The page asks "what goes under this field?" and gets one answer.
+- **"How was it checked?"** 3 unit tests in CI, one per kind: 400 fields, the three 422 codes, a banner-only code.
