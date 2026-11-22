@@ -98,11 +98,11 @@
 <text x="8160" y="440" font-family="Roboto" font-size="14" font-weight="400" fill="#666666">Email</text>
 <rect x="8160" y="448" width="480" height="56" rx="4" fill="#ffffff" stroke="#d32f2f"/>
 <text x="8176" y="480" font-family="Roboto" font-size="16" font-weight="400" fill="#212121">sender@</text>
-<text x="8160" y="524" font-family="Roboto" font-size="12" font-weight="400" fill="#d32f2f">Invalid email address</text>
+<text x="8160" y="524" font-family="Roboto" font-size="12" font-weight="400" fill="#d32f2f">Enter a valid email address.</text>
 <text x="8160" y="560" font-family="Roboto" font-size="14" font-weight="400" fill="#666666">Password</text>
 <rect x="8160" y="568" width="480" height="56" rx="4" fill="#ffffff" stroke="#d32f2f"/>
 <text x="8176" y="600" font-family="Roboto" font-size="16" font-weight="400" fill="#212121">••••••••••••••••••••••••••••••••••••••••••••••••</text>
-<text x="8160" y="644" font-family="Roboto" font-size="12" font-weight="400" fill="#d32f2f">Use at most 64 characters.</text>
+<text x="8160" y="644" font-family="Roboto" font-size="12" font-weight="400" fill="#d32f2f">Use 15 to 64 characters.</text>
 <rect x="8160" y="664" width="480" height="48" rx="4" fill="#1976d2"/>
 <text x="8400" y="692" font-family="Roboto" font-size="15" font-weight="500" fill="#ffffff" text-anchor="middle">Log in</text>
 <text x="8400" y="752" font-family="Roboto" font-size="14" font-weight="500" fill="#1976d2" text-anchor="middle">New here? Create an account</text>

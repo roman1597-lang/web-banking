@@ -60,11 +60,11 @@
 <text x="3600" y="464" font-family="Roboto" font-size="14" font-weight="400" fill="#666666">Email</text>
 <rect x="3600" y="472" width="480" height="56" rx="4" fill="#ffffff" stroke="#d32f2f"/>
 <text x="3616" y="504" font-family="Roboto" font-size="16" font-weight="400" fill="#212121">dana@</text>
-<text x="3600" y="548" font-family="Roboto" font-size="12" font-weight="400" fill="#d32f2f">Invalid email address</text>
+<text x="3600" y="548" font-family="Roboto" font-size="12" font-weight="400" fill="#d32f2f">Enter a valid email address.</text>
 <text x="3600" y="584" font-family="Roboto" font-size="14" font-weight="400" fill="#666666">Password</text>
 <rect x="3600" y="592" width="480" height="56" rx="4" fill="#ffffff" stroke="#d32f2f"/>
 <text x="3616" y="624" font-family="Roboto" font-size="16" font-weight="400" fill="#212121">••••••••</text>
-<text x="3600" y="668" font-family="Roboto" font-size="12" font-weight="400" fill="#d32f2f">Use at least 15 characters.</text>
+<text x="3600" y="668" font-family="Roboto" font-size="12" font-weight="400" fill="#d32f2f">Use 15 to 64 characters.</text>
 <text x="3600" y="704" font-family="Roboto" font-size="14" font-weight="400" fill="#666666">Phone</text>
 <rect x="3600" y="712" width="480" height="56" rx="4" fill="#ffffff" stroke="#d32f2f"/>
 <text x="3616" y="744" font-family="Roboto" font-size="16" font-weight="400" fill="#212121">0501234567</text>

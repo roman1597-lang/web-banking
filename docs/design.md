@@ -6,8 +6,9 @@ shows. Phase 5 builds the React pages from this file, the SVGs and
 `docs/openapi.yaml`.
 
 - **Codes and messages** are copied from `docs/openapi.yaml`. A per-field
-  `VALIDATION_FAILED` message the spec does not give comes from the
-  server: `server/src/validation.ts`, or Zod 4.6.7's default text.
+  `VALIDATION_FAILED` message is the client's own text, by field
+  (`client/src/api/errors.ts`, D105): the server's `details[].message`
+  is for developers and never shown.
 - **The client switches on `code`**, never on `message` (spec, `Error`).
 - **Every message in section 1 is drawn on its page's board**; section 4
   lists every text node per SVG, and the check in section 5 diffs the two.
@@ -20,14 +21,14 @@ One board per response: two codes never share a board.
 | Page | Req | Endpoint | Status | Code | Message | Source | Place |
 |---|---|---|---|---|---|---|---|
 | Registration | 1c | `POST /auth/signup` | 400 | VALIDATION_FAILED | Some fields are invalid. | spec | error banner above the form |
-| Registration | 1c | `POST /auth/signup` | 400 | VALIDATION_FAILED | Invalid email address | Zod | under Email |
-| Registration | 1c | `POST /auth/signup` | 400 | VALIDATION_FAILED | Use at least 15 characters. | server | under Password |
-| Registration | 1c | `POST /auth/signup` | 400 | VALIDATION_FAILED | Use the international format, such as +972501234567. | spec | under Phone |
+| Registration | 1c | `POST /auth/signup` | 400 | VALIDATION_FAILED | Enter a valid email address. | client | under Email |
+| Registration | 1c | `POST /auth/signup` | 400 | VALIDATION_FAILED | Use 15 to 64 characters. | client | under Password |
+| Registration | 1c | `POST /auth/signup` | 400 | VALIDATION_FAILED | Use the international format, such as +972501234567. | client | under Phone |
 | Registration | 1b | `POST /auth/signup` | 409 | EMAIL_TAKEN | This email is already registered. | spec | under Email, with "Log in instead" |
 | Registration | 2a | `POST /auth/signup` | 429 | RESEND_TOO_SOON | Wait a minute before asking for a new passcode. | spec | warning banner; `Retry-After` gives the seconds |
 | Registration | 1a | `POST /auth/signup` | 500 | INTERNAL_ERROR | Something went wrong on our side. | spec | error banner above the form |
 | Registration | 2b | `POST /auth/verify` | 400 | VALIDATION_FAILED | Some fields are invalid. | spec | error banner above the form |
-| Registration | 2b | `POST /auth/verify` | 400 | VALIDATION_FAILED | Use the 6-digit passcode from the email. | server | under Passcode |
+| Registration | 2b | `POST /auth/verify` | 400 | VALIDATION_FAILED | Use the 6-digit passcode from the email. | client | under Passcode |
 | Registration | 2c | `POST /auth/verify` | 401 | INVALID_PASSCODE | The passcode is wrong. | spec | under Passcode |
 | Registration | 2c | `POST /auth/verify` | 401 | PASSCODE_EXPIRED | The passcode has expired. Ask for a new one. | spec | under Passcode; "Send a new passcode" stays live |
 | Registration | 2c | `POST /auth/verify` | 429 | TOO_MANY_TRIES | Too many wrong tries. Ask for a new passcode. | spec | error banner; Verify disabled |
@@ -35,8 +36,8 @@ One board per response: two codes never share a board.
 | Registration | 6b | `POST /auth/passcode/resend` | 429 | RESEND_TOO_SOON | Wait a minute before asking for a new passcode. | spec | under the resend button, which counts down |
 | Registration | 6b | `POST /auth/passcode/resend` | 500 | INTERNAL_ERROR | Something went wrong on our side. | spec | error banner above the form (shown once on the passcode step's 500 board) |
 | Login | 4a | `POST /auth/login` | 400 | VALIDATION_FAILED | Some fields are invalid. | spec | error banner above the form |
-| Login | 4a | `POST /auth/login` | 400 | VALIDATION_FAILED | Invalid email address | Zod | under Email |
-| Login | 4a | `POST /auth/login` | 400 | VALIDATION_FAILED | Use at most 64 characters. | server | under Password |
+| Login | 4a | `POST /auth/login` | 400 | VALIDATION_FAILED | Enter a valid email address. | client | under Email |
+| Login | 4a | `POST /auth/login` | 400 | VALIDATION_FAILED | Use 15 to 64 characters. | client | under Password |
 | Login | 4b | `POST /auth/login` | 401 | INVALID_CREDENTIALS | The email or password is wrong. | spec | error banner, never under one field |
 | Login | 4b | `POST /auth/login` | 403 | EMAIL_NOT_VERIFIED | Verify your email first. | spec | warning banner with "Sign up again" (it resends the code) |
 | Login | 4b | `POST /auth/login` | 429 | TOO_MANY_ATTEMPTS | Too many failed logins. Try again later. | spec | error banner; `Retry-After` gives the wait |
@@ -45,8 +46,8 @@ One board per response: two codes never share a board.
 | Login | 6a | `POST /auth/refresh` | 401 | INVALID_REFRESH | Log in again. | spec | warning banner: the session ended |
 | Dashboard | 3b | `GET /account` | 500 | INTERNAL_ERROR | Something went wrong on our side. | spec | error banner with Retry |
 | Transfer | 5b | `POST /transfers` | 400 | VALIDATION_FAILED | Some fields are invalid. | spec | error banner above the form |
-| Transfer | 5b | `POST /transfers` | 400 | VALIDATION_FAILED | Invalid email address | Zod | under "To (email)" |
-| Transfer | 5b | `POST /transfers` | 400 | VALIDATION_FAILED | Too small: expected number to be >=1 | Zod | under "Amount (₪)" |
+| Transfer | 5b | `POST /transfers` | 400 | VALIDATION_FAILED | Enter a valid email address. | client | under "To (email)" |
+| Transfer | 5b | `POST /transfers` | 400 | VALIDATION_FAILED | Enter an amount of at least ₪0.01. | client | under "Amount (₪)" |
 | Transfer | 5b | `POST /transfers` | 422 | INSUFFICIENT_FUNDS | The amount is more than your balance. | spec | under "Amount (₪)" |
 | Transfer | 5b | `POST /transfers` | 422 | RECEIVER_NOT_FOUND | No verified account has that email. | spec | under "To (email)" |
 | Transfer | 5b | `POST /transfers` | 422 | SELF_TRANSFER | You cannot send money to yourself. | spec | under "To (email)" |
@@ -55,6 +56,7 @@ One board per response: two codes never share a board.
 | none | 5a | `POST /transfers` | 401 | NOT_LOGGED_IN | You are not logged in. | spec | no board: refresh, retry once; a failed refresh shows Login's INVALID_REFRESH board |
 | none | 5a | `POST /transfers` | 422 | IDEMPOTENCY_KEY_REUSED | This Idempotency-Key was already used for another transfer. | spec | no board: the client makes a new key per transfer and reuses it only on Retry of the same body, so only a client bug gets it (D64) |
 | none | - | any unknown route | 404 | NOT_FOUND | (no spec example) | spec | no board: only an unknown API route answers it |
+| none | - | any POST | 403 | FOREIGN_ORIGIN | This request came from another origin. | spec | no board: only a page on another origin gets it; the app runs on `APP_ORIGIN` (D7) |
 
 Success answers that change a page, from the spec's response
 descriptions:
@@ -69,9 +71,10 @@ descriptions:
 | Dashboard | `GET /account` | 200 | the balance and up to 10 rows, newest first |
 | Transfer | `POST /transfers` | 201 | "Transfer done" with the new row (the sender's view: negative) |
 
-**Phase 5 note:** "Invalid email address" and "Too small: expected number
-to be >=1" are Zod defaults, written for developers. Whether the client
-maps `field` + `code` to its own text is a phase-5 decision.
+**Phase 5 (D105, WB-69, 2026-11-22):** the field texts above are the
+client's. They replaced Zod's defaults ("Invalid email address", "Too
+small: expected number to be >=1") and the server's, which were written
+for developers.
 
 ## 2. States per page (D103)
 
@@ -165,9 +168,9 @@ Create account
 Already have an account? Log in
 Some fields are invalid.
 dana@
-Invalid email address
+Enter a valid email address.
 ••••••••
-Use at least 15 characters.
+Use 15 to 64 characters.
 0501234567
 Use the international format, such as +972501234567.
 This email is already registered.
@@ -218,9 +221,9 @@ You are not logged in.
 Log in again.
 Some fields are invalid.
 sender@
-Invalid email address
+Enter a valid email address.
 ••••••••••••••••••••••••••••••••••••••••••••••••
-Use at most 64 characters.
+Use 15 to 64 characters.
 The email or password is wrong.
 Verify your email first.
 Sign up again
@@ -304,9 +307,9 @@ Send
 Back to dashboard
 Some fields are invalid.
 receiver@
-Invalid email address
+Enter a valid email address.
 0
-Too small: expected number to be >=1
+Enter an amount of at least ₪0.01.
 6000.00
 The amount is more than your balance.
 nobody@example.com
@@ -323,11 +326,15 @@ Send another
 ## 5. Check results
 
 A Python script (run from the session scratchpad, not committed) checks
-the 4 SVGs against this file. It fails when:
+the 4 SVGs against this file. The first one was lost with its scratchpad;
+it was rebuilt on 2026-11-22 (WB-69) from this list, and on `7b6413c` it
+gave run 3's counts and result. It fails when:
 
 - a section 1 message is not found in its source (`docs/openapi.yaml`,
-  `server/src/validation.ts`, or Zod's output, run live), or a spec error
-  code has no row;
+  `client/src/api/errors.ts` (D105), `server/src/validation.ts`, or Zod's
+  output, run live), or a spec error code has no row;
+- with `--pages`: a message a page shows is not in the client's code
+  (`client/src/`, tests and generated types left out);
 - a `<text>` or `<tspan>` string is in an SVG and not in section 4, or the
   other way round;
 - a section 1 message has no place on its page's boards, or a board
@@ -341,7 +348,10 @@ the 4 SVGs against this file. It fails when:
 **It can fail:** planted faults each failed it: a changed message, a
 lorem string, `₪5230.5`, a 161 px width, an off-palette colour, an extra
 text node, a broken tag, a message missing from its source, and an extra
-board labelled `NOT_FOUND` added to both the SVG and section 4.
+board labelled `NOT_FOUND` added to both the SVG and section 4. The
+rebuilt script failed on a changed client field text, an SVG that kept a
+Zod text, a banner text missing from `client/src`, `-₪10.5` and a 1441 px
+width.
 
 | Run | When | Files | Result |
 |---|---|---|---|
@@ -349,8 +359,10 @@ board labelled `NOT_FOUND` added to both the SVG and section 4.
 | 2 | 2026-11-21 23:10 | a fresh `git worktree` of `50fa04a` | the same counts; missing 0, not in the spec 0, failures 0; exit 0 |
 | 3 | 2026-11-22 13:10 | working tree after D64: Transfer 500 gets Retry, map row `IDEMPOTENCY_KEY_REUSED` | map 36 rows, 17 spec codes; text nodes 179 + 97 + 65 + 102; missing 0, not in the spec 0, failures 0 |
 | 4 | 2026-11-22 13:11 | a fresh `git worktree` of that commit | the same; failures 0 |
+| 5 | 2026-11-22 16:40 | `main` at `1149270` (after #74 added `FOREIGN_ORIGIN`) | map 36 rows, 18 spec codes; failures 1: `FOREIGN_ORIGIN` had no row |
+| 6 | 2026-11-22 16:41 | working tree for WB-69: client field texts (D105), `FOREIGN_ORIGIN` row, `--pages` | map 37 rows, 18 spec codes; text nodes 179 + 97 + 65 + 102; failures 0 |
 
-Per SVG (runs 1-4): `registration.svg` 15 boards, 56 distinct strings;
+Per SVG (runs 1-6): `registration.svg` 15 boards, 56 distinct strings;
 `login.svg` 10, 32; `dashboard.svg` 4, 45; `transfer.svg` 8, 36. Map: 35
 rows, 16 spec codes, every message found in its source.
 
@@ -359,7 +371,7 @@ rows, 16 spec codes, every message found in its source.
 - auto-picked (low): one board per response, never two codes on a board.
 - auto-picked (low): a 400 board shows the spec's "Some fields are
   invalid." as a banner and each `details` message under its field.
-- auto-picked (low): field errors show the server's text as sent today.
+- auto-picked (low): field errors showed the server's text until D105; now the client's.
 - auto-picked (low): the Transfer page shows no balance, so it makes no
   second request; the Dashboard shows it.
 - auto-picked (low): MUI's default palette and type sizes.

@@ -61,11 +61,11 @@
 <text x="3600" y="408" font-family="Roboto" font-size="14" font-weight="400" fill="#666666">To (email)</text>
 <rect x="3600" y="416" width="480" height="56" rx="4" fill="#ffffff" stroke="#d32f2f"/>
 <text x="3616" y="448" font-family="Roboto" font-size="16" font-weight="400" fill="#212121">receiver@</text>
-<text x="3600" y="492" font-family="Roboto" font-size="12" font-weight="400" fill="#d32f2f">Invalid email address</text>
+<text x="3600" y="492" font-family="Roboto" font-size="12" font-weight="400" fill="#d32f2f">Enter a valid email address.</text>
 <text x="3600" y="528" font-family="Roboto" font-size="14" font-weight="400" fill="#666666">Amount (₪)</text>
 <rect x="3600" y="536" width="480" height="56" rx="4" fill="#ffffff" stroke="#d32f2f"/>
 <text x="3616" y="568" font-family="Roboto" font-size="16" font-weight="400" fill="#212121">0</text>
-<text x="3600" y="612" font-family="Roboto" font-size="12" font-weight="400" fill="#d32f2f">Too small: expected number to be &gt;=1</text>
+<text x="3600" y="612" font-family="Roboto" font-size="12" font-weight="400" fill="#d32f2f">Enter an amount of at least ₪0.01.</text>
 <rect x="3600" y="632" width="480" height="48" rx="4" fill="#1976d2"/>
 <text x="3840" y="660" font-family="Roboto" font-size="15" font-weight="500" fill="#ffffff" text-anchor="middle">Send</text>
 <text x="3840" y="720" font-family="Roboto" font-size="14" font-weight="500" fill="#1976d2" text-anchor="middle">Back to dashboard</text>

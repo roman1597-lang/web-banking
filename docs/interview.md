@@ -295,3 +295,9 @@ questions an interviewer would ask about it, with the answer.
 - **"Why keep the key on 'no answer' too?"** A lost response is the classic case: the server may have committed and the reply died on the way.
 - **"Why check the amount in the client?"** "10.555" has no whole number of agorot to send (D4), so there is no request to make; the server still checks every request it gets.
 - **"How was it checked?"** 10 page tests (D109) and 3 unit tests for `fieldErrors` (CI); two planted bugs (a new key on every Send, a new key on Retry) each failed a test.
+
+## `docs/design-client-texts`: the design shows the client's field texts (WB-69, D105, 2026-11-22)
+
+- **What:** `docs/design.md` sections 1 and 4 and three SVGs: "Invalid email address" -> "Enter a valid email address.", the password texts -> "Use 15 to 64 characters.", "Too small: expected number to be >=1" -> "Enter an amount of at least ₪0.01."; source `client` for every field text; a no-board row for 403 `FOREIGN_ORIGIN` (#74).
+- **"Why change a finished design?"** D105 moved field texts into the client; a design that shows Zod's developer text would make the next AI build it again.
+- **"How do you know the files agree?"** The design check (section 5), rebuilt from its rules: on `7b6413c` it reproduced run 3; on main it found the missing `FOREIGN_ORIGIN` row; with `--pages` it also checks each message is in `client/src`. Five planted faults each failed it.
