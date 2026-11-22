@@ -62,6 +62,9 @@ describe('CORS for one origin, with credentials (D7)', () => {
     expectError(res, 401, 'NOT_LOGGED_IN');
     expect(res.headers['access-control-allow-origin']).toBe(TEST_APP_ORIGIN);
     expect(res.headers['access-control-allow-credentials']).toBe('true');
+    // Across origins a page reads only safelisted headers (Fetch standard).
+    // Retry-After is not one: without this the 429 waits read as null.
+    expect(res.headers['access-control-expose-headers']).toBe('Retry-After');
   });
 
   it('a near-miss origin gets no Allow-Origin: answer hidden', async () => {
