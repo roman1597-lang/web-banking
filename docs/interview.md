@@ -301,3 +301,10 @@ questions an interviewer would ask about it, with the answer.
 - **What:** `docs/design.md` sections 1 and 4 and three SVGs: "Invalid email address" -> "Enter a valid email address.", the password texts -> "Use 15 to 64 characters.", "Too small: expected number to be >=1" -> "Enter an amount of at least ₪0.01."; source `client` for every field text; a no-board row for 403 `FOREIGN_ORIGIN` (#74).
 - **"Why change a finished design?"** D105 moved field texts into the client; a design that shows Zod's developer text would make the next AI build it again.
 - **"How do you know the files agree?"** The design check (section 5), rebuilt from its rules: on `7b6413c` it reproduced run 3; on main it found the missing `FOREIGN_ORIGIN` row; with `--pages` it also checks each message is in `client/src`. Five planted faults each failed it.
+
+## `fix/fresh-account-per-page`: the Dashboard shows a transfer just made (2026-11-22)
+
+- **What:** `client/src/App.tsx`: `key="/dashboard"` and `key="/transfer"` on the two `<RequireLogin>` guards; the route table exported as `appRoutes` for a test.
+- **"What was wrong?"** React matches the old and new tree by type and place. Both routes put a `RequireLogin` in the same place, so React kept the one instance across the route change, with the account it fetched first: after a transfer the Dashboard showed the old balance and "No transactions yet".
+- **"Why does a key fix it?"** A different `key` tells React it is another component: it unmounts the old guard and mounts a new one, whose effect asks `GET /api/account` again.
+- **"How was it found?"** The Playwright E2E (D8) failed on the newest row; a page test on the real routes then failed with "expected 2 account calls, got 1" and passes with the keys. My first version of that test clicked a link React was replacing, and only seemed to reproduce the bug.

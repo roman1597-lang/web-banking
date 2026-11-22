@@ -16,34 +16,44 @@ import { SignUpStep, SignupFlow } from './pages/Registration';
 
 const theme = createTheme();
 
+/** The route table; exported so a page test can render it. */
+export const appRoutes = (
+  <>
+    <Route path="/login" element={<Login />} />
+    <Route path="/signup" element={<SignupFlow />}>
+      <Route index element={<SignUpStep />} />
+      <Route path="passcode" element={<PasscodeStep />} />
+    </Route>
+    <Route
+      path="/dashboard"
+      element={
+        // A key per page: React then mounts a new guard on each route
+        // change, and it asks GET /api/account again. Without one, React
+        // keeps one guard (same type, same place) with its old account.
+        <RequireLogin key="/dashboard" loading={<DashboardSkeleton />}>
+          <Dashboard />
+        </RequireLogin>
+      }
+    />
+    <Route
+      path="/transfer"
+      element={
+        <RequireLogin key="/transfer">
+          <Transfer />
+        </RequireLogin>
+      }
+    />
+    <Route path="*" element={<Navigate to="/dashboard" replace />} />
+  </>
+);
+
 export function App() {
   return (
     <ThemeProvider theme={theme}>
       <CssBaseline />
       <BrowserRouter>
         <Routes>
-          <Route path="/login" element={<Login />} />
-          <Route path="/signup" element={<SignupFlow />}>
-            <Route index element={<SignUpStep />} />
-            <Route path="passcode" element={<PasscodeStep />} />
-          </Route>
-          <Route
-            path="/dashboard"
-            element={
-              <RequireLogin loading={<DashboardSkeleton />}>
-                <Dashboard />
-              </RequireLogin>
-            }
-          />
-          <Route
-            path="/transfer"
-            element={
-              <RequireLogin>
-                <Transfer />
-              </RequireLogin>
-            }
-          />
-          <Route path="*" element={<Navigate to="/dashboard" replace />} />
+          {appRoutes}
         </Routes>
       </BrowserRouter>
     </ThemeProvider>
