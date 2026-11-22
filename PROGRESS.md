@@ -51,7 +51,7 @@ Open, each decided when its phase starts (★ = recommended):
 | # | Decision | Before |
 |---|---|---|
 | D8 | E2E tool: ★ Cypress + one Playwright trial / Playwright | 5 |
-| D7 | Hosting: ★ one Render service / Vercel + Render / paid | 6 |
+| D7 | Hosting: ★ one Render service / Vercel + Render / paid | 5 (moved from 6: it sets cookies and CORS) |
 | D54 | License: ★ MIT / none | 6 |
 | D18 | One chat or two: ★ one, phase 9 replaces 8 / two | 8 |
 | D19 | LLM data and traces: ★ own data, Langfuse Cloud / self-hosted | 8 |
@@ -81,17 +81,18 @@ receive money; signing up again resends the code.
 | 6a | Renew the login | `POST /auth/refresh` 204 | [ ] | [x] |
 | 6b | Resend, not within 60 s | `POST /auth/passcode/resend` | [ ] | [x] |
 
-## Phase 4 - Figma: 5 pages (phase 3's list: `git show a431c21:PROGRESS.md`)
+## Phase 5 - Frontend, phase 13 last (phase 4's list: `git show b27c13f:PROGRESS.md`)
 
-- [x] You, at the break: drag `docs/design/*.svg` into one free Figma draft (2026-11-22: text stayed text)
-- [x] Learning file `exports/113` (Part 0 first)
-- [x] `docs/design.md`: page -> requirement rows -> every error code in the spec
-- [x] One SVG per page: Registration (+ passcode), Login (+ logged out), Dashboard, Transfer
-- [x] States side by side (D103); every `<text>` matches `docs/design.md`; quiz in `exports/`
+- [ ] Learning file `exports/116` (Part 0 first; also D7, and phase 4's E1-E3)
+- [ ] Kickoff: D7, D8, WB-56 (field-error text); nudge: client types from the spec
+- [ ] React + TS + MUI app for the 5 pages (`docs/design/`); Cursor trial (`AI_LEARNING.md`)
+- [ ] Protected routes; sign out clears the session; MCP `playwright` (D43), `mongodb` (D102)
+- [ ] Last (phase 13, D77): D8's E2E path, sign up -> login -> transfer -> sign out
 
-**Done when:** every error `docs/design.md` lists is on its frame; each
-frame has its loading, empty and error states. **Watch AI for:** a field or
-error not in the spec; a float amount; lorem text; a missing state.
+**Done when:** each requirement row works in the browser; `tsc --noEmit` is clean; logged out, the
+dashboard URL lands on login; E2E passes headless twice. **Watch AI for:** client-only validation;
+old MUI or React APIs; a client secret; fixed waits; styling-class selectors. **Break:**
+explain-back = 3 on the diff (D42) + phase 4's E1-E3 + 1 on D7; the quiz covers `exports/116`.
 
 ## Session log
 
