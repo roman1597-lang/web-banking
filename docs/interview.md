@@ -249,3 +249,11 @@ questions an interviewer would ask about it, with the answer.
 - **"Why `origin: [x]`, not `origin: x`?"** With a string, `cors` sends that Allow-Origin to every caller; with an array it compares with `===` and sends none on a miss. The test asserts the header is absent for six near-miss origins.
 - **"Why does a missing Origin pass?"** Browsers send `Origin` on every POST, so no `Origin` means curl or Postman: no browser, no victim's cookies to abuse.
 - **"How was it checked?"** 5 CORS + 3 config tests first; three planted bugs (string origin, `startsWith`, no Origin check) each turned one test red.
+
+## `feat/client-api-origin`: the client calls `api.<domain>` with its cookies (D7, 2026-11-22)
+
+- **What:** `client/src/api/http.ts` prefixes every call with `VITE_API_BASE_URL` and sends `credentials: 'include'`, the refresh included; `src/vite-env.d.ts` types the variable; `client/vercel.json` sends every page URL to `index.html`.
+- **"Why `credentials: 'include'`?"** fetch's default is `same-origin`: `app.` to `api.` is another origin, so without it no cookie goes and every call is 401. With it, the server must answer the exact origin and `Allow-Credentials: true` (PR #74).
+- **"Is the API URL in the bundle a secret?"** No: Vite bakes `VITE_*` values into the public JS at build time, so they must never hold one. A build with the variable set showed the URL in the bundle.
+- **"Why read it in a function?"** Tests stub it per test (`vi.stubEnv`); in a build Vite has already replaced it with the text, so the function returns a constant.
+- **"Why the `vercel.json` rewrite?"** `/dashboard` is no file: Vercel answers `index.html`, and React Router reads the URL. Files win over rewrites (Vercel docs), so the JS and CSS still load.

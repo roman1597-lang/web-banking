@@ -1,6 +1,7 @@
-// The fetch wrapper: relative /api URLs (D7), errors by `code` (never by
-// `message`), and a 401 renewed by one shared refresh, then retried once.
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+// The fetch wrapper: calls to VITE_API_BASE_URL + /api with the login
+// cookies (D7), errors by `code` (never by `message`), and a 401 renewed by
+// one shared refresh, then retried once.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, SessionEnded, api, resetRefreshForTests } from './http';
 
 // A fake `fetch`: each call takes the next queued answer and is recorded.
@@ -79,5 +80,35 @@ describe('api()', () => {
     const err = await api('/auth/login', { method: 'POST', json: {} }).catch((e) => e);
     expect(err).toMatchObject({ status: 401, code: 'INVALID_CREDENTIALS' });
     expect(paths()).toEqual(['POST /api/auth/login']);
+  });
+});
+
+// D7 (2026-11-22): the page runs on app.<domain>, the API on api.<domain>.
+// Two origins, so fetch sends cookies only with `credentials: 'include'`
+// (its default, 'same-origin', would log every user out).
+describe('D7: the API on another origin of the same site', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('VITE_API_BASE_URL set: every call, refresh included, goes there with cookies', async () => {
+    vi.stubEnv('VITE_API_BASE_URL', 'https://api.bank.test');
+    queue.push({ status: 401, body: { code: 'NOT_LOGGED_IN', message: 'x' } });
+    queue.push({ status: 204 });
+    queue.push({ status: 200, body: { n: 1 } });
+    expect(await api('/account')).toEqual({ n: 1 });
+    expect(paths()).toEqual([
+      'GET https://api.bank.test/api/account',
+      'POST https://api.bank.test/api/auth/refresh',
+      'GET https://api.bank.test/api/account',
+    ]);
+    expect(calls.map((c) => c.init.credentials)).toEqual(['include', 'include', 'include']);
+  });
+
+  it('unset (development): relative /api URLs for the Vite proxy, still with cookies', async () => {
+    queue.push({ status: 200, body: {} });
+    await api('/account');
+    expect(paths()).toEqual(['GET /api/account']);
+    expect(calls[0]?.init.credentials).toBe('include');
   });
 });
