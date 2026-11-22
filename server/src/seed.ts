@@ -35,11 +35,9 @@ export async function seedUsers(store: Store, seed: SeedUsers): Promise<void> {
     };
     // swapAccount(email, expected, next): write `next` only if the stored
     // account matches `expected`. `undefined` as expected means "must not
-    // exist yet". It returns false if the email is already there.
-    // `!` = NOT; the extra parentheses make `await` finish before the `!`.
-    // `throw new Error(...)` stops start-up with a message; the backtick
-    // string (template literal) inserts `${email}` into the text.
-    if (!(await store.swapAccount(email, undefined, account)))
-      throw new Error(`seed: ${email} already exists`);
+    // exist yet". It returns false if the email is already there: a restart
+    // against a database that keeps its data (Atlas, D16). That account is
+    // kept as it is (its balance and transactions too), so a restart works.
+    await store.swapAccount(email, undefined, account);
   }
 }
