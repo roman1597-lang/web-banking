@@ -1,74 +1,14 @@
-// POST /api/transfers (spec `createTransfer`, rows 5a-5c; D4, D10): one
+// POST /api/transfers (spec `createTransfer`, rows 5a-5c; D4, D10, D64): one
 // success, then each rule. 401 is left to account.test.ts (same middleware).
 import request = require('supertest');
 import { describe, expect, it } from '@jest/globals';
-// `Express` = the app type, used only for annotations.
-import type { Express } from 'express';
-import { expectError, postSignUp, postVerify, validBody } from './helpers';
-import { cookieValue, loggedIn } from './session';
-
-// The receiver's email for these tests.
-const receiver = 'noa@example.com';
-
-/** Signs up and verifies `email` in `app`; returns its access cookie. */
-// `mailer` is typed by its shape: it only needs a `sent` list.
-// `{ to: string; code: string }[]` = an array of such objects.
-async function addVerified(
-  app: Express,
-  mailer: { sent: { to: string; code: string }[] },
-  email: string,
-) {
-  // Sign up with the same password and phone, but this email.
-  // `{ ...validBody, email }` = copy the sample body and replace the email.
-  expect((await postSignUp(app, { ...validBody, email })).status).toBe(201);
-  // `.filter` keeps the mails sent to this address; `.at(-1)` = the last one
-  // (the newest); `?.code` = its code, or undefined if none.
-  const code = mailer.sent.filter((m) => m.to === email).at(-1)?.code ?? '';
-  // Verify with that code.
-  const res = await postVerify(app, {
-    email,
-    passcode: code,
-    password: validBody.password,
-  });
-  expect(res.status).toBe(200);
-  // Return this user's access cookie value.
-  return cookieValue(res, 'access_token');
-}
-
-// Shorthand helpers. Each is an arrow function that builds a request.
-// `send` posts a transfer with the given access cookie and body.
-const send = (app: Express, access: string, body: object) =>
-  request(app)
-    .post('/api/transfers')
-    .set('Cookie', `access_token=${access}`)
-    .send(body);
-// `account` reads GET /api/account and returns the JSON body. `async` +
-// `(...)` on the next line wraps the call in parentheses before `.body`.
-const account = async (app: Express, access: string) =>
-  (
-    await request(app)
-      .get('/api/account')
-      .set('Cookie', `access_token=${access}`)
-  ).body;
-
-// Builds the setup used by most tests: the sender logged in, a receiver
-// verified. Returns the app, the sender's access, the receiver's access and
-// the sender's starting balance.
-async function twoUsers() {
-  const built = await loggedIn();
-  const receiverAccess = await addVerified(built.app, built.mailer, receiver);
-  return {
-    ...built,
-    receiverAccess,
-    // `as number` = the balance field is untyped JSON, so we state its type.
-    balance: (await account(built.app, built.access)).balanceAgorot as number,
-  };
-}
+import { detailFields, expectError, postSignUp, validBody } from './helpers';
+import { account, receiver, send, twoUsers } from './transfer-helpers';
 
 describe('POST /api/transfers', () => {
   it(
-    '201 with the sender view (-1050); the receiver ' +
-      'sees +1050; balances move by exactly 1050',
+    '201 with the sender view (-1050), the receiver sees +1050; ' +
+      'a repeated Idempotency-Key returns the first transfer (D64)',
     async () => {
       const { app, access, receiverAccess, balance } = await twoUsers();
       // The receiver's balance before the transfer.
@@ -99,6 +39,20 @@ describe('POST /api/transfers', () => {
         amountAgorot: 1050,
         counterpartyEmail: validBody.email,
       });
+      // D64: the same key again, or twice at the same moment, returns the
+      // first transfer and moves the money once per key.
+      const body = { toEmail: receiver, amountAgorot: 100 };
+      const first = await send(app, access, body, 'key-1');
+      expect(first.status).toBe(201);
+      expect((await send(app, access, body, 'key-1')).body).toEqual(first.body);
+      const both = await Promise.all([
+        send(app, access, body, 'key-2'),
+        send(app, access, body, 'key-2'),
+      ]);
+      expect(both.map((r) => r.status)).toEqual([201, 201]);
+      expect(both[1]?.body).toEqual(both[0]?.body);
+      // 1050 without a key, then 100 per key: 1250 in all.
+      expect((await account(app, access)).balanceAgorot).toBe(balance - 1250);
     },
   );
 
@@ -128,8 +82,8 @@ describe('POST /api/transfers', () => {
   );
 
   it(
-    '422 RECEIVER_NOT_FOUND for an unknown email and ' +
-      'for an account not verified yet',
+    '422 RECEIVER_NOT_FOUND (unknown or not verified yet); ' +
+      '422 SELF_TRANSFER to your own email, in any letter case',
     async () => {
       const { app, access, balance } = await twoUsers();
       // Sign up a second email but do not verify it: it is "not verified yet".
@@ -145,21 +99,35 @@ describe('POST /api/transfers', () => {
           'RECEIVER_NOT_FOUND',
         );
       }
+      // Emails are compared in lower case (D62), so upper case is still you.
+      expectError(
+        await send(app, access, {
+          toEmail: validBody.email.toUpperCase(),
+          amountAgorot: 100,
+        }),
+        422,
+        'SELF_TRANSFER',
+      );
       // Refused transfers move no money.
       expect((await account(app, access)).balanceAgorot).toBe(balance);
     },
   );
 
-  it('422 SELF_TRANSFER to your own email, in any letter case', async () => {
-    const { app, access } = await twoUsers();
-    // `toUpperCase()` makes the email upper case; the server still refuses it
-    // because emails are compared in lower case (D62).
-    const res = await send(app, access, {
-      toEmail: validBody.email.toUpperCase(),
-      amountAgorot: 100,
-    });
-    expectError(res, 422, 'SELF_TRANSFER');
-  });
+  it(
+    '422 IDEMPOTENCY_KEY_REUSED: the same key with another amount (D64)',
+    async () => {
+      const { app, access, balance } = await twoUsers();
+      const body = { toEmail: receiver, amountAgorot: 100 };
+      expect((await send(app, access, body, 'key-1')).status).toBe(201);
+      expectError(
+        await send(app, access, { ...body, amountAgorot: 200 }, 'key-1'),
+        422,
+        'IDEMPOTENCY_KEY_REUSED',
+      );
+      // Only the first transfer moved money.
+      expect((await account(app, access)).balanceAgorot).toBe(balance - 100);
+    },
+  );
 
   it(
     '400 VALIDATION_FAILED for a zero, negative, fractional, text or ' +
@@ -184,6 +152,17 @@ describe('POST /api/transfers', () => {
           400,
           'VALIDATION_FAILED',
         );
+      }
+      // A key with a space, or longer than 255 characters (D64).
+      for (const key of ['has space', 'k'.repeat(256)]) {
+        const res = await send(
+          app,
+          access,
+          { toEmail: receiver, amountAgorot: 100 },
+          key,
+        );
+        expectError(res, 400, 'VALIDATION_FAILED');
+        expect(detailFields(res)).toEqual(['Idempotency-Key']);
       }
       // Nothing changed.
       expect((await account(app, access)).balanceAgorot).toBe(balance);
