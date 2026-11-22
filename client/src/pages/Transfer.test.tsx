@@ -77,6 +77,8 @@ describe('Money Transfer', () => {
     const sendButton = screen.getByRole('button', { name: 'Send' }) as HTMLButtonElement;
     await vi.waitFor(() => expect(sendButton.disabled).toBe(false));
     type('Amount (₪)', '11');
+    // Retry would resend the old body: gone while the form differs (audit 3).
+    expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
     click('Send');
     expect(await screen.findByText('Transfer done')).toBeTruthy();
     expect(key(calls[3])).not.toBe(key(calls[1]));
