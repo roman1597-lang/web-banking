@@ -10,6 +10,7 @@ import {
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { RequireLogin, useAccount } from './auth/RequireLogin';
 import { AppLayout } from './components/AppLayout';
+import { Dashboard, DashboardSkeleton } from './pages/Dashboard';
 import { Login } from './pages/Login';
 import { PasscodeStep } from './pages/Passcode';
 import { SignUpStep, SignupFlow } from './pages/Registration';
@@ -40,8 +41,8 @@ export function App() {
           <Route
             path="/dashboard"
             element={
-              <RequireLogin>
-                <Placeholder name="Dashboard" />
+              <RequireLogin loading={<DashboardSkeleton />}>
+                <Dashboard />
               </RequireLogin>
             }
           />

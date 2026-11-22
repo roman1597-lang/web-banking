@@ -81,7 +81,10 @@ describe('Dashboard', () => {
   it('"Send money" opens the transfer page', async () => {
     fakeFetch([account(ROWS)]);
     renderAt('/dashboard', routes);
-    fireEvent.click(await screen.findByRole('link', { name: 'Send money' }));
+    // Wait for the account: the skeleton has a "Send money" too, and a
+    // click on it lands on a node React is about to replace.
+    await screen.findByText('₪5,230.00');
+    fireEvent.click(screen.getByRole('link', { name: 'Send money' }));
     expect(await screen.findByText('TRANSFER')).toBeTruthy();
   });
 });

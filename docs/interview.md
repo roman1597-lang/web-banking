@@ -273,3 +273,11 @@ questions an interviewer would ask about it, with the answer.
 - **"Why does 429 TOO_MANY_TRIES disable Verify until a resend?"** Five wrong tries spend that passcode (D10); only a new one gets new tries, so the button would only fail again.
 - **"Why a deadline in the countdown, not a counter?"** A timer can fire late; `until - now` stays right, a `left - 1` per tick drifts.
 - **"What went wrong on the way?"** The first countdown test faked every timer, React's effect scheduler too: under a loaded run the interval was not set yet when the test moved the clock. Faking only `setInterval` and `Date` fixed it; 5 full runs green.
+
+## `feat/client-dashboard`: Dashboard, loading skeleton, empty, 500 + Retry (rows 3a-3c, 5c; 2026-11-22)
+
+- **What:** `client/src/pages/Dashboard.tsx`: the Balance card with "Send money", "Recent transactions" (Date, With, signed Amount, received in green) or "No transactions yet"; `DashboardSkeleton`, the same frame with grey bars; `src/api/dates.ts`, "21 Nov 2026, 09:30" in the viewer's zone.
+- **"Who fetches the account?"** The login guard (`RequireLogin`, #73): it must ask `GET /api/account` anyway, since the cookie is httpOnly. It owns the 500 board with Retry; the page only draws the data it hands down.
+- **"Why a skeleton in the page's own frame?"** The bars sit where the numbers will be, so nothing jumps when the data comes (D103); 10 rows is the most the list holds (D10).
+- **"Does the client sort the rows?"** No: the server sends the last 10, newest first (D10); the test checks the order is kept.
+- **"What went wrong on the way?"** The "Send money" test clicked the skeleton's link, which React replaced a moment later: a click on a removed node does nothing. The test now waits for the balance first.
