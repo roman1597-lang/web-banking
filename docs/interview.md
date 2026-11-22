@@ -183,3 +183,9 @@ questions an interviewer would ask about it, with the answer.
 - **What:** the session-log row for 2026-11-22 and a D99 note: PRs merged before today need no interview card.
 - **"What did the AI get wrong?"** Earlier phases left a too-low amount cap, an unbuilt decision (D64), a restart-breaking seed and an untested High finding (D61); this session gave a Figma step too vague to follow.
 - **"What caught them?"** Two subagents that compared the repo against its own decisions and spec, and your question.
+## `chore/audit-lessons`: rules from the phase 1-4 audit; `.env` deny at any depth (2026-11-22)
+
+- **What:** five rules in AGENTS.md (edge tests per spec limit, keep coverage when cutting tests, a tick names its proof, a decision gets its task the day it is made, a phase-end audit) and `.claude/settings.json` denying `**/.env`.
+- **"Why rules, not just fixes?"** Each audit finding came from a missing habit: a fix closes one bug; a rule stops the next one of its kind.
+- **"What was wrong with `Read(./.env)`?"** Claude Code resolves `./` against the session's working directory, and sessions start in GitProject (D50), so it never meant this app's `.env`; `**/.env` matches at any depth under the working directory.
+- **"Why is this PR guarded?"** AGENTS.md and `.claude/` steer the agent and guard secrets (D84, D55): the developer merges it.
