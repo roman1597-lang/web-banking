@@ -31,6 +31,10 @@ export function corsFor(appOrigin: string): RequestHandler {
     // any requested header.
     methods: ['GET', 'POST'],
     allowedHeaders: ['Content-Type', 'Idempotency-Key'],
+    // Access-Control-Expose-Headers: across origins the page reads only
+    // safelisted response headers (Content-Type and a few others). A 429's
+    // wait (Retry-After) is not one, so without this it reads as null.
+    exposedHeaders: ['Retry-After'],
   });
 }
 
