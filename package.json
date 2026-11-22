@@ -5,7 +5,8 @@
   "scripts": {
     "lint:api": "redocly lint",
     "test": "npm test -w server",
-    "typecheck": "npm run typecheck -w server"
+    "typecheck": "npm run typecheck -w server && npm run typecheck -w client",
+    "build": "npm run build -w client"
   },
   "repository": {
     "type": "git",
@@ -19,7 +20,8 @@
   "homepage": "https://github.com/roman1597-lang/web-banking#readme",
   "private": true,
   "workspaces": [
-    "server"
+    "server",
+    "client"
   ],
   "devDependencies": {
     "@redocly/cli": "2.77.0"
