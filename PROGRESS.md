@@ -41,7 +41,8 @@ the spec (openapi-typescript). D64 built now: optional `Idempotency-Key` on
 `POST /transfers`; reuse with another body 422 `IDEMPOTENCY_KEY_REUSED`;
 kept 24 h; Transfer 500 gets Retry with the same key. D107 a lost sign-up
 password: the passcode step asks for it. D8 Playwright; D108 E2E logs in as
-seed users (D98), sign-up stops at the passcode step.
+seed users (D98), sign-up stops at the passcode step. D109 client tests:
+Vitest unit tests for logic, in CI; page tests run once per page, not in CI.
 
 Open, each decided when its phase starts (★ = recommended):
 
@@ -80,7 +81,7 @@ receive money; signing up again resends the code.
 
 - [x] Learning file `exports/116` (Part 0 first; also D7, and phase 4's E1-E3)
 - [x] Kickoff: D7, D8, D64, D104-D108 (2026-11-22)
-- [ ] D64 in spec + server (tests first); design.md, transfer.svg, E3 get the Retry
+- [x] D64 in spec + server (tests first, #68); design.md, transfer.svg get the Retry (#69)
 - [ ] React + TS + MUI app for the 5 pages (`docs/design/`); Cursor trial (`AI_LEARNING.md`)
 - [ ] Protected routes; sign out clears the session; MCP `playwright` (D43), `mongodb` (D102)
 - [ ] Last (phase 13, D77): D8's E2E path, sign up -> login -> transfer -> sign out

@@ -1,0 +1,44 @@
+// The text users see for an error (D105): the client owns it. Fields are
+// keyed by `details[].field`, banners by `code`; the server's `message` is
+// for developers and is never shown or compared.
+
+const FIELD_TEXT: Record<string, string> = {
+  email: 'Enter a valid email address.',
+  toEmail: 'Enter a valid email address.',
+  password: 'Use 15 to 64 characters.',
+  phone: 'Use the international format, such as +972501234567.',
+  passcode: 'Use the 6-digit passcode from the email.',
+  amountAgorot: 'Enter an amount of at least ₪0.01.',
+  body: 'Some fields are invalid.',
+};
+
+/** The text under one field of a 400 VALIDATION_FAILED. */
+export function fieldText(field: string): string {
+  return FIELD_TEXT[field] ?? 'Check this field.';
+}
+
+const OOPS = 'Something went wrong on our side.';
+
+// The banner texts of docs/design.md, section 1, by code.
+const BANNER_TEXT: Record<string, string> = {
+  VALIDATION_FAILED: 'Some fields are invalid.',
+  EMAIL_TAKEN: 'This email is already registered.',
+  INVALID_PASSCODE: 'The passcode is wrong.',
+  PASSCODE_EXPIRED: 'The passcode has expired. Ask for a new one.',
+  TOO_MANY_TRIES: 'Too many wrong tries. Ask for a new passcode.',
+  RESEND_TOO_SOON: 'Wait a minute before asking for a new passcode.',
+  INVALID_CREDENTIALS: 'The email or password is wrong.',
+  EMAIL_NOT_VERIFIED: 'Verify your email first.',
+  TOO_MANY_ATTEMPTS: 'Too many failed logins. Try again later.',
+  NOT_LOGGED_IN: 'You are not logged in.',
+  INVALID_REFRESH: 'Log in again.',
+  INSUFFICIENT_FUNDS: 'The amount is more than your balance.',
+  RECEIVER_NOT_FOUND: 'No verified account has that email.',
+  SELF_TRANSFER: 'You cannot send money to yourself.',
+  INTERNAL_ERROR: OOPS,
+};
+
+/** The text for an error code; an unknown code gets the 500 text. */
+export function bannerText(code: string): string {
+  return BANNER_TEXT[code] ?? OOPS;
+}
