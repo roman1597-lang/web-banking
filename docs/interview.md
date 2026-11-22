@@ -265,3 +265,11 @@ questions an interviewer would ask about it, with the answer.
 - **"Why is a 409 under Email, with no banner?"** It is about one field, and "Log in instead" is the fix; a banner would repeat it (design.md section 1).
 - **"Why the server's email in step 2?"** It trims and lowercases (D62); the page shows what was saved, and verify sends the same text.
 - **"How was it checked?"** 7 page tests once (D109: 201/200, loading, 400, 409, 429, 500 + offline). `FormEvent` is deprecated in React 19's types; both pages use `SubmitEvent` now.
+
+## `feat/client-passcode`: Registration step 2, passcode and resend (rows 2b-2c, 6b; D107, 2026-11-22)
+
+- **What:** `client/src/pages/Passcode.tsx` at `/signup/passcode`: "We sent a 6-digit passcode to ...", Passcode, Verify, "Send a new passcode"; boards 7-15. A Password field appears only when the remembered one is gone (D107).
+- **"Why can the password be gone?"** It lived in `SignupFlow`'s memory; a reload clears memory but keeps navigation state (the email). Verify needs the sign-up's password (D61), so the page asks.
+- **"Why does 429 TOO_MANY_TRIES disable Verify until a resend?"** Five wrong tries spend that passcode (D10); only a new one gets new tries, so the button would only fail again.
+- **"Why a deadline in the countdown, not a counter?"** A timer can fire late; `until - now` stays right, a `left - 1` per tick drifts.
+- **"What went wrong on the way?"** The first countdown test faked every timer, React's effect scheduler too: under a loaded run the interval was not set yet when the test moved the clock. Faking only `setInterval` and `Date` fixed it; 5 full runs green.
