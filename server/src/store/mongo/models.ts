@@ -1,8 +1,23 @@
-// The Mongoose models of the `transfers`, `refreshtokens` and
-// `loginattempts` collections (docs/db-schema.yaml). The accounts model
+// The Mongoose models of the `transfers`, `refreshtokens`, `idempotencykeys`
+// and `loginattempts` collections (docs/db-schema.yaml). The accounts model
 // lives in account-model.ts.
 
-import { type Connection, type Model, Schema, Types } from 'mongoose';
+// `mongo` = the MongoDB driver that Mongoose wraps; its error class tells
+// a duplicate-key refusal apart from a real failure.
+import { type Connection, type Model, mongo, Schema, Types } from 'mongoose';
+import type { Transfer } from '../store';
+
+/** 11000 = MongoDB's "duplicate key" error code: a unique index refused
+ * the write. */
+export function isDuplicateKey(error: unknown): boolean {
+  return error instanceof mongo.MongoServerError && error.code === 11000;
+}
+
+/** A stored transfer in the interface's shape: `_id` becomes `id`. */
+export function toTransfer(doc: TransferDoc): Transfer {
+  const { _id, ...rest } = doc;
+  return { id: _id.toHexString(), ...rest };
+}
 
 /** A transfer as stored: `_id` is the API's `Transaction.id` (D15). */
 export interface TransferDoc {
@@ -52,6 +67,28 @@ const refreshTokenSchema = new Schema<RefreshTokenDoc>(
 // Cleanup only: the deletion can lag, so tokens.ts still checks the date.
 refreshTokenSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
+/** A used Idempotency-Key (D64): which transfer it made, kept 24 hours. */
+export interface IdempotencyKeyDoc {
+  fromEmail: string;
+  key: string;
+  transferId: Types.ObjectId;
+  createdAt: Date;
+}
+
+const idempotencyKeySchema = new Schema<IdempotencyKeyDoc>(
+  {
+    fromEmail: { type: String, required: true },
+    key: { type: String, required: true },
+    transferId: { type: Schema.Types.ObjectId, required: true },
+    createdAt: { type: Date, required: true },
+  },
+  { versionKey: false, strict: 'throw' },
+);
+// One key per sender; two requests with the same key cannot both commit.
+idempotencyKeySchema.index({ fromEmail: 1, key: 1 }, { unique: true });
+// The TTL monitor deletes a key 24 hours after its transfer (D64).
+idempotencyKeySchema.index({ createdAt: 1 }, { expireAfterSeconds: 86_400 });
+
 /** One counted login failure (DbLoginAttempt); `key` = email: or ip:. */
 export interface LoginAttemptDoc {
   key: string;
@@ -76,9 +113,10 @@ export interface Models {
   transfers: Model<TransferDoc>;
   refreshTokens: Model<RefreshTokenDoc>;
   loginAttempts: Model<LoginAttemptDoc>;
+  idempotencyKeys: Model<IdempotencyKeyDoc>;
 }
 
-/** The three models on `connection`; resolves once their indexes exist. */
+/** The four models on `connection`; resolves once their indexes exist. */
 export async function otherModels(connection: Connection): Promise<Models> {
   const transfers = connection.model('Transfer', transferSchema, 'transfers');
   const refreshTokens = connection.model(
@@ -91,8 +129,15 @@ export async function otherModels(connection: Connection): Promise<Models> {
     loginAttemptSchema,
     'loginattempts',
   );
-  await Promise.all(
-    [transfers, refreshTokens, loginAttempts].map((m) => m.init()),
+  const idempotencyKeys = connection.model(
+    'IdempotencyKey',
+    idempotencyKeySchema,
+    'idempotencykeys',
   );
-  return { transfers, refreshTokens, loginAttempts };
+  await Promise.all(
+    [transfers, refreshTokens, loginAttempts, idempotencyKeys].map((m) =>
+      m.init(),
+    ),
+  );
+  return { transfers, refreshTokens, loginAttempts, idempotencyKeys };
 }

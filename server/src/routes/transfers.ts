@@ -5,7 +5,7 @@ import { Router } from 'express';
 import type { Deps } from '../app';
 import { requireLogin, viewerEmail } from '../auth';
 import { sendMoney } from '../services/transfer';
-import { parseBody, TransferRequest } from '../validation';
+import { parseBody, TransferHeaders, TransferRequest } from '../validation';
 
 // Builds the transfer routes; app.ts calls it and mounts the result.
 export function transferRoutes(deps: Deps): Router {
@@ -21,7 +21,13 @@ export function transferRoutes(deps: Deps): Router {
     // 201 = "Created" (a new transfer record). The sender is the logged-in
     // user, never taken from the body, so nobody can send as someone else.
     // `sendMoney` does the real work; `await` waits for it.
-    res.status(201).json(await sendMoney(deps, viewerEmail(res), input));
+    // D64: the optional Idempotency-Key header, checked like a body field.
+    // `req.get(name)` = the header's value, or undefined.
+    const headers = parseBody(TransferHeaders, {
+      'Idempotency-Key': req.get('Idempotency-Key'),
+    });
+    const key = headers['Idempotency-Key'];
+    res.status(201).json(await sendMoney(deps, viewerEmail(res), input, key));
   });
   // Hand the group of routes back to app.ts.
   return router;

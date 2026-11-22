@@ -135,3 +135,30 @@ components:
           type: string
           format: date-time
           description: at + 15 minutes, the end of the window
+    DbIdempotencyKey:
+      type: object
+      description: |
+        A used `Idempotency-Key` on POST /transfers (D64). Written in the
+        transfer's own transaction, so a key exists only for money that
+        moved. The same key again with the same receiver and amount
+        returns the first transfer; another body is 422.
+      x-collection: idempotencykeys
+      x-indexes:
+        - '{ fromEmail: 1, key: 1 }, unique: one key per sender'
+        - '{ createdAt: 1 }, expireAfterSeconds 86400: kept 24 hours (D64)'
+      required: [fromEmail, key, transferId, createdAt]
+      properties:
+        fromEmail:
+          type: string
+          example: dana@example.com
+        key:
+          type: string
+          maxLength: 255
+          example: 3f2b8c1e-6d4a-4f7e-9b1c-2a5d8e7f0c13
+        transferId:
+          type: string
+          description: the `_id` of the transfer this key made
+        createdAt:
+          type: string
+          format: date-time
+          description: the transfer's time; the TTL counts from it

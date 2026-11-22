@@ -196,3 +196,11 @@ questions an interviewer would ask about it, with the answer.
 - **"Why one Render service?"** Same origin: `SameSite=Lax` cookies flow and no CORS; the client calls relative `/api` URLs.
 - **"Why does D64 change the Transfer 500 board?"** With a key, a repeat returns the first result instead of a second debit, so a Retry is safe only when it resends the same key.
 - **"Why does the client own field text?"** The server's Zod text is for developers; the client switches on `field` + rule, never on `message`.
+
+## `feat/idempotency-key`: `Idempotency-Key` on POST /transfers (D64, 2026-11-22)
+
+- **What:** an optional header; the same key again returns the first 201, another body with it is 422 `IDEMPOTENCY_KEY_REUSED`; keys live 24 h in `idempotencykeys` (TTL index), one per sender (unique index).
+- **"Why store the key inside the transfer's transaction?"** Then a key exists only for money that moved: a refused or failed transfer leaves no key, so its retry simply runs again.
+- **"Two requests with the same key at once?"** Both debit the same account, so MongoDB's write conflict makes one transaction rerun; the rerun finds the key and returns the first transfer. If the other commits after this one started, the unique index refuses the copy and the store runs once more. The test sends two at once: one transfer.
+- **"Why compare receiver and amount on a repeat?"** A key names one request; a changed amount under an old key is a client bug, and replaying the old result would hide it.
+- **"Why 24 hours?"** Long enough for any real retry; the TTL monitor deletes old keys, like the refresh tokens (D101).

@@ -302,8 +302,24 @@ paths:
       description: |
         Rows 5a-5c. Moves `amountAgorot` from the viewer to the receiver.
         A refused transfer changes neither balance. The 201 body is the
-        sender's view, so its amount is negative.
+        sender's view, so its amount is negative. With an `Idempotency-Key`
+        (D64), a repeat of the same request within 24 hours returns the
+        first transfer's 201 instead of moving the money again.
       operationId: createTransfer
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: |
+            A key the client makes per transfer (e.g. a UUID) and resends
+            on a retry. Kept for 24 hours per sender. The same key with
+            another body is 422 `IDEMPOTENCY_KEY_REUSED` (D64).
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+            pattern: '^[!-~]+$'
+          example: 3f2b8c1e-6d4a-4f7e-9b1c-2a5d8e7f0c13
       requestBody:
         required: true
         content:
@@ -324,8 +340,9 @@ paths:
         '422':
           description: |
             Valid input that a rule refuses: `INSUFFICIENT_FUNDS`,
-            `RECEIVER_NOT_FOUND` (no verified account has that email) or
-            `SELF_TRANSFER` (D10).
+            `RECEIVER_NOT_FOUND` (no verified account has that email),
+            `SELF_TRANSFER` (D10) or `IDEMPOTENCY_KEY_REUSED` (the key was
+            used for another body, D64).
           content:
             application/json:
               schema:
@@ -343,6 +360,10 @@ paths:
                   value:
                     code: SELF_TRANSFER
                     message: You cannot send money to yourself.
+                idempotencyKeyReused:
+                  value:
+                    code: IDEMPOTENCY_KEY_REUSED
+                    message: This Idempotency-Key was already used for another transfer.
         default:
           $ref: '#/components/responses/Unexpected'
 components:
@@ -513,6 +534,7 @@ components:
             - INSUFFICIENT_FUNDS
             - RECEIVER_NOT_FOUND
             - SELF_TRANSFER
+            - IDEMPOTENCY_KEY_REUSED
             - NOT_FOUND
             - INTERNAL_ERROR
         message:

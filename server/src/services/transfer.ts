@@ -34,6 +34,8 @@ const refused = {
   // key: the code the store returns. Value: the text shown to the user.
   INSUFFICIENT_FUNDS: 'The amount is more than your balance.',
   RECEIVER_NOT_FOUND: 'No verified account has that email.',
+  IDEMPOTENCY_KEY_REUSED:
+    'This Idempotency-Key was already used for another transfer.',
   // `as const` closes the object: read-only, and the values are exact text.
 } as const;
 
@@ -47,6 +49,8 @@ export async function sendMoney(
   fromEmail: string,
   // The request data: who gets the money and how much.
   input: TransferInput,
+  // The optional Idempotency-Key header (D64).
+  idempotencyKey?: string,
 ) {
   // 422 = "Unprocessable": the request is well-formed but not allowed.
   // Sending money to yourself is refused here, before the store is called.
@@ -83,12 +87,20 @@ export async function sendMoney(
   // The store does the check-and-move in one step. It answers 'done' or a
   // refusal code.
   // `await` = wait for the Promise to finish, then give its value.
-  const result = await deps.store.transfer(transfer);
+  const result = await deps.store.transfer(transfer, idempotencyKey);
+  // D64: a repeated key returns the first transfer, in the same view.
+  // `typeof result === 'object'` = the replay case, the only non-text one.
+  if (typeof result === 'object') return senderView(result.replayed);
   // Here `result` is narrowed to the two refusal strings, so it is a valid key
   // of `refused` (as the error code and as the message lookup).
   // `!==` = not equal: anything except 'done' is a refusal.
   // `refused[result]` = look up the message for that code.
   if (result !== 'done') throw new ApiError(422, result, refused[result]);
+  return senderView(transfer);
+}
+
+/** The 201 body: the sender's view of `transfer`. */
+function senderView(transfer: Transfer) {
   // The reply is the SENDER's view: the amount is negative.
   // `-` in front of the number flips its sign.
   // `return` hands this object back to the caller (the route).
