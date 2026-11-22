@@ -3,26 +3,16 @@
 // and the same key whenever the same body goes again after a 500 or no
 // answer. If the first request committed before the failure, the server
 // then answers with that transfer instead of moving the money twice.
-import {
-  Alert,
-  Button,
-  CircularProgress,
-  Link,
-  Paper,
-  Stack,
-  TextField,
-  Typography,
-} from '@mui/material';
-import { type ReactNode, type SubmitEvent, useState } from 'react';
-import { Link as RouterLink, useNavigate } from 'react-router';
-import { formatWhen } from '../api/dates';
+import { Button, CircularProgress, Stack, TextField } from '@mui/material';
+import { type SubmitEvent, useState } from 'react';
+import { useNavigate } from 'react-router';
 import { fieldErrors } from '../api/errors';
 import { ApiError, SessionEnded, api } from '../api/http';
-import { formatShekels, toAgorot } from '../api/money';
+import { toAgorot } from '../api/money';
 import type { components } from '../api/schema';
 import { useAccount } from '../auth/RequireLogin';
-import { AppLayout } from '../components/AppLayout';
 import { ErrorBanner } from '../components/ErrorBanner';
+import { TransferCard, TransferDone, backLink } from './TransferDone';
 
 type TransferRequest = components['schemas']['TransferRequest'];
 type Transaction = components['schemas']['Transaction'];
@@ -32,26 +22,6 @@ type Unsure = { key: string; body: TransferRequest };
 
 const sameBody = (a: TransferRequest, b: TransferRequest) =>
   a.toEmail === b.toEmail && a.amountAgorot === b.amountAgorot;
-
-/** The card both views share, in the logged-in frame. */
-function Card(props: { email: string; children: ReactNode }) {
-  return (
-    <AppLayout email={props.email}>
-      <Paper variant="outlined" sx={{ p: 4, maxWidth: 480, mx: 'auto' }}>
-        <Typography variant="h5" component="h1" sx={{ mb: 3 }}>
-          Send money
-        </Typography>
-        {props.children}
-      </Paper>
-    </AppLayout>
-  );
-}
-
-const back = (
-  <Link component={RouterLink} to="/dashboard" sx={{ textAlign: 'center' }}>
-    Back to dashboard
-  </Link>
-);
 
 export function Transfer() {
   const account = useAccount();
@@ -111,44 +81,27 @@ export function Transfer() {
   }
 
   if (done)
-    return (
-      <Card email={account.email}>
-        <Alert severity="success" sx={{ mb: 3 }}>
-          Transfer done
-        </Alert>
-        <Stack direction="row" spacing={2} sx={{ mb: 3 }}>
-          <Typography variant="body2" color="text.secondary">
-            {formatWhen(done.createdAt)}
-          </Typography>
-          <Typography variant="body2" sx={{ flexGrow: 1 }}>
-            {done.counterpartyEmail}
-          </Typography>
-          {/* The sender's view: negative (spec, 201). */}
-          <Typography variant="body2">{formatShekels(done.amountAgorot, { signed: true })}</Typography>
-        </Stack>
-        <Stack spacing={3}>
-          <Button variant="contained" size="large" onClick={sendAnother}>
-            Send another
-          </Button>
-          {back}
-        </Stack>
-      </Card>
-    );
+    return <TransferDone email={account.email} row={done} onAnother={sendAnother} />;
 
   const under = error ? fieldErrors(error.code, error.details) : {};
   // A 422 that belongs to a field shows only there; anything else gets the
   // banner (a 400 gets both).
   const banner =
     error !== null && (error.code === 'VALIDATION_FAILED' || Object.keys(under).length === 0);
+  // Retry resends the unsure body, so it shows only while the form still
+  // holds that body (audit 2026-11-22). An edited form sends with Send: a
+  // new key, unless edited back to the same body (then the same key, D64).
+  const retry =
+    unsure && sameBody(unsure.body, { toEmail, amountAgorot: toAgorot(amount) ?? -1 }) ? unsure : null;
 
   return (
-    <Card email={account.email}>
+    <TransferCard email={account.email}>
       {banner && error && (
         <ErrorBanner
           error={error}
           action={
-            unsure && (
-              <Button color="inherit" disabled={busy} onClick={() => void post(unsure)}>
+            retry && (
+              <Button color="inherit" disabled={busy} onClick={() => void post(retry)}>
                 Retry
               </Button>
             )
@@ -183,8 +136,8 @@ export function Transfer() {
         >
           Send
         </Button>
-        {back}
+        {backLink}
       </Stack>
-    </Card>
+    </TransferCard>
   );
 }
