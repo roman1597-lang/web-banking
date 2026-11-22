@@ -55,7 +55,11 @@ decisions.
    errors per endpoint, each file at most 150 lines. Commit them as the
    first commit on the task's branch (step 4 names it). Never change a
    test to make the code pass: a test that looks wrong goes to the
-   developer with the reason.
+   developer with the reason. Test each spec limit at its edge: the
+   maximum passes, one past it fails (a hand-copied cap drifted, #62).
+   Cutting tests keeps one assertion for each decision or review finding
+   they covered (D61 went untested after #25). A box is ticked only with
+   the test or request that asserts it, named in the PR.
 4. **Build**, run every check (the commands above), and fix until they
    pass. One endpoint per PR, at most 300 added lines. Commit on its own
    branch, `<type>/<short-name>` with type `feat`, `fix`, `docs`, `test`
@@ -78,9 +82,17 @@ decisions.
    (it breaks a decision, the spec or a vendor limit), pick the
    recommended one yourself, add it to "Decided" marked "auto-picked (no
    viable alternative)", and say so in one line.
+   A decision that needs code gets its task box or ledger row the day it
+   is made (D64 was decided, never built). When one closes, grep the repo
+   for its ID and fix any text that still calls it open. A swap of a
+   dependency (memory -> MongoDB) re-checks start-up and restart (#64).
 6. **Blocked?** Move to another task that needs no open decision. Stop
    only when every remaining task waits on him, and say which decisions.
-7. **Phase end is a break (D49).** Stop, show him what the phase built
+7. **Phase end is a break (D49).** First run a read-only audit subagent
+   over every phase so far: decisions built as decided, spec vs server,
+   each tick vs its proof, and promises ("later", "TODO", "flaky") with
+   no ledger row or task (the 2026-11-22 audit found 24). Fix or file
+   each finding. Then stop, show him what the phase built
    with `/phase-report` (what was built with each check's result,
    decisions, what you got wrong, how to see it himself), and hand him the
    phase's done-when check, the explain-back (3 questions on your diff of the auth
