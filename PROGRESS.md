@@ -36,16 +36,16 @@ a phase quiz in `exports/`, sized to the phase (his ask 2026-11-19: phase 3 has 
 
 **2026-11-22, phase 5 kickoff (his picks):** D7 (reopened, `exports/123`):
 client on Vercel at `app.<domain>`, API on Render at `api.<domain>`: one
-site, so the Lax cookies stay; `cors` for `APP_ORIGIN` only, with
-credentials; a POST with another `Origin` gets 403 `FOREIGN_ORIGIN`; the
-domain's source is open (WB-72). D104 Vite SPA, React Router.
-D105 the client maps field + rule to its own text (WB-56). D106 types from
-the spec (openapi-typescript). D64 built now: optional `Idempotency-Key` on
-`POST /transfers`; reuse with another body 422 `IDEMPOTENCY_KEY_REUSED`;
-kept 24 h; Transfer 500 gets Retry with the same key. D107 a lost sign-up
-password: the passcode step asks for it. D8 Playwright; D108 E2E logs in as
-seed users (D98), sign-up stops at the passcode step. D109 client tests:
-Vitest unit tests for logic, in CI; page tests run once per page, not in CI.
+site, so the Lax cookies stay; `cors` for `APP_ORIGIN` only; a POST with
+another `Origin` gets 403 `FOREIGN_ORIGIN`; domain: WB-72. D104 Vite SPA,
+React Router. D105 the client maps field + rule to its own text (WB-56).
+D106 types from the spec (openapi-typescript). D64 built now: optional
+`Idempotency-Key` on `POST /transfers`; reuse with another body 422
+`IDEMPOTENCY_KEY_REUSED`; kept 24 h; Transfer 500 gets Retry with the same
+key. D107 a lost sign-up password: the passcode step asks for it. D8
+Playwright; D108 E2E logs in as seed users (D98), sign-up stops at the
+passcode step; D110 on an in-memory MongoDB. D109 client tests: Vitest
+unit tests for logic, in CI; page tests run once per page, not in CI.
 
 Open, each decided when its phase starts (★ = recommended):
 
@@ -87,7 +87,7 @@ receive money; signing up again resends the code.
 - [x] D64 in spec + server (tests first, #68); design.md, transfer.svg get the Retry (#69)
 - [ ] React + TS + MUI app for the 5 pages (`docs/design/`); Cursor trial (`AI_LEARNING.md`)
 - [ ] Protected routes; sign out clears the session; MCP `playwright` (D43), `mongodb` (D102)
-- [ ] Last (phase 13, D77): D8's E2E path, sign up -> login -> transfer -> sign out
+- [x] Last (phase 13, D77): D8's E2E path, sign up (to the passcode, D108) -> login -> transfer -> sign out (`client/e2e`, headless x2)
 
 **Done when:** each requirement row works in the browser; `tsc --noEmit` is clean; logged out, the
 dashboard URL lands on login; E2E passes headless twice. **Watch AI for:** client-only validation;
