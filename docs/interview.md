@@ -211,3 +211,10 @@ questions an interviewer would ask about it, with the answer.
 - **"Why is Retry safe now?"** Retry resends the same `Idempotency-Key`; if the first request committed, the server returns that transfer instead of a second debit.
 - **"Why no board for IDEMPOTENCY_KEY_REUSED?"** The client makes a new key per transfer and reuses it only for the same body, so only a client bug can get it.
 - **"Proof?"** The design check ran twice more (working tree and a fresh worktree): missing 0, not in the spec 0, failures 0.
+
+## `feat/serve-client`: Express serves the built client (D7, 2026-11-22)
+
+- **What:** with `client/dist` built, Express serves its files, and any other GET outside `/api` gets `index.html`; `/api` paths and other methods keep the JSON 404 (D96).
+- **"Why send index.html for /dashboard?"** The page doesn't exist as a file: React Router reads the URL in the browser and shows the right page. Without this fallback a reload on /dashboard is a 404.
+- **"Why keep /api out of the fallback?"** A typo in an API call must still get the JSON error the client can read, not an HTML page that fails to parse.
+- **"And with no build?"** `clientDir` stays unset and the server is API-only, as before.

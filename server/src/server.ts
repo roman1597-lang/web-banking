@@ -4,6 +4,9 @@
 // "Wiring" = creating the real store, mailer and clock and handing them to
 // createApp. This is the entry point: `node` starts running here.
 // Each line imports one function or value from another file in this project.
+// `existsSync` = does this path exist? `resolve` = an absolute path.
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { createApp } from './app';
 import { systemClock } from './clock';
 import { loadSettings } from './config';
@@ -16,6 +19,9 @@ import { createMongoStore } from './store/mongo/store';
 // style, `await` is only allowed inside an async function.)
 // `async function` = returns a Promise; `: Promise<void>` = finishes with no
 // value.
+// client/dist, seen from this file once compiled (server/dist/src/).
+const clientDist = resolve(__dirname, '../../../client/dist');
+
 async function main(): Promise<void> {
   // `process.env` = the environment variables of this Node process, filled
   // from server/.env by `node --env-file`. loadSettings checks them and
@@ -53,6 +59,8 @@ async function main(): Promise<void> {
       passcodeKey: settings.passcodeKey,
       jwtSecret: settings.jwtSecret,
       secureCookies: settings.secureCookies,
+      // D7: serve the built client when `npm run build` made it.
+      ...(existsSync(clientDist) ? { clientDir: clientDist } : {}),
     },
   });
   // Start accepting HTTP connections on the port. The arrow function is a
