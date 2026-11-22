@@ -143,22 +143,22 @@
 <text x="10472" y="164" font-family="Roboto" font-size="14" font-weight="400" fill="#ffffff" text-anchor="end">sender@example.com</text>
 <rect x="10496" y="144" width="112" height="32" rx="4" fill="none" stroke="#ffffff"/>
 <text x="10552" y="164" font-family="Roboto" font-size="14" font-weight="500" fill="#ffffff" text-anchor="middle">Log out</text>
-<rect x="9648" y="240" width="544" height="528" rx="8" fill="#ffffff" stroke="#e0e0e0"/>
+<rect x="9648" y="240" width="544" height="504" rx="8" fill="#ffffff" stroke="#e0e0e0"/>
 <text x="9680" y="296" font-family="Roboto" font-size="24" font-weight="500" fill="#212121">Send money</text>
-<rect x="9680" y="320" width="480" height="72" rx="4" fill="#fdeded"/>
+<rect x="9680" y="320" width="480" height="48" rx="4" fill="#fdeded"/>
 <circle cx="9704" cy="344" r="8" fill="#d32f2f"/>
 <text x="9728" y="348" font-family="Roboto" font-size="14" font-weight="400" fill="#5f2120">Something went wrong on our side.</text>
-<text x="9728" y="372" font-family="Roboto" font-size="14" font-weight="400" fill="#5f2120">Check your recent transactions before you send again.</text>
-<text x="9680" y="432" font-family="Roboto" font-size="14" font-weight="400" fill="#666666">To (email)</text>
-<rect x="9680" y="440" width="480" height="56" rx="4" fill="#ffffff" stroke="#c4c4c4"/>
-<text x="9696" y="472" font-family="Roboto" font-size="16" font-weight="400" fill="#212121">receiver@example.com</text>
-<text x="9680" y="552" font-family="Roboto" font-size="14" font-weight="400" fill="#666666">Amount (₪)</text>
-<rect x="9680" y="560" width="480" height="56" rx="4" fill="#ffffff" stroke="#c4c4c4"/>
-<text x="9696" y="592" font-family="Roboto" font-size="16" font-weight="400" fill="#212121">10.50</text>
-<text x="9680" y="636" font-family="Roboto" font-size="12" font-weight="400" fill="#666666">Up to 2 decimals, such as 10.50</text>
-<rect x="9680" y="656" width="480" height="48" rx="4" fill="#1976d2"/>
-<text x="9920" y="684" font-family="Roboto" font-size="15" font-weight="500" fill="#ffffff" text-anchor="middle">Send</text>
-<text x="9920" y="744" font-family="Roboto" font-size="14" font-weight="500" fill="#1976d2" text-anchor="middle">Back to dashboard</text>
+<text x="10144" y="348" font-family="Roboto" font-size="14" font-weight="500" fill="#5f2120" text-anchor="end">Retry</text>
+<text x="9680" y="408" font-family="Roboto" font-size="14" font-weight="400" fill="#666666">To (email)</text>
+<rect x="9680" y="416" width="480" height="56" rx="4" fill="#ffffff" stroke="#c4c4c4"/>
+<text x="9696" y="448" font-family="Roboto" font-size="16" font-weight="400" fill="#212121">receiver@example.com</text>
+<text x="9680" y="528" font-family="Roboto" font-size="14" font-weight="400" fill="#666666">Amount (₪)</text>
+<rect x="9680" y="536" width="480" height="56" rx="4" fill="#ffffff" stroke="#c4c4c4"/>
+<text x="9696" y="568" font-family="Roboto" font-size="16" font-weight="400" fill="#212121">10.50</text>
+<text x="9680" y="612" font-family="Roboto" font-size="12" font-weight="400" fill="#666666">Up to 2 decimals, such as 10.50</text>
+<rect x="9680" y="632" width="480" height="48" rx="4" fill="#1976d2"/>
+<text x="9920" y="660" font-family="Roboto" font-size="15" font-weight="500" fill="#ffffff" text-anchor="middle">Send</text>
+<text x="9920" y="720" font-family="Roboto" font-size="14" font-weight="500" fill="#1976d2" text-anchor="middle">Back to dashboard</text>
 </g>
 <g id="board-8-transfer">
 <text x="10720" y="104" font-family="Roboto" font-size="16" font-weight="500" fill="#212121">Transfer - success (201)</text>
