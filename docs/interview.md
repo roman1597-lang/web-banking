@@ -147,3 +147,10 @@ questions an interviewer would ask about it, with the answer.
 - **What:** the import box ticked and phase 4 dated in the Status table.
 - **"How do you know the import kept the text?"** In Figma's Layers panel each label shows a T icon: a text layer, not vector outlines.
 - **"Why close before the quiz?"** The quiz and explain-back test the learner, not the build; no phase-4 box waits on them (D49 hands them over at the break).
+
+## `docs/phase5-plan`: phase 5's list, D7 moved in (2026-11-22)
+
+- **What:** phase 5's boxes, done-when, watch list and break checks replace phase 4's; D7 (hosting) is now due before phase 5.
+- **"Why decide hosting before the frontend?"** One service is same-origin: `SameSite=Lax` cookies flow and no CORS. Vercel + Render is cross-site: the cookies need `SameSite=None; Secure` and CORS with credentials, so the client's API code differs.
+- **"Is phase 6 merged into 5?"** No: only the decision moved; deploying, Docker and the public repo stay in phase 6.
+- **"Why carry phase 4's explain-back into phase 5?"** E1-E3 are about how the client reacts to errors, which phase 5 codes; you learn their material in `exports/116` first.
