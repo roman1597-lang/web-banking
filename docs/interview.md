@@ -257,3 +257,11 @@ questions an interviewer would ask about it, with the answer.
 - **"Is the API URL in the bundle a secret?"** No: Vite bakes `VITE_*` values into the public JS at build time, so they must never hold one. A build with the variable set showed the URL in the bundle.
 - **"Why read it in a function?"** Tests stub it per test (`vi.stubEnv`); in a build Vite has already replaced it with the text, so the function returns a constant.
 - **"Why the `vercel.json` rewrite?"** `/dashboard` is no file: Vercel answers `index.html`, and React Router reads the URL. Files win over rewrites (Vercel docs), so the JS and CSS still load.
+
+## `feat/client-signup`: Registration step 1, sign up (rows 1a-1c, 2a; 2026-11-22)
+
+- **What:** `client/src/pages/Registration.tsx`: `SignupFlow` (the parent route of `/signup` and `/signup/passcode`) and `SignUpStep` (Email, Password, Phone, "Create account"); every board of `registration.svg` 1-6. `AuthCard` gets the "Step 1 of 2" line.
+- **"Where does the password wait for step 2?"** In `SignupFlow`'s React state, handed down by `<Outlet context>`. Navigation state and `sessionStorage` both survive a reload, so a password there would sit in the browser; memory dies with the page, and step 2 then asks for it (D107).
+- **"Why is a 409 under Email, with no banner?"** It is about one field, and "Log in instead" is the fix; a banner would repeat it (design.md section 1).
+- **"Why the server's email in step 2?"** It trims and lowercases (D62); the page shows what was saved, and verify sends the same text.
+- **"How was it checked?"** 7 page tests once (D109: 201/200, loading, 400, 409, 429, 500 + offline). `FormEvent` is deprecated in React 19's types; both pages use `SubmitEvent` now.

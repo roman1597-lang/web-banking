@@ -9,7 +9,7 @@ import {
   Stack,
   TextField,
 } from '@mui/material';
-import { type FormEvent, useState } from 'react';
+import { type SubmitEvent, useState } from 'react';
 import { Link as RouterLink, useLocation, useNavigate } from 'react-router';
 import { fieldText } from '../api/errors';
 import { ApiError, api } from '../api/http';
@@ -34,7 +34,7 @@ export function Login() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
 
-  async function onSubmit(event: FormEvent) {
+  async function onSubmit(event: SubmitEvent) {
     event.preventDefault(); // the page stays; React sends the request
     setBusy(true);
     setError(null);
