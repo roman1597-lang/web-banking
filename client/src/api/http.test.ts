@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, SessionEnded, api, resetRefreshForTests } from './http';
 
 // A fake `fetch`: each call takes the next queued answer and is recorded.
-type Answer = { status: number; body?: unknown };
+type Answer = { status: number; body?: unknown; headers?: Record<string, string> };
 let queue: Answer[];
 let calls: { url: string; init: RequestInit }[];
 beforeEach(() => {
@@ -16,7 +16,10 @@ beforeEach(() => {
     const next = queue.shift() ?? { status: 500 };
     return new Response(
       next.body === undefined ? null : JSON.stringify(next.body),
-      { status: next.status, headers: { 'Content-Type': 'application/json' } },
+      {
+        status: next.status,
+        headers: { 'Content-Type': 'application/json', ...next.headers },
+      },
     );
   });
 });
@@ -40,6 +43,16 @@ describe('api()', () => {
     const err = await api('/transfers', { method: 'POST', json: {} }).catch((e) => e);
     expect(err).toBeInstanceOf(ApiError);
     expect(err).toMatchObject({ status: 400, code: 'VALIDATION_FAILED', details });
+  });
+
+  it('a 429 carries its Retry-After seconds (D10)', async () => {
+    queue.push({
+      status: 429,
+      body: { code: 'TOO_MANY_ATTEMPTS', message: 'x' },
+      headers: { 'Retry-After': '540' },
+    });
+    const err = await api('/auth/login', { method: 'POST', json: {} }).catch((e) => e);
+    expect(err).toMatchObject({ status: 429, retryAfterSeconds: 540 });
   });
 
   it('401: one refresh, then the request again; two 401s at once share it', async () => {

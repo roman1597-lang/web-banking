@@ -233,3 +233,10 @@ questions an interviewer would ask about it, with the answer.
 - **"Why no refresh on a 401 from /auth/?"** There a 401 is the answer (a wrong password), not an expired token: refreshing would hide the real error.
 - **"Why BigInt in toAgorot?"** It checks a long amount against the spec's 2^53 - 1 maximum (D65) exactly, instead of rounding it first.
 - **"Which tests recur?"** D109: unit tests for logic run in CI; page tests run once per page, by hand.
+
+## `feat/client-login`: app shell, login guard, Log out, Login page (2026-11-22)
+
+- **What:** routes; `RequireLogin` (asks `GET /api/account`; a failed refresh goes to Login with "Log in again."); the app bar with Log out (204 -> "You are logged out.", 401 -> "You are not logged in."); the Login page with every board of `login.svg`.
+- **"Why ask the server whether the user is logged in?"** The cookie is httpOnly: JavaScript can't see it, so only `GET /api/account` can answer.
+- **"Why one banner for a wrong email or password?"** A message under one field would tell an attacker which emails have accounts (E1).
+- **"How was it checked?"** Page tests once (D109: 8 tests, jsdom), then Chrome driven by Playwright against the real API: logged-out /dashboard landed on Login with "Log in again.", a wrong password showed one banner, a reload on /login worked.
