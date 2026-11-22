@@ -225,3 +225,11 @@ questions an interviewer would ask about it, with the answer.
 - **"Why commit the generated types?"** `tsc` then checks the client against the spec in CI without network; `npm run gen:types -w client` refreshes them after a spec change.
 - **"Why `npx openapi-typescript@7.13.0`, not a dev dependency?"** Its peer range is TypeScript 5, and the client uses 7: run in its own temp folder, it needs neither `--force` nor a downgrade.
 - **"What did the install change for the server?"** No locked version: a script compared every package in the old and new lockfile.
+
+## `test/client-api`: the client's API layer, tests first (D109, 2026-11-22)
+
+- **What:** `client/src/api/`: `money.ts` (text -> agorot with BigInt, `₪5,230.00` formatting), `http.ts` (relative `/api` calls, `ApiError` by code, one shared refresh then one retry, `SessionEnded`), `errors.ts` (the client's own field and banner texts, D105); Vitest unit tests, in CI.
+- **"Why one shared refresh?"** The refresh token works once (D32, D95): two parallel refreshes log the user out, so every 401 waits for the same promise. The test fires two 401s at once and counts one refresh.
+- **"Why no refresh on a 401 from /auth/?"** There a 401 is the answer (a wrong password), not an expired token: refreshing would hide the real error.
+- **"Why BigInt in toAgorot?"** It checks a long amount against the spec's 2^53 - 1 maximum (D65) exactly, instead of rounding it first.
+- **"Which tests recur?"** D109: unit tests for logic run in CI; page tests run once per page, by hand.

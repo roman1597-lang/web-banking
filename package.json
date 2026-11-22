@@ -4,7 +4,7 @@
   "description": "",
   "scripts": {
     "lint:api": "redocly lint",
-    "test": "npm test -w server",
+    "test": "npm test -w server && npm test -w client",
     "typecheck": "npm run typecheck -w server && npm run typecheck -w client",
     "build": "npm run build -w client"
   },
