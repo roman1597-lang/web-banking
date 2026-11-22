@@ -90,9 +90,10 @@ export const LoginRequest = z.object({
 export const TransferRequest = z.object({
   toEmail: Email,
   // number, whole (no decimals: money is integer agorot), 1 or more, at most
-  // the limit. `9_007_199_254` - the `_` is a digit separator, ignored.
+  // the spec's 2^53 - 1 (D65): `Number.MAX_SAFE_INTEGER`, the largest whole
+  // number JavaScript holds exactly.
   // `.int()` = whole number; `.min(1)` / `.max(...)` = the range limits.
-  amountAgorot: z.number().int().min(1).max(9_007_199_254),
+  amountAgorot: z.number().int().min(1).max(Number.MAX_SAFE_INTEGER),
 });
 
 /** Spec `EmailOnly`. */
