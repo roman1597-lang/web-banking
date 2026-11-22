@@ -37,8 +37,8 @@ a phase quiz in `exports/`, sized to the phase (his ask 2026-11-19: phase 3 has 
 **2026-11-22, phase 5 kickoff (his picks):** D7 (reopened, `exports/123`):
 client on Vercel at `app.<domain>`, API on Render at `api.<domain>`: one
 site, so the Lax cookies stay; `cors` for `APP_ORIGIN` only; a POST with
-another `Origin` gets 403 `FOREIGN_ORIGIN`; domain: WB-72. D104 Vite SPA,
-React Router. D105 the client maps field + rule to its own text (WB-56).
+another `Origin` gets 403 `FOREIGN_ORIGIN`; domain `rk-ledger.dynv6.net`
+(dynv6, `exports/126`; set up in phase 6). D104 Vite SPA, React Router. D105 the client maps field + rule to its own text (WB-56).
 D106 types from the spec (openapi-typescript). D64 built now: optional
 `Idempotency-Key` on `POST /transfers`; reuse with another body 422
 `IDEMPOTENCY_KEY_REUSED`; kept 24 h; Transfer 500 gets Retry with the same
@@ -85,8 +85,9 @@ receive money; signing up again resends the code.
 - [x] Learning file `exports/116` (Part 0 first; also D7, and phase 4's E1-E3)
 - [x] Kickoff: D7, D8, D64, D104-D108 (2026-11-22)
 - [x] D64 in spec + server (tests first, #68); design.md, transfer.svg get the Retry (#69)
-- [ ] React + TS + MUI app for the 5 pages (`docs/design/`); Cursor trial (`AI_LEARNING.md`)
-- [ ] Protected routes; sign out clears the session; MCP `playwright` (D43), `mongodb` (D102)
+- [x] React + TS + MUI app for the 5 pages (`docs/design/`, #76-#83); Cursor trial moves out (WB-75)
+- [x] Protected routes (`RequireLogin.test.tsx`); sign out clears the session (E2E, #84)
+- [ ] MCP `playwright` (D43), `mongodb` (D102): wait for the inspector build (WB-74)
 - [x] Last (phase 13, D77): D8's E2E path, sign up (to the passcode, D108) -> login -> transfer -> sign out (`client/e2e`, headless x2)
 
 **Done when:** each requirement row works in the browser; `tsc --noEmit` is clean; logged out, the
@@ -96,5 +97,4 @@ explain-back = 3 on the diff (D42) + phase 4's E1-E3 (E3 updated for D64) + 1 on
 
 ## Session log
 
-One row per session in `docs/session-log.md`; rows before WB-45 PR 2 are
-in the archive.
+One row per session in `docs/session-log.md`; older rows: the archive.
