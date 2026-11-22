@@ -7,10 +7,10 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   plugins: [react()],
   server: {
-    // D7: in production Express serves this app and the API from one
-    // origin. In development the dev server (port 5173) forwards /api to
-    // the API (port 3000), so the client still calls relative /api URLs
-    // and the browser sees one origin: cookies flow, no CORS.
+    // D7: in production the app runs on app.<domain> and calls the API on
+    // api.<domain> (VITE_API_BASE_URL). In development that is unset: the
+    // dev server (port 5173) forwards /api to the API (port 3000), so the
+    // browser sees one origin, and the API's APP_ORIGIN default matches.
     proxy: { '/api': 'http://localhost:3000' },
   },
   test: {

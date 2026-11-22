@@ -1,7 +1,15 @@
-// The client's one way to call the API. Relative /api URLs: Express (or
-// the dev proxy) serves client and API from one origin (D7), so the
-// browser sends the httpOnly login cookies by itself.
+// The client's one way to call the API. D7 (2026-11-22): the page runs on
+// app.<domain> (Vercel), the API on api.<domain> (Render). Two origins, one
+// site: VITE_API_BASE_URL prefixes every call, and `credentials: 'include'`
+// makes fetch send the httpOnly login cookies to the other origin. In
+// development it is unset: relative /api URLs go through the Vite proxy.
 import type { components } from './schema';
+
+/** The API's origin, or '' for relative URLs. Read per call, so a test can
+ * stub it; in a build, Vite has already replaced it with the text. */
+function apiBase(): string {
+  return import.meta.env.VITE_API_BASE_URL ?? '';
+}
 
 type ErrorBody = components['schemas']['Error'];
 
@@ -39,7 +47,10 @@ export class SessionEnded extends Error {}
 let refreshing: Promise<boolean> | null = null;
 
 function refreshOnce(): Promise<boolean> {
-  refreshing ??= fetch('/api/auth/refresh', { method: 'POST' })
+  refreshing ??= fetch(`${apiBase()}/api/auth/refresh`, {
+    method: 'POST',
+    credentials: 'include',
+  })
     .then((res) => res.ok)
     .finally(() => {
       refreshing = null;
@@ -60,8 +71,9 @@ interface Options {
 
 function send(path: string, options: Options): Promise<Response> {
   const { method, json, headers } = options;
-  return fetch(`/api${path}`, {
+  return fetch(`${apiBase()}/api${path}`, {
     method,
+    credentials: 'include',
     headers: {
       ...(json === undefined ? {} : { 'Content-Type': 'application/json' }),
       ...headers,
