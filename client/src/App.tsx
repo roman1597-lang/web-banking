@@ -1,15 +1,29 @@
 // The app shell: MUI's default theme (8 px spacing, Roboto) and the routes
-// (D104: React Router, declarative mode). Pages arrive in later PRs; until
-// then every path shows a placeholder.
+// (D104: React Router, declarative mode). Dashboard and Transfer sit
+// behind the login guard; their pages arrive in the next PRs.
 import {
   CssBaseline,
   ThemeProvider,
   Typography,
   createTheme,
 } from '@mui/material';
-import { BrowserRouter, Route, Routes } from 'react-router';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
+import { RequireLogin, useAccount } from './auth/RequireLogin';
+import { AppLayout } from './components/AppLayout';
+import { AuthCard } from './components/AuthCard';
+import { Login } from './pages/Login';
 
 const theme = createTheme();
+
+// Until the real pages land: the frame and the page's name.
+function Placeholder(props: { name: string }) {
+  const account = useAccount();
+  return (
+    <AppLayout email={account.email}>
+      <Typography variant="h5">{props.name}</Typography>
+    </AppLayout>
+  );
+}
 
 export function App() {
   return (
@@ -17,14 +31,28 @@ export function App() {
       <CssBaseline />
       <BrowserRouter>
         <Routes>
+          <Route path="/login" element={<Login />} />
           <Route
-            path="*"
+            path="/signup"
+            element={<AuthCard heading="Create an account">{null}</AuthCard>}
+          />
+          <Route
+            path="/dashboard"
             element={
-              <Typography variant="h5" sx={{ m: 4 }}>
-                Web Banking
-              </Typography>
+              <RequireLogin>
+                <Placeholder name="Dashboard" />
+              </RequireLogin>
             }
           />
+          <Route
+            path="/transfer"
+            element={
+              <RequireLogin>
+                <Placeholder name="Send money" />
+              </RequireLogin>
+            }
+          />
+          <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>
       </BrowserRouter>
     </ThemeProvider>

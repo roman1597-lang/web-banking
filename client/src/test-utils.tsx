@@ -2,7 +2,7 @@
 // and a render inside a router at a given URL.
 import { render } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { MemoryRouter, Routes } from 'react-router';
 import { vi } from 'vitest';
 import { resetRefreshForTests } from './api/http';
 

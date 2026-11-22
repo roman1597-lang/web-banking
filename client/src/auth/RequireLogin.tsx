@@ -1,0 +1,88 @@
+// The login guard for Dashboard and Transfer. The login cookie is
+// httpOnly, so JavaScript cannot see it: the guard asks GET /api/account.
+// 200 shows the page; a failed refresh (SessionEnded) goes to Login with
+// "Log in again."; any other error shows the 500 banner with Retry.
+import { Alert, Button, LinearProgress } from '@mui/material';
+import {
+  createContext,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from 'react';
+import { Navigate } from 'react-router';
+import { bannerText } from '../api/errors';
+import { SessionEnded, api } from '../api/http';
+import type { components } from '../api/schema';
+import { AppLayout } from '../components/AppLayout';
+
+export type Account = components['schemas']['Account'];
+
+type Session = { account: Account; reload: () => void };
+const SessionContext = createContext<Session | null>(null);
+
+/** The logged-in account; only inside RequireLogin. */
+export function useAccount(): Account {
+  return useSession().account;
+}
+
+/** The account and `reload` (e.g. after a transfer). */
+export function useSession(): Session {
+  const session = useContext(SessionContext);
+  if (!session) throw new Error('useSession() outside <RequireLogin>');
+  return session;
+}
+
+type State =
+  | { kind: 'loading' }
+  | { kind: 'ready'; account: Account }
+  | { kind: 'out' }
+  | { kind: 'error' };
+
+export function RequireLogin(props: {
+  children: ReactNode;
+  loading?: ReactNode; // what the page shows while the account loads
+}) {
+  const [state, setState] = useState<State>({ kind: 'loading' });
+  const [attempt, setAttempt] = useState(0); // bumped by Retry and reload
+
+  useEffect(() => {
+    let live = true; // ignore an answer that arrives after the page left
+    api<Account>('/account')
+      .then((account) => live && setState({ kind: 'ready', account }))
+      .catch((err: unknown) => {
+        if (live) setState({ kind: err instanceof SessionEnded ? 'out' : 'error' });
+      });
+    return () => {
+      live = false;
+    };
+  }, [attempt]);
+
+  const reload = useCallback(() => setAttempt((n) => n + 1), []);
+
+  if (state.kind === 'out')
+    return <Navigate to="/login" replace state={{ notice: 'sessionEnded' }} />;
+  if (state.kind === 'loading')
+    return <>{props.loading ?? <LinearProgress aria-label="Loading" />}</>;
+  if (state.kind === 'error')
+    return (
+      <AppLayout email={null}>
+        <Alert
+          severity="error"
+          action={
+            <Button color="inherit" onClick={reload}>
+              Retry
+            </Button>
+          }
+        >
+          {bannerText('INTERNAL_ERROR')}
+        </Alert>
+      </AppLayout>
+    );
+  return (
+    <SessionContext.Provider value={{ account: state.account, reload }}>
+      {props.children}
+    </SessionContext.Provider>
+  );
+}

@@ -11,12 +11,21 @@ export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
   readonly details?: ErrorBody['details'];
-  constructor(status: number, code: string, details?: ErrorBody['details']) {
+  /** A 429's `Retry-After` header: seconds until a new try is allowed. */
+  readonly retryAfterSeconds?: number;
+  constructor(
+    status: number,
+    code: string,
+    details?: ErrorBody['details'],
+    retryAfterSeconds?: number,
+  ) {
     super(`${status} ${code}`);
     this.status = status;
     this.code = code;
-    // Set only when present, so `details` is absent, not undefined.
+    // Set only when present, so the fields are absent, not undefined.
     if (details !== undefined) this.details = details;
+    if (retryAfterSeconds !== undefined)
+      this.retryAfterSeconds = retryAfterSeconds;
   }
 }
 
@@ -65,7 +74,13 @@ async function read<T>(res: Response): Promise<T> {
   if (res.ok) return (res.status === 204 ? undefined : await res.json()) as T;
   // An error body is `{ code, message, details? }`; anything else is a 500.
   const body = (await res.json().catch(() => null)) as ErrorBody | null;
-  throw new ApiError(res.status, body?.code ?? 'INTERNAL_ERROR', body?.details);
+  const retryAfter = Number(res.headers.get('Retry-After') ?? Number.NaN);
+  throw new ApiError(
+    res.status,
+    body?.code ?? 'INTERNAL_ERROR',
+    body?.details,
+    Number.isInteger(retryAfter) ? retryAfter : undefined,
+  );
 }
 
 /** Calls `/api<path>`. A 401 outside /auth/ means the access token ran
