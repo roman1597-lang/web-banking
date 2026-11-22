@@ -31,6 +31,9 @@ describe('dev seed users (D98)', () => {
       const { app, store } = await buildApp();
       // `if (x) await ...` = seed only when the settings have a seed.
       if (settings.seed) await seedUsers(store, settings.seed);
+      // A restart seeds again against a database that keeps its data
+      // (Atlas, D16): the accounts already there are kept, no error.
+      if (settings.seed) await seedUsers(store, settings.seed);
       // `for ... of` over both (already lowercased) emails.
       for (const email of ['seed@example.com', 'receiver@example.com']) {
         const res = await request(app)

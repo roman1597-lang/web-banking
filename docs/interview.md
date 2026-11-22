@@ -169,3 +169,11 @@ questions an interviewer would ask about it, with the answer.
 - **"Why test this?"** D61 came from the spec review's only High finding: someone who sees the email alone must not finish the sign-up. The code checked it, but no test did since the slim-down (#25).
 - **"Why not a new test?"** D99 allows 4 error tests per endpoint; the case joined the existing 401 test.
 - **"Who found it?"** The phase 1-4 audit subagent (Opus, xhigh), 2026-11-22.
+
+## `fix/seed-restart`: a dev restart with seed users works (2026-11-22)
+
+- **What:** `seedUsers` keeps a seed account that is already stored instead of throwing, so the second start with `SEED_` set no longer exits 1.
+- **"Why did it fail?"** Atlas keeps data between starts (D16); the seed wrote with "must not exist yet" and threw when the account was there.
+- **"Why keep, not overwrite?"** Overwriting would reset the balance and break the transactions' history; the seed only has to make sure both accounts exist.
+- **"The catch?"** Changing `SEED_PASSWORD` later does not change a kept account's password.
+- **"Who found it?"** The phase 1-4 audit subagent; the test seeds twice and failed before the fix.
