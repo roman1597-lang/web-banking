@@ -76,6 +76,9 @@ export class FakeClock implements Clock {
   }
 }
 
+/** The app's origin in tests (D7): `.test` is a reserved name, never real. */
+export const TEST_APP_ORIGIN = 'https://app.bank.test';
+
 /** Throwaway config (D70). Never real keys; add new Config fields here. */
 // A `function` that is not exported: only this file uses it.
 function testConfig(): Config {
@@ -87,12 +90,14 @@ function testConfig(): Config {
     // WB-46: a light Argon2 cost (1 MiB, 1 pass), so parallel tests stay
     // under Jest's 5 s limit. Production sets none: OWASP's 19 MiB, 2 passes.
     passwordCost: { memoryCost: 1024, timeCost: 1 },
+    // D7: the one origin CORS and the Origin check allow.
+    appOrigin: TEST_APP_ORIGIN,
   };
 }
 
 // Builds one complete test setup: the app plus the fakes the test can inspect.
 // No return type: TypeScript infers it from the object returned below.
-// `overrides` = config fields a test changes (e.g. `clientDir`, D7).
+// `overrides` = config fields a test changes (e.g. `secureCookies`).
 export async function buildApp(overrides: Partial<Config> = {}) {
   // Fresh fakes for every call, so tests do not share state.
   const mailer = new FakeMailer();
