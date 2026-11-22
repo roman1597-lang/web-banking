@@ -104,13 +104,16 @@ describe('Registration, step 2', () => {
   });
 
   it('resend 429 RESEND_TOO_SOON: the button counts down from Retry-After', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
+    // Fake only the countdown's clock: React's own timers stay real, so its
+    // effects run on time, and Date stands still until the test moves it.
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
     const calls = reloaded([{ ...fail(429, 'RESEND_TOO_SOON'), headers: { 'Retry-After': '42' } }]);
     click('Send a new passcode');
     const wait = await screen.findByRole('button', { name: 'Send a new passcode (42 s)' });
     expect((wait as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText('Wait a minute before asking for a new passcode.')).toBeTruthy();
     expect(body(calls[0])).toEqual({ email: EMAIL });
+    await vi.waitFor(() => expect(vi.getTimerCount()).toBe(1)); // interval set
     act(() => vi.advanceTimersByTime(1000));
     expect(screen.getByRole('button', { name: 'Send a new passcode (41 s)' })).toBeTruthy();
     act(() => vi.advanceTimersByTime(41_000));
