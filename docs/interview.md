@@ -287,3 +287,11 @@ questions an interviewer would ask about it, with the answer.
 - **What:** `fieldErrors(code, details)` in `client/src/api/errors.ts`: a 400's `details[].field` gets the client's text for that field; a 422 that belongs to one field (`INSUFFICIENT_FUNDS` -> amount, `RECEIVER_NOT_FOUND`, `SELF_TRANSFER` -> email) gets its own text there. An empty result means "banner only".
 - **"Why key by field, not by message?"** The server's `message` is for developers and may change; `field` and `code` are the contract (spec, `Error`). The page asks "what goes under this field?" and gets one answer.
 - **"How was it checked?"** 3 unit tests in CI, one per kind: 400 fields, the three 422 codes, a banner-only code.
+
+## `feat/client-transfer`: Money Transfer, field errors, Retry with the same key (rows 5a-5c; D64, 2026-11-22)
+
+- **What:** `client/src/pages/Transfer.tsx`: "To (email)", "Amount (₪)", Send; the 201 view ("Transfer done", the new row, "Send another"); `fieldErrors` in `src/api/errors.ts` puts a 400's fields and a 422's code under the right field.
+- **"When is the Idempotency-Key reused?"** Only for the same body after a 500 or no answer: Retry, or Send with the form unchanged. Then, if the first request committed, the server answers with that transfer instead of moving the money twice (D64). Any edit makes a new key.
+- **"Why keep the key on 'no answer' too?"** A lost response is the classic case: the server may have committed and the reply died on the way.
+- **"Why check the amount in the client?"** "10.555" has no whole number of agorot to send (D4), so there is no request to make; the server still checks every request it gets.
+- **"How was it checked?"** 10 page tests (D109) and 3 unit tests for `fieldErrors` (CI); two planted bugs (a new key on every Send, a new key on Retry) each failed a test.
