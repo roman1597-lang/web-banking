@@ -97,7 +97,7 @@ function testConfig(): Config {
 
 // Builds one complete test setup: the app plus the fakes the test can inspect.
 // No return type: TypeScript infers it from the object returned below.
-// `overrides` = config fields a test changes (e.g. `secureCookies`).
+// `overrides` = config fields a test changes (e.g. `appOrigin`).
 export async function buildApp(overrides: Partial<Config> = {}) {
   // Fresh fakes for every call, so tests do not share state.
   const mailer = new FakeMailer();

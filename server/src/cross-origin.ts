@@ -1,0 +1,70 @@
+// D7 (2026-11-22): the client runs on app.<domain> (Vercel), the API on
+// api.<domain> (Render). Two ORIGINS (scheme + host + port differ), one
+// SITE (same registrable domain): the SameSite=Lax login cookies still ride
+// on fetch, but the browser asks CORS before it lets the page read an
+// answer. Two steps, both keyed on the one origin in APP_ORIGIN:
+//   1. CORS: tells the browser that APP_ORIGIN may read answers and send
+//      cookies. It only hides answers; the request itself still runs.
+//   2. The Origin check: refuses a state-changing request from any other
+//      origin, so it never runs (CSRF defence on top of Lax, OWASP).
+
+// `cors` is the expressjs package (2.8.6); it answers preflights and adds
+// the Access-Control-* headers. Default import thanks to esModuleInterop.
+import cors from 'cors';
+// `RequestHandler` = the type of a middleware: (req, res, next) => void.
+import type { RequestHandler } from 'express';
+import { ApiError } from './errors';
+
+/** CORS for exactly `appOrigin`, with credentials (the login cookies). */
+export function corsFor(appOrigin: string): RequestHandler {
+  return cors({
+    // An ARRAY, not a string: the package then compares the request's
+    // Origin with `===` and sends no Allow-Origin on a miss. (A string is
+    // sent to every caller, and the browser alone would refuse.)
+    origin: [appOrigin],
+    // Access-Control-Allow-Credentials: true, or the browser drops the
+    // answer to a fetch with `credentials: 'include'`. Browsers refuse it
+    // with `*`, so the origin above must be exact.
+    credentials: true,
+    // Only what the spec uses: GET and POST, JSON bodies, and the optional
+    // transfer header (D64). The default would allow every method and echo
+    // any requested header.
+    methods: ['GET', 'POST'],
+    allowedHeaders: ['Content-Type', 'Idempotency-Key'],
+  });
+}
+
+// Methods that change nothing (D5: no state change on GET). OPTIONS is the
+// preflight itself, already answered by CORS above.
+// `new Set([...])` = a collection with a fast `.has()` lookup.
+const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+
+/** 403 FOREIGN_ORIGIN for a state-changing request whose Origin header
+ * names another origin. Browsers send Origin on every POST, so a missing
+ * one means no browser (curl, Postman): no cookies to abuse, so it passes. */
+export function rejectForeignOrigin(appOrigin: string): RequestHandler {
+  // The returned arrow function is the middleware; `_res` is unused.
+  return (req, _res, next) => {
+    // `string | undefined`: the header's text, or undefined when absent.
+    const origin = req.headers.origin;
+    // Exact match only: 'http://', another port, a sibling host such as
+    // api.<domain> (same site, so Lax sends the cookies) and 'null' (a
+    // sandboxed page) all differ from APP_ORIGIN, and are refused.
+    if (
+      SAFE_METHODS.has(req.method) ||
+      origin === undefined ||
+      origin === appOrigin
+    ) {
+      // Allowed: hand the request on to the next middleware.
+      return next();
+    }
+    // `next(error)` skips to the one error handler (D9): JSON 403.
+    next(
+      new ApiError(
+        403,
+        'FOREIGN_ORIGIN',
+        'This request came from another origin.',
+      ),
+    );
+  };
+}
