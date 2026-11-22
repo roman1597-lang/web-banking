@@ -308,3 +308,11 @@ questions an interviewer would ask about it, with the answer.
 - **"What was wrong?"** React matches the old and new tree by type and place. Both routes put a `RequireLogin` in the same place, so React kept the one instance across the route change, with the account it fetched first: after a transfer the Dashboard showed the old balance and "No transactions yet".
 - **"Why does a key fix it?"** A different `key` tells React it is another component: it unmounts the old guard and mounts a new one, whose effect asks `GET /api/account` again.
 - **"How was it found?"** The Playwright E2E (D8) failed on the newest row; a page test on the real routes then failed with "expected 2 account calls, got 1" and passes with the keys. My first version of that test clicked a link React was replacing, and only seemed to reproduce the bug.
+
+## `test/e2e-playwright`: the phase-5 E2E path in Chrome (D8, D108, D110, 2026-11-22)
+
+- **What:** `client/e2e/flow.spec.ts` (sign-up to the passcode step; seed sender logs in, sends ₪10.50, sees it first on the Dashboard with the balance 1050 agorot lower, logs out, `/dashboard` lands on Login); `e2e/start-api.mjs` (the real server build on an in-memory MongoDB replica set, test-only seed users); `playwright.config.ts` (both servers, Chrome headless).
+- **"Why `vite preview` on 4173 and the API on 3100?"** Two origins, one site, the production shape of D7: the run proves CORS, credentials, the Lax cookies and the Origin check together, not a dev proxy.
+- **"Why an in-memory database?"** D110: never touches Atlas, starts empty every run, so the test can count on a fresh seed account; the seed only inserts missing users, so a real DB would need your password.
+- **"What did it find?"** On its first run the Dashboard after a transfer still showed the old account: fixed in #83 (a key per guarded page).
+- **"Why no npm script?"** A `scripts` change is guarded (D84); `npx playwright test` from `client/` does the same.
