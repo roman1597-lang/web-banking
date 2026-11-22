@@ -47,12 +47,18 @@ describe('POST /api/auth/verify', () => {
   });
 
   describe('401 INVALID_PASSCODE (D10, D61)', () => {
-    it('a wrong code with the right password', async () => {
+    it('a wrong code, or the right code with another password', async () => {
       const { app, code } = await signedUpApp();
       // `wrongCode(code)` = a different six-digit code.
       const res = await postVerify(app, verifyBody(wrongCode(code)));
       expectError(res, 401, 'INVALID_PASSCODE');
       expectNoCookie(res);
+      // D61: the code works only with its own sign-up's password, so someone
+      // who sees the email alone cannot finish the sign-up.
+      const other = { ...verifyBody(code), password: 'another password 123' };
+      const res2 = await postVerify(app, other);
+      expectError(res2, 401, 'INVALID_PASSCODE');
+      expectNoCookie(res2);
     });
   });
 

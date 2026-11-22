@@ -162,3 +162,10 @@ questions an interviewer would ask about it, with the answer.
 - **"How did the test prove it?"** It sends the maximum and expects 422 INSUFFICIENT_FUNDS (validation passed, the balance check refused), and 2^53 expecting 400. Before the fix the maximum got 400.
 - **"Why no new test?"** D99 allows 1 success + 4 error tests per endpoint; the cases joined the existing 400 test.
 - **"Who found it?"** The phase-5 learning-file subagent, comparing the spec with the server.
+
+## `test/verify-d61`: the passcode needs its own sign-up's password (2026-11-22)
+
+- **What:** verify's 401 test also sends the right code with another password and expects 401 `INVALID_PASSCODE`, no cookie.
+- **"Why test this?"** D61 came from the spec review's only High finding: someone who sees the email alone must not finish the sign-up. The code checked it, but no test did since the slim-down (#25).
+- **"Why not a new test?"** D99 allows 4 error tests per endpoint; the case joined the existing 401 test.
+- **"Who found it?"** The phase 1-4 audit subagent (Opus, xhigh), 2026-11-22.
