@@ -141,3 +141,9 @@ questions an interviewer would ask about it, with the answer.
 - **What:** four of phase 4's five boxes ticked; two session-log rows (the prep session and this run).
 - **"Why is phase 4 not 'Done' in the Status table?"** Its done-when needs your import and your check at the break (D49); my passing check is not your check.
 - **"What did the AI get wrong this phase?"** A plan on a Figma plan you could not get (caught by your account check), a doubled brand (caught by a render), a grid rule text cannot meet (caught while laying out).
+
+## `docs/phase4-close`: phase 4 done (2026-11-22)
+
+- **What:** the import box ticked and phase 4 dated in the Status table.
+- **"How do you know the import kept the text?"** In Figma's Layers panel each label shows a T icon: a text layer, not vector outlines.
+- **"Why close before the quiz?"** The quiz and explain-back test the learner, not the build; no phase-4 box waits on them (D49 hands them over at the break).
