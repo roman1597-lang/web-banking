@@ -177,3 +177,9 @@ questions an interviewer would ask about it, with the answer.
 - **"Why keep, not overwrite?"** Overwriting would reset the balance and break the transactions' history; the seed only has to make sure both accounts exist.
 - **"The catch?"** Changing `SEED_PASSWORD` later does not change a kept account's password.
 - **"Who found it?"** The phase 1-4 audit subagent; the test seeds twice and failed before the fix.
+
+## `docs/session-2026-11-22`: session log row; past PRs owe no card (2026-11-22)
+
+- **What:** the session-log row for 2026-11-22 and a D99 note: PRs merged before today need no interview card.
+- **"What did the AI get wrong?"** Earlier phases left a too-low amount cap, an unbuilt decision (D64), a restart-breaking seed and an untested High finding (D61); this session gave a Figma step too vague to follow.
+- **"What caught them?"** Two subagents that compared the repo against its own decisions and spec, and your question.
