@@ -79,6 +79,16 @@ export interface Transfer {
 // The contract the store must follow. Every
 // method returns a Promise because a real database call takes time.
 // `interface` lists method signatures only; the code lives in mongo/store.ts.
+/** What `transfer` did: moved the money ('done'), refused it, or, for an
+ * `idempotencyKey` already used by this sender (D64), returned that first
+ * transfer (`replayed`) or refused a different body. */
+export type TransferOutcome =
+  | 'done'
+  | 'RECEIVER_NOT_FOUND'
+  | 'INSUFFICIENT_FUNDS'
+  | 'IDEMPOTENCY_KEY_REUSED'
+  | { replayed: Transfer };
+
 export interface Store {
   // `Account | undefined` = the account, or nothing if there is none.
   // `Promise<...>` = a value that arrives later (`await` waits for it).
@@ -111,11 +121,13 @@ export interface Store {
   // `Transfer[]` = an array of Transfer objects.
   recentTransfers(email: string, limit: number): Promise<Transfer[]>;
   /** In one step: refuses an unverified or unknown receiver or a low
-   * balance, else moves the money and records `transfer`. */
+   * balance, else moves the money and records `transfer` (and the key,
+   * kept 24 hours, D64). */
   // The return type is a union of three exact strings, so callers must handle
   // each outcome.
   // `'done' | 'RECEIVER_NOT_FOUND' | ...` = one of three exact words.
   transfer(
     transfer: Transfer,
-  ): Promise<'done' | 'RECEIVER_NOT_FOUND' | 'INSUFFICIENT_FUNDS'>;
+    idempotencyKey?: string,
+  ): Promise<TransferOutcome>;
 }

@@ -1,30 +1,22 @@
 // The MongoDB store (phase 3, D100): the one `Store` the app uses, so
 // services and routes do not know which database sits behind it.
 
-// `mongo` = the MongoDB driver that Mongoose wraps; its error class tells
-// a duplicate-key refusal apart from a real failure.
-import { type Connection, mongo } from 'mongoose';
-import type { Account, Store, Transfer } from '../store';
+import type { Connection } from 'mongoose';
+import type { Account, Store } from '../store';
 import { accountModel } from './account-model';
-import { otherModels, type TransferDoc } from './models';
+import {
+  isDuplicateKey,
+  otherModels,
+  toTransfer,
+  type TransferDoc,
+} from './models';
 import { mongoTransfer } from './transfer';
 
-// 11000 = MongoDB's "duplicate key" error code: a unique index refused
-// the write.
-function isDuplicateKey(error: unknown): boolean {
-  return error instanceof mongo.MongoServerError && error.code === 11000;
-}
-
-// A stored transfer in the interface's shape: `_id` becomes `id`.
-function toTransfer(doc: TransferDoc): Transfer {
-  const { _id, ...rest } = doc;
-  return { id: _id.toHexString(), ...rest };
-}
 
 /** A store on `connection`; resolves once its indexes exist. */
 export async function createMongoStore(connection: Connection): Promise<Store> {
   const accounts = await accountModel(connection);
-  const { transfers, refreshTokens, loginAttempts } =
+  const { transfers, refreshTokens, loginAttempts, idempotencyKeys } =
     await otherModels(connection);
 
   return {
@@ -124,6 +116,6 @@ export async function createMongoStore(connection: Connection): Promise<Store> {
       return docs.map(toTransfer);
     },
 
-    transfer: mongoTransfer(connection, accounts, transfers),
+    transfer: mongoTransfer(connection, accounts, transfers, idempotencyKeys),
   };
 }

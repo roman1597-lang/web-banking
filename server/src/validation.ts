@@ -96,6 +96,15 @@ export const TransferRequest = z.object({
   amountAgorot: z.number().int().min(1).max(Number.MAX_SAFE_INTEGER),
 });
 
+/** The optional `Idempotency-Key` header of POST /transfers (D64): 1 to 255
+ * visible ASCII characters (`!` to `~`: no spaces). */
+export const TransferHeaders = z.object({
+  'Idempotency-Key': z
+    .string()
+    .regex(/^[!-~]{1,255}$/)
+    .optional(),
+});
+
 /** Spec `EmailOnly`. */
 // `{ email: Email }` = an object literal with one field.
 export const EmailOnly = z.object({ email: Email });

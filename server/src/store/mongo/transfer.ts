@@ -7,13 +7,20 @@
 // `Model<T>` = Mongoose's handle for one collection of T documents.
 import { type ClientSession, type Connection, type Model, Types } from 'mongoose';
 // `newVersion` = makes a new version stamp; `Account` and `Transfer` are
-// the record shapes.
-import { newVersion, type Account, type Transfer } from '../store';
+// the record shapes; `TransferOutcome` = what a transfer call can answer.
+import {
+  newVersion,
+  type Account,
+  type Transfer,
+  type TransferOutcome as Outcome,
+} from '../store';
 // `TransferDoc` = the shape of a transfer as stored in MongoDB.
-import type { TransferDoc } from './models';
-
-// A union type: a value of `Outcome` is exactly one of these three texts.
-type Outcome = 'done' | 'RECEIVER_NOT_FOUND' | 'INSUFFICIENT_FUNDS';
+import {
+  type IdempotencyKeyDoc,
+  isDuplicateKey,
+  toTransfer,
+  type TransferDoc,
+} from './models';
 
 /** The store's `transfer` method, bound to its connection and models. */
 // A factory: you give it the database pieces, it gives back the function
@@ -26,10 +33,12 @@ export function mongoTransfer(
   accounts: Model<Account>,
   // The collection of transfer records.
   transfers: Model<TransferDoc>,
+  // The used Idempotency-Keys (D64), kept 24 hours.
+  idempotencyKeys: Model<IdempotencyKeyDoc>,
 ) {
   // Return an async arrow function: takes a transfer `t`, promises an
   // `Outcome`. (`(t) => ...` is a function without a name.)
-  return async (t: Transfer): Promise<Outcome> => {
+  return async (t: Transfer, key?: string): Promise<Outcome> => {
     // Sending to yourself is already refused in the service. If it gets
     // here, that is a bug, so we throw an ordinary Error.
     if (t.fromEmail === t.toEmail)
@@ -44,7 +53,16 @@ export function mongoTransfer(
     // it runs the whole function again (MongoDB's `withTransaction`).
     // `(session) => moveMoney(session, t)` = a small function that gets
     // the session and passes it on, together with the transfer.
-    return connection.transaction((session) => moveMoney(session, t));
+    const run = () =>
+      connection.transaction((session) => moveMoney(session, t, key));
+    try {
+      return await run();
+    } catch (error) {
+      // D64: another request with the same key committed first, after this
+      // transaction's start. Run once more: it now finds the key.
+      if (key !== undefined && isDuplicateKey(error)) return run();
+      throw error;
+    }
   };
 
   // A function declared after the `return` above still works: function
@@ -55,7 +73,28 @@ export function mongoTransfer(
     session: ClientSession,
     // The transfer to perform.
     t: Transfer,
+    // The client's Idempotency-Key, if it sent one (D64).
+    key?: string,
   ): Promise<Outcome> {
+    // D64: a key this sender already used answers with its first transfer
+    // (the same receiver and amount) or a refusal (anything else).
+    if (key !== undefined) {
+      const used = await idempotencyKeys
+        .findOne({ fromEmail: t.fromEmail, key })
+        .session(session)
+        .lean();
+      if (used) {
+        const first = await transfers
+          .findById(used.transferId)
+          .session(session)
+          .lean<TransferDoc>();
+        if (!first) throw new Error('transfer: a key names no transfer');
+        const same =
+          first.toEmail === t.toEmail && first.amountAgorot === t.amountAgorot;
+        if (!same) return 'IDEMPOTENCY_KEY_REUSED';
+        return { replayed: toTransfer(first) };
+      }
+    }
     // Every call passes `{ session }` (Watch AI for: a write outside the
     // transaction). Without it the write would commit on its own.
     // `accounts.exists(filter)` asks: is there a document matching this?
@@ -134,7 +173,21 @@ export function mongoTransfer(
       // Inside the transaction.
       { session },
     );
-    // All three writes passed; the transaction commits after this return.
+    // D64: remember the key in the same transaction, so a key exists only
+    // for money that really moved. The unique index stops a second copy.
+    if (key !== undefined)
+      await idempotencyKeys.create(
+        [
+          {
+            fromEmail: t.fromEmail,
+            key,
+            transferId: new Types.ObjectId(t.id),
+            createdAt: t.createdAt,
+          },
+        ],
+        { session },
+      );
+    // All writes passed; the transaction commits after this return.
     return 'done';
   }
 }
