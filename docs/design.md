@@ -50,9 +50,10 @@ One board per response: two codes never share a board.
 | Transfer | 5b | `POST /transfers` | 422 | INSUFFICIENT_FUNDS | The amount is more than your balance. | spec | under "Amount (₪)" |
 | Transfer | 5b | `POST /transfers` | 422 | RECEIVER_NOT_FOUND | No verified account has that email. | spec | under "To (email)" |
 | Transfer | 5b | `POST /transfers` | 422 | SELF_TRANSFER | You cannot send money to yourself. | spec | under "To (email)" |
-| Transfer | 5a | `POST /transfers` | 500 | INTERNAL_ERROR | Something went wrong on our side. | spec | error banner, no Retry button |
+| Transfer | 5a | `POST /transfers` | 500 | INTERNAL_ERROR | Something went wrong on our side. | spec | error banner with Retry: resends the same `Idempotency-Key` (D64) |
 | none | 3a | `GET /account` | 401 | NOT_LOGGED_IN | You are not logged in. | spec | no board: the client calls refresh, then retries once |
 | none | 5a | `POST /transfers` | 401 | NOT_LOGGED_IN | You are not logged in. | spec | no board: refresh, retry once; a failed refresh shows Login's INVALID_REFRESH board |
+| none | 5a | `POST /transfers` | 422 | IDEMPOTENCY_KEY_REUSED | This Idempotency-Key was already used for another transfer. | spec | no board: the client makes a new key per transfer and reuses it only on Retry of the same body, so only a client bug gets it (D64) |
 | none | - | any unknown route | 404 | NOT_FOUND | (no spec example) | spec | no board: only an unknown API route answers it |
 
 Success answers that change a page, from the spec's response
@@ -84,9 +85,11 @@ Dashboard's list.
 | Dashboard | 4 | skeleton bars for the balance and the rows | "No transactions yet" | 1: 500 with Retry |
 | Transfer | 8 | Send disabled, spinner | none: a form | 6, plus success |
 
-Why no Retry on the Transfer 500: retrying a `POST` that moves money can
-send it twice if the first one committed before the failure. The board
-tells the user to check the list first.
+Why the Transfer 500 has Retry (D64, 2026-11-22): the client sends a new
+`Idempotency-Key` with each transfer, and Retry resends the same key. If
+the first request committed before the failure, the server returns that
+transfer instead of moving the money twice. Before D64 was built, this
+board had no Retry and told the user to check the list first.
 
 ## 3. Layout rules
 
@@ -310,7 +313,7 @@ nobody@example.com
 No verified account has that email.
 You cannot send money to yourself.
 Something went wrong on our side.
-Check your recent transactions before you send again.
+Retry
 Transfer done
 21 Nov 2026, 09:30
 -₪10.50
@@ -344,8 +347,10 @@ board labelled `NOT_FOUND` added to both the SVG and section 4.
 |---|---|---|---|
 | 1 | 2026-11-21 23:09 | working tree at `50fa04a` | XML ok x4; text nodes 179 + 97 + 65 + 102, 0 `<tspan>`; missing 0, not in the spec 0, failures 0; exit 0 |
 | 2 | 2026-11-21 23:10 | a fresh `git worktree` of `50fa04a` | the same counts; missing 0, not in the spec 0, failures 0; exit 0 |
+| 3 | 2026-11-22 13:10 | working tree after D64: Transfer 500 gets Retry, map row `IDEMPOTENCY_KEY_REUSED` | map 36 rows, 17 spec codes; text nodes 179 + 97 + 65 + 102; missing 0, not in the spec 0, failures 0 |
+| 4 | 2026-11-22 13:11 | a fresh `git worktree` of that commit | the same; failures 0 |
 
-Per SVG (both runs): `registration.svg` 15 boards, 56 distinct strings;
+Per SVG (runs 1-4): `registration.svg` 15 boards, 56 distinct strings;
 `login.svg` 10, 32; `dashboard.svg` 4, 45; `transfer.svg` 8, 36. Map: 35
 rows, 16 spec codes, every message found in its source.
 

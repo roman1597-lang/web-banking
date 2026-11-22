@@ -204,3 +204,10 @@ questions an interviewer would ask about it, with the answer.
 - **"Two requests with the same key at once?"** Both debit the same account, so MongoDB's write conflict makes one transaction rerun; the rerun finds the key and returns the first transfer. If the other commits after this one started, the unique index refuses the copy and the store runs once more. The test sends two at once: one transfer.
 - **"Why compare receiver and amount on a repeat?"** A key names one request; a changed amount under an old key is a client bug, and replaying the old result would hide it.
 - **"Why 24 hours?"** Long enough for any real retry; the TTL monitor deletes old keys, like the refresh tokens (D101).
+
+## `docs/transfer-retry`: Transfer 500 gets Retry (D64, 2026-11-22)
+
+- **What:** the Transfer 500 board shows Retry instead of "Check your recent transactions before you send again."; section 1 adds `IDEMPOTENCY_KEY_REUSED` with no board.
+- **"Why is Retry safe now?"** Retry resends the same `Idempotency-Key`; if the first request committed, the server returns that transfer instead of a second debit.
+- **"Why no board for IDEMPOTENCY_KEY_REUSED?"** The client makes a new key per transfer and reuses it only for the same body, so only a client bug can get it.
+- **"Proof?"** The design check ran twice more (working tree and a fresh worktree): missing 0, not in the spec 0, failures 0.
