@@ -42,3 +42,25 @@ const BANNER_TEXT: Record<string, string> = {
 export function bannerText(code: string): string {
   return BANNER_TEXT[code] ?? OOPS;
 }
+
+// 422 codes that belong to one field: shown under it, with no banner
+// (docs/design.md section 1, Transfer).
+const CODE_FIELD: Record<string, string> = {
+  INSUFFICIENT_FUNDS: 'amountAgorot',
+  RECEIVER_NOT_FOUND: 'toEmail',
+  SELF_TRANSFER: 'toEmail',
+};
+
+/** The text under each field for an error answer, keyed by field: a
+ * 400's named fields get the client's field text (D105); a 422 that
+ * belongs to one field gets its own text there. Empty = a banner only. */
+export function fieldErrors(
+  code: string,
+  details: { field: string }[] = [],
+): Record<string, string> {
+  const texts: Record<string, string> = {};
+  for (const d of details) texts[d.field] = fieldText(d.field);
+  const field = CODE_FIELD[code];
+  if (field !== undefined) texts[field] = bannerText(code);
+  return texts;
+}
