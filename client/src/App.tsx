@@ -12,6 +12,7 @@ import { RequireLogin, useAccount } from './auth/RequireLogin';
 import { AppLayout } from './components/AppLayout';
 import { AuthCard } from './components/AuthCard';
 import { Login } from './pages/Login';
+import { SignUpStep, SignupFlow } from './pages/Registration';
 
 const theme = createTheme();
 
@@ -32,10 +33,18 @@ export function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/login" element={<Login />} />
-          <Route
-            path="/signup"
-            element={<AuthCard heading="Create an account">{null}</AuthCard>}
-          />
+          <Route path="/signup" element={<SignupFlow />}>
+            <Route index element={<SignUpStep />} />
+            {/* Step 2, the passcode, arrives in the next PR. */}
+            <Route
+              path="passcode"
+              element={
+                <AuthCard step="Step 2 of 2" heading="Enter your passcode">
+                  {null}
+                </AuthCard>
+              }
+            />
+          </Route>
           <Route
             path="/dashboard"
             element={
