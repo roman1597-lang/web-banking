@@ -189,3 +189,10 @@ questions an interviewer would ask about it, with the answer.
 - **"Why rules, not just fixes?"** Each audit finding came from a missing habit: a fix closes one bug; a rule stops the next one of its kind.
 - **"What was wrong with `Read(./.env)`?"** Claude Code resolves `./` against the session's working directory, and sessions start in GitProject (D50), so it never meant this app's `.env`; `**/.env` matches at any depth under the working directory.
 - **"Why is this PR guarded?"** AGENTS.md and `.claude/` steer the agent and guard secrets (D84, D55): the developer merges it.
+
+## `docs/phase5-kickoff`: phase 5 decisions (2026-11-22)
+
+- **What:** D7 (one Render service), D104 (Vite SPA), D105 (client owns field text), D106 (types from the spec), D64 built now (key reuse 422, 24 h, Retry with the same key), D107 (ask for a lost sign-up password), D8 (Playwright), D108 (E2E as seed users). Phase 3-4 decisions moved to `docs/archive/decisions-phase3-4.md` for the 100-line cap.
+- **"Why one Render service?"** Same origin: `SameSite=Lax` cookies flow and no CORS; the client calls relative `/api` URLs.
+- **"Why does D64 change the Transfer 500 board?"** With a key, a repeat returns the first result instead of a second debit, so a Retry is safe only when it resends the same key.
+- **"Why does the client own field text?"** The server's Zod text is for developers; the client switches on `field` + rule, never on `message`.

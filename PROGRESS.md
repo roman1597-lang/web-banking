@@ -3,7 +3,8 @@
 Infinity Labs exercise, built with AI on purpose; spec `banks.docx.pdf`.
 The AI writes and explains each PR; you decide and run each phase-end
 check (D99). Tick a box when its check passes. D1-D98, phases 3-13 and the
-worksheet questions: `docs/archive/progress-2026-11-17.md`.
+worksheet questions: `docs/archive/progress-2026-11-17.md`; D15-D17,
+D100-D103: `docs/archive/decisions-phase3-4.md`.
 
 ## Status
 
@@ -33,25 +34,19 @@ counted, 2026-11-18); per endpoint 1 success + <=4 error tests; CI + gitleaks,
 PR, <=300 added code lines; this file <=100 lines; a 10-line card per PR (`docs/interview.md`; none owed for PRs merged before 2026-11-22, his pick);
 a phase quiz in `exports/`, sized to the phase (his ask 2026-11-19: phase 3 has 6). Replaces D38/D46 and D58.
 
-**D16 (2026-11-18):** dev DB = Atlas free cluster (string in `server/.env`);
-tests = in-memory replica set, never Atlas (transactions need a replica set).
-
-**2026-11-18:** D15 transfers = own collection, one transaction each. D100
-tests on Mongo only, a database per Jest worker; `memory.ts` goes. D101
-login counters + refresh tokens in Mongo, TTL for cleanup only. Auto-picked:
-integer-checked `Number` (D4), `withTransaction`, no passcode TTL (it is
-inside the account), code in `server/src/store/mongo/`.
-
-**2026-11-21, phase 4:** D17 free Figma Starter: the agent draws SVGs in
-`docs/design/`, you import them (no Education; write tools need a paid seat).
-D102 `mongodb` MCP (D43) -> phase 5. D103 loading, empty, error states.
+**2026-11-22, phase 5 kickoff (his picks):** D7 one Render service, Express
+serves the built client (same origin, no CORS). D104 Vite SPA, React Router.
+D105 the client maps field + rule to its own text (WB-56). D106 types from
+the spec (openapi-typescript). D64 built now: optional `Idempotency-Key` on
+`POST /transfers`; reuse with another body 422 `IDEMPOTENCY_KEY_REUSED`;
+kept 24 h; Transfer 500 gets Retry with the same key. D107 a lost sign-up
+password: the passcode step asks for it. D8 Playwright; D108 E2E logs in as
+seed users (D98), sign-up stops at the passcode step.
 
 Open, each decided when its phase starts (★ = recommended):
 
 | # | Decision | Before |
 |---|---|---|
-| D8 | E2E tool: ★ Cypress + one Playwright trial / Playwright | 5 |
-| D7 | Hosting: ★ one Render service / Vercel + Render / paid | 5 (moved from 6: it sets cookies and CORS) |
 | D54 | License: ★ MIT / none | 6 |
 | D18 | One chat or two: ★ one, phase 9 replaces 8 / two | 8 |
 | D19 | LLM data and traces: ★ own data, Langfuse Cloud / self-hosted | 8 |
@@ -83,8 +78,9 @@ receive money; signing up again resends the code.
 
 ## Phase 5 - Frontend, phase 13 last (phase 4's list: `git show b27c13f:PROGRESS.md`)
 
-- [ ] Learning file `exports/116` (Part 0 first; also D7, and phase 4's E1-E3)
-- [ ] Kickoff: D7, D8, WB-56 (field-error text); nudge: client types from the spec
+- [x] Learning file `exports/116` (Part 0 first; also D7, and phase 4's E1-E3)
+- [x] Kickoff: D7, D8, D64, D104-D108 (2026-11-22)
+- [ ] D64 in spec + server (tests first); design.md, transfer.svg, E3 get the Retry
 - [ ] React + TS + MUI app for the 5 pages (`docs/design/`); Cursor trial (`AI_LEARNING.md`)
 - [ ] Protected routes; sign out clears the session; MCP `playwright` (D43), `mongodb` (D102)
 - [ ] Last (phase 13, D77): D8's E2E path, sign up -> login -> transfer -> sign out
@@ -92,7 +88,7 @@ receive money; signing up again resends the code.
 **Done when:** each requirement row works in the browser; `tsc --noEmit` is clean; logged out, the
 dashboard URL lands on login; E2E passes headless twice. **Watch AI for:** client-only validation;
 old MUI or React APIs; a client secret; fixed waits; styling-class selectors. **Break:**
-explain-back = 3 on the diff (D42) + phase 4's E1-E3 + 1 on D7; the quiz covers `exports/116`.
+explain-back = 3 on the diff (D42) + phase 4's E1-E3 (E3 updated for D64) + 1 on D7; the quiz covers `exports/116`.
 
 ## Session log
 
