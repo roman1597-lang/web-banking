@@ -6,6 +6,8 @@
 // `express` (default import) is the function that creates an app. `Express`
 // is its type; the inline `type` keyword marks it as type-only.
 // `{ type Express }` inside the braces = a type-only name from the same line.
+// `join` builds a file path from parts, with the right separators.
+import { join } from 'node:path';
 import express, { type Express } from 'express';
 // Each `import type` below brings a shape or type only; nothing is loaded
 // at runtime for them.
@@ -51,6 +53,18 @@ export function createApp(deps: Deps): Express {
   // Express runs middleware in order; a request reaches this one only if no
   // route above replied. `_req`, `_res` start with `_` = "unused parameter".
   // `next(new ApiError(...))` passes a 404 error on to the error handler.
+  // D7: one origin. With a built client, Express also serves its files
+  // (JS, CSS, fonts) and, for any other GET outside /api, its index.html:
+  // React Router then shows the page for that URL. /api paths and other
+  // methods fall through to the JSON 404 (D96).
+  const dir = deps.config.clientDir;
+  if (dir !== undefined) {
+    app.use(express.static(dir));
+    app.use((req, res, next) => {
+      if (req.method !== 'GET' || req.path.startsWith('/api')) return next();
+      res.sendFile(join(dir, 'index.html'));
+    });
+  }
   app.use((_req, _res, next) =>
     next(new ApiError(404, 'NOT_FOUND', 'There is no such route.')),
   );

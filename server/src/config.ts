@@ -25,6 +25,9 @@ export interface Config {
   secureCookies: boolean;
   /** Argon2 cost for new hashes. Tests only (WB-46); absent = OWASP_COST. */
   passwordCost?: PasswordCost;
+  /** The built client's folder (client/dist), served for page URLs (D7);
+   * absent = API only. */
+  clientDir?: string;
 }
 
 // Shape of the optional dev-seed accounts. Three plain text fields.
