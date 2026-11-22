@@ -1,7 +1,7 @@
 // Error text (D105): the client owns it. Field errors are keyed by field,
 // banners by `code`; the server's `message` is never shown or matched.
 import { describe, expect, it } from 'vitest';
-import { bannerText, fieldText } from './errors';
+import { bannerText, fieldErrors, fieldText } from './errors';
 
 describe('fieldText', () => {
   it('one text per field, whatever the server wrote', () => {
@@ -24,5 +24,34 @@ describe('bannerText', () => {
 
   it('an unknown code falls back to the 500 text', () => {
     expect(bannerText('SOMETHING_NEW')).toBe('Something went wrong on our side.');
+  });
+});
+
+describe('fieldErrors', () => {
+  it('a 400: the client text under each field the server named', () => {
+    const details = [
+      { field: 'toEmail', message: 'Invalid email address' },
+      { field: 'amountAgorot', message: 'Too small: expected number to be >=1' },
+    ];
+    expect(fieldErrors('VALIDATION_FAILED', details)).toEqual({
+      toEmail: 'Enter a valid email address.',
+      amountAgorot: 'Enter an amount of at least ₪0.01.',
+    });
+  });
+
+  it('a 422 that belongs to one field: its text under that field (design.md)', () => {
+    expect(fieldErrors('INSUFFICIENT_FUNDS')).toEqual({
+      amountAgorot: 'The amount is more than your balance.',
+    });
+    expect(fieldErrors('RECEIVER_NOT_FOUND')).toEqual({
+      toEmail: 'No verified account has that email.',
+    });
+    expect(fieldErrors('SELF_TRANSFER')).toEqual({
+      toEmail: 'You cannot send money to yourself.',
+    });
+  });
+
+  it('any other code: no field text, since it is a banner', () => {
+    expect(fieldErrors('INTERNAL_ERROR')).toEqual({});
   });
 });
