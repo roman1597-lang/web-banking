@@ -154,3 +154,11 @@ questions an interviewer would ask about it, with the answer.
 - **"Why decide hosting before the frontend?"** One service is same-origin: `SameSite=Lax` cookies flow and no CORS. Vercel + Render is cross-site: the cookies need `SameSite=None; Secure` and CORS with credentials, so the client's API code differs.
 - **"Is phase 6 merged into 5?"** No: only the decision moved; deploying, Docker and the public repo stay in phase 6.
 - **"Why carry phase 4's explain-back into phase 5?"** E1-E3 are about how the client reacts to errors, which phase 5 codes; you learn their material in `exports/116` first.
+
+## `fix/amount-max`: the transfer amount cap matches the spec (2026-11-22)
+
+- **What:** `amountAgorot` now accepts up to 2^53 - 1 (`Number.MAX_SAFE_INTEGER`), the spec's maximum (D65); it stopped at 9,007,199,254 while its comment claimed the spec's value.
+- **"Why 2^53 - 1?"** Above it a JavaScript number can no longer hold every whole number, so 2^53 + 1 would silently become 2^53 before the balance check.
+- **"How did the test prove it?"** It sends the maximum and expects 422 INSUFFICIENT_FUNDS (validation passed, the balance check refused), and 2^53 expecting 400. Before the fix the maximum got 400.
+- **"Why no new test?"** D99 allows 1 success + 4 error tests per endpoint; the cases joined the existing 400 test.
+- **"Who found it?"** The phase-5 learning-file subagent, comparing the spec with the server.

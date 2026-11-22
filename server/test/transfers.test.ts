@@ -162,12 +162,23 @@ describe('POST /api/transfers', () => {
   });
 
   it(
-    '400 VALIDATION_FAILED for a zero, negative, ' +
-      'fractional or text amount',
+    '400 VALIDATION_FAILED for a zero, negative, fractional, text or ' +
+      'too-large amount; the spec maximum itself passes validation',
     async () => {
       const { app, access, balance } = await twoUsers();
-      // Four bad amounts: zero, negative, fractional, and text.
-      for (const amountAgorot of [0, -100, 10.5, '100']) {
+      // The spec's maximum, 2^53 - 1 (D65), is valid input: it reaches the
+      // balance check and fails there (422), not in validation (400).
+      expectError(
+        await send(app, access, {
+          toEmail: receiver,
+          amountAgorot: Number.MAX_SAFE_INTEGER,
+        }),
+        422,
+        'INSUFFICIENT_FUNDS',
+      );
+      // Five bad amounts: zero, negative, fractional, text, and 2^53 (one
+      // above the spec's maximum).
+      for (const amountAgorot of [0, -100, 10.5, '100', 2 ** 53]) {
         expectError(
           await send(app, access, { toEmail: receiver, amountAgorot }),
           400,
