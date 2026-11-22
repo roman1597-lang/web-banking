@@ -1,25 +1,31 @@
 // The logged-in frame (Dashboard, Transfer): the blue app bar with the
 // brand, the user's email and Log out, then the page in a 960 px column.
 import { AppBar, Box, Button, Toolbar, Typography } from '@mui/material';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { ApiError, api } from '../api/http';
+import { ErrorBanner } from './ErrorBanner';
 
 export function AppLayout(props: { email: string | null; children: ReactNode }) {
   const navigate = useNavigate();
+  // A failed logout (500, offline): the cookies may still be valid, so the
+  // page stays and says so. Going to Login would look like a done logout.
+  const [failed, setFailed] = useState<ApiError | null>(null);
 
   // Row 3d: logout clears both cookies (204). A 401 means they were gone
-  // already; Login says so. Anything else: back to Login without a notice.
+  // already; Login says so. Anything else: a banner with Retry.
   async function logOut() {
+    setFailed(null);
     try {
       await api('/auth/logout', { method: 'POST' });
       navigate('/login', { replace: true, state: { notice: 'loggedOut' } });
     } catch (err) {
-      const gone = err instanceof ApiError && err.code === 'NOT_LOGGED_IN';
-      navigate('/login', {
-        replace: true,
-        state: gone ? { notice: 'notLoggedIn' } : null,
-      });
+      if (err instanceof ApiError && err.code === 'NOT_LOGGED_IN') {
+        navigate('/login', { replace: true, state: { notice: 'notLoggedIn' } });
+        return;
+      }
+      // fetch throws a TypeError when offline: show it as a 500.
+      setFailed(err instanceof ApiError ? err : new ApiError(0, 'INTERNAL_ERROR'));
     }
   }
 
@@ -40,7 +46,19 @@ export function AppLayout(props: { email: string | null; children: ReactNode }) 
           </Button>
         </Toolbar>
       </AppBar>
-      <Box sx={{ maxWidth: 960, mx: 'auto', mt: 6, px: 2 }}>{props.children}</Box>
+      <Box sx={{ maxWidth: 960, mx: 'auto', mt: 6, px: 2 }}>
+        {failed && (
+          <ErrorBanner
+            error={failed}
+            action={
+              <Button color="inherit" size="small" onClick={logOut}>
+                Retry
+              </Button>
+            }
+          />
+        )}
+        {props.children}
+      </Box>
     </Box>
   );
 }
