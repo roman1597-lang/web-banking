@@ -35,4 +35,6 @@ jobs:
           key: mongod-${{ runner.os }}-${{ hashFiles('server/package.json') }}
       - run: npm run lint:api
       - run: npm run typecheck
+      # The client's production build (D104): type check, then Vite.
+      - run: npm run build
       - run: npm test

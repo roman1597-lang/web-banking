@@ -218,3 +218,10 @@ questions an interviewer would ask about it, with the answer.
 - **"Why send index.html for /dashboard?"** The page doesn't exist as a file: React Router reads the URL in the browser and shows the right page. Without this fallback a reload on /dashboard is a 404.
 - **"Why keep /api out of the fallback?"** A typo in an API call must still get the JSON error the client can read, not an HTML page that fails to parse.
 - **"And with no build?"** `clientDir` stays unset and the server is API-only, as before.
+## `chore/client-scaffold`: the React client's skeleton (2026-11-22)
+
+- **What:** `client/` (Vite 8, React 19, TypeScript 7, MUI 9, React Router 8), a dev proxy for `/api`, types generated from the spec (`src/api/schema.d.ts`), and CI building the client.
+- **"Why a proxy in development?"** D7 serves client and API from one origin in production; the proxy gives development the same shape, so `fetch('/api/...')` sends the cookies with no CORS.
+- **"Why commit the generated types?"** `tsc` then checks the client against the spec in CI without network; `npm run gen:types -w client` refreshes them after a spec change.
+- **"Why `npx openapi-typescript@7.13.0`, not a dev dependency?"** Its peer range is TypeScript 5, and the client uses 7: run in its own temp folder, it needs neither `--force` nor a downgrade.
+- **"What did the install change for the server?"** No locked version: a script compared every package in the old and new lockfile.
