@@ -295,3 +295,10 @@ questions an interviewer would ask about it, with the answer.
 - **"Why keep the key on 'no answer' too?"** A lost response is the classic case: the server may have committed and the reply died on the way.
 - **"Why check the amount in the client?"** "10.555" has no whole number of agorot to send (D4), so there is no request to make; the server still checks every request it gets.
 - **"How was it checked?"** 10 page tests (D109) and 3 unit tests for `fieldErrors` (CI); two planted bugs (a new key on every Send, a new key on Retry) each failed a test.
+
+## `fix/fresh-account-per-page`: the Dashboard shows a transfer just made (2026-11-22)
+
+- **What:** `client/src/App.tsx`: `key="/dashboard"` and `key="/transfer"` on the two `<RequireLogin>` guards; the route table exported as `appRoutes` for a test.
+- **"What was wrong?"** React matches the old and new tree by type and place. Both routes put a `RequireLogin` in the same place, so React kept the one instance across the route change, with the account it fetched first: after a transfer the Dashboard showed the old balance and "No transactions yet".
+- **"Why does a key fix it?"** A different `key` tells React it is another component: it unmounts the old guard and mounts a new one, whose effect asks `GET /api/account` again.
+- **"How was it found?"** The Playwright E2E (D8) failed on the newest row; a page test on the real routes then failed with "expected 2 account calls, got 1" and passes with the keys. My first version of that test clicked a link React was replacing, and only seemed to reproduce the bug.

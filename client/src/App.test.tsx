@@ -32,10 +32,14 @@ it('Dashboard -> Transfer -> Dashboard: each page asks for the account again', a
   fireEvent.change(await screen.findByLabelText('To (email)'), {
     target: { value: 'receiver@example.com' },
   });
+  const accountCalls = () => calls.filter((c) => c.url === '/api/account');
+  expect(accountCalls()).toHaveLength(2); // the Transfer page asked too
   fireEvent.change(screen.getByLabelText('Amount (₪)'), { target: { value: '10.50' } });
   fireEvent.click(screen.getByRole('button', { name: 'Send' }));
-  fireEvent.click(await screen.findByRole('link', { name: 'Back to dashboard' }));
+  // The form has a "Back to dashboard" too: wait for the done view first.
+  expect(await screen.findByText('Transfer done')).toBeTruthy();
+  fireEvent.click(screen.getByRole('link', { name: 'Back to dashboard' }));
   expect(await screen.findByText('₪5,219.50')).toBeTruthy();
   expect(screen.getByText('receiver@example.com')).toBeTruthy();
-  expect(calls.filter((c) => c.url === '/api/account')).toHaveLength(3);
+  expect(accountCalls()).toHaveLength(3);
 });

@@ -27,7 +27,10 @@ export const appRoutes = (
     <Route
       path="/dashboard"
       element={
-        <RequireLogin loading={<DashboardSkeleton />}>
+        // A key per page: React then mounts a new guard on each route
+        // change, and it asks GET /api/account again. Without one, React
+        // keeps one guard (same type, same place) with its old account.
+        <RequireLogin key="/dashboard" loading={<DashboardSkeleton />}>
           <Dashboard />
         </RequireLogin>
       }
@@ -35,7 +38,7 @@ export const appRoutes = (
     <Route
       path="/transfer"
       element={
-        <RequireLogin>
+        <RequireLogin key="/transfer">
           <Transfer />
         </RequireLogin>
       }
