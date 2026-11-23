@@ -1,7 +1,9 @@
 // The card the signed-out pages share (Login, Registration): the brand,
 // a heading and the form, centred on a grey page (docs/design/*.svg).
+// The theme switch (D111) sits beside the brand.
 import { Box, Paper, Typography } from '@mui/material';
 import type { ReactNode } from 'react';
+import { ThemeToggle } from '../theme/ThemeMode';
 
 export function AuthCard(props: {
   heading: string;
@@ -9,11 +11,14 @@ export function AuthCard(props: {
   children: ReactNode;
 }) {
   return (
-    <Box sx={{ minHeight: '100vh', bgcolor: 'grey.100', pt: 10 }}>
+    <Box sx={{ minHeight: '100vh', bgcolor: 'background.default', pt: 10 }}>
       <Paper variant="outlined" sx={{ maxWidth: 480, mx: 'auto', p: 4 }}>
-        <Typography variant="h6" color="primary" sx={{ mb: 1 }}>
-          Web Banking
-        </Typography>
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
+          <Typography variant="h6" color="primary">
+            Web Banking
+          </Typography>
+          <ThemeToggle />
+        </Box>
         {props.step && (
           <Typography variant="body2" color="text.secondary">
             {props.step}

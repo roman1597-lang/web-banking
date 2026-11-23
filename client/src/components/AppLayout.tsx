@@ -1,9 +1,11 @@
 // The logged-in frame (Dashboard, Transfer): the blue app bar with the
-// brand, the user's email and Log out, then the page in a 960 px column.
+// brand, the user's email, the theme switch (D111) and Log out, then the
+// page in a 960 px column.
 import { AppBar, Box, Button, Toolbar, Typography } from '@mui/material';
 import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { ApiError, api } from '../api/http';
+import { ThemeToggle } from '../theme/ThemeMode';
 import { ErrorBanner } from './ErrorBanner';
 
 export function AppLayout(props: { email: string | null; children: ReactNode }) {
@@ -30,7 +32,7 @@ export function AppLayout(props: { email: string | null; children: ReactNode }) 
   }
 
   return (
-    <Box sx={{ minHeight: '100vh', bgcolor: 'grey.100' }}>
+    <Box sx={{ minHeight: '100vh', bgcolor: 'background.default' }}>
       <AppBar position="static" elevation={0}>
         <Toolbar>
           <Typography variant="h6" sx={{ flexGrow: 1 }}>
@@ -41,6 +43,9 @@ export function AppLayout(props: { email: string | null; children: ReactNode }) 
               {props.email}
             </Typography>
           )}
+          <Box sx={{ mr: 1 }}>
+            <ThemeToggle />
+          </Box>
           <Button color="inherit" variant="outlined" onClick={logOut}>
             Log out
           </Button>

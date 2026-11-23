@@ -316,3 +316,12 @@ questions an interviewer would ask about it, with the answer.
 - **"Why an in-memory database?"** D110: never touches Atlas, starts empty every run, so the test can count on a fresh seed account; the seed only inserts missing users, so a real DB would need your password.
 - **"What did it find?"** On its first run the Dashboard after a transfer still showed the old account: fixed in #83 (a key per guarded page).
 - **"Why no npm script?"** A `scripts` change is guarded (D84); `npx playwright test` from `client/` does the same.
+
+## `feat/y2k-theme`: a switchable Y2K parody theme (D111, 2026-11-23)
+
+- **What:** `client/src/theme/`: `mode.ts` (which look opens: `?theme=` in the URL, then the saved pick, then classic), `themes.ts` (MUI's default and the Y2K theme), `ThemeMode.tsx` (a context that holds the pick and wraps `ThemeProvider`, plus the switch button); the switch in `AuthCard` and `AppLayout`, whose page box now paints `background.default` instead of `grey.100`.
+- **"How does one switch restyle every page?"** MUI components read colours, fonts and borders from the theme in React context. A new theme object in `ThemeProvider` re-renders every component with the new values; no page changed.
+- **"Why `styleOverrides`, not CSS classes?"** They name MUI's own slots (`MuiButton.root`, `MuiPaper.outlined`) and TypeScript checks the keys, so a class rename in a later MUI cannot break them silently.
+- **"Why does the switch draw nothing without the provider?"** The page tests render pages without it: throwing would break every one, and a dead button would mislead.
+- **"Why save on click, not on load?"** A `?theme=` link is a preview; only a click is a pick.
+- **"How was it checked?"** 4 unit tests (CI) and 3 page tests (D109); two planted bugs (the saved pick beats the URL; the click does not save) each failed a test.
