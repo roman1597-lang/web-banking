@@ -1,11 +1,12 @@
 // The card the signed-out pages share (Login, Registration): the brand,
 // a heading and the form, centred on a grey page (docs/design/*.svg).
 // The theme switch (D111) sits beside the brand; the Y2K theme adds its
-// parody frame around the card.
+// parody frame and ads around the card.
 import { Box, Paper, Typography } from '@mui/material';
 import type { ReactNode } from 'react';
 import { sloganFor } from '../theme/slogans';
 import { ThemeToggle } from '../theme/ThemeMode';
+import { Y2kAds } from '../theme/Y2kAds';
 import { Y2kBottom, Y2kTop } from '../theme/Y2kChrome';
 
 export function AuthCard(props: {
@@ -16,6 +17,7 @@ export function AuthCard(props: {
   return (
     <Box sx={{ minHeight: '100vh', bgcolor: 'background.default', pt: 10 }}>
       <Y2kTop slogan={sloganFor(props.heading)} />
+      <Y2kAds page={props.heading} />
       <Paper variant="outlined" sx={{ maxWidth: 480, mx: 'auto', p: 4 }}>
         <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
           <Typography variant="h6" color="primary">
