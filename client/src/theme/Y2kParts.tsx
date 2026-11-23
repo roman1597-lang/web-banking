@@ -4,7 +4,7 @@
 import { Box } from '@mui/material';
 import { keyframes } from '@mui/material/styles';
 import { FLASH_SECONDS, MOVE_SECONDS } from './motion';
-import { BADGES, PRIZE } from './slogans';
+import { BADGES } from './slogans';
 
 // The text starts one bar-width to the right (paddingLeft 100% is of the
 // bar), enters at once, and slides out to the left. Toned down on his ask
@@ -69,39 +69,6 @@ export function WordArt(props: { text: string }) {
       }}
     >
       {props.text}
-    </Box>
-  );
-}
-
-export function PrizeBar() {
-  return (
-    <Box
-      sx={{
-        bgcolor: '#ff0000',
-        color: '#ffff00',
-        fontWeight: 700,
-        py: 0.5,
-      }}
-    >
-      {PRIZE}
-    </Box>
-  );
-}
-
-/** A Windows 98 progress bar, stuck at 99% forever. */
-export function StuckProgress(props: { label: string }) {
-  return (
-    <Box aria-hidden sx={{ maxWidth: 480, mx: 'auto', mt: 2, color: '#ffffff', fontSize: 12 }}>
-      <Box sx={{ textAlign: 'left' }}>{props.label}</Box>
-      <Box sx={{ border: '2px inset #808080', bgcolor: '#c0c0c0', height: 20, p: '2px' }}>
-        <Box
-          sx={{
-            width: '99%',
-            height: '100%',
-            background: 'repeating-linear-gradient(90deg, #000080 0 12px, transparent 12px 16px)',
-          }}
-        />
-      </Box>
     </Box>
   );
 }

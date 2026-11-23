@@ -1,21 +1,13 @@
 // D111: the Y2K theme's parody frame. Above the page: a WordArt welcome,
-// a ticker of cliches, a prize bar, the page's slogan with
-// blinking "NEW!" and "HOT!", and a progress bar stuck at 99%. Below it:
-// an under-construction stripe, the mission statement, 88x31 badges, a
-// hit counter and a 1999 footer. Classic draws nothing here.
+// a ticker of cliches, and the page's slogan with blinking "NEW!" and
+// "HOT!" and fine print (calmer since 2026-11-23: no prize bar, no stuck
+// progress bar). Below it: an under-construction stripe, the mission
+// statement, 88x31 badges, a hit counter and a 1999 footer. Classic draws
+// nothing here.
 import { Box, Typography } from '@mui/material';
-import {
-  FINE_PRINT,
-  FOOTER,
-  HIT_COUNT,
-  LOADING,
-  MISSION,
-  TICKER,
-  WELCOME,
-  type Slogan,
-} from './slogans';
+import { FINE_PRINT, FOOTER, HIT_COUNT, MISSION, TICKER, WELCOME, type Slogan } from './slogans';
 import { useThemeName } from './ThemeMode';
-import { Badges, PrizeBar, StuckProgress, Ticker, WordArt, blinking } from './Y2kParts';
+import { Badges, Ticker, WordArt, blinking } from './Y2kParts';
 import { Coupon } from './Y2kSponsored';
 
 export function Y2kTop(props: { slogan: Slogan }) {
@@ -24,7 +16,6 @@ export function Y2kTop(props: { slogan: Slogan }) {
     <Box sx={{ textAlign: 'center', mb: 3 }}>
       <WordArt text={WELCOME} />
       <Ticker text={TICKER} color="#00ff00" bg="#000000" />
-      <PrizeBar />
       <Typography variant="h5" component="p" sx={{ color: '#ffff00', mt: 2, textShadow: '2px 2px #ff00ff' }}>
         <Box component="span" sx={{ color: '#ff0000', mr: 1, ...blinking }}>
           NEW!
@@ -43,7 +34,6 @@ export function Y2kTop(props: { slogan: Slogan }) {
       <Typography variant="caption" component="p" sx={{ color: '#c0c0c0' }}>
         {FINE_PRINT}
       </Typography>
-      <StuckProgress label={LOADING} />
     </Box>
   );
 }

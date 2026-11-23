@@ -24,9 +24,8 @@ export const TICKER = strip([
   'PROFITS EXPECTED BY Q3 2003 (PROBABLY)',
 ]);
 
-export const WELCOME = '~*~ WeLcOmE tO tHe FuTuRe Of MoNeY ~*~';
-export const PRIZE = 'CONGRATULATIONS!!! You are our 1,000,000th visitor!!! (So is everyone else.)';
-export const LOADING = 'Loading the e-Revolution... 99%';
+/** The WordArt line: rainbow letters, plain words (his ask, 2026-11-23). */
+export const WELCOME = 'Welcome to the Future of Money';
 export const FINE_PRINT =
   '*Terms and conditions apply. Conditions and terms also apply. Void where sensible.';
 
