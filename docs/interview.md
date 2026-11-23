@@ -342,3 +342,11 @@ questions an interviewer would ask about it, with the answer.
 - **"How does the reversed ticker work?"** The same `padding-left: 100%` span, animated from `translateX(-100%)` to `0`: the text starts just off the left edge and leaves on the right.
 - **"Why are badges and tickers `aria-hidden`?"** They repeat or loop and carry no task; the slogans, mission and footer stay readable.
 - **"How was it checked?"** 3 unit + 4 page tests (a new one for Transfer's slogan, which a planted missing `page` prop failed); Playwright screenshots, normal and reduced motion, found a badge whose text overflowed its 31 px.
+
+## `feat/y2k-ads`: parody ads in the Y2K theme (D111, 2026-11-23)
+
+- **What:** `client/src/theme/ads.ts` (a banner per page, two skyscrapers, a pop-up; made-up products) and `Y2kAds.tsx` (a 468x60 banner, 120x600 skyscrapers from 1280 px, a Windows 98 pop-up with a working [X]), placed in `AuthCard` and `AppLayout`.
+- **"Why is the pop-up an `<aside>`, not a dialog?"** A dialog promises focus moves into it and the page waits; this one blocks nothing. Its [X] is a real button with the name "Close ad", so a keyboard or screen-reader user can close it too.
+- **"Why is the ads' 'CLICK HERE' a span, not a button?"** It does nothing, and a button that does nothing is a trap for keyboard users; the banner and skyscrapers are `aria-hidden`, so they hold nothing focusable.
+- **"Why does the [X] state live in `Y2kAds`?"** Each page mounts its own, so the pop-up comes back on the next page, as 1999 pop-ups did; no global state needed.
+- **"How was it checked?"** 2 unit + 3 page tests; planted bugs (a dead [X]; ads in classic) each failed a test. Screenshots at 1440 px found three layout faults no jsdom test can see: off-centre banner text with the piggy over it, skyscrapers over the tickers, a pop-up over the Amount column.

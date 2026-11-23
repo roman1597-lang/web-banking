@@ -391,6 +391,13 @@ check in section 5 cover classic only.
   badges, a hit counter, "Best viewed in Netscape Navigator 4.0", frames
   links, a webring, "WE SURVIVED" Y2K, and a last line saying it is a
   parody. Card headings are rainbow italics; the cursor is a star.
+- **Parody ads** (`Y2kAds.tsx`, copy in `ads.ts`), made-up products,
+  linking nowhere: a 468x60 banner per page under the frame (Login's has
+  a piggy to "punch"); two 120x600 skyscrapers at the page's edges from
+  1280 px wide, below the tickers; a Windows 98 pop-up in the corner,
+  220 px wide so it clears the 960 px column at 1440 px. Its [X] closes
+  it until the next page. It is an `<aside>`, not a dialog: it blocks
+  nothing.
 - **Motion limits** (`motion.ts`): nothing flashes more than 3 times a
   second (WCAG 2.3.1, seizure risk; `motion.test.ts`), and under
   `prefers-reduced-motion` nothing moves.
