@@ -24,7 +24,7 @@ import { AppLayout } from '../components/AppLayout';
  * "Recent transactions" card. */
 function Frame(props: { email: string | null; balance: ReactNode; list: ReactNode }) {
   return (
-    <AppLayout email={props.email}>
+    <AppLayout email={props.email} page="Dashboard">
       <Paper
         variant="outlined"
         sx={{ p: 4, mb: 4, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}

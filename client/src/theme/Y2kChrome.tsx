@@ -1,66 +1,50 @@
-// D111: the Y2K theme's parody frame. Above the page: a scrolling ticker
-// and a slogan with a blinking "NEW!". Below it: an under-construction
-// stripe, a hit counter and a 1999 footer. Classic draws nothing here.
+// D111: the Y2K theme's parody frame. Above the page: a WordArt welcome,
+// two tickers (cliches, e-stocks), a prize bar, the page's slogan with
+// blinking "NEW!" and "HOT!", and a progress bar stuck at 99%. Below it:
+// an under-construction stripe, the mission statement, 88x31 badges, a
+// hit counter and a 1999 footer. Classic draws nothing here.
 import { Box, Typography } from '@mui/material';
-import { keyframes } from '@mui/material/styles';
-import { FOOTER, HIT_COUNT, TICKER, type Slogan } from './slogans';
+import {
+  FINE_PRINT,
+  FOOTER,
+  HIT_COUNT,
+  LOADING,
+  MISSION,
+  STOCKS,
+  TICKER,
+  WELCOME,
+  type Slogan,
+} from './slogans';
 import { useThemeName } from './ThemeMode';
-
-// The ticker's text starts one bar-width to the right (paddingLeft 100%
-// is of the bar), so it enters at once, then slides out to the left.
-const scroll = keyframes`
-  from { transform: translateX(0); }
-  to { transform: translateX(-100%); }
-`;
-const blink = keyframes`50% { opacity: 0; }`;
-
-// Users who ask the system for less motion get still text (WCAG 2.2.2:
-// moving content must be stoppable; the switch back to 2026 does it too).
-const CALM = {
-  '@media (prefers-reduced-motion: reduce)': { animation: 'none', paddingLeft: 0 },
-};
+import { Badges, PrizeBar, StuckProgress, Ticker, WordArt, blinking } from './Y2kParts';
 
 export function Y2kTop(props: { slogan: Slogan }) {
   if (useThemeName() !== 'y2k') return null;
   return (
     <Box sx={{ textAlign: 'center', mb: 3 }}>
-      {/* aria-hidden: decoration that a screen reader would read on a loop */}
-      <Box
-        aria-hidden
-        sx={{
-          overflow: 'hidden',
-          whiteSpace: 'nowrap',
-          bgcolor: '#000000',
-          color: '#00ff00',
-          fontFamily: 'monospace',
-          py: 0.5,
-          borderBlock: '2px solid #ff00ff',
-        }}
-      >
-        <Box
-          component="span"
-          sx={{
-            display: 'inline-block',
-            pl: '100%',
-            animation: `${scroll} 40s linear infinite`,
-            ...CALM,
-          }}
-        >
-          {TICKER}
-        </Box>
-      </Box>
+      <WordArt text={WELCOME} />
+      <Ticker text={TICKER} color="#00ff00" bg="#000000" />
+      <Ticker text={STOCKS} back color="#ffff00" bg="#000080" />
+      <PrizeBar />
       <Typography variant="h5" component="p" sx={{ color: '#ffff00', mt: 2, textShadow: '2px 2px #ff00ff' }}>
-        <Box
-          component="span"
-          sx={{ color: '#ff0000', mr: 1, animation: `${blink} 1s step-start infinite`, ...CALM }}
-        >
+        <Box component="span" sx={{ color: '#ff0000', mr: 1, ...blinking }}>
           NEW!
         </Box>
         <span>{props.slogan.headline}</span>
+        <Box
+          component="span"
+          sx={{ display: 'inline-block', bgcolor: '#ff0000', color: '#ffff00', ml: 1, px: 0.5, transform: 'rotate(-12deg)' }}
+        >
+          HOT!
+        </Box>
       </Typography>
       <Typography variant="body2" sx={{ color: '#00ffff' }}>
         {props.slogan.small}
       </Typography>
+      <Typography variant="caption" component="p" sx={{ color: '#c0c0c0' }}>
+        {FINE_PRINT}
+      </Typography>
+      <StuckProgress label={LOADING} />
     </Box>
   );
 }
@@ -80,6 +64,12 @@ export function Y2kBottom() {
           {FOOTER.construction}
         </Box>
       </Box>
+      <Typography
+        sx={{ maxWidth: 640, mx: 'auto', p: 2, border: '3px double #ffff00', fontFamily: '"Times New Roman", serif', fontStyle: 'italic' }}
+      >
+        {MISSION}
+      </Typography>
+      <Badges />
       <Typography variant="body2">
         You are visitor number{' '}
         <Box
@@ -87,11 +77,21 @@ export function Y2kBottom() {
           sx={{ fontFamily: 'monospace', bgcolor: '#000000', color: '#00ff00', px: 0.5, letterSpacing: 2 }}
         >
           {HIT_COUNT}
-        </Box>
+        </Box>{' '}
+        {FOOTER.counterNote}
       </Typography>
       <Typography variant="body2">{FOOTER.bestViewed}</Typography>
+      <Typography variant="body2" sx={{ color: '#00ffff' }}>
+        {FOOTER.versions}
+      </Typography>
       <Typography variant="body2" sx={{ color: '#ffff00' }}>
         {FOOTER.links}
+      </Typography>
+      <Typography variant="body2" sx={{ color: '#ff00ff' }}>
+        {FOOTER.updated}
+      </Typography>
+      <Typography variant="body2" sx={{ fontStyle: 'italic' }}>
+        {FOOTER.press}
       </Typography>
       <Typography variant="caption" component="p">
         {FOOTER.credits}

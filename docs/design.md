@@ -381,12 +381,19 @@ check in section 5 cover classic only.
   corners, a CSS starfield, Comic Sans text and Times headings.
 - **Texts and behaviour** are the same as classic: every message in
   section 1 shows unchanged.
-- **Parody frame** (`client/src/theme/Y2kChrome.tsx`, copy in
-  `slogans.ts`), around the card or the 960 px column: a scrolling
-  ticker of dot-com banking cliches, a slogan per page with a blinking
-  "NEW!", then an under-construction stripe, a hit counter, "Best viewed
-  in Netscape Navigator 4.0 at 800x600" and a webring. The last line says
-  it is a parody. Under `prefers-reduced-motion` nothing moves.
+- **Parody frame, exaggerated on his ask** (`client/src/theme/Y2kChrome.tsx`
+  places the parts in `Y2kParts.tsx`; all copy in `slogans.ts`), around
+  the card or the 960 px column. Above: a rainbow WordArt welcome, a
+  cliche ticker, an e-stock ticker running the other way, a flashing
+  "1,000,000th visitor" bar, the page's slogan with "NEW!" and "HOT!",
+  fine print, and a Windows 98 progress bar stuck at 99%. Below: an
+  under-construction stripe, a buzzword mission statement, ten 88x31
+  badges, a hit counter, "Best viewed in Netscape Navigator 4.0", frames
+  links, a webring, "WE SURVIVED" Y2K, and a last line saying it is a
+  parody. Card headings are rainbow italics; the cursor is a star.
+- **Motion limits** (`motion.ts`): nothing flashes more than 3 times a
+  second (WCAG 2.3.1, seizure risk; `motion.test.ts`), and under
+  `prefers-reduced-motion` nothing moves.
 
 ## Auto-picked (low)
 

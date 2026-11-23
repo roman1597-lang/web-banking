@@ -13,7 +13,7 @@ type Transaction = components['schemas']['Transaction'];
 /** The card both views share, in the logged-in frame. */
 export function TransferCard(props: { email: string; children: ReactNode }) {
   return (
-    <AppLayout email={props.email}>
+    <AppLayout email={props.email} page="Send money">
       <Paper variant="outlined" sx={{ p: 4, maxWidth: 480, mx: 'auto' }}>
         <Typography variant="h5" component="h1" sx={{ mb: 3 }}>
           Send money
