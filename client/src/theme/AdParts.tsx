@@ -1,12 +1,8 @@
-// D111: the pieces every parody ad shares: its text, a fake button, the
-// punchable piggy, and the one real control, its [X].
+// D111: the pieces every parody ad shares: its text, a fake button, and
+// its [X]. An ad that acts out its joke gets real buttons (AdGags.tsx).
 import { Box, IconButton } from '@mui/material';
-import { keyframes } from '@mui/material/styles';
 import type { Ad } from './ads';
-import { MOVE_SECONDS } from './motion';
-import { CALM } from './Y2kParts';
-
-const dodge = keyframes`50% { transform: translateX(120px); }`; // the piggy runs
+import { GAGS } from './AdGags';
 
 export const BEVEL = '2px outset #dfdfdf';
 export const LABEL = { fontSize: 9, color: '#c0c0c0', letterSpacing: 1 };
@@ -30,39 +26,20 @@ function Cta(props: { text: string }) {
   );
 }
 
-export function AdBody(props: { ad: Ad; dark?: boolean }) {
+/** `onPlay`: a press on an acting ad, so its banner stops rotating. */
+export function AdBody(props: { ad: Ad; dark?: boolean; onPlay?: () => void }) {
+  const { ad, dark } = props;
+  const Gag = ad.gag && ad.gag !== 'confirm' ? GAGS[ad.gag] : undefined;
+  const text = <Box sx={{ fontSize: 11, my: dark ? 0.5 : 0, color: dark ? '#000000' : '#ffffff' }}>{ad.body}</Box>;
   return (
     <>
-      <Box sx={{ fontWeight: 700, color: props.dark ? '#000080' : '#ffff00' }}>{props.ad.title}</Box>
-      <Box sx={{ fontSize: 11, my: props.dark ? 0.5 : 0, color: props.dark ? '#000000' : '#ffffff' }}>{props.ad.body}</Box>
-      <Cta text={props.ad.cta} />
+      <Box sx={{ fontWeight: 700, color: dark ? '#000080' : '#ffff00' }}>{ad.title}</Box>
+      {Gag ? <Gag dark={dark} onPlay={props.onPlay} /> : <>{text}<Cta text={ad.cta} /></>}
     </>
   );
 }
 
-export function Piggy() {
-  return (
-    <Box
-      sx={{
-        position: 'absolute',
-        left: 8,
-        top: 14,
-        width: 28,
-        height: 28,
-        borderRadius: '50%',
-        bgcolor: '#ff99cc',
-        fontSize: 10,
-        lineHeight: '28px',
-        animation: `${dodge} ${MOVE_SECONDS.piggy}s ease-in-out infinite`,
-        ...CALM,
-      }}
-    >
-      (oo)
-    </Box>
-  );
-}
-
-/** The ad's one real control: a button, so a keyboard can close it too.
+/** Every ad's [X]: a button, so a keyboard can close it too.
  * Its name says which ad ("Close banner ad"). */
 export function CloseX(props: { label: string; onClose: () => void }) {
   return (

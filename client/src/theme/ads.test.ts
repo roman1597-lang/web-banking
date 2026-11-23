@@ -34,12 +34,9 @@ it('gives each page its own banner ad', () => {
   expect(new Set(pages.map((p) => bannerFor(p).title)).size).toBe(5);
 });
 
-it('opens with an acting ad where its joke fits (WB-79)', () => {
-  expect(bannerFor('Log in').gag).toBe('piggy');
-  expect(bannerFor('Dashboard').gag).toBe('queue');
-  expect(bannerFor('Send money').gag).toBe('transfer');
+it('opens with an acting ad where its joke fits, each gag in one ad (WB-79)', () => {
+  expect(['Log in', 'Dashboard', 'Send money'].map((p) => bannerFor(p).gag)).toEqual(['piggy', 'queue', 'transfer']);
   expect(POPUPS.slice(0, 2).map((a) => a.gag)).toEqual(['retry', 'confirm']);
-  // Each gag lives in one ad only.
   const gags = [...ADS, ...POPUPS].flatMap((a) => (a.gag ? [a.gag] : []));
   expect(new Set(gags).size).toBe(gags.length);
 });

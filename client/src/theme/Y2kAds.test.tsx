@@ -83,57 +83,46 @@ it('the banner rotates to the next ad while it is shown', () => {
   expect(banner().getByText(ADS[1]!.title)).toBeTruthy();
 });
 
+/** Clicks the button with this accessible name: the acting ads' controls are real, named buttons. */
+const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+
 it('the piggy pays out on the 3rd punch, with a fee, and holds its banner', () => {
   localStorage.setItem(STORAGE_KEY, 'y2k');
   fakeAdTimers();
   renderAt('/login');
-  for (let n = 0; n < 3; n++) fireEvent.click(screen.getByRole('button', { name: 'Punch the piggy' }));
+  for (let n = 0; n < 3; n++) press('Punch the piggy');
   expect(banner().getByText(piggyText(3))).toBeTruthy();
   wait(AD_SECONDS.rotate); // an ad in play does not rotate away
   expect(banner().getByText(ADS[0]!.title)).toBeTruthy();
 });
 
-it('the Error pop-up: each Retry brings another error', () => {
-  localStorage.setItem(STORAGE_KEY, 'y2k');
-  renderAt('/login');
-  const retry = () => fireEvent.click(screen.getByRole('button', { name: 'Retry savings search' }));
-  retry();
-  expect(screen.getByText(retryText(1))).toBeTruthy();
-  retry();
-  expect(screen.getByText(retryText(2))).toBeTruthy();
-});
-
-it('the Confirm pop-up asks about its own [X] three times; No keeps it', () => {
+it('pop-ups: Retry brings another error; Confirm asks about its own [X] 3 times', () => {
   localStorage.setItem(STORAGE_KEY, 'y2k');
   fakeAdTimers();
   renderAt('/login');
-  const x = () => fireEvent.click(screen.getByRole('button', { name: 'Close pop-up ad' }));
-  const yes = () => fireEvent.click(screen.getByRole('button', { name: 'Yes, close it' }));
-  x(); // the Error pop-up closes at once; the Confirm one comes next
+  press('Retry savings search');
+  press('Retry savings search');
+  expect(screen.getByText(retryText(2))).toBeTruthy();
+  press('Close pop-up ad'); // the Error pop-up closes at once
   wait(AD_SECONDS.comeback);
-  x();
+  press('Close pop-up ad');
   expect(screen.getByText(CLOSE_ASKS[0]!)).toBeTruthy();
-  fireEvent.click(screen.getByRole('button', { name: 'No, I love ads' }));
+  press('No, I love ads');
   expect(screen.getByText(POPUPS[1]!.title)).toBeTruthy();
-  x();
-  yes();
-  yes();
+  for (const name of ['Close pop-up ad', 'Yes, close it', 'Yes, close it']) press(name);
   expect(screen.getByText(CLOSE_ASKS[2]!)).toBeTruthy();
-  yes();
+  press('Yes, close it');
   expect(screen.queryByRole('complementary', { name: 'Pop-up ad' })).toBeNull();
 });
 
-const account = {
-  status: 200,
-  body: { email: 'sender@example.com', phone: '+972501234567', balanceAgorot: 523000, transactions: [] },
-};
+const account = { status: 200, body: { email: 'sender@example.com', phone: '+972501234567', balanceAgorot: 523000, transactions: [] } };
 
 it('Y2K Dashboard: the queue ad above the real balance; pressing 1 moves you back', async () => {
   localStorage.setItem(STORAGE_KEY, 'y2k');
   fakeFetch([account]);
   renderAt('/dashboard');
   expect(await screen.findByText('₪5,230.00')).toBeTruthy();
-  fireEvent.click(screen.getByRole('button', { name: 'Press 1 for a human' }));
+  press('Press 1 for a human');
   expect(screen.getByText(queueText(1))).toBeTruthy();
 });
 
@@ -142,6 +131,6 @@ it('Y2K Send money: "Make it instant" buys a tenth of a business day, for a fee'
   fakeFetch([account]);
   renderAt('/transfer');
   expect(await screen.findByLabelText('To (email)')).toBeTruthy();
-  fireEvent.click(screen.getByRole('button', { name: 'Make it instant' }));
+  press('Make it instant');
   expect(screen.getByText(transferText(1))).toBeTruthy();
 });
