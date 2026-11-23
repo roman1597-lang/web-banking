@@ -1,6 +1,6 @@
 #!/bin/sh
 # Tests for scripts/heavy.sh (plan 142, Phase 3, H1-H5). Run by hand from
-# the repo root: sh scripts/heavy.test.sh (about 3 min: H5 runs every
+# the repo root: sh scripts/heavy.test.sh (about 1.5 min: H5 runs every
 # test suite twice). CI never runs this file: CI=true takes heavy.sh's
 # plain path. H1 and H1b make a process outgrow a 50M cap on purpose:
 # only that scope is killed.

@@ -10,7 +10,7 @@
     "typecheck": "tsc -b",
     "gen:types": "npx --yes openapi-typescript@7.13.0 ../docs/openapi.yaml -o src/api/schema.d.ts",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "sh ../scripts/heavy.sh 600M vitest run"
   },
   "dependencies": {
     "@emotion/react": "11.14.0",
