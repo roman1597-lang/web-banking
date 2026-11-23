@@ -39,7 +39,11 @@ it('Y2K Login: every parody part around the same form', () => {
   // One ticker only (his ask, 2026-11-23: less sliding text). Tickers join
   // their items with "+++".
   expect(screen.getAllByText(/\+\+\+/)).toHaveLength(1);
-  expect(screen.getByText(/1,000,000th visitor/)).toBeTruthy(); // the prize bar
+  // A calmer top (his ask, 2026-11-23): a plain WordArt welcome, and no
+  // prize bar or stuck progress bar.
+  expect(screen.getByText('Welcome to the Future of Money')).toBeTruthy();
+  expect(screen.queryByText(/1,000,000th visitor/)).toBeNull();
+  expect(screen.queryByText(/99%/)).toBeNull();
   expect(screen.getByText(/^Our mission:/)).toBeTruthy();
   expect(screen.getByText('COOL SITE OF THE DAY')).toBeTruthy(); // a badge
   expect(screen.getByText('0001337')).toBeTruthy(); // the hit counter
