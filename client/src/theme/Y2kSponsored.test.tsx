@@ -1,0 +1,82 @@
+// D111: ads in more places: a "presented by" line, a native ad in each
+// card, a balance sponsor, a coupon and a cookie notice that keeps coming
+// back. Classic shows none; no ad enters the balance or the table. Run
+// once (D109).
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { MemoryRouter, Routes } from 'react-router';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { appRoutes } from '../App';
+import { fakeFetch } from '../test-utils';
+import { STORAGE_KEY } from './mode';
+import { AD_SECONDS } from './motion';
+import { COOKIE_LINES, COUPON, PRESENTED_BY, nativeFor } from './sponsors';
+import { ThemeModeProvider } from './ThemeMode';
+
+beforeEach(() => localStorage.clear());
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
+
+function renderAt(url: string) {
+  render(
+    <ThemeModeProvider>
+      <MemoryRouter initialEntries={[url]}>
+        <Routes>{appRoutes}</Routes>
+      </MemoryRouter>
+    </ThemeModeProvider>,
+  );
+}
+
+const row = {
+  id: 't1',
+  amountAgorot: -1050,
+  counterpartyEmail: 'receiver@example.com',
+  createdAt: '2026-11-21T09:30:00Z',
+};
+const account = {
+  status: 200,
+  body: { email: 'sender@example.com', phone: '+972501234567', balanceAgorot: 523000, transactions: [row] },
+};
+
+it('classic Login shows no sponsored content', () => {
+  renderAt('/login');
+  expect(screen.queryByText(PRESENTED_BY)).toBeNull();
+  expect(screen.queryByText(nativeFor('Log in').title)).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Accept all' })).toBeNull();
+});
+
+it('Y2K Login: sponsor line, native ad, coupon, and a cookie notice that comes back', () => {
+  localStorage.setItem(STORAGE_KEY, 'y2k');
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
+  renderAt('/login');
+  expect(screen.getByText(PRESENTED_BY)).toBeTruthy();
+  expect(screen.getByText(nativeFor('Log in').title)).toBeTruthy();
+  expect(screen.getByText(new RegExp(COUPON.title))).toBeTruthy();
+  expect(screen.getByText(COOKIE_LINES[0]!)).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Accept all anyway' }));
+  expect(screen.queryByText(COOKIE_LINES[0]!)).toBeNull();
+  act(() => vi.advanceTimersByTime(AD_SECONDS.comeback * 1000));
+  expect(screen.getByText(COOKIE_LINES[1]!)).toBeTruthy(); // asks again, worse
+  expect(screen.getByRole('button', { name: 'Log in' })).toBeTruthy();
+});
+
+it('Y2K Dashboard: sponsors around the money, never inside it', async () => {
+  localStorage.setItem(STORAGE_KEY, 'y2k');
+  fakeFetch([account]);
+  renderAt('/dashboard');
+  expect(await screen.findByText('₪5,230.00')).toBeTruthy();
+  expect(screen.getByText(/brought to you by FeeFiFoFund/)).toBeTruthy();
+  expect(screen.getByText(nativeFor('Dashboard').title)).toBeTruthy();
+  const table = screen.getByRole('table');
+  expect(within(table).getAllByRole('row')).toHaveLength(2); // header + the one real row
+  expect(within(table).queryByText(nativeFor('Dashboard').title)).toBeNull();
+});
+
+it('Y2K Transfer: a native ad under the same form', async () => {
+  localStorage.setItem(STORAGE_KEY, 'y2k');
+  fakeFetch([account]);
+  renderAt('/transfer');
+  expect(await screen.findByLabelText('To (email)')).toBeTruthy();
+  expect(screen.getByText(nativeFor('Send money').title)).toBeTruthy();
+});
