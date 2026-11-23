@@ -383,9 +383,9 @@ check in section 5 cover classic only.
   section 1 shows unchanged.
 - **Parody frame, exaggerated on his ask** (`client/src/theme/Y2kChrome.tsx`
   places the parts in `Y2kParts.tsx`; all copy in `slogans.ts`), around
-  the card or the 960 px column. Above: a rainbow WordArt welcome, a
-  cliche ticker, a "1,000,000th visitor" bar, the page's slogan with
-  "NEW!" and "HOT!", fine print, and a Windows 98 progress bar stuck at 99%. Below: an
+  the card or the 960 px column. Above: a rainbow WordArt welcome in
+  plain words ("Welcome to the Future of Money"), a cliche ticker, and
+  the page's slogan with "NEW!", "HOT!" and fine print. Below: an
   under-construction stripe, a buzzword mission statement, ten 88x31
   badges, a hit counter, "Best viewed in Netscape Navigator 4.0", frames
   links, a webring, "WE SURVIVED" Y2K, and a last line saying it is a
@@ -419,9 +419,13 @@ check in section 5 cover classic only.
   pass for money (`sponsors.test.ts`, `Y2kSponsored.test.tsx`).
 - **Toned down (his ask, 2026-11-23):** the system mouse cursor (no
   star), one ticker (the e-stock ticker is gone), and only three things
-  move: the ticker, the "NEW!" blink and the ad piggy. The WordArt, the
-  prize bar, the progress bar and the ad buttons stand still
-  (`themes.test.ts`).
+  move: the ticker, the "NEW!" blink and the ad piggy. The WordArt and
+  the ad buttons stand still (`themes.test.ts`).
+- **Calmer top (his ask, 2026-11-23, WB-79):** the "1,000,000th
+  visitor" prize bar and the progress bar stuck at "Loading the
+  e-Revolution... 99%" are gone, and the WordArt drops its `~*~` and
+  aLtErNaTiNg case. The page's own slogan is now the first line under
+  the ticker (`Y2kChrome.test.tsx`, `slogans.test.ts`).
 - **Motion limits** (`motion.ts`): nothing flashes more than 3 times a
   second (WCAG 2.3.1, seizure risk; `motion.test.ts`), and under
   `prefers-reduced-motion` nothing moves.

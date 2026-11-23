@@ -371,3 +371,10 @@ questions an interviewer would ask about it, with the answer.
 - **"How do you keep an ad from passing for money?"** Placement and text, both tested: no ad renders inside the balance or the transaction table (the page test counts the table's rows: header + real rows only), and no ad text matches a signed ₪ amount (`/[+-]₪\d/`, the format the table uses). A planted `-₪10.50` coupon failed the unit test.
 - **"Why do both cookie buttons close it?"** That is the satire: consent with no real choice. Both are real buttons, so a keyboard can use them, and the notice uses the same comeback hook as the ads.
 - **"What did the screenshots catch?"** The "presented by" line squeezed the theme switch onto two lines; it moved below the brand row.
+
+## `feat/y2k-calm-top`: a calmer Y2K top (D111, WB-79, 2026-11-23)
+
+- **What:** `Y2kParts.tsx` loses `PrizeBar` and `StuckProgress`, `slogans.ts` loses their copy (`PRIZE`, `LOADING`), and `WELCOME` becomes "Welcome to the Future of Money"; `Y2kChrome.tsx` places one part fewer above and below the slogan.
+- **"How do you test that something is gone?"** `queryBy*`, not `getBy*`: `queryByText(/1,000,000th visitor/)` returns `null` when nothing matches, where `getBy*` would throw. Both checks ran red first, while the bars were still there, so they can fail.
+- **"Why pin a sentence in a unit test?"** The casing is the decision itself (no `~*~`, no aLtErNaTiNg case); `expect(WELCOME).toBe(...)` fails on any drift back, in CI, without rendering a page.
+- **"Why delete the components, not hide them?"** Dead code is still code to read and keep typed; with the export gone, TypeScript flags any leftover import.
