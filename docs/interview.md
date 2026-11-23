@@ -350,3 +350,11 @@ questions an interviewer would ask about it, with the answer.
 - **"Why is the ads' 'CLICK HERE' a span, not a button?"** It does nothing, and a button that does nothing is a trap for keyboard users; the banner and skyscrapers are `aria-hidden`, so they hold nothing focusable.
 - **"Why does the [X] state live in `Y2kAds`?"** Each page mounts its own, so the pop-up comes back on the next page, as 1999 pop-ups did; no global state needed.
 - **"How was it checked?"** 2 unit + 3 page tests; planted bugs (a dead [X]; ads in classic) each failed a test. Screenshots at 1440 px found three layout faults no jsdom test can see: off-centre banner text with the piggy over it, skyscrapers over the tickers, a pop-up over the Amount column.
+
+## `feat/y2k-ads-recurring`: satirical ads that come back (D111, 2026-11-23)
+
+- **What:** `ads.ts` (24 bank-satire ads and 5 pop-ups; `adAt` walks a pool with a stride; `closedNote` mocks the closes), `useRecurringAd.ts` (open, closed, comeback, rotation), `AdParts.tsx` (text, blinking fake button, piggy, the [X]), `Y2kAds.tsx` (banner, two skyscrapers, pop-up, the page's close count).
+- **"How does one hook run two timers safely?"** One `useEffect` keyed on `open`: closed, it sets the comeback `setTimeout`; open, the rotation `setInterval`. The cleanup clears the old timer each time `open` flips and when the page leaves, so no timer fires into an unmounted slot.
+- **"How do you test a 6-second timer?"** Vitest fake timers for `setTimeout`/`setInterval` only, so React's own scheduling stays real, then `act(() => vi.advanceTimersByTime(6000))`.
+- **"Why can two skyscrapers never match?"** Each owns a residue: left starts even, right odd, both step by 2 through an 8-ad pool. A screenshot caught them matching with step 1; a unit test over every pair of turns now fails on step 1.
+- **"What did the tests get wrong?"** Mine: jsdom ignores `@media`, so the skyscrapers stay `display: none` and `getByRole` skips them (`hidden: true` finds them); and a page-wide search found the piggy ad in a rotated skyscraper, so the banner check now uses `within` its named `<aside>`.

@@ -1,7 +1,7 @@
 // D111: the parody ads show only in the Y2K theme; every ad's [X] closes
 // it, and it comes back with the next ad; banners rotate; the page under
 // the ads works as before. Run once (D109).
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Routes } from 'react-router';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { appRoutes } from '../App';
@@ -45,10 +45,17 @@ it('Y2K Login: banner, two skyscrapers and a pop-up, each with an [X]', () => {
   expect(screen.getByText('PUNCH THE PIGGY, WIN A PDA!!!')).toBeTruthy();
   expect(screen.getByText('IS YOUR MONEY Y2K READY?')).toBeTruthy();
   expect(screen.getByText(POPUPS[0]!.title)).toBeTruthy();
-  for (const name of ['Close banner ad', 'Close left ad', 'Close right ad', 'Close pop-up ad'])
+  for (const name of ['Close banner ad', 'Close pop-up ad'])
     expect(screen.getByRole('button', { name })).toBeTruthy();
+  // jsdom ignores @media, so the skyscrapers keep their narrow-screen
+  // display: none here; `hidden` finds them. A 1440 px screenshot shows them.
+  for (const name of ['Close left ad', 'Close right ad'])
+    expect(screen.getByRole('button', { name, hidden: true })).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Log in' })).toBeTruthy();
 });
+
+/** The banner alone: a skyscraper can show the same ad as it rotates. */
+const banner = () => within(screen.getByRole('complementary', { name: 'Banner ad' }));
 
 it('a closed ad comes back with the next one, and the pop-up counts closes', () => {
   localStorage.setItem(STORAGE_KEY, 'y2k');
@@ -61,7 +68,7 @@ it('a closed ad comes back with the next one, and the pop-up counts closes', () 
   wait(AD_SECONDS.comeback);
   expect(screen.getByText(POPUPS[1]!.title)).toBeTruthy();
   expect(screen.getByText('You closed 2 ads. Our ad team is worried.')).toBeTruthy();
-  expect(screen.getByText(ADS[1]!.title)).toBeTruthy(); // the banner's next ad
+  expect(banner().getByText(ADS[1]!.title)).toBeTruthy(); // its next ad
   expect(screen.getByRole('button', { name: 'Log in' })).toBeTruthy();
 });
 
@@ -70,8 +77,8 @@ it('the banner rotates to the next ad while it is shown', () => {
   fakeAdTimers();
   renderAt('/login');
   wait(AD_SECONDS.rotate);
-  expect(screen.queryByText('PUNCH THE PIGGY, WIN A PDA!!!')).toBeNull();
-  expect(screen.getByText(ADS[1]!.title)).toBeTruthy();
+  expect(banner().queryByText('PUNCH THE PIGGY, WIN A PDA!!!')).toBeNull();
+  expect(banner().getByText(ADS[1]!.title)).toBeTruthy();
 });
 
 it('Y2K Dashboard: its own banner above the real balance', async () => {

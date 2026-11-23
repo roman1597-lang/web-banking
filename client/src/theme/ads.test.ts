@@ -1,7 +1,7 @@
 // D111: the parody ads: which banner a page starts with, the pool each
 // slot walks through, and what the pop-up says about closed ads.
 import { expect, it } from 'vitest';
-import { ADS, adAt, bannerFor, closedNote } from './ads';
+import { ADS, BANNERS, TOWERS, TOWER_STARTS, TOWER_STRIDE, adAt, bannerFor, closedNote } from './ads';
 
 it('has various ads, each title once', () => {
   expect(ADS.length).toBeGreaterThanOrEqual(20);
@@ -11,6 +11,14 @@ it('has various ads, each title once', () => {
 it('moves to the next ad each turn and wraps around', () => {
   expect(adAt(ADS, 0, 1)).toBe(ADS[1]);
   expect(adAt(ADS, ADS.length - 1, 1)).toBe(ADS[0]);
+});
+
+it('never shows one ad in two places, however the closes fall', () => {
+  expect(BANNERS.filter((ad) => TOWERS.includes(ad))).toHaveLength(0);
+  const [left, right] = TOWER_STARTS as [number, number];
+  for (let a = 0; a < 2 * TOWERS.length; a++)
+    for (let b = 0; b < 2 * TOWERS.length; b++)
+      expect(adAt(TOWERS, left, a, TOWER_STRIDE)).not.toBe(adAt(TOWERS, right, b, TOWER_STRIDE));
 });
 
 it('mocks the reader more with each closed ad', () => {
