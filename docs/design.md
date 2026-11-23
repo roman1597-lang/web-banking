@@ -381,6 +381,12 @@ check in section 5 cover classic only.
   corners, a CSS starfield, Comic Sans text and Times headings.
 - **Texts and behaviour** are the same as classic: every message in
   section 1 shows unchanged.
+- **Parody frame** (`client/src/theme/Y2kChrome.tsx`, copy in
+  `slogans.ts`), around the card or the 960 px column: a scrolling
+  ticker of dot-com banking cliches, a slogan per page with a blinking
+  "NEW!", then an under-construction stripe, a hit counter, "Best viewed
+  in Netscape Navigator 4.0 at 800x600" and a webring. The last line says
+  it is a parody. Under `prefers-reduced-motion` nothing moves.
 
 ## Auto-picked (low)
 

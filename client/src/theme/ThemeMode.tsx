@@ -48,6 +48,11 @@ export function ThemeModeProvider(props: { children: ReactNode }) {
   );
 }
 
+/** The current look; classic outside the provider. */
+export function useThemeName(): ThemeName {
+  return useContext(ModeContext)?.name ?? 'classic';
+}
+
 /** The switch: "Party like it's 1999" in classic, "Back to 2026" in Y2K. */
 export function ThemeToggle() {
   const mode = useContext(ModeContext);

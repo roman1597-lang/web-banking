@@ -1,11 +1,13 @@
 // The logged-in frame (Dashboard, Transfer): the blue app bar with the
 // brand, the user's email, the theme switch (D111) and Log out, then the
-// page in a 960 px column.
+// page in a 960 px column. The Y2K theme adds its parody frame around it.
 import { AppBar, Box, Button, Toolbar, Typography } from '@mui/material';
 import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { ApiError, api } from '../api/http';
+import { SIGNED_IN } from '../theme/slogans';
 import { ThemeToggle } from '../theme/ThemeMode';
+import { Y2kBottom, Y2kTop } from '../theme/Y2kChrome';
 import { ErrorBanner } from './ErrorBanner';
 
 export function AppLayout(props: { email: string | null; children: ReactNode }) {
@@ -52,6 +54,7 @@ export function AppLayout(props: { email: string | null; children: ReactNode }) 
         </Toolbar>
       </AppBar>
       <Box sx={{ maxWidth: 960, mx: 'auto', mt: 6, px: 2 }}>
+        <Y2kTop slogan={SIGNED_IN} />
         {failed && (
           <ErrorBanner
             error={failed}
@@ -63,6 +66,7 @@ export function AppLayout(props: { email: string | null; children: ReactNode }) 
           />
         )}
         {props.children}
+        <Y2kBottom />
       </Box>
     </Box>
   );

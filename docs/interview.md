@@ -325,3 +325,12 @@ questions an interviewer would ask about it, with the answer.
 - **"Why does the switch draw nothing without the provider?"** The page tests render pages without it: throwing would break every one, and a dead button would mislead.
 - **"Why save on click, not on load?"** A `?theme=` link is a preview; only a click is a pick.
 - **"How was it checked?"** 4 unit tests (CI) and 3 page tests (D109); two planted bugs (the saved pick beats the URL; the click does not save) each failed a test.
+
+## `feat/y2k-slogans`: the Y2K theme's parody frame (D111, 2026-11-23)
+
+- **What:** `client/src/theme/slogans.ts` (the ticker, a slogan per signed-out page by its card heading, one for the signed-in pages, the footer copy) and `Y2kChrome.tsx` (`Y2kTop`: ticker + slogan; `Y2kBottom`: stripe, hit counter, footer), placed in `AuthCard` and `AppLayout`; no page file changed.
+- **"Why a `Map` for the slogans?"** An object literal also answers for inherited keys: `obj['constructor']` is `Object`, not `undefined`, so `?? DEFAULT` never fires. A unit test asks for `'constructor'`; the object version failed it.
+- **"Why `aria-hidden` on the ticker?"** It is decoration that loops; a screen reader would read it again and again. The slogan and footer stay readable.
+- **"How does the ticker scroll?"** The text gets `padding-left: 100%` of the bar, so it starts at the right edge, then a CSS animation moves it to `translateX(-100%)` of its own width. My first version started it a full text-width to the right: a real-browser screenshot showed an empty bar for ~15 s, which jsdom tests cannot see.
+- **"What about motion sensitivity?"** `prefers-reduced-motion: reduce` stops the ticker and the blink (WCAG 2.2.2); a Playwright screenshot with `reducedMotion: 'reduce'` shows the still ticker.
+- **"How was it checked?"** 2 unit tests (CI) and 3 page tests: classic shows no parody; Y2K Login and Dashboard keep their form and data. Two planted bugs (the frame ignores the theme; a plain-object lookup) each failed a test.
