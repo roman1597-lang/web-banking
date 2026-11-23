@@ -1,6 +1,24 @@
-// D111: which parody banner ad a page gets, by its heading or page name.
+// D111: the parody ads: which banner a page starts with, the pool each
+// slot walks through, and what the pop-up says about closed ads.
 import { expect, it } from 'vitest';
-import { bannerFor } from './ads';
+import { ADS, adAt, bannerFor, closedNote } from './ads';
+
+it('has various ads, each title once', () => {
+  expect(ADS.length).toBeGreaterThanOrEqual(20);
+  expect(new Set(ADS.map((a) => a.title)).size).toBe(ADS.length);
+});
+
+it('moves to the next ad each turn and wraps around', () => {
+  expect(adAt(ADS, 0, 1)).toBe(ADS[1]);
+  expect(adAt(ADS, ADS.length - 1, 1)).toBe(ADS[0]);
+});
+
+it('mocks the reader more with each closed ad', () => {
+  expect(closedNote(0)).toBe('');
+  expect(closedNote(1)).toBe('You closed 1 ad. Bold move.');
+  expect(closedNote(2)).toBe('You closed 2 ads. Our ad team is worried.');
+  expect(closedNote(5)).toMatch(/^You closed 5 ads\. Each close now costs/);
+});
 
 it('gives each page its own banner ad', () => {
   expect(bannerFor('Log in').title).toBe('PUNCH THE PIGGY, WIN A PDA!!!');

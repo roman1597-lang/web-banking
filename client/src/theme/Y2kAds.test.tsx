@@ -1,15 +1,21 @@
-// D111: the parody ads show only in the Y2K theme, the pop-up's [X]
-// closes it, and the page under the ads works as before. Run once (D109).
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+// D111: the parody ads show only in the Y2K theme; every ad's [X] closes
+// it, and it comes back with the next ad; banners rotate; the page under
+// the ads works as before. Run once (D109).
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Routes } from 'react-router';
-import { afterEach, beforeEach, expect, it } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { appRoutes } from '../App';
 import { fakeFetch } from '../test-utils';
+import { ADS, POPUPS } from './ads';
 import { STORAGE_KEY } from './mode';
+import { AD_SECONDS } from './motion';
 import { ThemeModeProvider } from './ThemeMode';
 
 beforeEach(() => localStorage.clear());
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 function renderAt(url: string) {
   render(
@@ -21,21 +27,51 @@ function renderAt(url: string) {
   );
 }
 
+/** Fakes only the timers the ads use, so React's own scheduling is real. */
+function fakeAdTimers() {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
+}
+const wait = (seconds: number) => act(() => vi.advanceTimersByTime(seconds * 1000));
+
 it('classic Login shows no ads', () => {
   renderAt('/login');
   expect(screen.queryAllByText('ADVERTISEMENT')).toHaveLength(0);
-  expect(screen.queryByRole('button', { name: 'Close ad' })).toBeNull();
+  expect(screen.queryAllByRole('button', { name: /^Close .*ad$/ })).toHaveLength(0);
 });
 
-it('Y2K Login: banner, skyscrapers and a pop-up whose [X] closes it', () => {
+it('Y2K Login: banner, two skyscrapers and a pop-up, each with an [X]', () => {
   localStorage.setItem(STORAGE_KEY, 'y2k');
   renderAt('/login');
   expect(screen.getByText('PUNCH THE PIGGY, WIN A PDA!!!')).toBeTruthy();
   expect(screen.getByText('IS YOUR MONEY Y2K READY?')).toBeTruthy();
-  expect(screen.getByText('Flying Shekels 3D Screensaver')).toBeTruthy();
-  fireEvent.click(screen.getByRole('button', { name: 'Close ad' }));
-  expect(screen.queryByText('Flying Shekels 3D Screensaver')).toBeNull();
+  expect(screen.getByText(POPUPS[0]!.title)).toBeTruthy();
+  for (const name of ['Close banner ad', 'Close left ad', 'Close right ad', 'Close pop-up ad'])
+    expect(screen.getByRole('button', { name })).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Log in' })).toBeTruthy();
+});
+
+it('a closed ad comes back with the next one, and the pop-up counts closes', () => {
+  localStorage.setItem(STORAGE_KEY, 'y2k');
+  fakeAdTimers();
+  renderAt('/login');
+  fireEvent.click(screen.getByRole('button', { name: 'Close pop-up ad' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Close banner ad' }));
+  expect(screen.queryByText(POPUPS[0]!.title)).toBeNull();
+  expect(screen.getByText('This ad was closed. It misses you already.')).toBeTruthy();
+  wait(AD_SECONDS.comeback);
+  expect(screen.getByText(POPUPS[1]!.title)).toBeTruthy();
+  expect(screen.getByText('You closed 2 ads. Our ad team is worried.')).toBeTruthy();
+  expect(screen.getByText(ADS[1]!.title)).toBeTruthy(); // the banner's next ad
+  expect(screen.getByRole('button', { name: 'Log in' })).toBeTruthy();
+});
+
+it('the banner rotates to the next ad while it is shown', () => {
+  localStorage.setItem(STORAGE_KEY, 'y2k');
+  fakeAdTimers();
+  renderAt('/login');
+  wait(AD_SECONDS.rotate);
+  expect(screen.queryByText('PUNCH THE PIGGY, WIN A PDA!!!')).toBeNull();
+  expect(screen.getByText(ADS[1]!.title)).toBeTruthy();
 });
 
 it('Y2K Dashboard: its own banner above the real balance', async () => {
