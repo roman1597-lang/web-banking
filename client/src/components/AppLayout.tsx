@@ -9,6 +9,7 @@ import { sloganFor } from '../theme/slogans';
 import { ThemeToggle } from '../theme/ThemeMode';
 import { Y2kAds } from '../theme/Y2kAds';
 import { Y2kBottom, Y2kTop } from '../theme/Y2kChrome';
+import { PresentedBy } from '../theme/Y2kSponsored';
 import { ErrorBanner } from './ErrorBanner';
 
 export function AppLayout(props: {
@@ -42,9 +43,10 @@ export function AppLayout(props: {
     <Box sx={{ minHeight: '100vh', bgcolor: 'background.default' }}>
       <AppBar position="static" elevation={0}>
         <Toolbar>
-          <Typography variant="h6" sx={{ flexGrow: 1 }}>
-            Web Banking
-          </Typography>
+          <Box sx={{ flexGrow: 1 }}>
+            <Typography variant="h6">Web Banking</Typography>
+            <PresentedBy />
+          </Box>
           {props.email && (
             <Typography variant="body2" sx={{ mr: 2 }}>
               {props.email}

@@ -364,3 +364,10 @@ questions an interviewer would ask about it, with the answer.
 - **What:** the star cursor removed (`themes.ts`), the e-stock ticker removed, and the rainbow cycling, prize-bar flash, progress crawl and ad-button blink stopped (`Y2kParts.tsx`, `AdParts.tsx`); `motion.ts` keeps only the ticker, the piggy and the "NEW!" blink.
 - **"How do tests pin a style decision?"** `themes.test.ts` reads the theme object (no `cursor` in the baseline styles) and the motion table (exactly three moving things); the page test counts elements holding the ticker separator `+++` (one). Planted back, a cursor and a second ticker each failed a test.
 - **"Why one table of speeds again?"** Toning down was deleting keys from `motion.ts`; TypeScript then flagged every animation that still used a deleted key.
+
+## `feat/y2k-ads-everywhere`: ads inside the pages (D111, 2026-11-23)
+
+- **What:** `sponsors.ts` (copy) and `Y2kSponsored.tsx`: a "presented by" line under the brand, a classified-style native ad in each card, a balance sponsor in small print, a footer coupon, and a cookie notice that comes back asking again; plus an "Error 404: Savings not found" pop-up and a testimonial skyscraper (`ads.ts`).
+- **"How do you keep an ad from passing for money?"** Placement and text, both tested: no ad renders inside the balance or the transaction table (the page test counts the table's rows: header + real rows only), and no ad text matches a signed ₪ amount (`/[+-]₪\d/`, the format the table uses). A planted `-₪10.50` coupon failed the unit test.
+- **"Why do both cookie buttons close it?"** That is the satire: consent with no real choice. Both are real buttons, so a keyboard can use them, and the notice uses the same comeback hook as the ads.
+- **"What did the screenshots catch?"** The "presented by" line squeezed the theme switch onto two lines; it moved below the brand row.

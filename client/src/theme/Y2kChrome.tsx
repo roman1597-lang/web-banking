@@ -16,6 +16,7 @@ import {
 } from './slogans';
 import { useThemeName } from './ThemeMode';
 import { Badges, PrizeBar, StuckProgress, Ticker, WordArt, blinking } from './Y2kParts';
+import { Coupon } from './Y2kSponsored';
 
 export function Y2kTop(props: { slogan: Slogan }) {
   if (useThemeName() !== 'y2k') return null;
@@ -68,6 +69,7 @@ export function Y2kBottom() {
         {MISSION}
       </Typography>
       <Badges />
+      <Coupon />
       <Typography variant="body2">
         You are visitor number{' '}
         <Box

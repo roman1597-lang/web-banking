@@ -19,6 +19,7 @@ import { formatWhen } from '../api/dates';
 import { formatShekels } from '../api/money';
 import { useAccount } from '../auth/RequireLogin';
 import { AppLayout } from '../components/AppLayout';
+import { BalanceSponsor, NativeAd } from '../theme/Y2kSponsored';
 
 /** What both boards share: the Balance card with "Send money", then the
  * "Recent transactions" card. */
@@ -34,6 +35,7 @@ function Frame(props: { email: string | null; balance: ReactNode; list: ReactNod
             Balance
           </Typography>
           {props.balance}
+          <BalanceSponsor />
         </div>
         <Button component={RouterLink} to="/transfer" variant="contained" size="large">
           Send money
@@ -45,6 +47,7 @@ function Frame(props: { email: string | null; balance: ReactNode; list: ReactNod
         </Typography>
         {props.list}
       </Paper>
+      <NativeAd page="Dashboard" />
     </AppLayout>
   );
 }
