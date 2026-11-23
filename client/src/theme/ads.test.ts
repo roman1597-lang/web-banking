@@ -1,7 +1,7 @@
 // D111: the parody ads: which banner a page starts with, the pool each
 // slot walks through, and what the pop-up says about closed ads.
 import { expect, it } from 'vitest';
-import { ADS, BANNERS, TOWERS, TOWER_STARTS, TOWER_STRIDE, adAt, bannerFor, closedNote } from './ads';
+import { ADS, BANNERS, POPUPS, TOWERS, TOWER_STARTS, TOWER_STRIDE, adAt, bannerFor, closedNote } from './ads';
 
 it('has various ads, each title once', () => {
   expect(ADS.length).toBeGreaterThanOrEqual(20);
@@ -29,12 +29,22 @@ it('mocks the reader more with each closed ad', () => {
 });
 
 it('gives each page its own banner ad', () => {
-  expect(bannerFor('Log in').title).toBe('PUNCH THE PIGGY, WIN A PDA!!!');
+  expect(bannerFor('Log in').title).toBe('Punch the piggy, win a prize');
   const pages = ['Log in', 'Create your account', 'Enter your passcode', 'Dashboard', 'Send money'];
   expect(new Set(pages.map((p) => bannerFor(p).title)).size).toBe(5);
 });
 
+it('opens with an acting ad where its joke fits (WB-79)', () => {
+  expect(bannerFor('Log in').gag).toBe('piggy');
+  expect(bannerFor('Dashboard').gag).toBe('queue');
+  expect(bannerFor('Send money').gag).toBe('transfer');
+  expect(POPUPS.slice(0, 2).map((a) => a.gag)).toEqual(['retry', 'confirm']);
+  // Each gag lives in one ad only.
+  const gags = [...ADS, ...POPUPS].flatMap((a) => (a.gag ? [a.gag] : []));
+  expect(new Set(gags).size).toBe(gags.length);
+});
+
 it('rents out the space on any other page', () => {
-  expect(bannerFor('').title).toBe('THIS SPACE FOR RENT');
-  expect(bannerFor('constructor').title).toBe('THIS SPACE FOR RENT');
+  expect(bannerFor('').title).toBe('This space for rent');
+  expect(bannerFor('constructor').title).toBe('This space for rent');
 });
