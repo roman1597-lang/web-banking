@@ -2,11 +2,13 @@
 // skyscrapers from 1280 px wide, and a Windows 98 pop-up. Every ad has a
 // working [X], and every closed ad comes back with the next one (see
 // useRecurringAd); the pop-up counts the closes and mocks you for them.
-// Nothing links anywhere. Classic draws nothing.
+// Five ads act out their joke (AdGags.tsx). Nothing links anywhere.
+// Classic draws nothing.
 import { Box } from '@mui/material';
 import { useState } from 'react';
 import { BANNERS, POPUPS, TOWERS, TOWER_STARTS, TOWER_STRIDE, adAt, bannerStart, closedNote } from './ads';
-import { AdBody, BEVEL, CloseX, LABEL, Piggy } from './AdParts';
+import { useConfirmClose } from './AdGags';
+import { AdBody, BEVEL, CloseX, LABEL } from './AdParts';
 import { useThemeName } from './ThemeMode';
 import { useRecurringAd } from './useRecurringAd';
 import { CookieBar } from './Y2kSponsored';
@@ -34,11 +36,10 @@ function Banner(props: Slot & { start: number }) {
             border: BEVEL,
             background: 'linear-gradient(90deg, #800080, #000080)',
             fontSize: 12,
-            pl: ad.piggy ? 19 : 0, // the piggy's 152 px lane, off the text
+            pl: ad.gag === 'piggy' ? 19 : 0, // the piggy's 152 px lane, off the text
           }}
         >
-          <AdBody ad={ad} />
-          {ad.piggy && <Piggy />}
+          <AdBody ad={ad} onPlay={slot.hold} />
           <Box sx={{ position: 'absolute', top: 2, right: 2 }}>
             <CloseX label="Close banner ad" onClose={slot.close} />
           </Box>
@@ -89,13 +90,15 @@ function Skyscraper(props: Slot & { start: number; side: 'left' | 'right' }) {
 }
 
 /** A Windows 98 window. An <aside>, not a dialog: it blocks nothing.
- * Each comeback sits a little further up and left, like a new window. */
+ * Each comeback sits a little further up and left, like a new window.
+ * The Confirm ad's [X] asks first, in place of the ad's text. */
 function PopUp(props: Slot & { closes: number }) {
   const slot = useRecurringAd(false, props.onClosed);
+  const ad = adAt(POPUPS, 0, slot.turn);
+  const confirm = useConfirmClose(ad.gag === 'confirm', slot.close);
   if (!slot.open) return null;
   const offset = 16 + (slot.turn % 3) * 24;
   const note = closedNote(props.closes);
-  const ad = adAt(POPUPS, 0, slot.turn);
   return (
     <Box
       component="aside"
@@ -105,13 +108,15 @@ function PopUp(props: Slot & { closes: number }) {
       <Box
         sx={{ display: 'flex', alignItems: 'center', px: 1, color: '#ffffff', fontWeight: 700, background: 'linear-gradient(90deg, #000080, #1084d0)' }}
       >
-        <Box sx={{ flexGrow: 1 }}>{ad.window ?? 'SPECIAL OFFER!!!'}</Box>
-        <CloseX label="Close pop-up ad" onClose={slot.close} />
+        <Box sx={{ flexGrow: 1 }}>{ad.window ?? 'Special offer'}</Box>
+        <CloseX label="Close pop-up ad" onClose={confirm.onX} />
       </Box>
-      <Box sx={{ p: 2, textAlign: 'center' }}>
-        {note && <Box sx={{ fontSize: 11, color: '#ff0000', mb: 1 }}>{note}</Box>}
-        <AdBody ad={ad} dark />
-      </Box>
+      {confirm.panel || (
+        <Box sx={{ p: 2, textAlign: 'center' }}>
+          {note && <Box sx={{ fontSize: 11, color: '#ff0000', mb: 1 }}>{note}</Box>}
+          <AdBody ad={ad} dark />
+        </Box>
+      )}
     </Box>
   );
 }

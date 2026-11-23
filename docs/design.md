@@ -392,12 +392,13 @@ check in section 5 cover classic only.
   parody. Card headings are rainbow italics.
 - **Parody ads, satire that keeps coming back** (`Y2kAds.tsx`, parts in
   `AdParts.tsx`, timing in `useRecurringAd.ts`, copy in `ads.ts`): 24
-  made-up bank ads ("FREE CHECKING!\*", "WE VALUE YOUR PRIVACY", "TOO BIG
-  TO FAIL(TM)", "NEW: THE FEE FEE", a testimonial) and 6 pop-ups (one an
-  "Error" dialog: "Error 404: Savings not found"), linking nowhere.
-  - **Slots:** a 468x60 banner per page (Login's has a piggy to
-    "punch"); two 120x600 skyscrapers at the page's edges from 1280 px,
-    below the tickers; a Windows 98 pop-up, 220 px wide so it clears the
+  made-up bank ads and 6 pop-ups, linking nowhere. Since WB-79 the copy
+  is dry and specific, in sentence case, about fees, fine print, consent,
+  loyalty schemes and hype ("Free checking\*: looking at your balance is
+  ₪3 a look", "We updated our terms: continuing to breathe means you
+  accept them").
+  - **Slots:** a 468x60 banner per page; two 120x600 skyscrapers at
+    the page's edges from 1280 px, below the tickers; a Windows 98 pop-up, 220 px wide so it clears the
     960 px column at 1440 px. Each is an `<aside>` with its own name
     ("Banner ad"), not a dialog: it blocks nothing.
   - **[X] on every ad.** A closed ad comes back after 6 s with the next
@@ -407,6 +408,20 @@ check in section 5 cover classic only.
     closes and mocks you ("You closed 2 ads. Our ad team is worried.").
   - **No ad shows twice at once:** banners walk the first 16 ads,
     skyscrapers the last 8, left on even places and right on odd ones.
+- **Ads that act out their joke (his ask, 2026-11-23, WB-79;** rules in
+  `gags.ts`, drawn by `AdGags.tsx`). Every control is a real button with
+  its own name; only a press changes anything (no timer, nothing new
+  moves), and a banner you press stops rotating until its [X]. Tests:
+  `gags.test.ts` (CI), `Y2kAds.test.tsx` (by hand).
+
+| Ad (where it opens) | Behaviour |
+|---|---|
+| Punch the piggy (Login banner) | the piggy is a button; the 3rd punch wins "an expired PDA voucher", and the fee counts every punch (₪2.50 x n) |
+| Your call is important to us (Dashboard banner) | "Press 1 for a human" moves you 2 places back in the queue, with a new hold line each time |
+| Instant transfers (Send money banner) | a progress bar in business days: each "Make it instant" buys a tenth of a day for one more fee; 50 fees and it arrives |
+| Error 404: Savings not found (1st pop-up) | "Retry" only brings another error: 402, 409, 418, 503, then round again |
+| Closing ads takes confirming (2nd pop-up) | its [X] asks "Are you sure?" three times; the 3rd "Yes" closes it, and "No, I love ads" (confirmshaming) keeps it |
+
 - **Ads inside the pages** (`Y2kSponsored.tsx`, copy in `sponsors.ts`):
   a "presented by Synergex(TM)" line under the brand; a classified-style
   "SPONSORED" note in each card (Login: "FORGOT YOUR PASSWORD? So did
@@ -419,7 +434,8 @@ check in section 5 cover classic only.
   pass for money (`sponsors.test.ts`, `Y2kSponsored.test.tsx`).
 - **Toned down (his ask, 2026-11-23):** the system mouse cursor (no
   star), one ticker (the e-stock ticker is gone), and only three things
-  move: the ticker, the "NEW!" blink and the ad piggy. The WordArt and
+  move: the ticker, the "NEW!" blink and the ad piggy (now a button
+  that dodges; it stands still under reduced motion). The WordArt and
   the ad buttons stand still (`themes.test.ts`).
 - **Calmer top (his ask, 2026-11-23, WB-79):** the "1,000,000th
   visitor" prize bar and the progress bar stuck at "Loading the

@@ -1,46 +1,51 @@
 // D111: the Y2K theme's parody ads: satire of the "revolutionary" bank,
-// 1999 edition. Every product is made up, and nothing links anywhere.
+// 1999 edition. Dry and specific since WB-79 (his ask, 2026-11-23): fees,
+// fine print, consent, loyalty schemes and hype; five ads act out their
+// joke (gags.ts). Every product is made up, and nothing links anywhere.
+import type { Gag } from './gags';
 
-export type Ad = { title: string; body: string; cta: string; piggy?: boolean; window?: string };
+export type Ad = { title: string; body: string; cta: string; gag?: Gag; window?: string };
 
 const ad = (title: string, body: string, cta: string): Ad => ({ title, body, cta });
+/** An ad whose body acts out its joke (AdGags.tsx) instead of a text. */
+const acts = (title: string, gag: Gag): Ad => ({ title, body: '', cta: '', gag });
 
 /** The pool banners and skyscrapers walk through, one ad per turn. */
 export const ADS: Ad[] = [
-  { ...ad('PUNCH THE PIGGY, WIN A PDA!!!', 'Hit the piggy bank 3 times and WIN!*', 'PUNCH NOW'), piggy: true },
-  ad('THIS SPACE FOR RENT', 'Reach 10,000,000 eyeballs a day!', 'BUY THIS AD'),
-  ad('FREE CHECKING!*', '*Free: ₪49.90 a month, plus ₪3 each time you check.', 'SIGN UP FREE*'),
-  ad('TIRED OF WAITING FOR E-MAIL?', 'Upgrade to 128k ISDN. Feel the speed!', 'GO FAST'),
-  ad('YOUR SHEKELS ARE LONELY', 'Meet other shekels in your area!', 'CLICK HERE'),
-  ad('REFINANCE WITH STOCK OPTIONS!', 'Mortgage your house in DOTCM shares. What could go wrong?', 'APPLY NOW'),
-  ad('THE PLATINUM DIAMOND TITANIUM CARD', 'The same card, only heavier. Annual fee: yes.', 'UPGRADE ME'),
-  ad('YOUR CALL IS IMPORTANT TO US', 'Please hold for 3-5 business weeks. Enjoy this MIDI.', 'KEEP HOLDING'),
-  ad('WE VALUE YOUR PRIVACY', 'So much that we sell it to 400 partners, at a premium.', 'I AGREE'),
-  ad('OVERDRAFT PROTECTION(TM)', 'We protect you from overdrafts by charging you for them.', 'PROTECT ME'),
-  ad('MONEY-BACK GUARANTEE', 'We guarantee your money goes back. To us.', 'GUARANTEE IT'),
-  ad('NOW WITH ARTIFICIAL INTELLIGENCE', 'A guy named Avi reads every transfer. He is very smart.', 'MEET AVI'),
-  ad('REVOLUTIONARY e-STATEMENTS', 'We e-mail you a scan of a fax of your statement.', 'GO PAPERLESS'),
-  ad('LOAN APPROVED!!!', 'You did not apply. We approved it anyway. 39.9% APR.', 'TAKE THE MONEY'),
-  ad('INSTANT TRANSFERS', 'Instant as in 3-5 business days, starting instantly.', 'TRANSFER NOW'),
-  ad('REWARDS PROGRAM', 'Spend ₪10,000, earn 1 point. 1,000,000 points: a branded pen.', 'JOIN NOW'),
-  ad('TOO BIG TO FAIL(TM)', 'We are too big to fail. You are not.', 'BAIL US OUT'),
-  ad('BRANCH CLOSING SALE', 'Everything must go: chairs, pens on chains, the manager.', 'SHOP NOW'),
-  ad('CUSTOMER SATISFACTION: 100%', 'Survey of 1 customer: the CEO.', 'BE SATISFIED'),
-  ad('NEW: THE FEE FEE', 'A small fee for the service of charging you fees.', 'PAY THE FEE'),
-  ad('EARLY RETIREMENT CALCULATOR', 'Your result: no.', 'TRY AGAIN'),
-  ad('"I PUT MY HOUSE IN DOTCM"', 'Now I live in the server room. It is warm. - A satisfied customer', 'BE LIKE HIM'),
-  ad('MAKE ₪10,000 A WEEK FROM HOME!!!', 'No skills! No experience! No idea how! Ask me how.', 'ASK ME HOW'),
-  ad('IS YOUR MONEY Y2K READY?', 'Our survival kit: canned beans, 40 floppy disks and a candle.', 'ORDER NOW'),
+  acts('Punch the piggy, win a prize', 'piggy'),
+  ad('This space for rent', 'Reach 10,000,000 eyeballs a day. Eyeballs self-reported.', 'Rent it'),
+  ad('Free checking*', '*Checking is free. Looking at your balance is ₪3 a look.', 'Sign up free*'),
+  ad('Loyalty rewards', 'Earn 1 point per ₪10,000. At 1,000,000 points: a pen, chained to a desk.', 'Join'),
+  acts('Your call is important to us', 'queue'),
+  acts('Instant transfers', 'transfer'),
+  ad('We value your privacy', 'Enough to sell it to 400 partners, at full price.', 'I agree'),
+  ad('Overdraft Protection(TM)', 'We protect you from each overdraft by charging you for it.', 'Protect me'),
+  ad('Money-back guarantee', 'Your money is guaranteed to come back. To us.', 'Guarantee it'),
+  ad('Now with artificial intelligence', 'A man named Avi reads every transfer. He reads fast.', 'Meet Avi'),
+  ad('Paperless e-statements', 'We e-mail you a scan of a fax of your printed statement.', 'Go paperless'),
+  ad('You are pre-approved', 'You did not apply. We approved you anyway, at 39.9% APR.', 'Accept'),
+  ad('The Platinum Diamond Titanium card', 'The same card, heavier. Annual fee: disclosed in person, in 2003.', 'Upgrade'),
+  ad('Introducing the fee fee', 'A small fee for the service of charging you fees.', 'Learn more'),
+  ad('We updated our terms', 'Continuing to breathe means you accept them.', 'Keep breathing'),
+  ad('Customer satisfaction: 100%', 'Survey of 1 customer: the CEO.', 'Be satisfied'),
+  ad('Too big to fail(TM)', 'We are too big to fail. You are not.', 'Bail us out'),
+  ad('Branch closing sale', 'Everything must go: chairs, pens on chains, the manager.', 'Shop'),
+  ad('Early retirement calculator', 'Your result: no.', 'Recalculate'),
+  ad('Dividend reinvestment', 'We reinvest your dividends in our bonuses.', 'Reinvest'),
+  ad('"I put my house in DOTCM"', 'Now I live in the server room. It is warm. - a satisfied customer', 'Be like him'),
+  ad('Work from home', 'Make ₪10,000 a week. No skills, no experience, no idea how.', 'Ask me how'),
+  ad('Refinance with stock options', 'Mortgage your house in DOTCM shares. What could go wrong?', 'Apply'),
+  ad('Is your money Y2K ready?', 'Our survival kit: canned beans, 40 floppy disks and a candle.', 'Order'),
 ];
 
-/** The pop-up's own pool. */
+/** The pop-up's own pool: the Error and Confirm windows act first. */
 export const POPUPS: Ad[] = [
-  ad('Flying Shekels 3D Screensaver', 'Watch your money fly away in 256 colors! Only 48 MB (2 days on 56k).', 'DOWNLOAD NOW'),
-  ad('YOU HAVE (1) NEW FEE', 'Click to see what it costs to read it.', 'READ MY FEE'),
-  ad('DOWNLOAD MORE MONEY', 'Like more RAM, but for shekels. 100% legit.', 'DOWNLOAD $$$'),
-  ad('QUICK SURVEY', 'How did you like our last pop-up? Rate it from 1 to 5 pop-ups.', 'RATE IT'),
-  ad('ARE YOU SURE YOU WANT TO CLOSE THIS AD?', 'Closing ads now costs ₪0.99. Kidding. Or are we?', 'KEEP THE AD'),
-  { ...ad('Error 404: Savings not found', 'Would you like to buy some?', 'BUY SAVINGS'), window: 'Error' },
+  { ...acts('Error 404: Savings not found', 'retry'), window: 'Error' },
+  { ...ad('Closing ads takes confirming', 'Every [X] is double-checked. Then triple-checked.', 'Understood'), gag: 'confirm', window: 'Confirm' },
+  ad('Flying Shekels 3D screensaver', 'Watch your money fly away in 256 colors. Only 48 MB (2 days on 56k).', 'Download'),
+  ad('You have (1) new fee', 'Opening it costs a fee. So did this notice.', 'Open my fee'),
+  ad('Download more money', 'Like more RAM, but for shekels. Legal, says our lawyer, who is our CEO.', 'Download'),
+  ad('Quick survey', 'How did you like our last pop-up? Rate it from 1 to 5 pop-ups.', 'Rate it'),
 ];
 
 /** The ad `turn` steps of `stride` after `start`, wrapping round the pool. */
@@ -64,7 +69,7 @@ const PAGE_START = new Map<string, number>([
 ]);
 
 /** Where a page's banner starts in BANNERS, by its heading or page name;
- * any other page starts at "THIS SPACE FOR RENT". */
+ * any other page starts at "This space for rent". */
 export function bannerStart(page: string): number {
   return PAGE_START.get(page) ?? 1;
 }

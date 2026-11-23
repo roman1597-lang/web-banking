@@ -378,3 +378,11 @@ questions an interviewer would ask about it, with the answer.
 - **"How do you test that something is gone?"** `queryBy*`, not `getBy*`: `queryByText(/1,000,000th visitor/)` returns `null` when nothing matches, where `getBy*` would throw. Both checks ran red first, while the bars were still there, so they can fail.
 - **"Why pin a sentence in a unit test?"** The casing is the decision itself (no `~*~`, no aLtErNaTiNg case); `expect(WELCOME).toBe(...)` fails on any drift back, in CI, without rendering a page.
 - **"Why delete the components, not hide them?"** Dead code is still code to read and keep typed; with the export gone, TypeScript flags any leftover import.
+
+## `feat/y2k-ad-gags`: ads that act out their joke (D111, WB-79, 2026-11-23)
+
+- **What:** `gags.ts` (each gag's text after n presses, pure functions), `AdGags.tsx` (piggy, instant transfer, queue, retry, and `useConfirmClose` for the pop-up's [X]), `AdBody` hands an acting ad its gag, `useRecurringAd` gains `hold()`, and dry sentence-case copy in `ads.ts`.
+- **"Why split rules from components?"** The rules (3rd punch pays, Retry never succeeds, the queue grows) are pure functions, so CI tests them in milliseconds; the page tests, run by hand (D109), only check the wiring: a named button, a press, the new line.
+- **"Why count tenths of a day as integers?"** As agorot for money (D4): `5 - 0.1` fifty times leaves `1.03e-15`, not 0, so "Arrived" would never show. My first test comment blamed `5 - 0.1 * 3` instead, which prints 4.7; a one-line `node -e` showed the real failure before it was committed.
+- **"How do the buttons stay accessible?"** Real `<button>`s, found in the page tests by their names (`getByRole('button', { name })`); the changing line is `role="status"`, so a screen reader says it; the ad's "Retry" is named "Retry savings search", so it never collides with the Dashboard's own Retry.
+- **"What is confirmshaming?"** A dark pattern: the refuse option guilt-trips you ("No, I love ads"). The Confirm pop-up acts it out, but its 3rd "Yes" always closes it.
