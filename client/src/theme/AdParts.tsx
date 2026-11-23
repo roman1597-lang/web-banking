@@ -1,12 +1,11 @@
-// D111: the pieces every parody ad shares: its text, a fake button that
-// blinks, the punchable piggy, and the one real control, its [X].
+// D111: the pieces every parody ad shares: its text, a fake button, the
+// punchable piggy, and the one real control, its [X].
 import { Box, IconButton } from '@mui/material';
 import { keyframes } from '@mui/material/styles';
 import type { Ad } from './ads';
-import { FLASH_SECONDS, MOVE_SECONDS } from './motion';
+import { MOVE_SECONDS } from './motion';
 import { CALM } from './Y2kParts';
 
-const blink = keyframes`50% { background-color: #ffff00; color: #ff0000; }`;
 const dodge = keyframes`50% { transform: translateX(120px); }`; // the piggy runs
 
 export const BEVEL = '2px outset #dfdfdf';
@@ -24,8 +23,6 @@ function Cta(props: { text: string }) {
         color: '#ffff00',
         fontWeight: 700,
         px: 1,
-        animation: `${blink} ${FLASH_SECONDS.adButton}s step-start infinite`,
-        ...CALM,
       }}
     >
       {props.text}

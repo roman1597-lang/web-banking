@@ -358,3 +358,9 @@ questions an interviewer would ask about it, with the answer.
 - **"How do you test a 6-second timer?"** Vitest fake timers for `setTimeout`/`setInterval` only, so React's own scheduling stays real, then `act(() => vi.advanceTimersByTime(6000))`.
 - **"Why can two skyscrapers never match?"** Each owns a residue: left starts even, right odd, both step by 2 through an 8-ad pool. A screenshot caught them matching with step 1; a unit test over every pair of turns now fails on step 1.
 - **"What did the tests get wrong?"** Mine: jsdom ignores `@media`, so the skyscrapers stay `display: none` and `getByRole` skips them (`hidden: true` finds them); and a page-wide search found the piggy ad in a rotated skyscraper, so the banner check now uses `within` its named `<aside>`.
+
+## `feat/y2k-tone-down`: the Y2K theme, calmer (D111, 2026-11-23)
+
+- **What:** the star cursor removed (`themes.ts`), the e-stock ticker removed, and the rainbow cycling, prize-bar flash, progress crawl and ad-button blink stopped (`Y2kParts.tsx`, `AdParts.tsx`); `motion.ts` keeps only the ticker, the piggy and the "NEW!" blink.
+- **"How do tests pin a style decision?"** `themes.test.ts` reads the theme object (no `cursor` in the baseline styles) and the motion table (exactly three moving things); the page test counts elements holding the ticker separator `+++` (one). Planted back, a cursor and a second ticker each failed a test.
+- **"Why one table of speeds again?"** Toning down was deleting keys from `motion.ts`; TypeScript then flagged every animation that still used a deleted key.

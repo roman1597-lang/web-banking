@@ -384,13 +384,12 @@ check in section 5 cover classic only.
 - **Parody frame, exaggerated on his ask** (`client/src/theme/Y2kChrome.tsx`
   places the parts in `Y2kParts.tsx`; all copy in `slogans.ts`), around
   the card or the 960 px column. Above: a rainbow WordArt welcome, a
-  cliche ticker, an e-stock ticker running the other way, a flashing
-  "1,000,000th visitor" bar, the page's slogan with "NEW!" and "HOT!",
-  fine print, and a Windows 98 progress bar stuck at 99%. Below: an
+  cliche ticker, a "1,000,000th visitor" bar, the page's slogan with
+  "NEW!" and "HOT!", fine print, and a Windows 98 progress bar stuck at 99%. Below: an
   under-construction stripe, a buzzword mission statement, ten 88x31
   badges, a hit counter, "Best viewed in Netscape Navigator 4.0", frames
   links, a webring, "WE SURVIVED" Y2K, and a last line saying it is a
-  parody. Card headings are rainbow italics; the cursor is a star.
+  parody. Card headings are rainbow italics.
 - **Parody ads, satire that keeps coming back** (`Y2kAds.tsx`, parts in
   `AdParts.tsx`, timing in `useRecurringAd.ts`, copy in `ads.ts`): 24
   made-up bank ads ("FREE CHECKING!\*", "WE VALUE YOUR PRIVACY", "TOO BIG
@@ -407,6 +406,11 @@ check in section 5 cover classic only.
     closes and mocks you ("You closed 2 ads. Our ad team is worried.").
   - **No ad shows twice at once:** banners walk the first 16 ads,
     skyscrapers the last 8, left on even places and right on odd ones.
+- **Toned down (his ask, 2026-11-23):** the system mouse cursor (no
+  star), one ticker (the e-stock ticker is gone), and only three things
+  move: the ticker, the "NEW!" blink and the ad piggy. The WordArt, the
+  prize bar, the progress bar and the ad buttons stand still
+  (`themes.test.ts`).
 - **Motion limits** (`motion.ts`): nothing flashes more than 3 times a
   second (WCAG 2.3.1, seizure risk; `motion.test.ts`), and under
   `prefers-reduced-motion` nothing moves.
