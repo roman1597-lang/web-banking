@@ -1,150 +1,114 @@
-// D111: the Y2K theme's parody ads: a 468x60 banner per page, two 120x600
-// skyscrapers at the sides of wide screens, and a pop-up window in the
-// corner with a working [X]. Nothing links anywhere. Classic draws nothing.
-import { Box, IconButton } from '@mui/material';
-import { keyframes } from '@mui/material/styles';
+// D111: the Y2K theme's parody ads: a 468x60 banner, two 120x600
+// skyscrapers from 1280 px wide, and a Windows 98 pop-up. Every ad has a
+// working [X], and every closed ad comes back with the next one (see
+// useRecurringAd); the pop-up counts the closes and mocks you for them.
+// Nothing links anywhere. Classic draws nothing.
+import { Box } from '@mui/material';
 import { useState } from 'react';
-import { POPUP, SKYSCRAPERS, bannerFor, type Ad } from './ads';
-import { FLASH_SECONDS, MOVE_SECONDS } from './motion';
+import { BANNERS, POPUPS, TOWERS, TOWER_STARTS, TOWER_STRIDE, adAt, bannerStart, closedNote } from './ads';
+import { AdBody, BEVEL, CloseX, LABEL, Piggy } from './AdParts';
 import { useThemeName } from './ThemeMode';
-import { CALM } from './Y2kParts';
+import { useRecurringAd } from './useRecurringAd';
 
-const blink = keyframes`50% { background-color: #ffff00; color: #ff0000; }`;
-const dodge = keyframes`50% { transform: translateX(120px); }`; // the piggy runs
+/** Every slot reports its closes, so the pop-up can count them. Each
+ * <aside> gets its own name: ARIA asks for one per landmark of a kind. */
+type Slot = { onClosed: () => void };
 
-const BEVEL = '2px outset #dfdfdf';
-const LABEL = { fontSize: 9, color: '#c0c0c0', letterSpacing: 1 };
+const centred = { display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center' };
 
-/** A fake button: a span, since an ad that links nowhere has no action. */
-function Cta(props: { text: string }) {
+function Banner(props: Slot & { start: number }) {
+  const slot = useRecurringAd(true, props.onClosed);
+  const ad = adAt(BANNERS, props.start, slot.turn);
   return (
-    <Box
-      component="span"
-      sx={{
-        display: 'inline-block',
-        border: BEVEL,
-        bgcolor: '#ff0000',
-        color: '#ffff00',
-        fontWeight: 700,
-        px: 1,
-        animation: `${blink} ${FLASH_SECONDS.adButton}s step-start infinite`,
-        ...CALM,
-      }}
-    >
-      {props.text}
-    </Box>
-  );
-}
-
-function AdBody(props: { ad: Ad }) {
-  return (
-    <>
-      <Box sx={{ fontWeight: 700, color: '#ffff00' }}>{props.ad.title}</Box>
-      <Box sx={{ fontSize: 11, color: '#ffffff' }}>{props.ad.body}</Box>
-      <Cta text={props.ad.cta} />
-    </>
-  );
-}
-
-function Banner(props: { ad: Ad }) {
-  return (
-    <Box aria-hidden sx={{ mx: 'auto', mb: 3, maxWidth: 468 }}>
+    <Box component="aside" aria-label="Banner ad" sx={{ mx: 'auto', mb: 3, maxWidth: 468 }}>
       <Box sx={LABEL}>ADVERTISEMENT</Box>
-      <Box
-        sx={{
-          position: 'relative',
-          overflow: 'hidden',
-          height: 60,
-          border: BEVEL,
-          background: 'linear-gradient(90deg, #800080, #000080)',
-          fontSize: 12,
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'center',
-          alignItems: 'center',
-          pl: props.ad.piggy ? 19 : 0, // the piggy's 152 px lane, off the text
-        }}
-      >
-        <AdBody ad={props.ad} />
-        {props.ad.piggy && (
-          <Box
-            sx={{
-              position: 'absolute',
-              left: 8,
-              top: 14,
-              width: 28,
-              height: 28,
-              borderRadius: '50%',
-              bgcolor: '#ff99cc',
-              fontSize: 10,
-              lineHeight: '28px',
-              animation: `${dodge} ${MOVE_SECONDS.piggy}s ease-in-out infinite`,
-              ...CALM,
-            }}
-          >
-            (oo)
+      {/* Closed, the space stays, so the form below does not jump. */}
+      {slot.open ? (
+        <Box
+          sx={{
+            ...centred,
+            position: 'relative',
+            overflow: 'hidden',
+            height: 60,
+            border: BEVEL,
+            background: 'linear-gradient(90deg, #800080, #000080)',
+            fontSize: 12,
+            pl: ad.piggy ? 19 : 0, // the piggy's 152 px lane, off the text
+          }}
+        >
+          <AdBody ad={ad} />
+          {ad.piggy && <Piggy />}
+          <Box sx={{ position: 'absolute', top: 2, right: 2 }}>
+            <CloseX label="Close banner ad" onClose={slot.close} />
           </Box>
-        )}
-      </Box>
+        </Box>
+      ) : (
+        <Box sx={{ ...centred, height: 60, border: '1px dashed #808080', color: '#c0c0c0', fontSize: 12 }}>
+          This ad was closed. It misses you already.
+        </Box>
+      )}
     </Box>
   );
 }
 
 /** At the page's edges, below the tickers, scrolling with the page;
- * hidden below 1280 px, where they would cover the 960 px column. */
-function Skyscrapers() {
-  return (
-    <>
-      {SKYSCRAPERS.map((ad, i) => (
-        <Box
-          key={ad.title}
-          aria-hidden
-          sx={{
-            display: 'none',
-            '@media (min-width: 1280px)': { display: 'flex' },
-            position: 'absolute',
-            top: 300,
-            [i === 0 ? 'left' : 'right']: 16,
-            width: 120,
-            height: 600,
-            flexDirection: 'column',
-            justifyContent: 'space-around',
-            alignItems: 'center',
-            textAlign: 'center',
-            p: 1,
-            border: BEVEL,
-            background: 'linear-gradient(180deg, #008000, #000000)',
-            fontSize: 14,
-          }}
-        >
-          <Box sx={LABEL}>ADVERTISEMENT</Box>
-          <AdBody ad={ad} />
-        </Box>
-      ))}
-    </>
-  );
-}
-
-/** A Windows 98 window. An <aside>, not a dialog: it blocks nothing. */
-function PopUp(props: { onClose: () => void }) {
+ * hidden below 1280 px, where it would cover the 960 px column. */
+function Skyscraper(props: Slot & { start: number; side: 'left' | 'right' }) {
+  const slot = useRecurringAd(true, props.onClosed);
+  if (!slot.open) return null;
+  const ad = adAt(TOWERS, props.start, slot.turn, TOWER_STRIDE);
   return (
     <Box
       component="aside"
-      aria-label="Parody advertisement"
-      sx={{ position: 'fixed', right: 16, bottom: 16, width: 220, zIndex: 1200, bgcolor: '#c0c0c0', border: BEVEL }}
+      aria-label={`${props.side === 'left' ? 'Left' : 'Right'} skyscraper ad`}
+      sx={{
+        ...centred,
+        display: 'none',
+        '@media (min-width: 1280px)': { display: 'flex' },
+        justifyContent: 'space-around',
+        position: 'absolute',
+        top: 300,
+        [props.side]: 16,
+        width: 120,
+        height: 600,
+        textAlign: 'center',
+        p: 1,
+        border: BEVEL,
+        background: 'linear-gradient(180deg, #008000, #000000)',
+        fontSize: 14,
+      }}
+    >
+      <Box sx={{ alignSelf: 'flex-end' }}>
+        <CloseX label={`Close ${props.side} ad`} onClose={slot.close} />
+      </Box>
+      <Box sx={LABEL}>ADVERTISEMENT</Box>
+      <AdBody ad={ad} />
+    </Box>
+  );
+}
+
+/** A Windows 98 window. An <aside>, not a dialog: it blocks nothing.
+ * Each comeback sits a little further up and left, like a new window. */
+function PopUp(props: Slot & { closes: number }) {
+  const slot = useRecurringAd(false, props.onClosed);
+  if (!slot.open) return null;
+  const offset = 16 + (slot.turn % 3) * 24;
+  const note = closedNote(props.closes);
+  return (
+    <Box
+      component="aside"
+      aria-label="Pop-up ad"
+      sx={{ position: 'fixed', right: offset, bottom: offset, width: 220, zIndex: 1200, bgcolor: '#c0c0c0', border: BEVEL }}
     >
       <Box
         sx={{ display: 'flex', alignItems: 'center', px: 1, color: '#ffffff', fontWeight: 700, background: 'linear-gradient(90deg, #000080, #1084d0)' }}
       >
-        <Box sx={{ flexGrow: 1 }}>{POPUP.window}</Box>
-        <IconButton aria-label="Close ad" size="small" onClick={props.onClose} sx={{ color: '#000000', bgcolor: '#c0c0c0', border: BEVEL, width: 20, height: 20, fontSize: 12 }}>
-          X
-        </IconButton>
+        <Box sx={{ flexGrow: 1 }}>SPECIAL OFFER!!!</Box>
+        <CloseX label="Close pop-up ad" onClose={slot.close} />
       </Box>
-      <Box sx={{ p: 2, textAlign: 'center', color: '#000000' }}>
-        <Box sx={{ fontWeight: 700, color: '#000080' }}>{POPUP.title}</Box>
-        <Box sx={{ fontSize: 12, my: 1 }}>{POPUP.body}</Box>
-        <Cta text={POPUP.cta} />
+      <Box sx={{ p: 2, textAlign: 'center' }}>
+        {note && <Box sx={{ fontSize: 11, color: '#ff0000', mb: 1 }}>{note}</Box>}
+        <AdBody ad={adAt(POPUPS, 0, slot.turn)} dark />
       </Box>
     </Box>
   );
@@ -152,15 +116,16 @@ function PopUp(props: { onClose: () => void }) {
 
 export function Y2kAds(props: { page: string }) {
   const name = useThemeName();
-  // Each page mounts its own: the pop-up comes back on the next page,
-  // as pop-ups did.
-  const [popUpOpen, setPopUpOpen] = useState(true);
+  // Closes on this page, any ad; each page mounts its own count.
+  const [closes, setCloses] = useState(0);
   if (name !== 'y2k') return null;
+  const onClosed = () => setCloses((n) => n + 1);
   return (
     <>
-      <Banner ad={bannerFor(props.page)} />
-      <Skyscrapers />
-      {popUpOpen && <PopUp onClose={() => setPopUpOpen(false)} />}
+      <Banner start={bannerStart(props.page)} onClosed={onClosed} />
+      <Skyscraper start={TOWER_STARTS[0]!} side="left" onClosed={onClosed} />
+      <Skyscraper start={TOWER_STARTS[1]!} side="right" onClosed={onClosed} />
+      <PopUp closes={closes} onClosed={onClosed} />
     </>
   );
 }

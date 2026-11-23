@@ -391,13 +391,22 @@ check in section 5 cover classic only.
   badges, a hit counter, "Best viewed in Netscape Navigator 4.0", frames
   links, a webring, "WE SURVIVED" Y2K, and a last line saying it is a
   parody. Card headings are rainbow italics; the cursor is a star.
-- **Parody ads** (`Y2kAds.tsx`, copy in `ads.ts`), made-up products,
-  linking nowhere: a 468x60 banner per page under the frame (Login's has
-  a piggy to "punch"); two 120x600 skyscrapers at the page's edges from
-  1280 px wide, below the tickers; a Windows 98 pop-up in the corner,
-  220 px wide so it clears the 960 px column at 1440 px. Its [X] closes
-  it until the next page. It is an `<aside>`, not a dialog: it blocks
-  nothing.
+- **Parody ads, satire that keeps coming back** (`Y2kAds.tsx`, parts in
+  `AdParts.tsx`, timing in `useRecurringAd.ts`, copy in `ads.ts`): 24
+  made-up bank ads ("FREE CHECKING!\*", "WE VALUE YOUR PRIVACY", "TOO BIG
+  TO FAIL(TM)", "NEW: THE FEE FEE") and 5 pop-ups, linking nowhere.
+  - **Slots:** a 468x60 banner per page (Login's has a piggy to
+    "punch"); two 120x600 skyscrapers at the page's edges from 1280 px,
+    below the tickers; a Windows 98 pop-up, 220 px wide so it clears the
+    960 px column at 1440 px. Each is an `<aside>` with its own name
+    ("Banner ad"), not a dialog: it blocks nothing.
+  - **[X] on every ad.** A closed ad comes back after 6 s with the next
+    one (`AD_SECONDS`); a closed banner keeps its space ("This ad was
+    closed. It misses you already."), so the form never jumps. Banners
+    and skyscrapers also rotate every 12 s. The pop-up counts the page's
+    closes and mocks you ("You closed 2 ads. Our ad team is worried.").
+  - **No ad shows twice at once:** banners walk the first 16 ads,
+    skyscrapers the last 8, left on even places and right on odd ones.
 - **Motion limits** (`motion.ts`): nothing flashes more than 3 times a
   second (WCAG 2.3.1, seizure risk; `motion.test.ts`), and under
   `prefers-reduced-motion` nothing moves.
