@@ -27,32 +27,46 @@ it('classic Login shows no parody', () => {
   expect(screen.getByRole('button', { name: 'Log in' })).toBeTruthy();
   expect(screen.queryByText('Log on to the e-Revolution!')).toBeNull();
   expect(screen.queryByText('0001337')).toBeNull();
+  expect(screen.queryByText('COOL SITE OF THE DAY')).toBeNull();
+  expect(screen.queryByText(/1,000,000th visitor/)).toBeNull();
 });
 
-it('Y2K Login: slogan, ticker and footer around the same form', () => {
+it('Y2K Login: every parody part around the same form', () => {
   localStorage.setItem(STORAGE_KEY, 'y2k');
   renderAt('/login');
   expect(screen.getByText('Log on to the e-Revolution!')).toBeTruthy();
   expect(screen.getByText(/100% Y2K COMPLIANT/)).toBeTruthy(); // the ticker
+  expect(screen.getByText(/BUY THE DIP/)).toBeTruthy(); // the stock ticker
+  expect(screen.getByText(/1,000,000th visitor/)).toBeTruthy(); // the prize bar
+  expect(screen.getByText(/^Our mission:/)).toBeTruthy();
+  expect(screen.getByText('COOL SITE OF THE DAY')).toBeTruthy(); // a badge
   expect(screen.getByText('0001337')).toBeTruthy(); // the hit counter
   expect(screen.getByLabelText('Email')).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Log in' })).toBeTruthy();
 });
 
-it('Y2K Dashboard: the signed-in slogan above the real balance', async () => {
+const account = {
+  status: 200,
+  body: {
+    email: 'sender@example.com',
+    phone: '+972501234567',
+    balanceAgorot: 523000,
+    transactions: [],
+  },
+};
+
+it('Y2K Dashboard: its own slogan above the real balance', async () => {
   localStorage.setItem(STORAGE_KEY, 'y2k');
-  fakeFetch([
-    {
-      status: 200,
-      body: {
-        email: 'sender@example.com',
-        phone: '+972501234567',
-        balanceAgorot: 523000,
-        transactions: [],
-      },
-    },
-  ]);
+  fakeFetch([account]);
   renderAt('/dashboard');
   expect(await screen.findByText('₪5,230.00')).toBeTruthy();
   expect(screen.getByText('Your money, synergized.')).toBeTruthy();
+});
+
+it('Y2K Transfer: its own slogan above the same form', async () => {
+  localStorage.setItem(STORAGE_KEY, 'y2k');
+  fakeFetch([account]);
+  renderAt('/transfer');
+  expect(await screen.findByLabelText('To (email)')).toBeTruthy();
+  expect(screen.getByText('Beam your shekels through cyberspace!')).toBeTruthy();
 });
