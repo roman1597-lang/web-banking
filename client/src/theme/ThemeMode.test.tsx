@@ -1,0 +1,49 @@
+// D111: the theme switch on the signed-out card swaps the MUI theme and
+// remembers the pick across a reload. Run once (D109).
+import { useTheme } from '@mui/material/styles';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, expect, it } from 'vitest';
+import { AuthCard } from '../components/AuthCard';
+import { STORAGE_KEY } from './mode';
+import { ThemeModeProvider } from './ThemeMode';
+
+beforeEach(() => localStorage.clear());
+afterEach(cleanup);
+
+/** Prints the primary colour of the theme MUI hands to the page. */
+function Probe() {
+  return <span data-testid="primary">{useTheme().palette.primary.main}</span>;
+}
+
+function renderCard() {
+  render(
+    <ThemeModeProvider>
+      <AuthCard heading="Log in">
+        <Probe />
+      </AuthCard>
+    </ThemeModeProvider>,
+  );
+}
+
+it('switches to Y2K and back, and saves each pick', () => {
+  renderCard();
+  expect(screen.getByTestId('primary').textContent).toBe('#1976d2');
+  fireEvent.click(screen.getByRole('button', { name: "Party like it's 1999" }));
+  expect(screen.getByTestId('primary').textContent).toBe('#000080');
+  expect(localStorage.getItem(STORAGE_KEY)).toBe('y2k');
+  fireEvent.click(screen.getByRole('button', { name: 'Back to 2026' }));
+  expect(screen.getByTestId('primary').textContent).toBe('#1976d2');
+  expect(localStorage.getItem(STORAGE_KEY)).toBe('classic');
+});
+
+it('opens in the saved theme after a reload', () => {
+  localStorage.setItem(STORAGE_KEY, 'y2k');
+  renderCard();
+  expect(screen.getByTestId('primary').textContent).toBe('#000080');
+  expect(screen.getByRole('button', { name: 'Back to 2026' })).toBeTruthy();
+});
+
+it('draws no switch outside the provider, so other page tests are unchanged', () => {
+  render(<AuthCard heading="Log in">form</AuthCard>);
+  expect(screen.queryByRole('button')).toBeNull();
+});
