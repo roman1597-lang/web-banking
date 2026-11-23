@@ -20,6 +20,13 @@ const STARS = [
   'radial-gradient(1px 1px at 50px 170px, #99ffff, transparent)',
 ].join(', ');
 
+// A yellow star cursor as an inline SVG (# is %23 in a data URL); the
+// hotspot is its centre, 12 12.
+const STAR_CURSOR =
+  "url(\"data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24'>" +
+  "<polygon points='12,1 15,9 23,9 17,14 19,23 12,18 5,23 7,14 1,9 9,9' " +
+  "fill='%23ffff00' stroke='%23ff00ff'/></svg>\") 12 12, auto";
+
 export const y2kTheme = createTheme({
   shape: { borderRadius: 0 }, // round corners came with Web 2.0
   palette: {
@@ -45,10 +52,26 @@ export const y2kTheme = createTheme({
           backgroundColor: '#000033',
           backgroundImage: STARS,
           backgroundSize: '200px 200px',
+          cursor: STAR_CURSOR, // buttons and links keep MUI's pointer
+        },
+        '::selection': { backgroundColor: '#ff00ff', color: '#ffff00' },
+      },
+    },
+    MuiPaper: {
+      styleOverrides: {
+        outlined: {
+          border: '3px ridge #ffffff',
+          // The card's page heading ("Log in", "Send money") in WordArt.
+          '& h1': {
+            background: 'linear-gradient(90deg, #ff0000, #ff8000, #008000, #0000ff, #8000ff)',
+            backgroundClip: 'text',
+            WebkitBackgroundClip: 'text',
+            color: 'transparent',
+            fontStyle: 'italic',
+          },
         },
       },
     },
-    MuiPaper: { styleOverrides: { outlined: { border: '3px ridge #ffffff' } } },
     MuiAppBar: {
       styleOverrides: {
         root: { backgroundImage: 'linear-gradient(90deg, #000080, #1084d0)' },

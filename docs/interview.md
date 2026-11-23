@@ -334,3 +334,11 @@ questions an interviewer would ask about it, with the answer.
 - **"How does the ticker scroll?"** The text gets `padding-left: 100%` of the bar, so it starts at the right edge, then a CSS animation moves it to `translateX(-100%)` of its own width. My first version started it a full text-width to the right: a real-browser screenshot showed an empty bar for ~15 s, which jsdom tests cannot see.
 - **"What about motion sensitivity?"** `prefers-reduced-motion: reduce` stops the ticker and the blink (WCAG 2.2.2); a Playwright screenshot with `reducedMotion: 'reduce'` shows the still ticker.
 - **"How was it checked?"** 2 unit tests (CI) and 3 page tests: classic shows no parody; Y2K Login and Dashboard keep their form and data. Two planted bugs (the frame ignores the theme; a plain-object lookup) each failed a test.
+
+## `feat/y2k-exaggerated`: the Y2K parody, turned up (D111, 2026-11-23)
+
+- **What:** `Y2kParts.tsx` (two tickers, one reversed; a WordArt banner; a flashing prize bar; a progress bar stuck at 99%; ten 88x31 badges), `motion.ts` (every speed in one place), about 50 cliches in `slogans.ts`, a slogan for Dashboard and Send money (`AppLayout`'s new `page` prop), rainbow card headings and a star cursor in `themes.ts`.
+- **"Why a flash-rate test in a parody?"** "Exaggerated" invites faster blinking. WCAG 2.3.1 sets 3 flashes a second as the seizure threshold, so `motion.test.ts` holds every on-off cycle at 1/3 s or more; a planted 0.2 s prize bar failed it.
+- **"How does the reversed ticker work?"** The same `padding-left: 100%` span, animated from `translateX(-100%)` to `0`: the text starts just off the left edge and leaves on the right.
+- **"Why are badges and tickers `aria-hidden`?"** They repeat or loop and carry no task; the slogans, mission and footer stay readable.
+- **"How was it checked?"** 3 unit + 4 page tests (a new one for Transfer's slogan, which a planted missing `page` prop failed); Playwright screenshots, normal and reduced motion, found a badge whose text overflowed its 31 px.
