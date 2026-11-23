@@ -7,13 +7,10 @@ import { FLASH_SECONDS, MOVE_SECONDS } from './motion';
 import { BADGES, PRIZE } from './slogans';
 
 // The text starts one bar-width to the right (paddingLeft 100% is of the
-// bar), enters at once, and slides out to the left; `back` runs reversed.
+// bar), enters at once, and slides out to the left. Toned down on his ask
+// (2026-11-23): only this ticker, the "NEW!" blink and the ad piggy move.
 const slide = keyframes`from { transform: translateX(0); } to { transform: translateX(-100%); }`;
-const slideBack = keyframes`from { transform: translateX(-100%); } to { transform: translateX(0); }`;
 const blink = keyframes`50% { opacity: 0; }`;
-const prizeFlash = keyframes`50% { background-color: #ffff00; color: #ff0000; }`;
-const rainbow = keyframes`to { filter: hue-rotate(360deg); }`;
-const crawl = keyframes`to { background-position: 16px 0; }`; // one block
 
 /** Still text for users who ask the system for less motion (WCAG 2.2.2). */
 export const CALM = {
@@ -25,8 +22,7 @@ export const blinking = {
   ...CALM,
 };
 
-export function Ticker(props: { text: string; back?: boolean; color: string; bg: string }) {
-  const seconds = props.back ? MOVE_SECONDS.stocks : MOVE_SECONDS.ticker;
+export function Ticker(props: { text: string; color: string; bg: string }) {
   return (
     <Box
       aria-hidden
@@ -45,7 +41,7 @@ export function Ticker(props: { text: string; back?: boolean; color: string; bg:
         sx={{
           display: 'inline-block',
           pl: '100%',
-          animation: `${props.back ? slideBack : slide} ${seconds}s linear infinite`,
+          animation: `${slide} ${MOVE_SECONDS.ticker}s linear infinite`,
           ...CALM,
         }}
       >
@@ -55,7 +51,7 @@ export function Ticker(props: { text: string; back?: boolean; color: string; bg:
   );
 }
 
-/** Rainbow, italic, outlined: what WordArt did to every 1999 homepage. */
+/** Rainbow, italic, outlined, standing still: WordArt on a 1999 homepage. */
 export function WordArt(props: { text: string }) {
   return (
     <Box
@@ -70,8 +66,6 @@ export function WordArt(props: { text: string }) {
         WebkitBackgroundClip: 'text',
         color: 'transparent',
         WebkitTextStroke: '1px #ffffff',
-        animation: `${rainbow} ${MOVE_SECONDS.rainbow}s linear infinite`,
-        ...CALM,
       }}
     >
       {props.text}
@@ -87,8 +81,6 @@ export function PrizeBar() {
         color: '#ffff00',
         fontWeight: 700,
         py: 0.5,
-        animation: `${prizeFlash} ${FLASH_SECONDS.prizeBar}s step-start infinite`,
-        ...CALM,
       }}
     >
       {PRIZE}
@@ -96,7 +88,7 @@ export function PrizeBar() {
   );
 }
 
-/** A Windows 98 progress bar, stuck at 99% forever, blocks still crawling. */
+/** A Windows 98 progress bar, stuck at 99% forever. */
 export function StuckProgress(props: { label: string }) {
   return (
     <Box aria-hidden sx={{ maxWidth: 480, mx: 'auto', mt: 2, color: '#ffffff', fontSize: 12 }}>
@@ -107,8 +99,6 @@ export function StuckProgress(props: { label: string }) {
             width: '99%',
             height: '100%',
             background: 'repeating-linear-gradient(90deg, #000080 0 12px, transparent 12px 16px)',
-            animation: `${crawl} ${MOVE_SECONDS.stripes}s linear infinite`,
-            ...CALM,
           }}
         />
       </Box>

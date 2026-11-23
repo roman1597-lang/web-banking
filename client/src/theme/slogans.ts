@@ -24,16 +24,6 @@ export const TICKER = strip([
   'PROFITS EXPECTED BY Q3 2003 (PROBABLY)',
 ]);
 
-/** Scrolls right, below it: totally real e-stock quotes. */
-export const STOCKS = strip([
-  'eSHKL 1,337.00 ▲ +4,000%',
-  'SYNRG 777.77 ▲ +900%',
-  'iPIGY 88.88 ▲ +2,000%',
-  'DOTCM 0.01 ▼ -99% (BUY THE DIP!!!)',
-  'BURN RATE ▲ ALSO UP',
-  'P/E RATIO: N/A (NO E YET)',
-]);
-
 export const WELCOME = '~*~ WeLcOmE tO tHe FuTuRe Of MoNeY ~*~';
 export const PRIZE = 'CONGRATULATIONS!!! You are our 1,000,000th visitor!!! (So is everyone else.)';
 export const LOADING = 'Loading the e-Revolution... 99%';

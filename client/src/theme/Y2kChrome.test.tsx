@@ -36,7 +36,9 @@ it('Y2K Login: every parody part around the same form', () => {
   renderAt('/login');
   expect(screen.getByText('Log on to the e-Revolution!')).toBeTruthy();
   expect(screen.getByText(/100% Y2K COMPLIANT/)).toBeTruthy(); // the ticker
-  expect(screen.getByText(/BUY THE DIP/)).toBeTruthy(); // the stock ticker
+  // One ticker only (his ask, 2026-11-23: less sliding text). Tickers join
+  // their items with "+++".
+  expect(screen.getAllByText(/\+\+\+/)).toHaveLength(1);
   expect(screen.getByText(/1,000,000th visitor/)).toBeTruthy(); // the prize bar
   expect(screen.getByText(/^Our mission:/)).toBeTruthy();
   expect(screen.getByText('COOL SITE OF THE DAY')).toBeTruthy(); // a badge

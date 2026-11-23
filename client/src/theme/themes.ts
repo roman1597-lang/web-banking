@@ -20,12 +20,6 @@ const STARS = [
   'radial-gradient(1px 1px at 50px 170px, #99ffff, transparent)',
 ].join(', ');
 
-// A yellow star cursor as an inline SVG (# is %23 in a data URL); the
-// hotspot is its centre, 12 12.
-const STAR_CURSOR =
-  "url(\"data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24'>" +
-  "<polygon points='12,1 15,9 23,9 17,14 19,23 12,18 5,23 7,14 1,9 9,9' " +
-  "fill='%23ffff00' stroke='%23ff00ff'/></svg>\") 12 12, auto";
 
 export const y2kTheme = createTheme({
   shape: { borderRadius: 0 }, // round corners came with Web 2.0
@@ -52,7 +46,6 @@ export const y2kTheme = createTheme({
           backgroundColor: '#000033',
           backgroundImage: STARS,
           backgroundSize: '200px 200px',
-          cursor: STAR_CURSOR, // buttons and links keep MUI's pointer
         },
         '::selection': { backgroundColor: '#ff00ff', color: '#ffff00' },
       },
