@@ -1,0 +1,58 @@
+// D111: the parody frame shows only in the Y2K theme, and the page inside
+// it works as before. Run once (D109).
+import { cleanup, render, screen } from '@testing-library/react';
+import { MemoryRouter, Routes } from 'react-router';
+import { afterEach, beforeEach, expect, it } from 'vitest';
+import { appRoutes } from '../App';
+import { fakeFetch } from '../test-utils';
+import { STORAGE_KEY } from './mode';
+import { ThemeModeProvider } from './ThemeMode';
+
+beforeEach(() => localStorage.clear());
+afterEach(cleanup);
+
+/** The real route table inside the theme provider, as main.tsx has it. */
+function renderAt(url: string) {
+  render(
+    <ThemeModeProvider>
+      <MemoryRouter initialEntries={[url]}>
+        <Routes>{appRoutes}</Routes>
+      </MemoryRouter>
+    </ThemeModeProvider>,
+  );
+}
+
+it('classic Login shows no parody', () => {
+  renderAt('/login');
+  expect(screen.getByRole('button', { name: 'Log in' })).toBeTruthy();
+  expect(screen.queryByText('Log on to the e-Revolution!')).toBeNull();
+  expect(screen.queryByText('0001337')).toBeNull();
+});
+
+it('Y2K Login: slogan, ticker and footer around the same form', () => {
+  localStorage.setItem(STORAGE_KEY, 'y2k');
+  renderAt('/login');
+  expect(screen.getByText('Log on to the e-Revolution!')).toBeTruthy();
+  expect(screen.getByText(/100% Y2K COMPLIANT/)).toBeTruthy(); // the ticker
+  expect(screen.getByText('0001337')).toBeTruthy(); // the hit counter
+  expect(screen.getByLabelText('Email')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Log in' })).toBeTruthy();
+});
+
+it('Y2K Dashboard: the signed-in slogan above the real balance', async () => {
+  localStorage.setItem(STORAGE_KEY, 'y2k');
+  fakeFetch([
+    {
+      status: 200,
+      body: {
+        email: 'sender@example.com',
+        phone: '+972501234567',
+        balanceAgorot: 523000,
+        transactions: [],
+      },
+    },
+  ]);
+  renderAt('/dashboard');
+  expect(await screen.findByText('₪5,230.00')).toBeTruthy();
+  expect(screen.getByText('Your money, synergized.')).toBeTruthy();
+});
