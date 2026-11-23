@@ -14,7 +14,16 @@ React + TypeScript + Material UI in `client/`, Node.js + Express in
 
 - `npm run lint:api` - lints `docs/openapi.yaml`; it must exit 0.
 - `npm test` - the server's Jest + Supertest tests (D41, D68); every one
-  must pass. A `todo` names its decision (D92).
+  must pass. A `todo` names its decision (D92). Each workspace's tests run
+  through `scripts/heavy.sh` (plan 142): in a memory-capped scope of their
+  own (server 2200M, client 600M, swap off), one heavy run at a time across
+  sessions (a shared lock that waits up to 10 min), so a runaway test is
+  killed alone, not VS Code with every session. A run the cap kills exits
+  137 and says so: raise the cap in that `package.json`, or run with
+  `HEAVY_OFF=1`. One file: `npm test -w server -- <path>`, never
+  `npx jest`, which skips the cap. Give a test run a Bash timeout of 10 min
+  or more. CI runs plain (`CI=true`). Its own tests:
+  `sh scripts/heavy.test.sh`, by hand.
 - `npm run typecheck` - `tsc --noEmit` over `server/src` (with
   `noUncheckedIndexedAccess`) and over the tests; it must exit 0.
 - `npm run build -w server`, then `npm start -w server` - the dev server

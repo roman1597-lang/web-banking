@@ -8,7 +8,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "start": "node --env-file=.env dist/src/server.js",
-    "test": "jest",
+    "test": "sh ../scripts/heavy.sh 2200M jest",
     "typecheck": "tsc --noEmit -p tsconfig.build.json && tsc --noEmit -p tsconfig.json"
   },
   "devDependencies": {
