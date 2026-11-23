@@ -367,6 +367,21 @@ Per SVG (runs 1-6): `registration.svg` 15 boards, 56 distinct strings;
 `login.svg` 10, 32; `dashboard.svg` 4, 45; `transfer.svg` 8, 36. Map: 35
 rows, 16 spec codes, every message found in its source.
 
+## 6. The Y2K theme (D111, 2026-11-23, for fun)
+
+A second look for the same pages: a parody of the 2000s web. Classic,
+the look in sections 1-5, stays the default; this file's boards and the
+check in section 5 cover classic only.
+
+- **Switch:** a button on every page, "Party like it's 1999" / "Back to
+  2026". The pick is saved in `localStorage` (`wb-theme`); `?theme=y2k`
+  or `?theme=classic` in the URL wins, so a link can show either look.
+- **Look** (`client/src/theme/themes.ts`): navy `#000080`, Windows 98
+  grey `#c0c0c0` cards with ridge borders, raised button bevels, square
+  corners, a CSS starfield, Comic Sans text and Times headings.
+- **Texts and behaviour** are the same as classic: every message in
+  section 1 shows unchanged.
+
 ## Auto-picked (low)
 
 - auto-picked (low): one board per response, never two codes on a board.

@@ -45,7 +45,7 @@ D106 types from the spec (openapi-typescript). D64 built now: optional
 key. D107 a lost sign-up password: the passcode step asks for it. D8
 Playwright; D108 E2E logs in as seed users (D98), sign-up stops at the
 passcode step; D110 on an in-memory MongoDB. D109 client tests: Vitest
-unit tests for logic, in CI; page tests run once per page, not in CI.
+unit tests for logic, in CI; page tests run once per page, not in CI. D111 (2026-11-23, his ask, for fun): an opt-in Y2K parody theme; classic stays the default (`docs/design.md`, section 6).
 
 Open, each decided when its phase starts (★ = recommended):
 

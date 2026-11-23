@@ -1,11 +1,6 @@
-// The app shell: MUI's default theme (8 px spacing, Roboto) and the routes
-// (D104: React Router, declarative mode). Dashboard and Transfer sit
-// behind the login guard.
-import {
-  CssBaseline,
-  ThemeProvider,
-  createTheme,
-} from '@mui/material';
+// The app shell: the theme (D111: MUI's default, or the Y2K parody) and
+// the routes (D104: React Router, declarative mode). Dashboard and
+// Transfer sit behind the login guard.
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { RequireLogin } from './auth/RequireLogin';
 import { Dashboard, DashboardSkeleton } from './pages/Dashboard';
@@ -13,8 +8,7 @@ import { Login } from './pages/Login';
 import { Transfer } from './pages/Transfer';
 import { PasscodeStep } from './pages/Passcode';
 import { SignUpStep, SignupFlow } from './pages/Registration';
-
-const theme = createTheme();
+import { ThemeModeProvider } from './theme/ThemeMode';
 
 /** The route table; exported so a page test can render it. */
 export const appRoutes = (
@@ -49,13 +43,12 @@ export const appRoutes = (
 
 export function App() {
   return (
-    <ThemeProvider theme={theme}>
-      <CssBaseline />
+    <ThemeModeProvider>
       <BrowserRouter>
         <Routes>
           {appRoutes}
         </Routes>
       </BrowserRouter>
-    </ThemeProvider>
+    </ThemeModeProvider>
   );
 }
