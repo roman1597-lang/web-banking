@@ -7,6 +7,7 @@ import { formatWhen } from '../api/dates';
 import { formatShekels } from '../api/money';
 import type { components } from '../api/schema';
 import { AppLayout } from '../components/AppLayout';
+import { NativeAd } from '../theme/Y2kSponsored';
 
 type Transaction = components['schemas']['Transaction'];
 
@@ -19,6 +20,7 @@ export function TransferCard(props: { email: string; children: ReactNode }) {
           Send money
         </Typography>
         {props.children}
+        <NativeAd page="Send money" />
       </Paper>
     </AppLayout>
   );

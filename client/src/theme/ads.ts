@@ -1,7 +1,7 @@
 // D111: the Y2K theme's parody ads: satire of the "revolutionary" bank,
 // 1999 edition. Every product is made up, and nothing links anywhere.
 
-export type Ad = { title: string; body: string; cta: string; piggy?: boolean };
+export type Ad = { title: string; body: string; cta: string; piggy?: boolean; window?: string };
 
 const ad = (title: string, body: string, cta: string): Ad => ({ title, body, cta });
 
@@ -28,7 +28,7 @@ export const ADS: Ad[] = [
   ad('CUSTOMER SATISFACTION: 100%', 'Survey of 1 customer: the CEO.', 'BE SATISFIED'),
   ad('NEW: THE FEE FEE', 'A small fee for the service of charging you fees.', 'PAY THE FEE'),
   ad('EARLY RETIREMENT CALCULATOR', 'Your result: no.', 'TRY AGAIN'),
-  ad('SYNERGY CONSULTING', 'We turn problems into solutions into problems. ₪2,000 an hour.', 'SYNERGIZE ME'),
+  ad('"I PUT MY HOUSE IN DOTCM"', 'Now I live in the server room. It is warm. - A satisfied customer', 'BE LIKE HIM'),
   ad('MAKE ₪10,000 A WEEK FROM HOME!!!', 'No skills! No experience! No idea how! Ask me how.', 'ASK ME HOW'),
   ad('IS YOUR MONEY Y2K READY?', 'Our survival kit: canned beans, 40 floppy disks and a candle.', 'ORDER NOW'),
 ];
@@ -40,6 +40,7 @@ export const POPUPS: Ad[] = [
   ad('DOWNLOAD MORE MONEY', 'Like more RAM, but for shekels. 100% legit.', 'DOWNLOAD $$$'),
   ad('QUICK SURVEY', 'How did you like our last pop-up? Rate it from 1 to 5 pop-ups.', 'RATE IT'),
   ad('ARE YOU SURE YOU WANT TO CLOSE THIS AD?', 'Closing ads now costs ₪0.99. Kidding. Or are we?', 'KEEP THE AD'),
+  { ...ad('Error 404: Savings not found', 'Would you like to buy some?', 'BUY SAVINGS'), window: 'Error' },
 ];
 
 /** The ad `turn` steps of `stride` after `start`, wrapping round the pool. */

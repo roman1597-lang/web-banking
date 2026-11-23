@@ -8,6 +8,7 @@ import { sloganFor } from '../theme/slogans';
 import { ThemeToggle } from '../theme/ThemeMode';
 import { Y2kAds } from '../theme/Y2kAds';
 import { Y2kBottom, Y2kTop } from '../theme/Y2kChrome';
+import { NativeAd, PresentedBy } from '../theme/Y2kSponsored';
 
 export function AuthCard(props: {
   heading: string;
@@ -25,6 +26,7 @@ export function AuthCard(props: {
           </Typography>
           <ThemeToggle />
         </Box>
+        <PresentedBy />
         {props.step && (
           <Typography variant="body2" color="text.secondary">
             {props.step}
@@ -34,6 +36,7 @@ export function AuthCard(props: {
           {props.heading}
         </Typography>
         {props.children}
+        <NativeAd page={props.heading} />
       </Paper>
       <Y2kBottom />
     </Box>

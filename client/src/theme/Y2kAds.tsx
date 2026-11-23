@@ -9,6 +9,7 @@ import { BANNERS, POPUPS, TOWERS, TOWER_STARTS, TOWER_STRIDE, adAt, bannerStart,
 import { AdBody, BEVEL, CloseX, LABEL, Piggy } from './AdParts';
 import { useThemeName } from './ThemeMode';
 import { useRecurringAd } from './useRecurringAd';
+import { CookieBar } from './Y2kSponsored';
 
 /** Every slot reports its closes, so the pop-up can count them. Each
  * <aside> gets its own name: ARIA asks for one per landmark of a kind. */
@@ -94,6 +95,7 @@ function PopUp(props: Slot & { closes: number }) {
   if (!slot.open) return null;
   const offset = 16 + (slot.turn % 3) * 24;
   const note = closedNote(props.closes);
+  const ad = adAt(POPUPS, 0, slot.turn);
   return (
     <Box
       component="aside"
@@ -103,12 +105,12 @@ function PopUp(props: Slot & { closes: number }) {
       <Box
         sx={{ display: 'flex', alignItems: 'center', px: 1, color: '#ffffff', fontWeight: 700, background: 'linear-gradient(90deg, #000080, #1084d0)' }}
       >
-        <Box sx={{ flexGrow: 1 }}>SPECIAL OFFER!!!</Box>
+        <Box sx={{ flexGrow: 1 }}>{ad.window ?? 'SPECIAL OFFER!!!'}</Box>
         <CloseX label="Close pop-up ad" onClose={slot.close} />
       </Box>
       <Box sx={{ p: 2, textAlign: 'center' }}>
         {note && <Box sx={{ fontSize: 11, color: '#ff0000', mb: 1 }}>{note}</Box>}
-        <AdBody ad={adAt(POPUPS, 0, slot.turn)} dark />
+        <AdBody ad={ad} dark />
       </Box>
     </Box>
   );
@@ -126,6 +128,7 @@ export function Y2kAds(props: { page: string }) {
       <Skyscraper start={TOWER_STARTS[0]!} side="left" onClosed={onClosed} />
       <Skyscraper start={TOWER_STARTS[1]!} side="right" onClosed={onClosed} />
       <PopUp closes={closes} onClosed={onClosed} />
+      <CookieBar onClosed={onClosed} />
     </>
   );
 }

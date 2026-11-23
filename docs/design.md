@@ -393,7 +393,8 @@ check in section 5 cover classic only.
 - **Parody ads, satire that keeps coming back** (`Y2kAds.tsx`, parts in
   `AdParts.tsx`, timing in `useRecurringAd.ts`, copy in `ads.ts`): 24
   made-up bank ads ("FREE CHECKING!\*", "WE VALUE YOUR PRIVACY", "TOO BIG
-  TO FAIL(TM)", "NEW: THE FEE FEE") and 5 pop-ups, linking nowhere.
+  TO FAIL(TM)", "NEW: THE FEE FEE", a testimonial) and 6 pop-ups (one an
+  "Error" dialog: "Error 404: Savings not found"), linking nowhere.
   - **Slots:** a 468x60 banner per page (Login's has a piggy to
     "punch"); two 120x600 skyscrapers at the page's edges from 1280 px,
     below the tickers; a Windows 98 pop-up, 220 px wide so it clears the
@@ -406,6 +407,16 @@ check in section 5 cover classic only.
     closes and mocks you ("You closed 2 ads. Our ad team is worried.").
   - **No ad shows twice at once:** banners walk the first 16 ads,
     skyscrapers the last 8, left on even places and right on odd ones.
+- **Ads inside the pages** (`Y2kSponsored.tsx`, copy in `sponsors.ts`):
+  a "presented by Synergex(TM)" line under the brand; a classified-style
+  "SPONSORED" note in each card (Login: "FORGOT YOUR PASSWORD? So did
+  we."; Dashboard, under the table: "CUSTOMERS WHO SENT MONEY ALSO
+  BOUGHT: Debt, regret..."); a balance sponsor in small print under the
+  balance; a "CLIP & SAVE" coupon in the footer; a cookie notice, bottom
+  left and 220 px wide, whose two buttons both accept and which comes
+  back asking again, a little worse. **No ad enters the balance or the
+  transaction table, and no ad text is a signed ₪ amount**, so no ad can
+  pass for money (`sponsors.test.ts`, `Y2kSponsored.test.tsx`).
 - **Toned down (his ask, 2026-11-23):** the system mouse cursor (no
   star), one ticker (the e-stock ticker is gone), and only three things
   move: the ticker, the "NEW!" blink and the ad piggy. The WordArt, the
