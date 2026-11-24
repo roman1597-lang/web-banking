@@ -385,8 +385,9 @@ check in section 5 cover classic only.
   places the parts in `Y2kParts.tsx`; all copy in `slogans.ts`), around
   the card or the 960 px column. Above: a rainbow WordArt welcome in
   plain words ("Welcome to the Future of Money"), a cliche ticker, and
-  the page's slogan with "NEW!", "HOT!" and fine print. Below: an
-  under-construction stripe, a buzzword mission statement, ten 88x31
+  the page's slogan with "NEW!", "HOT!" and fine print. Below (no
+  under-construction stripe since 2026-11-24, his ask, WB-83): a
+  buzzword mission statement, ten 88x31
   badges, a hit counter, "Best viewed in Netscape Navigator 4.0", frames
   links, a webring, "WE SURVIVED" Y2K, and a last line saying it is a
   parody. Card headings are rainbow italics.
