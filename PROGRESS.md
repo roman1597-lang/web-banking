@@ -87,7 +87,7 @@ receive money; signing up again resends the code.
 - [x] D64 in spec + server (tests first, #68); design.md, transfer.svg get the Retry (#69)
 - [x] React + TS + MUI app for the 5 pages (`docs/design/`, #76-#83); Cursor trial moves out (WB-75)
 - [x] Protected routes (`RequireLogin.test.tsx`); sign out clears the session (E2E, #84)
-- [ ] MCP `playwright` (D43), `mongodb` (D102): wait for the inspector build (WB-74)
+- [ ] MCP `playwright` (D43), `mongodb` (D102, read-only): in `~/GitProject/.mcp.json` (2026-11-24); waits for your approval in `claude` and `MONGODB_URI` (WB-74)
 - [x] Last (phase 13, D77): D8's E2E path, sign up (to the passcode, D108) -> login -> transfer -> sign out (`client/e2e`, headless x2)
 
 **Done when:** each requirement row works in the browser (UI column; any part it lacks, you check by hand); `tsc --noEmit` is clean; logged out, the
