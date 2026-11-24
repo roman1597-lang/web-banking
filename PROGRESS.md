@@ -14,7 +14,7 @@ D100-D103: `docs/archive/decisions-phase3-4.md`.
 | 2 | Backend in memory (Express, JWT) | 2026-11-18 | core |
 | 3 | MongoDB schema + Mongoose | 2026-11-21 | core |
 | 4 | Figma: 5 pages | 2026-11-22 | low |
-| 5 | Frontend (React, TS, MUI) | | core |
+| 5 | Frontend (React, TS, MUI) | 2026-11-24 | core |
 | 6 | Deploy BE/FE | | core |
 | 7 | Transfer notifications (Socket.IO) | | core |
 | 8 | Customer-service chatbot | | core |
