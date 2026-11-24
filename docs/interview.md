@@ -431,3 +431,10 @@ questions an interviewer would ask about it, with the answer.
 - **"The old tests checked this. What was missing?"** Their lists skipped `closedNote` and all of `slogans.ts`. Planting `-₪10.50` in the closed-ads note left both old tests green; the new one went red.
 - **"Why assert the count of texts?"** A guard over an empty list passes for nothing. `> 300` proves the lists were really read.
 - **"Why not ban every ₪ in ads?"** The design keeps unsigned jokes like "Fee: ₪2.50 x n" (`docs/design.md`, section 6). Whether text under the balance may carry any ₪ is the developer's call, filed for him.
+
+## `chore/ci-spec-types-drift`: CI fails when the client's types drift from the spec (D106, WB-77 item 11, 2026-11-24)
+
+- **What:** two CI steps after the spec lint: `npm run gen:types -w client` regenerates `client/src/api/schema.d.ts` from `docs/openapi.yaml` (pinned `openapi-typescript@7.13.0`), then `git diff --exit-code` on that file fails the run if it changed.
+- **"Why not just regenerate in CI and use the result?"** The committed file is what the developer's editor and `tsc` saw. Failing on a diff makes a spec edit ship its types in the same PR, where a reviewer sees both.
+- **"How do you know it can fail?"** A planted new error code in a scratch copy of the spec changed one line (the `code` union) and `diff` exited 1; the real spec regenerates byte-identical.
+- **"What does it not catch?"** The client keys its error texts by `code` as a plain `string`, so a new code in the spec is no compile error in `errors.ts`; that gap is filed.
