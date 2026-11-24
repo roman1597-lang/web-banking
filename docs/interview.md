@@ -479,3 +479,10 @@ questions an interviewer would ask about it, with the answer.
 
 - **What:** the Status table in `PROGRESS.md` dates phase 5 done, after the developer's "looks good" on the phase report.
 - **"What closed it?"** The break (D49): a read-only audit of every PR since the last one (#89-#100: 1 fixed, 1 fixed in docs, 8 filed), the done-when re-run on the final code (`typecheck` exit 0, E2E 2/2 twice, logged out `/dashboard` -> Login), and his check. The MCP box stays open (WB-74), and E4-E6 wait for their learning cards.
+
+## `docs/pr-description-cap`: a PR description is at most 100 words (his pick, 2026-11-24)
+
+- **What:** `AGENTS.md` step 4. The brief opens the description in at most 100 words (`wc -w`). Tables, test output and file lists fold into a `<details>` block below it.
+- **"Why a cap?"** He reviews the merged PRs at the phase break (D56). Long bodies (#98 ran 473 words) went unread.
+- **"Why `<details>`, not a separate file?"** The full text stays with the PR on GitHub. A local file is out of a reviewer's reach.
+- **"How do you know it renders?"** GitHub's Markdown API (`gh api markdown`, mode `gfm`) turned a sample table into a `<table>` when a blank line followed `</summary>`. Without that line it stayed raw text.

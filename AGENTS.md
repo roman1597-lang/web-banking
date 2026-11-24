@@ -75,7 +75,11 @@ decisions.
    branch, `<type>/<short-name>` with type `feat`, `fix`, `docs`, `test`
    or `chore`, with the brief in the message. Self-review the diff with
    `/check-diff`, push, and open a pull request whose description is the
-   brief (D26). Never commit to `main` directly: GitHub cannot block it
+   brief (D26) in at most 100 words (`wc -w`; the attribution lines don't
+   count). Tables, test output and file lists fold below it into a
+   `<details><summary>Full description</summary>` block, with a blank
+   line after `</summary>` or GitHub shows the Markdown raw (his pick
+   2026-11-24). Never commit to `main` directly: GitHub cannot block it
    on this private repo. When `gh pr checks <number> --watch` is green,
    squash-merge it yourself, pinned to the commit you checked:
    `gh pr merge <number> --squash --delete-branch
