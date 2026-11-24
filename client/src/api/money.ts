@@ -16,6 +16,13 @@ export function toAgorot(text: string): number | null {
   return agorot <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(agorot) : null;
 }
 
+/** True for a plain amount above the spec's maximum (D65). No balance can
+ * be that large, so the page shows the "more than your balance" text. */
+export function overMaximum(text: string): boolean {
+  // `test` = does the text match? `&&` = and.
+  return AMOUNT.test(text.trim()) && toAgorot(text) === null;
+}
+
 /** "₪5,230.00"; with `signed`, "+₪250.00" or "-₪10.50" (a transaction). */
 export function formatShekels(
   agorot: number,

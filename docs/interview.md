@@ -393,3 +393,10 @@ questions an interviewer would ask about it, with the answer.
 - **"Isn't the TTL index enough?"** No. MongoDB's TTL monitor runs about once a minute, so an expired key can live on for a while and still replay its old transfer. The index is cleanup; the rule is the date check, as for the refresh tokens (D101).
 - **"Why delete it, not just skip it?"** The unique index on (sender, key) would refuse the new transfer's key while the old row exists. Deleting it in the same transaction lets the new key take its place.
 - **"How do you test 24 hours without waiting?"** The store takes the transfer's `createdAt`, so the test makes the first transfer 24 h + 1 s in the past. Red first: before the fix it replayed.
+
+## `fix/amount-over-maximum`: a too-large amount gets a true text (WB-77 item 8, 2026-11-24)
+
+- **What:** `overMaximum()` in `money.ts` tells a plain amount above 2^53 - 1 agorot (D65) from a malformed one; `Transfer.tsx` then shows "The amount is more than your balance." under Amount, and still sends no request.
+- **"Why not a new 'at most' text?"** No balance can come near ₪90 trillion (starting balances are at most ₪10,000, D90), so the 422 text is true, and `docs/design.md` already has it (D105: the client owns its texts). A new text would need a design change for an amount no user can have.
+- **"Why does the client stop it at all?"** `Number()` above 2^53 - 1 rounds, so the request could carry a different amount than the user typed. The client refuses it; the server checks every request anyway.
+- **"How is it tested?"** A unit test in CI for the helper (one past the maximum, the maximum itself, malformed text), and a page test, run by hand (D109), for the text and the missing request. Both red first.
