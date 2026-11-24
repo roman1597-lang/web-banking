@@ -493,3 +493,10 @@ questions an interviewer would ask about it, with the answer.
 - **"How does the next scam start at its pitch, not at the last catch?"** [X] makes the window render `null`, so React unmounts `Pitch` and drops its `caught` state; the comeback mounts a fresh one at `false`. My first draft also gave it `key={slot.turn}`, which did nothing; the review caught it.
 - **"How do you keep real names out?"** `scams.test.ts` fails on any web address and on a list of real Israeli banks and payment brands; `copy.test.ts` (#107) fails on a signed ₪ sum.
 - **"Did a pop-up cover the Transfer form?"** Playwright measured both pop-ups at 1280, 1366, 1440 and 1920 px, every spot: no overlap. The form is 410 px wide and centred, so it starts at least 435 px from each edge. Each pop-up is 220 px wide and sits 16-64 px from its edge, so it stays inside the outer 284 px.
+
+## `docs/pr-description-cap`: a PR description is at most 100 words (his pick, 2026-11-24)
+
+- **What:** `AGENTS.md` step 4. The brief opens the description in at most 100 words (`wc -w`). Tables, test output and file lists fold into a `<details>` block below it.
+- **"Why a cap?"** He reviews the merged PRs at the phase break (D56). Long bodies (#98 ran 473 words) went unread.
+- **"Why `<details>`, not a separate file?"** The full text stays with the PR on GitHub. A local file is out of a reviewer's reach.
+- **"How do you know it renders?"** GitHub's Markdown API (`gh api markdown`, mode `gfm`) turned a sample table into a `<table>` when a blank line followed `</summary>`. Without that line it stayed raw text.
