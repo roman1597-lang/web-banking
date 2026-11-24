@@ -15,9 +15,11 @@ import {
   type TransferOutcome as Outcome,
 } from '../store';
 // `TransferDoc` = the shape of a transfer as stored in MongoDB.
+// `KEY_KEPT_SECONDS` = how long a used Idempotency-Key counts (D64).
 import {
   type IdempotencyKeyDoc,
   isDuplicateKey,
+  KEY_KEPT_SECONDS,
   toTransfer,
   type TransferDoc,
 } from './models';
@@ -79,6 +81,14 @@ export function mongoTransfer(
     // D64: a key this sender already used answers with its first transfer
     // (the same receiver and amount) or a refusal (anything else).
     if (key !== undefined) {
+      // A key is kept 24 h after its transfer. The TTL monitor deletes an
+      // old one only about once a minute, so delete it here, inside the
+      // transaction: past 24 h the request is a new transfer.
+      // `getTime()` = milliseconds since 1970; `$lte` = "at or before".
+      const cutoff = new Date(t.createdAt.getTime() - KEY_KEPT_SECONDS * 1000);
+      await idempotencyKeys
+        .deleteOne({ fromEmail: t.fromEmail, key, createdAt: { $lte: cutoff } })
+        .session(session);
       const used = await idempotencyKeys
         .findOne({ fromEmail: t.fromEmail, key })
         .session(session)
