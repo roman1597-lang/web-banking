@@ -424,3 +424,10 @@ questions an interviewer would ask about it, with the answer.
 - **What:** the phase-5 "Watch AI for" list in `PROGRESS.md` gains "a refresh shared only inside one tab".
 - **"Why is that a trap?"** The client shares one refresh per tab (`refreshing ??= fetch(...)` in `http.ts`), so two calls in one tab spend the token once. Two tabs each have their own variable; the refresh token works once (D95), so the slower tab gets 401 `INVALID_REFRESH` and logs its user out.
 - **"Why only a Watch item, not a fix?"** Fixing it needs tab-to-tab coordination (a lock or a broadcast between tabs), which no decision covers yet; the Watch line makes a reviewer ask whenever refresh code changes.
+
+## `test/theme-copy-money-guard`: every Y2K text, checked for a signed ₪ sum (D111, audit 2026-11-24 finding 1)
+
+- **What:** `client/src/theme/copy.test.ts` collects every string the theme can show (ads, pop-ups, the closed-ads note at each count, sponsors, slogans, badges, footer, gags) and fails on any `-₪`/`+₪` sum, the transaction table's format.
+- **"The old tests checked this. What was missing?"** Their lists skipped `closedNote` and all of `slogans.ts`. Planting `-₪10.50` in the closed-ads note left both old tests green; the new one went red.
+- **"Why assert the count of texts?"** A guard over an empty list passes for nothing. `> 300` proves the lists were really read.
+- **"Why not ban every ₪ in ads?"** The design keeps unsigned jokes like "Fee: ₪2.50 x n" (`docs/design.md`, section 6). Whether text under the balance may carry any ₪ is the developer's call, filed for him.
