@@ -8,7 +8,7 @@ import { type SubmitEvent, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { fieldErrors } from '../api/errors';
 import { ApiError, SessionEnded, api } from '../api/http';
-import { toAgorot } from '../api/money';
+import { overMaximum, toAgorot } from '../api/money';
 import type { components } from '../api/schema';
 import { useAccount } from '../auth/RequireLogin';
 import { ErrorBanner } from '../components/ErrorBanner';
@@ -63,9 +63,14 @@ export function Transfer() {
     event.preventDefault();
     const amountAgorot = toAgorot(amount);
     if (amountAgorot === null) {
-      // "10.555" or "ten" has no whole number of agorot to send. Shown as
-      // the server's 400 would be; the server still checks every request.
-      setError(new ApiError(400, 'VALIDATION_FAILED', [{ field: 'amountAgorot', message: '' }]));
+      // Past 2^53 - 1 agorot: more than any balance, so the 422 text.
+      // "10.555" or "ten" has no whole number of agorot to send: the 400
+      // text. Shown as the server would; it still checks every request.
+      setError(
+        overMaximum(amount)
+          ? new ApiError(422, 'INSUFFICIENT_FUNDS')
+          : new ApiError(400, 'VALIDATION_FAILED', [{ field: 'amountAgorot', message: '' }]),
+      );
       return;
     }
     const body = { toEmail, amountAgorot };
