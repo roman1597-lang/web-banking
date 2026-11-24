@@ -1,8 +1,9 @@
 // D111: the Y2K theme's sponsored content inside the pages: a "presented
-// by" line, a native ad in each card, a balance sponsor, a coupon and a
-// cookie notice. Satire of how banks sell to you; every company is made
-// up. No ad sits inside the balance or the transaction table, and none is
-// written like a signed ₪ amount, so no ad can pass for money.
+// by" line, a native ad in each card, a balance sponsor and a coupon (the
+// cookie notice gave way to the scam pop-up, scams.ts, WB-83). Satire of
+// how banks sell to you; every company is made up. No ad sits inside the
+// balance or the transaction table, and none is written like a signed ₪
+// amount, so no ad can pass for money.
 import type { Ad } from './ads';
 
 export const PRESENTED_BY = 'presented by Synergex(TM): we synergize your synergies';
@@ -53,10 +54,3 @@ export const COUPON = {
   title: 'CLIP & SAVE',
   body: '10% off your next overdraft. Valid until you need it. Not valid with money.',
 };
-
-/** The cookie notice: each comeback asks again, a little worse. */
-export const COOKIE_LINES = [
-  'This site uses cookies. Also biscuits, crackers and a small slice of your balance.',
-  'We noticed you accepted. Please accept again, for quality purposes.',
-  'Our 400 partners also need you to accept. One at a time.',
-];

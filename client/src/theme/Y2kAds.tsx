@@ -1,5 +1,6 @@
 // D111: the Y2K theme's parody ads: a 468x60 banner, two 120x600
-// skyscrapers from 1280 px wide, and a Windows 98 pop-up. Every ad has a
+// skyscrapers from 1280 px wide, a Windows 98 pop-up, and a scam pop-up
+// (ScamAd.tsx, his pick 2026-11-24, WB-83). Every ad has a
 // working [X], and every closed ad comes back with the next one (see
 // useRecurringAd); the pop-up counts the closes and mocks you for them.
 // Five ads act out their joke (AdGags.tsx). Nothing links anywhere.
@@ -10,8 +11,8 @@ import { BANNERS, POPUPS, TOWERS, TOWER_STARTS, TOWER_STRIDE, adAt, bannerStart,
 import { useConfirmClose } from './AdGags';
 import { AdBody, BEVEL, CloseX, LABEL } from './AdParts';
 import { useThemeName } from './ThemeMode';
+import { ScamAd } from './ScamAd';
 import { useRecurringAd } from './useRecurringAd';
-import { CookieBar } from './Y2kSponsored';
 
 /** Every slot reports its closes, so the pop-up can count them. Each
  * <aside> gets its own name: ARIA asks for one per landmark of a kind. */
@@ -133,7 +134,7 @@ export function Y2kAds(props: { page: string }) {
       <Skyscraper start={TOWER_STARTS[0]!} side="left" onClosed={onClosed} />
       <Skyscraper start={TOWER_STARTS[1]!} side="right" onClosed={onClosed} />
       <PopUp closes={closes} onClosed={onClosed} />
-      <CookieBar onClosed={onClosed} />
+      <ScamAd onClosed={onClosed} />
     </>
   );
 }

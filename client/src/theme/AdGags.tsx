@@ -18,8 +18,9 @@ const PIGGY = {
 /** `onPlay` tells the banner an ad is in play, so it stops rotating. */
 type GagProps = { dark?: boolean; onPlay?: () => void };
 
-/** A Windows 98 push button; `label` names it when its text is short. */
-function Press(props: { label?: string; onClick: () => void; children: ReactNode; sx?: object }) {
+/** A Windows 98 push button; `label` names it when its text is short.
+ * The scam pop-up's bait uses it too (ScamAd.tsx). */
+export function Press(props: { label?: string; onClick: () => void; children: ReactNode; sx?: object }) {
   const look = { font: 'inherit', fontSize: 11, px: 1, color: '#000000', bgcolor: '#c0c0c0', border: '2px outset #dfdfdf', cursor: 'pointer' };
   return (
     <Box component="button" type="button" aria-label={props.label} onClick={props.onClick} sx={{ ...look, ...props.sx }}>
