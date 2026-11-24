@@ -10,7 +10,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import { type SubmitEvent, useEffect, useState } from 'react';
+import { type SubmitEvent, useState } from 'react';
 import {
   Navigate,
   useLocation,
@@ -22,6 +22,7 @@ import { ApiError, api } from '../api/http';
 import { AuthCard } from '../components/AuthCard';
 import { ErrorBanner } from '../components/ErrorBanner';
 import type { SignupContext } from './Registration';
+import { useCountdown } from './useCountdown';
 
 // These two show under the Passcode field; every other error is a banner.
 const UNDER_PASSCODE = new Set(['INVALID_PASSCODE', 'PASSCODE_EXPIRED']);
@@ -29,29 +30,6 @@ const UNDER_PASSCODE = new Set(['INVALID_PASSCODE', 'PASSCODE_EXPIRED']);
 const asApiError = (err: unknown) =>
   // A network failure has no code: show it as the 500 banner.
   err instanceof ApiError ? err : new ApiError(0, 'INTERNAL_ERROR');
-
-/** Seconds left until a deadline, redrawn each second. A deadline, not a
- * counter: a late timer cannot make it drift. */
-function useCountdown() {
-  const [until, setUntil] = useState<number | null>(null);
-  const [now, setNow] = useState(0);
-  useEffect(() => {
-    if (until === null) return;
-    const timer = setInterval(() => {
-      const t = Date.now();
-      setNow(t);
-      if (t >= until) setUntil(null); // done: the effect clears the timer
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [until]);
-  const start = (seconds: number) => {
-    const t = Date.now();
-    setNow(t);
-    setUntil(t + seconds * 1000);
-  };
-  const left = until === null ? 0 : Math.max(0, Math.ceil((until - now) / 1000));
-  return { left, start };
-}
 
 export function PasscodeStep() {
   const navigate = useNavigate();
