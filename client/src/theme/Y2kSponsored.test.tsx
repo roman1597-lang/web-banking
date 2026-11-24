@@ -59,9 +59,10 @@ it('Y2K Login: sponsor line, native ad, coupon, and a scam pop-up that comes bac
   const scam = () => within(screen.getByRole('complementary', { name: 'Scam ad' }));
   const [first, second] = [SCAMS[0]!, SCAMS[1]!];
   expect(scam().getByText(first.title)).toBeTruthy();
-  // His limits: nothing to type, nowhere to go, and two buttons only.
-  expect(scam().queryAllByRole('textbox')).toHaveLength(0);
-  expect(scam().queryAllByRole('link')).toHaveLength(0);
+  // His limits: nothing to type, nowhere to go, and two buttons only. A
+  // DOM query, not roles: a password or checkbox input is no "textbox".
+  const fields = 'input, textarea, select, a, [contenteditable]';
+  expect(screen.getByRole('complementary', { name: 'Scam ad' }).querySelector(fields)).toBeNull();
   expect(scam().getAllByRole('button')).toHaveLength(2); // the bait and the [X]
   // The bait plays the joke: the catch replaces the pitch.
   fireEvent.click(scam().getByRole('button', { name: first.bait }));

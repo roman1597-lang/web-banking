@@ -46,8 +46,9 @@ export function ScamAd(props: { onClosed: () => void }) {
         <Box sx={{ flexGrow: 1 }}>{scam.window}</Box>
         <CloseX label="Close scam ad" onClose={slot.close} />
       </Box>
-      {/* A new key per turn, so the next scam starts at its pitch. */}
-      <Pitch key={slot.turn} scam={scam} />
+      {/* [X] unmounts the window, Pitch with it, so the next scam starts
+          at its pitch: no key needed (review of this PR). */}
+      <Pitch scam={scam} />
     </Box>
   );
 }

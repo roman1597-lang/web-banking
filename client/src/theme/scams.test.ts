@@ -14,11 +14,12 @@ it('has 3-4 scams, each with a pitch, a bait button and its catch', () => {
 });
 
 it('names no web address and no real bank or brand', () => {
-  // Any address, real or made up: "http", "www." or "name.com".
-  const address = /https?:|www\.|\b[a-z0-9-]+\.(com|net|org|co|il|io|biz|info)\b/i;
+  // Any address, real or made up: "http", "www." or any "name.tld"
+  // ("bit.ly", "x.app"); a sum like "₪49.90" has digits after its dot.
+  const address = /https?:|www\.|\b[a-z0-9-]+\.[a-z]{2,}\b/i;
   // Names a real scam borrows: Israeli banks, card and payment brands.
   const real =
-    /\b(leumi|hapoalim|discount|mizrahi|tefahot|yahav|otsar|massad|isracard|visa|mastercard|paypal|amex|western union|google|apple|microsoft|amazon|intel)\b/i;
+    /\b(leumi|hapoalim|discount|mizrahi|tefahot|yahav|otsar|massad|isracard|paybox|revolut|visa|mastercard|paypal|amex|western union|google|apple|microsoft|amazon|intel)\b/i;
   for (const text of texts) {
     expect(text, text).not.toMatch(address);
     expect(text, text).not.toMatch(real);

@@ -490,6 +490,6 @@ questions an interviewer would ask about it, with the answer.
 
 - **What:** `scams.ts` (4 scams: a prize you pay shipping for, "verify your account", a miracle exchange rate, a prince's fee) and `ScamAd.tsx`, a Windows 98 window bottom left that brings the next scam 6 s after its [X]. The cookie notice and its copy are gone.
 - **"What may its buttons do?"** His limits: close it, or play the joke. The bait swaps the pitch for the catch, which names the red flag ("A real bank never asks you to verify from a pop-up."). No field, no link: nothing to type, nowhere to go.
-- **"How does the next scam start at its pitch, not at the last catch?"** `<Pitch key={slot.turn}>`: a new `key` makes React mount a fresh component, so its `caught` state starts at `false`.
+- **"How does the next scam start at its pitch, not at the last catch?"** [X] makes the window render `null`, so React unmounts `Pitch` and drops its `caught` state; the comeback mounts a fresh one at `false`. My first draft also gave it `key={slot.turn}`, which did nothing; the review caught it.
 - **"How do you keep real names out?"** `scams.test.ts` fails on any web address and on a list of real Israeli banks and payment brands; `copy.test.ts` (#107) fails on a signed ₪ sum.
 - **"Did a pop-up cover the Transfer form?"** Playwright measured both pop-ups at 1280, 1366, 1440 and 1920 px, every spot: no overlap. The form is 410 px wide and centred, so it starts at least 435 px from each edge. Each pop-up is 220 px wide and sits 16-64 px from its edge, so it stays inside the outer 284 px.
