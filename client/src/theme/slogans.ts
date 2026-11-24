@@ -86,7 +86,6 @@ export const BADGES = [
 export const HIT_COUNT = '0001337';
 
 export const FOOTER = {
-  construction: '*** THIS PARADIGM IS UNDER CONSTRUCTION ***',
   counterNote: '(since the last crash)',
   bestViewed: 'Best viewed in Netscape Navigator 4.0 at 800x600 with 256 colors',
   versions: '[ Frames | No frames | Text only | WAP version for your cell phone ]',
