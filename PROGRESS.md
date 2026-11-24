@@ -92,7 +92,7 @@ receive money; signing up again resends the code.
 
 **Done when:** each requirement row works in the browser (UI column; any part it lacks, you check by hand); `tsc --noEmit` is clean; logged out, the
 dashboard URL lands on login; E2E passes headless twice. **Watch AI for:** client-only validation;
-old MUI or React APIs; a client secret; fixed waits; styling-class selectors; CORS `*` or any origin but `APP_ORIGIN`. **Break:**
+old MUI or React APIs; a client secret; fixed waits; styling-class selectors; CORS `*` or any origin but `APP_ORIGIN`; a refresh shared only inside one tab (D95: the token is single-use, so two tabs refreshing at once log one out). **Break:**
 explain-back = 3 on the diff (D42) + phase 4's E1-E3 (E3 updated for D64) + 1 on D7; the quiz covers `exports/116`.
 
 ## Session log
