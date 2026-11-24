@@ -12,11 +12,18 @@
 #   no MemoryHigh                     throttling raises memory pressure,
 #                                     which systemd-oomd acts on, and slows
 #                                     tests past jest's timeout
-#   flock -w 600                      one heavy run at a time across
-#                                     sessions; waits up to 10 min
+#   flock -o -w 600                   one heavy run at a time across
+#                                     sessions; waits up to 10 min; -o
+#                                     closes the lock for the command, so
+#                                     a child it leaves running never
+#                                     holds the lock (fix wave 4, F12)
 # Caps (package.json): each workspace's peak x 1.5, measured with swap off
 # on 2026-11-23 (server 1.47 GB, client 415 MB).
-# CI or HEAVY_OFF=1: the command runs plain. No user bus: only the lock.
+# <cap> must be digits and K, M or G (2200M): anything else exits 2, so a
+# package.json typo can't run a suite uncapped (fix wave 4, F14).
+# CI=true or CI=1 (GitHub Actions sets CI=true), or HEAVY_OFF=1: the
+# command runs plain. Any other value (CI=false, HEAVY_OFF=0) runs capped
+# (fix wave 4, F15). No user bus: only the lock.
 # Plain sh, not bash: npm runs scripts with sh (dash here).
 set -u
 if [ "$#" -lt 2 ]; then
@@ -25,7 +32,18 @@ if [ "$#" -lt 2 ]; then
 fi
 cap=$1
 shift
-if [ -n "${CI:-}" ] || [ -n "${HEAVY_OFF:-}" ]; then
+case ${cap%?} in
+    '' | *[!0-9]*) unit= ;;
+    *) unit=${cap#"${cap%?}"} ;;
+esac
+case $unit in
+    K | M | G) ;;
+    *)
+        echo "heavy.sh: memory cap '$cap' is not digits and K, M or G (2200M)" >&2
+        exit 2
+        ;;
+esac
+if [ "${CI:-}" = true ] || [ "${CI:-}" = 1 ] || [ "${HEAVY_OFF:-}" = 1 ]; then
     "$@"
     exit $?
 fi
@@ -41,9 +59,9 @@ if systemctl --user show-environment >/dev/null 2>&1; then
     scoped=1
     systemd-run --user --scope --quiet -p MemoryMax="$cap" \
         -p MemorySwapMax=0 -p OOMPolicy=kill -- \
-        flock -E 75 -w "$wait_s" "$lock" "$@"
+        flock -o -E 75 -w "$wait_s" "$lock" "$@"
 else
-    flock -E 75 -w "$wait_s" "$lock" "$@"
+    flock -o -E 75 -w "$wait_s" "$lock" "$@"
 fi
 rc=$?
 if [ "$rc" -eq 137 ] && [ "$scoped" -eq 1 ]; then
