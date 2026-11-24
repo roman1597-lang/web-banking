@@ -45,6 +45,8 @@ it('Y2K Login: every parody part around the same form', () => {
   expect(screen.queryByText(/1,000,000th visitor/)).toBeNull();
   expect(screen.queryByText(/99%/)).toBeNull();
   expect(screen.getByText(/^Our mission:/)).toBeTruthy();
+  // No under-construction stripe (his ask, 2026-11-24, WB-83).
+  expect(screen.queryByText(/UNDER CONSTRUCTION/i)).toBeNull();
   expect(screen.getByText('COOL SITE OF THE DAY')).toBeTruthy(); // a badge
   expect(screen.getByText('0001337')).toBeTruthy(); // the hit counter
   expect(screen.getByLabelText('Email')).toBeTruthy();
