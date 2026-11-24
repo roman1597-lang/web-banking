@@ -400,3 +400,9 @@ questions an interviewer would ask about it, with the answer.
 - **"Why not a new 'at most' text?"** No balance can come near ₪90 trillion (starting balances are at most ₪10,000, D90), so the 422 text is true, and `docs/design.md` already has it (D105: the client owns its texts). A new text would need a design change for an amount no user can have.
 - **"Why does the client stop it at all?"** `Number()` above 2^53 - 1 rounds, so the request could carry a different amount than the user typed. The client refuses it; the server checks every request anyway.
 - **"How is it tested?"** A unit test in CI for the helper (one past the maximum, the maximum itself, malformed text), and a page test, run by hand (D109), for the text and the missing request. Both red first.
+
+## `fix/passcode-under-cap`: Passcode.tsx back under 150 code lines (D99, WB-77 item 7, 2026-11-24)
+
+- **What:** the resend countdown hook `useCountdown` moves, unchanged, from `Passcode.tsx` (159 code lines) to `pages/useCountdown.ts`; 140 are left.
+- **"Why move a hook, not shorten the page?"** It is the one self-contained part: it owns its own state and timer and returns `{ left, start }`. Moving it changes no behaviour, so the page tests prove the move (8/8, the countdown test included).
+- **"How did it get over the cap?"** No check counts code lines per file, so #77 shipped it at 159 and only the phase-5 audit counted. D99 counts code lines only (no comments, no blanks); this count comes from a `grep` that drops both.
