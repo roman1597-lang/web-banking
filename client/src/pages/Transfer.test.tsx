@@ -136,6 +136,13 @@ describe('Money Transfer', () => {
     expect(calls).toHaveLength(1); // only the guard's GET /account
   });
 
+  it('an amount past the spec maximum (D65): the balance text, and no request', async () => {
+    const calls = await open([]);
+    send('receiver@example.com', '90071992547409.92'); // 2^53 agorot
+    expect(await screen.findByText('The amount is more than your balance.')).toBeTruthy();
+    expect(calls).toHaveLength(1);
+  });
+
   it('loading: Send is disabled; "Back to dashboard" leaves', async () => {
     await open([]);
     vi.stubGlobal('fetch', () => new Promise(() => {})); // never answers
