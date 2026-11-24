@@ -67,6 +67,10 @@ const refreshTokenSchema = new Schema<RefreshTokenDoc>(
 // Cleanup only: the deletion can lag, so tokens.ts still checks the date.
 refreshTokenSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
+/** How long a used Idempotency-Key answers for its transfer (D64). One
+ * number for the TTL index and the lookup, so the two cannot drift. */
+export const KEY_KEPT_SECONDS = 86_400; // 24 hours
+
 /** A used Idempotency-Key (D64): which transfer it made, kept 24 hours. */
 export interface IdempotencyKeyDoc {
   fromEmail: string;
@@ -86,8 +90,13 @@ const idempotencyKeySchema = new Schema<IdempotencyKeyDoc>(
 );
 // One key per sender; two requests with the same key cannot both commit.
 idempotencyKeySchema.index({ fromEmail: 1, key: 1 }, { unique: true });
-// The TTL monitor deletes a key 24 hours after its transfer (D64).
-idempotencyKeySchema.index({ createdAt: 1 }, { expireAfterSeconds: 86_400 });
+// The TTL monitor deletes a key 24 hours after its transfer (D64). Like the
+// refresh tokens' index, the deletion can lag (about once a minute), so
+// transfer.ts still checks the age.
+idempotencyKeySchema.index(
+  { createdAt: 1 },
+  { expireAfterSeconds: KEY_KEPT_SECONDS },
+);
 
 /** One counted login failure (DbLoginAttempt); `key` = email: or ip:. */
 export interface LoginAttemptDoc {

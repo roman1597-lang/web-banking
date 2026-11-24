@@ -386,3 +386,10 @@ questions an interviewer would ask about it, with the answer.
 - **"Why count tenths of a day as integers?"** As agorot for money (D4): `5 - 0.1` fifty times leaves `1.03e-15`, not 0, so "Arrived" would never show. My first test comment blamed `5 - 0.1 * 3` instead, which prints 4.7; a one-line `node -e` showed the real failure before it was committed.
 - **"How do the buttons stay accessible?"** Real `<button>`s, found in the page tests by their names (`getByRole('button', { name })`); the changing line is `role="status"`, so a screen reader says it; the ad's "Retry" is named "Retry savings search", so it never collides with the Dashboard's own Retry.
 - **"What is confirmshaming?"** A dark pattern: the refuse option guilt-trips you ("No, I love ads"). The Confirm pop-up acts it out, but its 3rd "Yes" always closes it.
+
+## `fix/d64-key-24h`: an Idempotency-Key counts for 24 h, not 24 h and a minute (D64, WB-77 item 4, 2026-11-24)
+
+- **What:** `KEY_KEPT_SECONDS` in `models.ts` feeds both the TTL index and the lookup in `transfer.ts`, which now deletes a key older than 24 h inside the transaction before it looks; `server/test/mongo-idempotency.test.ts` pins the index and both sides of the edge.
+- **"Isn't the TTL index enough?"** No. MongoDB's TTL monitor runs about once a minute, so an expired key can live on for a while and still replay its old transfer. The index is cleanup; the rule is the date check, as for the refresh tokens (D101).
+- **"Why delete it, not just skip it?"** The unique index on (sender, key) would refuse the new transfer's key while the old row exists. Deleting it in the same transaction lets the new key take its place.
+- **"How do you test 24 hours without waiting?"** The store takes the transfer's `createdAt`, so the test makes the first transfer 24 h + 1 s in the past. Red first: before the fix it replayed.
