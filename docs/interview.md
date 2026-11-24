@@ -418,3 +418,9 @@ questions an interviewer would ask about it, with the answer.
 - **What:** `client/e2e/start-api.mjs` loads `mongodb-memory-server` and the mongod version through `createRequire(server/package.json)`, instead of a bare import and a hand-copied `'8.2.6'`.
 - **"What was wrong with the bare import?"** Only `server/package.json` declares the package. The import from `client/` worked because npm hoists workspace packages to the root `node_modules`; a change in hoisting would break the E2E with "cannot find package". `createRequire` starts the lookup in `server/`, which declares it.
 - **"Why read the version instead of copying it?"** A copied number drifts (the #62 lesson, a hand-copied cap). Now a mongod bump in `server/package.json` reaches the server tests, CI's cache key and the E2E at once.
+
+## `docs/watch-two-tab-refresh`: two tabs, one single-use refresh token (D95, WB-64 item 12, 2026-11-24)
+
+- **What:** the phase-5 "Watch AI for" list in `PROGRESS.md` gains "a refresh shared only inside one tab".
+- **"Why is that a trap?"** The client shares one refresh per tab (`refreshing ??= fetch(...)` in `http.ts`), so two calls in one tab spend the token once. Two tabs each have their own variable; the refresh token works once (D95), so the slower tab gets 401 `INVALID_REFRESH` and logs its user out.
+- **"Why only a Watch item, not a fix?"** Fixing it needs tab-to-tab coordination (a lock or a broadcast between tabs), which no decision covers yet; the Watch line makes a reviewer ask whenever refresh code changes.
