@@ -1,9 +1,10 @@
 #!/bin/sh
-# Tests for scripts/heavy.sh (plan 142, Phase 3, H1-H5). Run by hand from
-# the repo root: sh scripts/heavy.test.sh (about 1.5 min: H5 runs every
-# test suite twice). CI never runs this file: CI=true takes heavy.sh's
-# plain path. H1 and H1b make a process outgrow a 50M cap on purpose:
-# only that scope is killed.
+# Tests for scripts/heavy.sh (plan 142, Phase 3, H1-H5; fix wave 4, H6-H8,
+# exports/145 section 9). Run by hand from the repo root:
+# sh scripts/heavy.test.sh (about 1.5 min: H5 runs every test suite
+# twice). CI never runs this file: CI=true takes heavy.sh's plain path.
+# H1 and H1b make a process outgrow a 50M cap on purpose: only that scope
+# is killed.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
 heavy="$here/heavy.sh"
@@ -90,6 +91,40 @@ ok=1; [ "$rc" -eq 75 ] && grep -q "another heavy run held" "$tmp/h4b" && ok=0
 check "H4: a lock held past the wait exits 75 and says so" \
     "rc=$rc $(cat "$tmp/h4b")" [ "$ok" = 0 ]
 
+# H6 (F12): a child the command leaves running doesn't hold the lock
+sh "$heavy" 1G sh -c 'sleep 25 >/dev/null 2>&1 & echo $! >"$0"' "$tmp/h6.pid"
+start=$(date +%s)
+HEAVY_WAIT=3 sh "$heavy" 1G true 2>"$tmp/h6"
+rc=$?
+took=$(($(date +%s) - start))
+kill "$(cat "$tmp/h6.pid")" 2>/dev/null
+ok=1; [ "$rc" -eq 0 ] && [ "$took" -lt 3 ] && ok=0
+check "H6: a child left running doesn't hold the lock (rc=$rc, ${took}s)" \
+    "$(cat "$tmp/h6")" [ "$ok" = 0 ]
+
+# H7 (F14): a cap that isn't digits and K, M or G exits 2 with one line
+for cap in 2.2G '' 2200 M 22OOM; do
+    sh "$heavy" "$cap" true 2>"$tmp/h7"
+    rc=$?
+    ok=1; [ "$rc" -eq 2 ] && [ "$(wc -l <"$tmp/h7")" -eq 1 ] && ok=0
+    check "H7: cap '$cap' is refused, exit 2, one line" \
+        "rc=$rc $(cat "$tmp/h7")" [ "$ok" = 0 ]
+done
+sh "$heavy" 2200M true
+rc=$?
+check "H7: cap 2200M runs (rc=$rc)" "rc=$rc" [ "$rc" -eq 0 ]
+
+# H8 (F15): only CI=true, CI=1 and HEAVY_OFF=1 run plain
+for e in CI=false HEAVY_OFF=0 HEAVY_OFF=yes; do
+    env "$e" sh "$heavy" 1G sh -c 'cut -d: -f3 /proc/self/cgroup' >"$tmp/h8"
+    check "H8: $e runs capped, in a scope of its own" "$(cat "$tmp/h8")" \
+        grep -q '/run-.*\.scope$' "$tmp/h8"
+done
+for e in CI=true HEAVY_OFF=1; do
+    env "$e" sh "$heavy" 1G sh -c 'cut -d: -f3 /proc/self/cgroup' >"$tmp/h8"
+    check "H8: $e runs plain" "$(cat "$tmp/h8")" [ "$(cat "$tmp/h8")" = "$own" ]
+done
+
 # H5: the real suites, twice, through package.json
 for n in 1 2; do
     (cd "$root" && npm test >"$tmp/h5t$n" 2>&1)
@@ -101,7 +136,12 @@ for n in 1 2; do
     check "H5: npm run typecheck, run $n" "rc=$rc $(tail -5 "$tmp/h5c$n")" \
         [ "$rc" -eq 0 ]
 done
-cap=$(sed -n 's/.*heavy\.sh \([0-9]*[KMG]\) jest.*/\1/p' "$root/server/package.json")
+# F14: node reads the cap as npm does; an empty one fails here, and a
+# malformed one makes heavy.sh exit 2 below
+cap=$(node -p 'require(process.argv[1]).scripts.test.match(/heavy\.sh\s+(\S+)/)[1]' \
+    "$root/server/package.json" 2>/dev/null)
+check "H5: the server's cap is read from its package.json (cap='$cap')" \
+    "cap='$cap'" [ -n "$cap" ]
 (cd "$root/server" && sh "$heavy" "$cap" sh -c \
     'npx jest >/dev/null 2>&1; echo "rc=$?"
      grep "^oom_kill " /sys/fs/cgroup$(cut -d: -f3 /proc/self/cgroup)/memory.events') \
