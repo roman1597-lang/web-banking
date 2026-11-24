@@ -34,6 +34,10 @@ jobs:
           path: ~/.cache/mongodb-binaries
           key: mongod-${{ runner.os }}-${{ hashFiles('server/package.json') }}
       - run: npm run lint:api
+      # The client's types come from the spec (D106). Regenerate them and
+      # fail when the committed file differs: a spec edit ships its types.
+      - run: npm run gen:types -w client
+      - run: git diff --exit-code client/src/api/schema.d.ts
       - run: npm run typecheck
       # The client's production build (D104): type check, then Vite.
       - run: npm run build
