@@ -480,6 +480,20 @@ questions an interviewer would ask about it, with the answer.
 - **What:** the Status table in `PROGRESS.md` dates phase 5 done, after the developer's "looks good" on the phase report.
 - **"What closed it?"** The break (D49): a read-only audit of every PR since the last one (#89-#100: 1 fixed, 1 fixed in docs, 8 filed), the done-when re-run on the final code (`typecheck` exit 0, E2E 2/2 twice, logged out `/dashboard` -> Login), and his check. The MCP box stays open (WB-74), and E4-E6 wait for their learning cards.
 
+## `chore/y2k-drop-construction-line`: no under-construction stripe (D111, WB-83, #112, 2026-11-24)
+
+- **What:** removes `'*** THIS PARADIGM IS UNDER CONSTRUCTION ***'` from `slogans.ts` and the yellow/black stripe in `Y2kChrome.tsx` that showed it; `docs/design.md` section 6 says so.
+- **"How do you test that something is gone?"** A CI test reads every footer line and fails on /under construction/i; the page test renders Y2K Login and expects no such text. Both failed first on the old line, which proves they can see it.
+- **"Why remove the stripe, not only its text?"** The stripe existed only to hold that text; an empty hazard band would look broken.
+
+## `feat/y2k-scam-ads`: satire scam pop-ups in place of the cookie notice (D111, WB-83, WB-84 item 3, 2026-11-24)
+
+- **What:** `scams.ts` (4 scams: a prize you pay shipping for, "verify your account", a miracle exchange rate, a prince's fee) and `ScamAd.tsx`, a Windows 98 window bottom left that brings the next scam 6 s after its [X]. The cookie notice and its copy are gone.
+- **"What may its buttons do?"** His limits: close it, or play the joke. The bait swaps the pitch for the catch, which names the red flag ("A real bank never asks you to verify from a pop-up."). No field, no link: nothing to type, nowhere to go.
+- **"How does the next scam start at its pitch, not at the last catch?"** [X] makes the window render `null`, so React unmounts `Pitch` and drops its `caught` state; the comeback mounts a fresh one at `false`. My first draft also gave it `key={slot.turn}`, which did nothing; the review caught it.
+- **"How do you keep real names out?"** `scams.test.ts` fails on any web address and on a list of real Israeli banks and payment brands; `copy.test.ts` (#107) fails on a signed ₪ sum.
+- **"Did a pop-up cover the Transfer form?"** Playwright measured both pop-ups at 1280, 1366, 1440 and 1920 px, every spot: no overlap. The form is 410 px wide and centred, so it starts at least 435 px from each edge. Each pop-up is 220 px wide and sits 16-64 px from its edge, so it stays inside the outer 284 px.
+
 ## `docs/pr-description-cap`: a PR description is at most 100 words (his pick, 2026-11-24)
 
 - **What:** `AGENTS.md` step 4. The brief opens the description in at most 100 words (`wc -w`). Tables, test output and file lists fold into a `<details>` block below it.

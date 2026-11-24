@@ -385,8 +385,9 @@ check in section 5 cover classic only.
   places the parts in `Y2kParts.tsx`; all copy in `slogans.ts`), around
   the card or the 960 px column. Above: a rainbow WordArt welcome in
   plain words ("Welcome to the Future of Money"), a cliche ticker, and
-  the page's slogan with "NEW!", "HOT!" and fine print. Below: an
-  under-construction stripe, a buzzword mission statement, ten 88x31
+  the page's slogan with "NEW!", "HOT!" and fine print. Below (no
+  under-construction stripe since 2026-11-24, his ask, WB-83): a
+  buzzword mission statement, ten 88x31
   badges, a hit counter, "Best viewed in Netscape Navigator 4.0", frames
   links, a webring, "WE SURVIVED" Y2K, and a last line saying it is a
   parody. Card headings are rainbow italics.
@@ -398,8 +399,11 @@ check in section 5 cover classic only.
   ₪3 a look", "We updated our terms: continuing to breathe means you
   accept them").
   - **Slots:** a 468x60 banner per page; two 120x600 skyscrapers at
-    the page's edges from 1280 px, below the tickers; a Windows 98 pop-up, 220 px wide so it clears the
-    960 px column at 1440 px. Each is an `<aside>` with its own name
+    the page's edges from 1280 px, below the tickers; a Windows 98
+    pop-up, bottom right, and the scam pop-up, bottom left, each 220 px
+    wide. On Transfer neither covers the Amount field or Send at 1280,
+    1366, 1440 or 1920 px, in any of the pop-up's 3 spots: the form is
+    410 px wide (WB-84, Playwright, 2026-11-24). Each is an `<aside>` with its own name
     ("Banner ad"), not a dialog: it blocks nothing.
   - **[X] on every ad.** A closed ad comes back after 6 s with the next
     one (`AD_SECONDS`); a closed banner keeps its space ("This ad was
@@ -422,14 +426,22 @@ check in section 5 cover classic only.
 | Error 404: Savings not found (1st pop-up) | "Retry" only brings another error: 402, 409, 418, 503, then round again |
 | Closing ads takes confirming (2nd pop-up) | its [X] asks "Are you sure?" three times; the 3rd "Yes" closes it, and "No, I love ads" (confirmshaming) keeps it |
 
+- **Scam pop-ups (his pick, 2026-11-24, WB-83;** copy in `scams.ts`,
+  drawn by `ScamAd.tsx`), in place of the cookie notice: four satire
+  scams, one per comeback: a prize you pay shipping for, "verify your
+  account", a miracle exchange rate, a prince who needs a fee first. The
+  bait button ("Claim my prize", "Verify now") swaps the pitch for the
+  catch, which names the red flag ("A real bank never asks you to verify
+  from a pop-up."); the [X] closes it. Limits: obvious parody, no field,
+  no link, no real bank, brand or domain name, and nothing new moves
+  (`scams.test.ts` in CI, `Y2kSponsored.test.tsx` by hand).
+
 - **Ads inside the pages** (`Y2kSponsored.tsx`, copy in `sponsors.ts`):
   a "presented by Synergex(TM)" line under the brand; a classified-style
   "SPONSORED" note in each card (Login: "FORGOT YOUR PASSWORD? So did
   we."; Dashboard, under the table: "CUSTOMERS WHO SENT MONEY ALSO
   BOUGHT: Debt, regret..."); a balance sponsor in small print under the
-  balance; a "CLIP & SAVE" coupon in the footer; a cookie notice, bottom
-  left and 220 px wide, whose two buttons both accept and which comes
-  back asking again, a little worse. **No ad enters the balance or the
+  balance; a "CLIP & SAVE" coupon in the footer. **No ad enters the balance or the
   transaction table, and no ad text is a signed ₪ amount**, so no ad can
   pass for money (`sponsors.test.ts`, `Y2kSponsored.test.tsx`).
 - **Toned down (his ask, 2026-11-23):** the system mouse cursor (no

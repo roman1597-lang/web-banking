@@ -1,9 +1,9 @@
 // D111: the Y2K theme's parody frame. Above the page: a WordArt welcome,
 // a ticker of cliches, and the page's slogan with blinking "NEW!" and
 // "HOT!" and fine print (calmer since 2026-11-23: no prize bar, no stuck
-// progress bar). Below it: an under-construction stripe, the mission
-// statement, 88x31 badges, a hit counter and a 1999 footer. Classic draws
-// nothing here.
+// progress bar). Below it: the mission statement, 88x31 badges, a hit
+// counter and a 1999 footer (no under-construction stripe since
+// 2026-11-24, his ask, WB-83). Classic draws nothing here.
 import { Box, Typography } from '@mui/material';
 import { FINE_PRINT, FOOTER, HIT_COUNT, MISSION, TICKER, WELCOME, type Slogan } from './slogans';
 import { useThemeName } from './ThemeMode';
@@ -42,17 +42,6 @@ export function Y2kBottom() {
   if (useThemeName() !== 'y2k') return null;
   return (
     <Box component="footer" sx={{ textAlign: 'center', color: '#ffffff', mt: 4, pb: 4 }}>
-      <Box
-        sx={{
-          background: 'repeating-linear-gradient(45deg, #ffcc00 0 16px, #000000 16px 32px)',
-          py: 1,
-          mb: 2,
-        }}
-      >
-        <Box component="span" sx={{ bgcolor: '#ffcc00', color: '#000000', px: 1, fontWeight: 700 }}>
-          {FOOTER.construction}
-        </Box>
-      </Box>
       <Typography
         sx={{ maxWidth: 640, mx: 'auto', p: 2, border: '3px double #ffff00', fontFamily: '"Times New Roman", serif', fontStyle: 'italic' }}
       >
