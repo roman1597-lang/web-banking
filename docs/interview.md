@@ -412,3 +412,9 @@ questions an interviewer would ask about it, with the answer.
 - **What:** a UI column in the Requirements table of `PROGRESS.md`: `[x]` when the E2E (`client/e2e/flow.spec.ts`, Chrome) checks the row, the parts it checks (`1a`, `5a, 5c`), or `[ ]`.
 - **"Why a column, when the page tests pass?"** Page tests run on a fake `fetch` in jsdom: no cookies, no CORS, no real server. The phase-5 audit found a bug only a browser shows (a `Retry-After` CORS hid, #86). The column makes the gap visible instead of implied by a ticked Test box.
 - **"Why are 2a-2c, 6a, 6b empty?"** The E2E cannot read the passcode mail (Ethereal never delivers, D67; so sign-up stops at the passcode step, D108), and it never waits out an access token. Those rows are the done-when's by-hand part.
+
+## `fix/e2e-api-from-server`: the E2E API takes its database package and version from the server (WB-77 item 12, 2026-11-24)
+
+- **What:** `client/e2e/start-api.mjs` loads `mongodb-memory-server` and the mongod version through `createRequire(server/package.json)`, instead of a bare import and a hand-copied `'8.2.6'`.
+- **"What was wrong with the bare import?"** Only `server/package.json` declares the package. The import from `client/` worked because npm hoists workspace packages to the root `node_modules`; a change in hoisting would break the E2E with "cannot find package". `createRequire` starts the lookup in `server/`, which declares it.
+- **"Why read the version instead of copying it?"** A copied number drifts (the #62 lesson, a hand-copied cap). Now a mongod bump in `server/package.json` reaches the server tests, CI's cache key and the E2E at once.

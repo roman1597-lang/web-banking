@@ -1,10 +1,17 @@
 // E2E only (D110): the real API (server/dist) on a throwaway in-memory
 // MongoDB, with test-only seed users (D98, D108). Atlas is never touched.
 // Playwright starts this (playwright.config.ts) and stops it after the run.
-import { MongoMemoryReplSet } from 'mongodb-memory-server';
+// `createRequire` = a CommonJS `require` that resolves from a given file.
+import { createRequire } from 'node:module';
 
-// The mongod the server tests use (server/package.json), already cached.
-process.env.MONGOMS_VERSION ??= '8.2.6';
+// Only the server declares mongodb-memory-server, so resolve it from
+// there, not from client/ (that worked only through npm hoisting).
+const fromServer = createRequire(new URL('../../server/package.json', import.meta.url));
+const { MongoMemoryReplSet } = fromServer('mongodb-memory-server');
+// The mongod the server tests use, already cached. One version, kept in
+// server/package.json ("config"), never copied here.
+const { config } = fromServer('./package.json');
+process.env.MONGOMS_VERSION ??= config.mongodbMemoryServer.version;
 // Transactions (D101) need a replica set on wiredTiger.
 const db = await MongoMemoryReplSet.create({
   replSet: { count: 1, storageEngine: 'wiredTiger' },
