@@ -317,6 +317,31 @@ questions an interviewer would ask about it, with the answer.
 - **"What did it find?"** On its first run the Dashboard after a transfer still showed the old account: fixed in #83 (a key per guarded page).
 - **"Why no npm script?"** A `scripts` change is guarded (D84); `npx playwright test` from `client/` does the same.
 
+## `docs/d7-domain-phase5-boxes`: the domain pick and the phase-5 boxes (D7, #85, 2026-11-22; card written 2026-11-24)
+
+- **What:** `PROGRESS.md` records the D7 domain (`rk-ledger.dynv6.net`, set up in phase 6) and ticks the built phase-5 boxes; the MCP box stays open (WB-74) and the Cursor trial moves out (WB-75).
+- **"Why tick a box only with a test named?"** A box is a claim. Each tick names what proves it (`RequireLogin.test.tsx`, the E2E), so a reviewer can rerun it.
+
+## `fix/cors-expose-retry-after`: the browser could not read a 429's wait (D7, audit finding 1, #86, 2026-11-22)
+
+- **What:** `server/src/cross-origin.ts` adds `exposedHeaders: ['Retry-After']`; `cors.test.ts` asserts the `Access-Control-Expose-Headers` reply header.
+- **"Why did it work in dev?"** The Vite dev server serves the page and `/api` from one origin. Across origins (D7: `app.` -> `api.`) a page reads only safelisted reply headers unless the server lists more.
+- **"Why did no test catch it?"** Page tests fake `fetch` (no browser, no CORS), and the E2E never causes a 429.
+
+## `fix/logout-error-stays`: a failed Log out stays on the page (audit finding 2, #87, 2026-11-22)
+
+- **What:** `AppLayout.tsx`: on a 500 or no answer, Log out shows the error banner with Retry instead of going to Login; 204 and 401 keep their Login notices.
+- **"Why not go to Login anyway?"** The cookies are `HttpOnly`: only the server's reply can clear them. Going to Login after a failure looks like a logout while the session lives, which matters on a shared PC.
+
+## `fix/transfer-retry-matches-form`: Retry only while the form holds the unsure body (D64, audit finding 3, #88, 2026-11-22)
+
+- **What:** `Transfer.tsx` shows Retry only while the form equals the stored unsure request; the done view moved to `TransferDone.tsx` (Transfer.tsx 162 -> 116 code lines).
+- **"Why not clear the stored request on any edit?"** Editing back to the same body must reuse its key on Send, or a request that did commit would move the money twice (D64). Auto-picked (no viable alternative).
+
+## `docs/phase5-break-log`: the session log row for the phase-5 break (#89, 2026-11-22)
+
+- **What:** one row in `docs/session-log.md`: what #85-#88 built, what the AI got wrong (a 429 wait CORS hid, a logout that looked done, a Retry that resent an edited-away body), and what caught it (the read-only audit, red-first page tests).
+
 ## `feat/y2k-theme`: a switchable Y2K parody theme (D111, 2026-11-23)
 
 - **What:** `client/src/theme/`: `mode.ts` (which look opens: `?theme=` in the URL, then the saved pick, then classic), `themes.ts` (MUI's default and the Y2K theme), `ThemeMode.tsx` (a context that holds the pick and wraps `ThemeProvider`, plus the switch button); the switch in `AuthCard` and `AppLayout`, whose page box now paints `background.default` instead of `grey.100`.
@@ -386,6 +411,17 @@ questions an interviewer would ask about it, with the answer.
 - **"Why count tenths of a day as integers?"** As agorot for money (D4): `5 - 0.1` fifty times leaves `1.03e-15`, not 0, so "Arrived" would never show. My first test comment blamed `5 - 0.1 * 3` instead, which prints 4.7; a one-line `node -e` showed the real failure before it was committed.
 - **"How do the buttons stay accessible?"** Real `<button>`s, found in the page tests by their names (`getByRole('button', { name })`); the changing line is `role="status"`, so a screen reader says it; the ad's "Retry" is named "Retry savings search", so it never collides with the Dashboard's own Retry.
 - **"What is confirmshaming?"** A dark pattern: the refuse option guilt-trips you ("No, I love ads"). The Confirm pop-up acts it out, but its 3rd "Yes" always closes it.
+
+## `chore/heavy-cap`: each workspace's tests run in a memory-capped scope (plan 142 N3, #99, 2026-11-23; card written 2026-11-24)
+
+- **What:** `scripts/heavy.sh` runs `npm test` per workspace in its own systemd user scope (`MemoryMax`: server 2200M, client 600M; swap off; `OOMPolicy=kill`), one heavy run at a time across sessions (`flock`, 10 min wait, exit 75); a killed run exits 137 with a hint. CI and `HEAVY_OFF=1` run plain. `scripts/heavy.test.sh` is its own test, run by hand.
+- **"Why a cap at all?"** On 2026-11-19 a full test run pushed the shared cgroup over the limit and systemd-oomd killed VS Code with every session. A scope of its own means only the runaway test dies.
+- **"How was the cap sized?"** Each workspace's peak with swap off, measured twice, times 1.5.
+
+## `fix/heavy-lock-and-cap`: heavy.sh keeps its lock and cap honest (audit 145 fix wave 4, #100, 2026-11-24; card written 2026-11-24)
+
+- **What:** `flock -o` closes the lock before the command runs, so a child left in the background never holds it; a malformed cap exits 2 instead of running uncapped; only `CI=true|1` and `HEAVY_OFF=1` run plain; `heavy.test.sh` gains H6-H8.
+- **"How do you know the old script was wrong?"** H6-H8 ran on a scratch copy first: 9 of 13 checks failed on the old `heavy.sh`, 13 of 13 pass on the new one.
 
 ## `fix/d64-key-24h`: an Idempotency-Key counts for 24 h, not 24 h and a minute (D64, WB-77 item 4, 2026-11-24)
 
