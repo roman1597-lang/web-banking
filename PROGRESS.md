@@ -65,20 +65,20 @@ Starting balance: random, ₪1,000-10,000 in whole shekels (D90). Recent
 transactions: last 10, newest first. An unverified user cannot log in or
 receive money; signing up again resends the code.
 
-## Requirements (API: Postman passes; Test: a test covers it)
+## Requirements (API: Postman passes; Test: a test covers it; UI: the E2E checks it in Chrome, or only the parts named)
 
-| Req | What | Endpoint | API | Test |
-|---|---|---|---|---|
-| 1a-c | Sign up; same email 409; formats 400 | `POST /auth/signup` | [x] | [x] |
-| 2a | 6-digit passcode by email | signup, `POST /auth/passcode/resend` | [ ] | [x] |
-| 2b-c | Right passcode logs in; wrong 401, 429 | `POST /auth/verify` | [x] | [x] |
-| 3a | Dashboard only when logged in | `GET /account` 401 | [x] | [x] |
-| 3b-c | Random balance; last 10 transactions | `GET /account` 200 | [ ] | [x] |
-| 3d | Sign out clears both cookies | `POST /auth/logout` 204 | [ ] | [x] |
-| 4a-b | Log in; wrong 401, unverified 403, 429 | `POST /auth/login` | [x] | [x] |
-| 5a-c | Send by email; 422 rules; signed amounts | `POST /transfers` 201 | [x] | [x] |
-| 6a | Renew the login | `POST /auth/refresh` 204 | [ ] | [x] |
-| 6b | Resend, not within 60 s | `POST /auth/passcode/resend` | [ ] | [x] |
+| Req | What | Endpoint | API | Test | UI |
+|---|---|---|---|---|---|
+| 1a-c | Sign up; same email 409; formats 400 | `POST /auth/signup` | [x] | [x] | 1a |
+| 2a | 6-digit passcode by email | signup, `POST /auth/passcode/resend` | [ ] | [x] | [ ] |
+| 2b-c | Right passcode logs in; wrong 401, 429 | `POST /auth/verify` | [x] | [x] | [ ] |
+| 3a | Dashboard only when logged in | `GET /account` 401 | [x] | [x] | [x] |
+| 3b-c | Random balance; last 10 transactions | `GET /account` 200 | [ ] | [x] | 3b, newest row |
+| 3d | Sign out clears both cookies | `POST /auth/logout` 204 | [ ] | [x] | [x] |
+| 4a-b | Log in; wrong 401, unverified 403, 429 | `POST /auth/login` | [x] | [x] | 4a |
+| 5a-c | Send by email; 422 rules; signed amounts | `POST /transfers` 201 | [x] | [x] | 5a, 5c |
+| 6a | Renew the login | `POST /auth/refresh` 204 | [ ] | [x] | [ ] |
+| 6b | Resend, not within 60 s | `POST /auth/passcode/resend` | [ ] | [x] | [ ] |
 
 ## Phase 5 - Frontend, phase 13 last (phase 4's list: `git show b27c13f:PROGRESS.md`)
 
@@ -90,7 +90,7 @@ receive money; signing up again resends the code.
 - [ ] MCP `playwright` (D43), `mongodb` (D102): wait for the inspector build (WB-74)
 - [x] Last (phase 13, D77): D8's E2E path, sign up (to the passcode, D108) -> login -> transfer -> sign out (`client/e2e`, headless x2)
 
-**Done when:** each requirement row works in the browser; `tsc --noEmit` is clean; logged out, the
+**Done when:** each requirement row works in the browser (UI column; any part it lacks, you check by hand); `tsc --noEmit` is clean; logged out, the
 dashboard URL lands on login; E2E passes headless twice. **Watch AI for:** client-only validation;
 old MUI or React APIs; a client secret; fixed waits; styling-class selectors; CORS `*` or any origin but `APP_ORIGIN`. **Break:**
 explain-back = 3 on the diff (D42) + phase 4's E1-E3 (E3 updated for D64) + 1 on D7; the quiz covers `exports/116`.

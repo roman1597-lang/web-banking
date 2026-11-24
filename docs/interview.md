@@ -406,3 +406,9 @@ questions an interviewer would ask about it, with the answer.
 - **What:** the resend countdown hook `useCountdown` moves, unchanged, from `Passcode.tsx` (159 code lines) to `pages/useCountdown.ts`; 140 are left.
 - **"Why move a hook, not shorten the page?"** It is the one self-contained part: it owns its own state and timer and returns `{ left, start }`. Moving it changes no behaviour, so the page tests prove the move (8/8, the countdown test included).
 - **"How did it get over the cap?"** No check counts code lines per file, so #77 shipped it at 159 and only the phase-5 audit counted. D99 counts code lines only (no comments, no blanks); this count comes from a `grep` that drops both.
+
+## `docs/requirements-ui-column`: which rows a real browser has checked (WB-64 item 11, WB-77 item 5, 2026-11-24)
+
+- **What:** a UI column in the Requirements table of `PROGRESS.md`: `[x]` when the E2E (`client/e2e/flow.spec.ts`, Chrome) checks the row, the parts it checks (`1a`, `5a, 5c`), or `[ ]`.
+- **"Why a column, when the page tests pass?"** Page tests run on a fake `fetch` in jsdom: no cookies, no CORS, no real server. The phase-5 audit found a bug only a browser shows (a `Retry-After` CORS hid, #86). The column makes the gap visible instead of implied by a ticked Test box.
+- **"Why are 2a-2c, 6a, 6b empty?"** The E2E cannot read the passcode mail (Ethereal never delivers, D67; so sign-up stops at the passcode step, D108), and it never waits out an access token. Those rows are the done-when's by-hand part.
