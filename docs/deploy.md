@@ -22,6 +22,10 @@ delivers only to the Resend account's own address (his pick).
 1. Claim the zone `rk-ledger.dynv6.net` (done 2026-11-25).
 2. Steps 4 and 5 add `api` and `app` as `CNAME` records; remove any `AAAA`
    record on those names (`exports/126`).
+3. `dynv6.net` is on the Public Suffix List (checked 2026-11-25), so
+   `rk-ledger.dynv6.net` is a site of its own: `app.` and `api.` are
+   same-site (the `Lax` cookies work), and certificate rate limits count
+   this zone only, not every dynv6 user.
 
 ## 3. Atlas (D114)
 
@@ -35,7 +39,7 @@ delivers only to the Resend account's own address (his pick).
 
 ## 4. Render: the API (D115, D116, D118, D121)
 
-Needs PR #124 merged first (CI on `main`).
+PR #124 merged 2026-11-25: CI and gitleaks now run on every push to `main`.
 
 1. New Web Service from the GitHub repo; language Docker; Root Directory
    empty (the repo root); Dockerfile Path `./Dockerfile`; instance Free.
@@ -53,6 +57,24 @@ Needs PR #124 merged first (CI on `main`).
    `NODE_ENV=production` is set in the image; Render sets `PORT`;
    `TRUST_PROXY_HOPS` stays unset (1 in production, D119).
 3. Health Check Path `/api/health`. Auto-Deploy: "After CI Checks Pass".
+   Settings, Build, Build Filters: add these as Included Paths, the
+   `.dockerignore` allowlist plus the two build files. Every other change
+   (docs, tests, the client) then skips the build. The Hobby workspace
+   gets 500 build minutes a month; without the filter, every merge
+   rebuilds the image, and 10-28 PRs merged a day on 2026-11-23..25
+   (Render docs, "Build Pipeline", "Monorepo Support").
+
+   ```
+   Dockerfile
+   .dockerignore
+   package.json
+   package-lock.json
+   client/package.json
+   server/package.json
+   server/tsconfig.json
+   server/tsconfig.build.json
+   server/src/**
+   ```
 4. Custom domain `api.rk-ledger.dynv6.net`: a `CNAME` at `api` to the
    `<service>.onrender.com` name. Once it is verified, turn the
    `onrender.com` subdomain off.
@@ -69,6 +91,10 @@ Needs PR #124 merged first (CI on `main`).
    matches a `true` rule deploys (Vercel docs, `git.deploymentEnabled`,
    minimatch syntax). `**`, unlike `*`, matches `feat/x` (minimatch 10.2.6,
    2026-11-25). Live check: push any branch once; no preview appears.
+5. Optional: Build and Deployment, Root Directory, the "Skip deployment"
+   switch: a commit that changes only `server/` then builds nothing here.
+   A `docs/` change still builds, since `docs/` is outside the npm
+   workspaces (Vercel docs, "Skipping unaffected projects").
 
 ## 6. Checks (the done-when)
 
