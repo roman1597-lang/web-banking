@@ -1,14 +1,17 @@
 // D111 (his picks 2026-11-25, WB-91): only the banner keeps the bank
-// satire. Every other ad is loud parody of 1999 web junk: a title in
-// capitals that ends in !!! or ?!?, and no bank word. No ad names a web
-// address. The scam pop-ups have their own test (scams.test.ts).
+// satire. The skyscrapers and the ads inside the pages are loud parody of
+// 1999 web junk: a title in capitals that ends in !!! or ?!?. The pop-up
+// talks like a real ad of today instead (WB-94). No ad outside the banner
+// has a bank word, and no ad names a web address. The scam pop-ups have
+// their own test (scams.test.ts).
 import { expect, it } from 'vitest';
-import { BANNERS, POPUPS, TOWERS } from './ads';
+import { BANNERS, TOWERS } from './ads';
 import { toolbarText } from './gags';
+import { POPUPS, popupTexts } from './popups';
 import { BALANCE_SPONSOR, COUPON, PRESENTED_BY, nativeFor } from './sponsors';
 
 const PAGES = ['Log in', 'Create your account', 'Enter your passcode', 'Dashboard', 'Send money', 'other'];
-const LOUD = [...TOWERS, ...POPUPS, ...PAGES.map(nativeFor)];
+const LOUD = [...TOWERS, ...PAGES.map(nativeFor)];
 
 // What a bank sells or charges; a shop price in ₪ is not one.
 const BANK =
@@ -18,7 +21,7 @@ function loudTexts(): string[] {
   const texts = LOUD.flatMap((a) => [a.title, a.body, a.cta]);
   texts.push(PRESENTED_BY, BALANCE_SPONSOR, COUPON.title, COUPON.body);
   for (let n = 0; n <= 8; n++) texts.push(toolbarText(n));
-  return texts;
+  return [...texts, ...POPUPS.flatMap(popupTexts)];
 }
 
 it('keeps every bank word in the banner: no other ad has one', () => {

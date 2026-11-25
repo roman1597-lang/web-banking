@@ -7,7 +7,8 @@ import { MemoryRouter, Routes } from 'react-router';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { appRoutes } from '../App';
 import { fakeFetch } from '../test-utils';
-import { ADS, POPUPS, TOWERS, TOWER_STARTS } from './ads';
+import { ADS, TOWERS, TOWER_STARTS } from './ads';
+import { POPUPS, popupTexts, popupTitle } from './popups';
 import { piggyText, queueText, toolbarText, transferText } from './gags';
 import { STORAGE_KEY } from './mode';
 import { AD_SECONDS } from './motion';
@@ -46,7 +47,7 @@ it('Y2K Login: banner, two skyscrapers and a pop-up, each with an [X]', () => {
   renderAt('/login');
   expect(screen.getByText('Punch the piggy, win a prize')).toBeTruthy();
   expect(screen.getByText(TOWERS[TOWER_STARTS[1]!]!.title)).toBeTruthy(); // the right skyscraper's first
-  expect(screen.getByText(POPUPS[0]!.title)).toBeTruthy();
+  expect(screen.getByText(popupTitle(POPUPS[0]!))).toBeTruthy();
   for (const name of ['Close banner ad', 'Close pop-up ad'])
     expect(screen.getByRole('button', { name })).toBeTruthy();
   // jsdom ignores @media, so the skyscrapers keep their narrow-screen
@@ -65,10 +66,10 @@ it('a closed ad comes back with the next one, and the pop-up counts closes', () 
   renderAt('/login');
   fireEvent.click(screen.getByRole('button', { name: 'Close pop-up ad' }));
   fireEvent.click(screen.getByRole('button', { name: 'Close banner ad' }));
-  expect(screen.queryByText(POPUPS[0]!.title)).toBeNull();
+  expect(screen.queryByText(popupTitle(POPUPS[0]!))).toBeNull();
   expect(screen.getByText('This ad was closed. It misses you already.')).toBeTruthy();
   wait(AD_SECONDS.comeback);
-  expect(screen.getByText(POPUPS[1]!.title)).toBeTruthy();
+  expect(screen.getByText(popupTitle(POPUPS[1]!))).toBeTruthy();
   expect(screen.getByText('You closed 2 ads. Our ad team is worried.')).toBeTruthy();
   expect(banner().getByText(ADS[1]!.title)).toBeTruthy(); // its next ad
   expect(screen.getByRole('button', { name: 'Log in' })).toBeTruthy();
@@ -96,12 +97,14 @@ it('the piggy pays out on the 3rd punch, with a fee, and holds its banner', () =
   expect(banner().getByText(ADS[0]!.title)).toBeTruthy();
 });
 
-it('the pop-up has no button but its [X], which closes it at once (WB-94)', () => {
+it('the pop-up shows each ad whole, with no button but its [X], which closes it at once (WB-94)', () => {
   localStorage.setItem(STORAGE_KEY, 'y2k');
   fakeAdTimers();
   renderAt('/login');
   for (let turn = 0; turn < POPUPS.length; turn++) {
     const pop = within(screen.getByRole('complementary', { name: 'Pop-up ad' }));
+    // Every text the CI copy tests read is on screen, so they read what shows.
+    for (const text of popupTexts(POPUPS[turn]!)) expect(pop.getAllByText(text).length, text).toBeGreaterThan(0);
     expect(pop.getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Close pop-up ad']);
     press('Close pop-up ad');
     expect(screen.queryByRole('complementary', { name: 'Pop-up ad' })).toBeNull();
