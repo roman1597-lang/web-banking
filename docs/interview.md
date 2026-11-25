@@ -540,3 +540,35 @@ questions an interviewer would ask about it, with the answer.
 - **What:** his change of mind about #118: the 6 ads and their 3 looks stay; `PopUpAd.tsx` now draws them in a Windows 98 window like the scam pop-up. The label sits in the title bar, the page is sunken white, headlines are link-blue and underlined, and the fake buttons are grey push buttons. `CloseX` lost its `flat` ✕, which nothing used any more.
 - **"How much of the code changed?"** Only the drawing. `popups.ts` (the data and `popupTexts`) is untouched, so every copy test kept passing unchanged; the page test gained one line: the close button reads "X", the theme's [X].
 - **"Why did the contrast fix go?"** The orange and blue buttons it fixed are gone. Black on Windows grey is about 11:1, well past the 4.5:1 that small text needs.
+
+## `docs/phase6-kickoff`: phase 6 decisions D112-D122, D54 (#120, 2026-11-25)
+
+- **What:** his picks for the deploy (D113-D115), the auto-picks (D116-D122, D54), and D112 (mail API) left open; phase 5's kickoff text moved to the decisions archive to keep `PROGRESS.md` at 100 lines.
+- **"Why open the database to `0.0.0.0/0`?"** Render's free tier has no fixed outgoing IP, so a narrow list would lock the API out. The wall moves to the user: a prod-only database and a user with rights to it alone (D114), so a leaked password reaches no dev data.
+
+## `fix/prod-proxy-cookies`: trust one proxy hop, force Secure cookies (D119, D120, #121, 2026-11-25)
+
+- **What:** `TRUST_PROXY_HOPS` (0-3; unset = 1 in production) sets Express's `trust proxy`; production refuses to start unless `COOKIE_SECURE=true`.
+- **"What breaks without `trust proxy` on Render?"** Every request arrives from the proxy's address, so `req.ip` is the same for all users: 20 failed logins anywhere lock everyone out for 15 minutes (D10).
+- **"Why not `trust proxy = true`?"** `true` takes the left-most `X-Forwarded-For` entry, which the caller writes. A number counts hops from the right, where the proxy appends the real address. `proxy.test.ts` forges a left-most address and stays blocked.
+- **"Why refuse to start instead of defaulting Secure on?"** A missing setting in production is a mistake to surface at deploy time, not to paper over. The health check then never passes, so the old version keeps serving.
+- **"What did the tests not catch?"** `server.ts` copies config fields one by one; a missed line would leave production at 0 hops. Reading the call site caught it.
+
+## `feat/health`: `GET /api/health` (D121, #122, 2026-11-25)
+
+- **What:** a fixed `{ status: "ok" }`, no login, no database read, spec first.
+- **"Why not ping MongoDB in the health route?"** The server connects before it listens (D16), so a running process already passed that check. A DB ping would make a short Atlas blip restart a healthy instance.
+- **"Why does the spec list a 404?"** The lint wants a 4xx per operation; the real one is another method on the path (D96). Fixed in the spec, not by turning the rule off.
+
+## `chore/docker-image`: the API's image (D116, D122, #123, 2026-11-25)
+
+- **What:** a two-stage `Dockerfile` at the root and an allowlist `.dockerignore`.
+- **"Why build from the root, not `server/`?"** `server/` is an npm workspace; `npm ci` needs the root `package-lock.json`, which a `server/` context cannot see.
+- **"Why an allowlist?"** A denylist misses the next secret file (`atlas-credentials.env`, `test credentials`); an allowlist leaves out anything not named.
+- **"Why two stages?"** The compiler and dev packages stay in stage 1; the image holds 42 MB of runtime packages and the compiled JS, and runs as `node`, not root.
+- **"Why `CMD node` and not `npm start`?"** `npm start` loads `.env` with `--env-file`, which exits 9 when the file is missing; the host passes settings as environment variables.
+
+## `chore/license-no-previews`: MIT and Vercel on `main` only (D54, D117, #125, 2026-11-25)
+
+- **What:** an MIT `LICENSE`; `vercel.json` deploys `main` only.
+- **"Why turn previews off?"** A preview's URL is another origin than `APP_ORIGIN`, so CORS refuses its API calls (D7): it could never log in.
