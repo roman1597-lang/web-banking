@@ -40,15 +40,12 @@ export function AdBody(props: { ad: Ad; dark?: boolean; onPlay?: () => void }) {
 }
 
 /** Every ad's [X]: a button, so a keyboard can close it too.
- * Its name says which ad ("Close banner ad"). `flat`: today's thin ✕
- * (PopUpAd.tsx) in place of the Windows 98 one. */
-export function CloseX(props: { label: string; onClose: () => void; flat?: boolean }) {
-  const look = props.flat
-    ? { color: '#6b6b6b', bgcolor: 'transparent', border: 0, borderRadius: '50%' }
-    : { color: '#000000', bgcolor: '#c0c0c0', border: BEVEL, borderRadius: 0 };
+ * Its name says which ad ("Close banner ad"). */
+export function CloseX(props: { label: string; onClose: () => void }) {
+  const look = { color: '#000000', bgcolor: '#c0c0c0', border: BEVEL, borderRadius: 0, width: 20, height: 20, fontSize: 12 };
   return (
-    <IconButton aria-label={props.label} size="small" onClick={props.onClose} sx={{ ...look, width: 20, height: 20, fontSize: 12 }}>
-      {props.flat ? '✕' : 'X'}
+    <IconButton aria-label={props.label} size="small" onClick={props.onClose} sx={look}>
+      X
     </IconButton>
   );
 }

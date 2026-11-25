@@ -534,3 +534,9 @@ questions an interviewer would ask about it, with the answer.
 - **"How do the copy tests know what the card shows?"** `popupTexts(ad)` lists every text an ad shows. CI runs the bank-word, address and signed-₪ checks over it, and a page test checks each of those texts is on screen for all 6 ads. If the card showed a text the list missed, nothing would check it; the page test closes that gap from the other side.
 - **"Why are the prices numbers, not strings?"** D4: money is whole agorot. The shop stores `wasAgorot: 39900, nowAgorot: 2990`, and the app's own `formatShekels` prints them, unsigned. The test can then check the fake discount is real arithmetic: the old price is higher.
 - **"Why not 300 px, the real size?"** At 300 px the pop-up would reach the Transfer form on screens narrower than about 1,140 px (form right edge = width / 2 + 205; pop-up left edge = width - 364). At 220 px that only happens under about 980 px.
+
+## `feat/y2k-popup-2000s-look`: the ads of today in a Windows 98 window (D111, WB-95, 2026-11-25)
+
+- **What:** his change of mind about #118: the 6 ads and their 3 looks stay; `PopUpAd.tsx` now draws them in a Windows 98 window like the scam pop-up. The label sits in the title bar, the page is sunken white, headlines are link-blue and underlined, and the fake buttons are grey push buttons. `CloseX` lost its `flat` ✕, which nothing used any more.
+- **"How much of the code changed?"** Only the drawing. `popups.ts` (the data and `popupTexts`) is untouched, so every copy test kept passing unchanged; the page test gained one line: the close button reads "X", the theme's [X].
+- **"Why did the contrast fix go?"** The orange and blue buttons it fixed are gone. Black on Windows grey is about 11:1, well past the 4.5:1 that small text needs.

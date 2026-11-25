@@ -1,6 +1,6 @@
 // D111: the Y2K theme's parody ads: a 468x60 banner, two 120x600
-// skyscrapers from 1280 px wide, a pop-up dressed as an ad of today
-// (PopUpAd.tsx, WB-94), and a scam pop-up
+// skyscrapers from 1280 px wide, a Windows 98 pop-up with ads of today
+// (PopUpAd.tsx, WB-94, WB-95), and a scam pop-up
 // (ScamAd.tsx, his pick 2026-11-24, WB-83). Every ad has a
 // working [X], and every closed ad comes back with the next one (see
 // useRecurringAd); the pop-up counts the closes and mocks you for them.
@@ -93,8 +93,8 @@ function Skyscraper(props: Slot & { start: number; side: 'left' | 'right' }) {
   );
 }
 
-/** An ad of today (his picks 2026-11-25, WB-94), drawn by PopUpAd.tsx.
- * An <aside>, not a dialog: it blocks nothing. Each comeback sits a little
+/** An ad of today (his picks 2026-11-25, WB-94) in a Windows 98 window
+ * (WB-95), drawn by PopUpAd.tsx. An <aside>, not a dialog: it blocks nothing. Each comeback sits a little
  * further up and left. 220 px wide as before: at a real ad's 300 px it
  * would reach the Transfer form on screens under ~1,140 px. Nothing in
  * it is clickable but its [X]. */

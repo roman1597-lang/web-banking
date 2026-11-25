@@ -1,28 +1,31 @@
-// D111 (his picks 2026-11-25, WB-94): the bottom-right pop-up dressed as
-// an ad of today, in one of 3 looks (copy in popups.ts): white, flat and
-// rounded, a phone-era card inside the 1999 page. Nothing in it is a
-// button or a link but its [X]; the "buttons" are spans. Emoji stand in
-// for product photos, so they are aria-hidden. Nothing moves.
+// D111 (his picks 2026-11-25, WB-94): the bottom-right pop-up shows an ad
+// of today (copy in popups.ts) in one of 3 looks: clickbait box, shop
+// listing, sponsored post. Since WB-95 (his change, same day) it wears the
+// 2000s: a Windows 98 window like the scam pop-up, the ad's label in the
+// title bar, a sunken white page, link-blue headlines and grey push
+// buttons. Nothing in it is a button or a link but its [X]; the "buttons"
+// are spans. Emoji stand in for product photos, so they are aria-hidden.
+// Nothing moves.
 import { Box } from '@mui/material';
 import { formatShekels } from '../api/money';
-import { CloseX } from './AdParts';
+import { BEVEL, CloseX } from './AdParts';
 import { discountText, type PopAd } from './popups';
 
-const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
-const SMALL = { fontSize: 10, color: '#6b6b6b' };
+const FONT = 'Tahoma, Verdana, "Segoe UI", sans-serif';
+const SMALL = { fontSize: 10, color: '#555555' };
 const RED = '#cc0c39';
+const SUNKEN = '2px inset #808080';
 
-/** An emoji on a tinted tile: the product "photo". */
+/** An emoji in a sunken grey box: the product "photo". */
 function Thumb(props: { emoji: string; w: number | string; h: number }) {
-  const sx = { flexShrink: 0, width: props.w, height: props.h, borderRadius: 1, bgcolor: '#f1ece4' };
+  const sx = { flexShrink: 0, width: props.w, height: props.h, border: SUNKEN, bgcolor: '#e8e8e8' };
   const centre = { display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: Math.round(props.h * 0.55) };
   return <Box aria-hidden sx={{ ...sx, ...centre }}>{props.emoji}</Box>;
 }
 
-/** A real ad's button, drawn as a span: here it does nothing. Text and
- * fill keep a 4.5:1 contrast (WCAG AA for small text). */
-function FakeButton(props: { text: string; bg: string; ink: string }) {
-  const sx = { display: 'block', mt: 1, py: 0.5, borderRadius: 1, bgcolor: props.bg, color: props.ink, fontWeight: 700, fontSize: 12, textAlign: 'center' };
+/** A Windows 98 push button, drawn as a span: here it does nothing. */
+function FakeButton(props: { text: string }) {
+  const sx = { display: 'block', mt: 1, border: BEVEL, bgcolor: '#c0c0c0', color: '#000000', fontWeight: 700, fontSize: 12, textAlign: 'center' };
   return <Box component="span" sx={sx}>{props.text}</Box>;
 }
 
@@ -30,12 +33,12 @@ function Body({ ad }: { ad: PopAd }) {
   if (ad.look === 'clickbait')
     return (
       <>
-        <Box sx={{ fontWeight: 700, fontSize: 13, mb: 0.5 }}>{ad.heading}</Box>
+        <Box sx={{ fontWeight: 700, fontSize: 13, color: '#000080', mb: 0.5 }}>{ad.heading}</Box>
         {ad.stories.map((s) => (
-          <Box key={s.headline} sx={{ display: 'flex', gap: 1, py: 0.5, borderTop: '1px solid #eeeeee' }}>
+          <Box key={s.headline} sx={{ display: 'flex', gap: 1, py: 0.5, borderTop: '1px dotted #808080' }}>
             <Thumb emoji={s.thumb} w={44} h={44} />
             <Box>
-              <Box sx={{ fontSize: 11, fontWeight: 700, lineHeight: 1.25 }}>{s.headline}</Box>
+              <Box sx={{ fontSize: 11, color: '#0000ee', textDecoration: 'underline', lineHeight: 1.25 }}>{s.headline}</Box>
               <Box sx={SMALL}>{s.source}</Box>
             </Box>
           </Box>
@@ -47,7 +50,7 @@ function Body({ ad }: { ad: PopAd }) {
       <>
         <Box sx={SMALL}>{ad.store}</Box>
         <Thumb emoji={ad.thumb} w="100%" h={64} />
-        <Box sx={{ fontWeight: 700, fontSize: 13, mt: 0.5 }}>{ad.name}</Box>
+        <Box sx={{ fontWeight: 700, fontSize: 13, color: '#000080', mt: 0.5 }}>{ad.name}</Box>
         <Box sx={{ fontSize: 11 }}>{ad.pitch}</Box>
         <Box sx={{ fontSize: 11, color: '#c45500' }}>{ad.rating}</Box>
         <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 0.75 }}>
@@ -58,17 +61,14 @@ function Body({ ad }: { ad: PopAd }) {
         {ad.urgency.map((line) => (
           <Box key={line} sx={{ fontSize: 10, color: RED }}>{line}</Box>
         ))}
-        <FakeButton text={ad.cta} bg="#e47911" ink="#1a1a1a" />
+        <FakeButton text={ad.cta} />
       </>
     );
   return (
     <>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5, pr: 3 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
         <Thumb emoji={ad.thumb} w={28} h={28} />
-        <Box>
-          <Box sx={{ fontWeight: 700, fontSize: 12 }}>{ad.handle}</Box>
-          <Box sx={SMALL}>{ad.label}</Box>
-        </Box>
+        <Box sx={{ fontWeight: 700, fontSize: 12, color: '#000080' }}>{ad.handle}</Box>
       </Box>
       <Thumb emoji={ad.thumb} w="100%" h={84} />
       <Box sx={{ fontSize: 11, fontWeight: 700, mt: 0.5 }}>
@@ -76,26 +76,24 @@ function Body({ ad }: { ad: PopAd }) {
         <span>{ad.likes}</span>
       </Box>
       <Box sx={{ fontSize: 11 }}>{ad.caption}</Box>
-      <FakeButton text={ad.cta} bg="#1d4ed8" ink="#ffffff" />
+      <FakeButton text={ad.cta} />
     </>
   );
 }
 
-/** The card: its label (a post shows it under the handle), a flat ✕, the
- * pop-up's note on closed ads, then the ad in its look. */
+/** The window: the ad's label ("Sponsored", "Ad", "Paid partnership") in
+ * the title bar, the [X], the pop-up's note on closed ads, then the ad. */
 export function PopUpAd(props: { ad: PopAd; note: string; onClose: () => void }) {
   const { ad } = props;
-  const frame = { position: 'relative', p: 1.25, bgcolor: '#ffffff', color: '#1a1a1a', fontFamily: FONT, borderRadius: 2, boxShadow: '0 4px 16px rgba(0,0,0,0.35)' };
+  const bar = { display: 'flex', alignItems: 'center', px: 1, color: '#ffffff', fontWeight: 700, fontSize: 13, background: 'linear-gradient(90deg, #000080, #1084d0)' };
   return (
-    <Box sx={frame}>
-      <Box sx={{ position: 'absolute', top: 4, right: 4 }}>
-        <CloseX label="Close pop-up ad" onClose={props.onClose} flat />
+    <Box sx={{ bgcolor: '#c0c0c0', border: BEVEL, fontFamily: FONT }}>
+      <Box sx={bar}>
+        <Box sx={{ flexGrow: 1 }}>{ad.label}</Box>
+        <CloseX label="Close pop-up ad" onClose={props.onClose} />
       </Box>
-      {ad.look !== 'post' && (
-        <Box component="span" sx={{ ...SMALL, border: '1px solid #c4c4c4', borderRadius: 0.5, px: 0.5 }}>{ad.label}</Box>
-      )}
-      {props.note && <Box sx={{ fontSize: 10, color: RED, my: 0.5, pr: 3 }}>{props.note}</Box>}
-      <Box sx={{ mt: 0.5 }}>
+      <Box sx={{ m: 0.5, p: 1, bgcolor: '#ffffff', color: '#000000', border: SUNKEN }}>
+        {props.note && <Box sx={{ fontSize: 10, color: RED, mb: 0.5 }}>{props.note}</Box>}
         <Body ad={ad} />
       </Box>
     </Box>
