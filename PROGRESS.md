@@ -89,7 +89,7 @@ receive money; signing up again resends the code.
 ## Phase 6 - Deploy, phase 10's image first (phase 5's list: `git show 4bbc14a:PROGRESS.md`; open there: WB-74, WB-87)
 
 - [x] `exports/159`, kickoff D112-D123 + D54 (2026-11-25); config: trust proxy (D119), forced Secure cookies (D120) (#121: `proxy.test.ts`, `config.test.ts`)
-- [ ] `GET /api/health` (D121, #122: `health.test.ts`); Docker image (D116, D122, #123): `docker build` + Postman wait for Docker here
+- [x] `GET /api/health` (D121, #122: `health.test.ts`); Docker image (D116, D122, #123), 2026-11-25: `docker build` exit 0, user `node`, no `.env` inside; production boot 200 on `/api/health`, refuses `COOKIE_SECURE=false`; Postman 13/13 against it (dev mode: seeds, D98)
 - [ ] CI on push to `main` (D115, waits for "merge #124"); Resend mailer (D112, #127; the app's sign-up mail delivered 2026-11-25); receiver script (D123, `admin-receiver.test.ts`); MIT (D54, #125)
 - [ ] Hosts (`docs/deploy.md`): dynv6 `app`/`api`, Render, Vercel (previews off, D117: check `**`), Atlas (D114); deployed E2E x2 (D113, D118); repo public after a full-history scan (D23; clean 2026-11-25)
 
