@@ -7,7 +7,7 @@ import { keyframes } from '@mui/material/styles';
 import { useState, type ReactNode } from 'react';
 import {
   CLOSE_ASKS, TOOLBARS_MAX, TRANSFER_TENTHS,
-  modemText, piggyText, queueText, retryText, toolbarText, transferText, type Gag,
+  dealText, modemText, piggyText, queueText, toolbarText, transferText, type Gag,
 } from './gags';
 import { MOVE_SECONDS } from './motion';
 import { CALM } from './Y2kParts';
@@ -113,7 +113,7 @@ export const GAGS: Record<Exclude<Gag, 'confirm'>, (props: GagProps) => ReactNod
   piggy: PiggyGag,
   transfer: TransferGag,
   queue: lineGag(queueText, 'Press 1 for a human'),
-  retry: lineGag(retryText, 'Retry', 'Retry fun search'),
+  coat: lineGag(dealText, 'SHOW ME MORE', 'Show me more deals'),
   modem: lineGag(modemText, 'BOOST!!!', 'Boost my modem'),
   toolbar: ToolbarGag,
 };

@@ -514,3 +514,9 @@ questions an interviewer would ask about it, with the answer.
 - **"Why did the skyscraper need a change?"** Skyscrapers rotate every 12 s. Without `onPlay={slot.hold}`, a press would be wiped out mid-joke when the ad rotated away. The banner already had it; the page test presses twice, waits 12 s, and the toolbar count is still there.
 - **"Why stop the pigeon instead of wrapping round?"** `Math.min` clamps the step, so the 99th press shows the same last speed; a `%` would loop back to a fast 56k and kill the joke. A CI test presses past the end.
 - **"Is a stack of bars new motion?"** No. A bar appears only on a press, with no animation and no timer, which keeps your 2026-11-23 rule that only the ticker, the "NEW!" blink and the piggy move.
+
+## `feat/y2k-sketchy-popup`: a sketchy seller in place of the Error/Retry pop-up (D111, WB-93, 2026-11-25)
+
+- **What:** the bottom-right pop-up's first ad is now "PSST!!! WANNA BUY SOMETHING?!?" in a "Totally Legit Deals" window. `DEALS` and `dealText` in `gags.ts` replace the Retry errors; `AdGags.tsx` draws it with the existing `lineGag` and a "SHOW ME MORE" button.
+- **"Why remove the Retry gag instead of keeping it next to the new one?"** His ask replaced it. Its errors, `retryText` and its tests are gone in the same PR, so no code is left that nothing uses. It also ends the audit's worry (WB-83 item 2): a fake "Error" window with "Retry" on the page whose real 500 offers Retry.
+- **"How does the punchline land?"** The deals are a list clamped at its last line, as the modem is: the first deal sells a watch, and the last says the watch was yours. A CI test checks that order.
