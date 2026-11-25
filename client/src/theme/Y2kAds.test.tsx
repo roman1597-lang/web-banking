@@ -8,7 +8,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { appRoutes } from '../App';
 import { fakeFetch } from '../test-utils';
 import { ADS, POPUPS, TOWERS, TOWER_STARTS } from './ads';
-import { CLOSE_ASKS, modemText, piggyText, queueText, retryText, toolbarText, transferText } from './gags';
+import { CLOSE_ASKS, dealText, modemText, piggyText, queueText, toolbarText, transferText } from './gags';
 import { STORAGE_KEY } from './mode';
 import { AD_SECONDS } from './motion';
 import { ThemeModeProvider } from './ThemeMode';
@@ -96,14 +96,14 @@ it('the piggy pays out on the 3rd punch, with a fee, and holds its banner', () =
   expect(banner().getByText(ADS[0]!.title)).toBeTruthy();
 });
 
-it('pop-ups: Retry brings another error; Confirm asks about its own [X] 3 times', () => {
+it('pop-ups: the coat shows the next deal; Confirm asks about its own [X] 3 times', () => {
   localStorage.setItem(STORAGE_KEY, 'y2k');
   fakeAdTimers();
   renderAt('/login');
-  press('Retry fun search');
-  press('Retry fun search');
-  expect(screen.getByText(retryText(2))).toBeTruthy();
-  press('Close pop-up ad'); // the Error pop-up closes at once
+  press('Show me more deals');
+  press('Show me more deals');
+  expect(screen.getByText(dealText(2))).toBeTruthy();
+  press('Close pop-up ad'); // the deals pop-up closes at once
   wait(AD_SECONDS.comeback);
   press('Close pop-up ad');
   expect(screen.getByText(CLOSE_ASKS[0]!)).toBeTruthy();
@@ -132,7 +132,7 @@ it('the 3rd pop-up: each BOOST slows the modem (WB-91)', () => {
   localStorage.setItem(STORAGE_KEY, 'y2k');
   fakeAdTimers();
   renderAt('/login');
-  press('Close pop-up ad'); // the Error pop-up
+  press('Close pop-up ad'); // the deals pop-up
   wait(AD_SECONDS.comeback);
   for (const name of ['Close pop-up ad', 'Yes, close it', 'Yes, close it', 'Yes, close it']) press(name); // Confirm
   wait(AD_SECONDS.comeback);
