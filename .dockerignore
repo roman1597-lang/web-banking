@@ -1,0 +1,11 @@
+# An allowlist: `*` leaves everything out of the build context, then each
+# `!` line lets one path back in. A new secret file (`.env`,
+# `atlas-credentials.env`, `test credentials`) is out unless named here.
+*
+!package.json
+!package-lock.json
+!server/package.json
+!server/tsconfig.json
+!server/tsconfig.build.json
+!server/src
+!client/package.json
