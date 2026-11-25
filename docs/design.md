@@ -391,13 +391,17 @@ check in section 5 cover classic only.
   badges, a hit counter, "Best viewed in Netscape Navigator 4.0", frames
   links, a webring, "WE SURVIVED" Y2K, and a last line saying it is a
   parody. Card headings are rainbow italics.
-- **Parody ads, satire that keeps coming back** (`Y2kAds.tsx`, parts in
-  `AdParts.tsx`, timing in `useRecurringAd.ts`, copy in `ads.ts`): 24
-  made-up bank ads and 6 pop-ups, linking nowhere. Since WB-79 the copy
-  is dry and specific, in sentence case, about fees, fine print, consent,
-  loyalty schemes and hype ("Free checking\*: looking at your balance is
-  ₪3 a look", "We updated our terms: continuing to breathe means you
-  accept them").
+- **Parody ads that keep coming back** (`Y2kAds.tsx`, parts in
+  `AdParts.tsx`, timing in `useRecurringAd.ts`, copy in `ads.ts`),
+  linking nowhere. **Only the banner jokes about the bank** (his pick
+  2026-11-25, WB-91): 16 dry, specific ads in sentence case about fees,
+  fine print, consent, loyalty schemes and hype, as WB-79 asked ("Free
+  checking\*: looking at your balance is ₪3 a look"). Every other ad (8
+  skyscraper ads, 6 pop-ups, the ads inside the pages) is loud parody of
+  1999 web junk: a title in capitals ending in !!! or ?!?, a made-up
+  product ("FREE CURSORS!!!", "THE WHOLE INTERNET ON CD-ROM!!!", "IS
+  YOUR TOASTER Y2K READY?!?"), no bank word and no web address
+  (`parody.test.ts`).
   - **Slots:** a 468x60 banner per page; two 120x600 skyscrapers at
     the page's edges from 1280 px, below the tickers; a Windows 98
     pop-up, bottom right, and the scam pop-up, bottom left, each 220 px
@@ -410,8 +414,9 @@ check in section 5 cover classic only.
     closed. It misses you already."), so the form never jumps. Banners
     and skyscrapers also rotate every 12 s. The pop-up counts the page's
     closes and mocks you ("You closed 2 ads. Our ad team is worried.").
-  - **No ad shows twice at once:** banners walk the first 16 ads,
-    skyscrapers the last 8, left on even places and right on odd ones.
+  - **No ad shows twice at once:** banners and skyscrapers have pools of
+    their own, and the skyscrapers walk theirs left on even places,
+    right on odd ones.
 - **Ads that act out their joke (his ask, 2026-11-23, WB-79;** rules in
   `gags.ts`, drawn by `AdGags.tsx`). Every control is a real button with
   its own name; only a press changes anything (no timer, nothing new
@@ -423,8 +428,8 @@ check in section 5 cover classic only.
 | Punch the piggy (Login banner) | the piggy is a button; the 3rd punch wins "an expired PDA voucher", and the fee counts every punch (₪2.50 x n) |
 | Your call is important to us (Dashboard banner) | "Press 1 for a human" moves you 2 places back in the queue, with a new hold line each time |
 | Instant transfers (Send money banner) | a progress bar in business days: each "Make it instant" buys a tenth of a day for one more fee; 50 fees and it arrives |
-| Error 404: Savings not found (1st pop-up) | "Retry" only brings another error: 402, 409, 418, 503, then round again |
-| Closing ads takes confirming (2nd pop-up) | its [X] asks "Are you sure?" three times; the 3rd "Yes" closes it, and "No, I love ads" (confirmshaming) keeps it |
+| ERROR 404: FUN NOT FOUND!!! (1st pop-up) | "Retry" only brings another error: 403, 408, 418, 503, then round again |
+| CLOSING ADS TAKES CONFIRMING!!! (2nd pop-up) | its [X] asks "Are you sure?" three times; the 3rd "Yes" closes it, and "No, I love ads" (confirmshaming) keeps it |
 
 - **Scam pop-ups (his pick, 2026-11-24, WB-83;** copy in `scams.ts`,
   drawn by `ScamAd.tsx`), in place of the cookie notice: four satire
@@ -437,11 +442,13 @@ check in section 5 cover classic only.
   (`scams.test.ts` in CI, `Y2kSponsored.test.tsx` by hand).
 
 - **Ads inside the pages** (`Y2kSponsored.tsx`, copy in `sponsors.ts`):
-  a "presented by Synergex(TM)" line under the brand; a classified-style
-  "SPONSORED" note in each card (Login: "FORGOT YOUR PASSWORD? So did
-  we."; Dashboard, under the table: "CUSTOMERS WHO SENT MONEY ALSO
-  BOUGHT: Debt, regret..."); a balance sponsor in small print under the
-  balance; a "CLIP & SAVE" coupon in the footer. **No ad enters the balance or the
+  a "presented by SYNERGEX(TM)!!!" line under the brand; a
+  classified-style "SPONSORED" note in each card (Login: "FORGOT YOUR
+  PASSWORD?!? So did we!!!"; Dashboard, under the table: "CUSTOMERS WHO
+  VIEWED THIS PAGE ALSO BOUGHT!!!: a mouse pad, a second mouse pad...");
+  a calculator-watch sponsor in small print under the balance; a "CLIP &
+  SAVE!!!" floppy-disk coupon in the footer. All of it web junk, none of
+  it bank (WB-91). **No ad enters the balance or the
   transaction table, and no ad text is a signed ₪ amount**, so no ad can
   pass for money (`sponsors.test.ts`, `Y2kSponsored.test.tsx`).
 - **Toned down (his ask, 2026-11-23):** the system mouse cursor (no

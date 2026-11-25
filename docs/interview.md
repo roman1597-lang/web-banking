@@ -500,3 +500,10 @@ questions an interviewer would ask about it, with the answer.
 - **"Why a cap?"** He reviews the merged PRs at the phase break (D56). Long bodies (#98 ran 473 words) went unread.
 - **"Why `<details>`, not a separate file?"** The full text stays with the PR on GitHub. A local file is out of a reviewer's reach.
 - **"How do you know it renders?"** GitHub's Markdown API (`gh api markdown`, mode `gfm`) turned a sample table into a `<table>` when a blank line followed `</summary>`. Without that line it stayed raw text.
+
+## `feat/y2k-parody-ads`: only the banner jokes about the bank (D111, WB-91, 2026-11-25)
+
+- **What:** `ads.ts` now has two named pools. `BANNERS` keeps the 16 dry bank ads; `TOWERS` (8) and `POPUPS` (6) get new loud web-junk copy. `sponsors.ts` rewrites the presented-by line, the 5 SPONSORED notes, the balance sponsor and the coupon. The Retry and Confirm jokes keep how they behave; only their words changed ("ERROR 404: FUN NOT FOUND!!!").
+- **"How do you prove only the banner talks bank?"** `parody.test.ts` runs a list of bank words (fee, balance, transfer, savings, money...) over every text outside the banner, the gag texts included, and fails on any hit. A ₪ price is allowed: it is a shop's price, not a bank's.
+- **"How do you test a tone?"** His pick was full burlesque. The test turns that into a rule it can check: every non-bank title is in capitals and ends in !!! or ?!?. A dry ad added later fails CI instead of slipping in.
+- **"Why two arrays instead of one?"** Before, `BANNERS = ADS.slice(0, 16)` cut one list by position, so adding one ad early in it would silently push another into the skyscrapers. Now the bank/web-junk line is written into the code. `ADS` stays, as the two joined, for the tests that read every ad.

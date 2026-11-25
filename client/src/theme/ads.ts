@@ -1,7 +1,8 @@
-// D111: the Y2K theme's parody ads: satire of the "revolutionary" bank,
-// 1999 edition. Dry and specific since WB-79 (his ask, 2026-11-23): fees,
-// fine print, consent, loyalty schemes and hype; five ads act out their
-// joke (gags.ts). Every product is made up, and nothing links anywhere.
+// D111: the Y2K theme's parody ads. Only the banner jokes about the bank
+// (his pick 2026-11-25, WB-91): satire of the "revolutionary" bank, dry and
+// specific since WB-79 (fees, fine print, consent, loyalty, hype). Every
+// other ad is loud parody of 1999 web junk. Five ads act out their joke
+// (gags.ts). Every product is made up, and nothing links anywhere.
 import type { Gag } from './gags';
 
 export type Ad = { title: string; body: string; cta: string; gag?: Gag; window?: string };
@@ -10,8 +11,8 @@ const ad = (title: string, body: string, cta: string): Ad => ({ title, body, cta
 /** An ad whose body acts out its joke (AdGags.tsx) instead of a text. */
 const acts = (title: string, gag: Gag): Ad => ({ title, body: '', cta: '', gag });
 
-/** The pool banners and skyscrapers walk through, one ad per turn. */
-export const ADS: Ad[] = [
+/** The banner's pool, one ad per turn: the only bank satire left. */
+export const BANNERS: Ad[] = [
   acts('Punch the piggy, win a prize', 'piggy'),
   ad('This space for rent', 'Reach 10,000,000 eyeballs a day. Eyeballs self-reported.', 'Rent it'),
   ad('Free checking*', '*Checking is free. Looking at your balance is ₪3 a look.', 'Sign up free*'),
@@ -28,35 +29,38 @@ export const ADS: Ad[] = [
   ad('Introducing the fee fee', 'A small fee for the service of charging you fees.', 'Learn more'),
   ad('We updated our terms', 'Continuing to breathe means you accept them.', 'Keep breathing'),
   ad('Customer satisfaction: 100%', 'Survey of 1 customer: the CEO.', 'Be satisfied'),
-  ad('Too big to fail(TM)', 'We are too big to fail. You are not.', 'Bail us out'),
-  ad('Branch closing sale', 'Everything must go: chairs, pens on chains, the manager.', 'Shop'),
-  ad('Early retirement calculator', 'Your result: no.', 'Recalculate'),
-  ad('Dividend reinvestment', 'We reinvest your dividends in our bonuses.', 'Reinvest'),
-  ad('"I put my house in DOTCM"', 'Now I live in the server room. It is warm. - a satisfied customer', 'Be like him'),
-  ad('Work from home', 'Make ₪10,000 a week. No skills, no experience, no idea how.', 'Ask me how'),
-  ad('Refinance with stock options', 'Mortgage your house in DOTCM shares. What could go wrong?', 'Apply'),
-  ad('Is your money Y2K ready?', 'Our survival kit: canned beans, 40 floppy disks and a candle.', 'Order'),
 ];
 
-/** The pop-up's own pool: the Error and Confirm windows act first. */
+/** The skyscrapers' pool: 1999 web junk, shouted. Even length, so the
+ * two skyscrapers never meet (TOWER_STARTS). */
+export const TOWERS: Ad[] = [
+  ad('FREE CURSORS!!!', '10,000 animated cursors!!! Your mouse becomes a dancing hamster. It cannot be undone!!!', 'GIMME 10,000'),
+  ad('VIRTUAL PET 2000!!!', 'It needs feeding every 4 minutes!!! Forever!!! Never go on holiday again!!!', 'ADOPT NOW'),
+  ad('THE WHOLE INTERNET ON CD-ROM!!!', 'All 600 websites on 3 discs!!! Updated never!!!', 'ORDER 3 DISCS'),
+  ad('MIDI JUKEBOX!!!', '1,000 songs that all sound like a doorbell!!! They play on every page at once!!!', 'PLAY ALL'),
+  ad('LIVE COFFEE CAM!!!', 'A real coffee pot, live, 24/7!!! New photo every 6 hours!!! Still coffee!!!', 'WATCH LIVE'),
+  ad('MAKE YOUR OWN HOMEPAGE!!!', '40 blinking GIFs, free!!! Plus a guestbook nobody signs!!!', 'BUILD IT'),
+  ad('HIT COUNTER BOOSTER!!!', '1,000 new visitors a day!!! All of them are you, pressing Refresh!!!', 'BOOST ME'),
+  ad('IS YOUR TOASTER Y2K READY?!?', 'At midnight it may toast in reverse!!! Our patch: one floppy, ₪49.90!!!', 'PATCH IT'),
+];
+
+/** Every banner and skyscraper ad. */
+export const ADS = [...BANNERS, ...TOWERS];
+
+/** The pop-up's own pool, shouted too: the Error and Confirm windows act first. */
 export const POPUPS: Ad[] = [
-  { ...acts('Error 404: Savings not found', 'retry'), window: 'Error' },
-  { ...ad('Closing ads takes confirming', 'Every [X] is double-checked. Then triple-checked.', 'Understood'), gag: 'confirm', window: 'Confirm' },
-  ad('Flying Shekels 3D screensaver', 'Watch your money fly away in 256 colors. Only 48 MB (2 days on 56k).', 'Download'),
-  ad('You have (1) new fee', 'Opening it costs a fee. So did this notice.', 'Open my fee'),
-  ad('Download more money', 'Like more RAM, but for shekels. Legal, says our lawyer, who is our CEO.', 'Download'),
-  ad('Quick survey', 'How did you like our last pop-up? Rate it from 1 to 5 pop-ups.', 'Rate it'),
+  { ...acts('ERROR 404: FUN NOT FOUND!!!', 'retry'), window: 'Error' },
+  { ...ad('CLOSING ADS TAKES CONFIRMING!!!', 'Every [X] is double-checked!!! Then triple-checked!!!', 'UNDERSTOOD'), gag: 'confirm', window: 'Confirm' },
+  ad('FLYING WAFFLES 3D SCREENSAVER!!!', 'Breakfast flies across your screen in 256 colors!!! Only 48 MB (2 days on 56k)!!!', 'DOWNLOAD'),
+  ad('YOU HAVE (1) NEW E-CARD!!!', 'Someone out there likes you!!! Who? Install our 9 MB viewer to find out!!!', 'OPEN IT'),
+  ad('DOWNLOAD MORE RAM!!!', 'Your computer gets 64 MB faster!!! Legal, says our lawyer!!! He is our CEO!!!', 'GET RAM'),
+  ad('QUICK SURVEY!!!', 'How did you like our last pop-up?!? Rate it from 1 to 5 pop-ups!!!', 'RATE IT'),
 ];
 
 /** The ad `turn` steps of `stride` after `start`, wrapping round the pool. */
 export function adAt(pool: Ad[], start: number, turn: number, stride = 1): Ad {
   return pool[(start + turn * stride) % pool.length] ?? pool[0]!;
 }
-
-/** Banners walk the first 16 ads, skyscrapers the last 8: a banner never
- * shows what a skyscraper shows. */
-export const BANNERS = ADS.slice(0, 16);
-export const TOWERS = ADS.slice(16);
 
 // A Map, not an object literal, for the same reason as slogans.ts: an
 // object would also answer for inherited keys such as "constructor".
