@@ -39,20 +39,19 @@ Render static site at `app.<domain>` (Vercel wants a phone), API on Render at
 `api.<domain>`: one site, so the Lax cookies stay; `cors` for `APP_ORIGIN` only;
 another `Origin` on a POST gets 403; domain `rk-ledger.dynv6.net`.
 
-**2026-11-25, phase 6 kickoff (`exports/159`; his picks):** D112 Resend,
-production requires its key (Render blocks SMTP); it refused the dynv6 domain,
-so (his Q1 c) the test sender `onboarding@resend.dev`, which mails only his
-Resend address: one deployed account signs up. D123 the receiver is made
-verified by `admin/add-receiver-cli.ts` (random password; a known exception to
-D98). D113 the deployed E2E logs in as him (password in a git-ignored file) and
-skips sign-up. D114 Atlas: a prod-only database and user, open only to his home
-IP and Render's Frankfurt ranges (not `0.0.0.0/0`). D115 Render deploys "After
-CI Checks Pass"; CI also on push to `main`. Auto-picked (no viable alternative):
-D116 Dockerfile at the repo root (`npm ci` needs the root lockfile); D119 trust
-proxy = 1 hop, checked on the deploy; D120 production refuses `COOKIE_SECURE`
-other than true (WB-43). Auto-picked (low): D117 previews off; D118 cold start
-accepted, the E2E polls the health route; D121 `GET /api/health`, spec first;
-D122 `node:26-slim`, multi-stage, `node`; D54 MIT.
+**2026-11-25, phase 6 kickoff (`exports/159`; his picks):** D112 Resend; it
+refused the dynv6 domain, so (his Q1 c) its test sender `onboarding@resend.dev`
+mails only his Resend address: one deployed account signs up. D124 no domain
+bought (his answer, `exports/160`): visitors use the dynv6 site. D123 the
+receiver is made verified by `admin/add-receiver-cli.ts` (an exception
+to D98). D113 the deployed E2E logs in as him, password in a git-ignored
+file. D114 Atlas: a prod-only database and user, open only to his home IP and
+Render's Frankfurt ranges. D115 Render deploys "After CI Checks Pass"; CI also
+on push to `main`. Auto-picked (no viable alternative): D116 Dockerfile at the
+repo root; D119 trust proxy = 1 hop, checked on the deploy; D120 production
+refuses `COOKIE_SECURE` other than true (WB-43). Auto-picked (low): D117
+previews off; D118 cold start accepted; D121 the health route, spec first; D122
+`node:26-slim`, multi-stage, `node`; D54 MIT.
 
 Open, each decided when its phase starts (★ = recommended):
 
@@ -62,6 +61,7 @@ Open, each decided when its phase starts (★ = recommended):
 | D19 | LLM data and traces: ★ own data, Langfuse Cloud / self-hosted | 8 |
 | D20 | OpenAI model: ★ cheapest that passes the evals / strongest | 8 |
 | D21 | Video: ★ JaaS / self-hosted Jitsi | 11 |
+| D125 | Visitor login (mail reaches only him): ★ demo account / Brevo / view only | 6 |
 
 **D10 limits** (read them; never guess one): passcode expires in 5
 minutes, 5 tries, resend after 60 s, stored hashed (D89). Login: 5
