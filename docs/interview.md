@@ -634,3 +634,12 @@ questions an interviewer would ask about it, with the answer.
 - **"Why run CI again after the PR passed?"** The PR ran on the branch; the squash commit on `main` is a new commit, and Render reads that commit's checks. Zero checks means no deploy.
 - **"Why cancel old runs on PRs but not on `main`?"** On a PR only the newest push matters. On `main` a cancelled run counts as failed, so Render would skip that commit.
 - **"Does every `main` commit really get a run?"** Not in a burst: a concurrency group holds one running and one pending run, and a newer run replaces the pending one (GitHub docs, `queue: single`). Harmless here: the newest commit always runs, and it holds the skipped commit's changes.
+
+## `docs/deploy-as-built`: the deploy as built (D7, D114, #PRNUM, 2026-11-25)
+
+- **What:** the API on a Render web service (Docker, Frankfurt), the pages on a Render static site, `api.` and `app.` as dynv6 CNAMEs, Atlas open only to Render's outbound ranges and his home IP; `docs/deploy.md` steps 2-6 as set up.
+- **"Why a static site for the pages?"** The build is plain files: Render's CDN serves them and nothing runs, so nothing spins down. Only the free API sleeps after inactivity.
+- **"Why not `0.0.0.0/0` on Atlas?"** A leaked password would then work from anywhere. Two networks remain; the cost is new entries if Render changes its ranges or the region.
+- **"Why turn off the API's `onrender.com` name?"** One public name: CORS, cookies and TLS are set up for `api.rk-ledger.dynv6.net`, and a second name only widens the surface.
+- **"How did you find why the first deploy failed?"** The server checks its settings before it listens, so Render's log named the key: `PASSCODE_KEY must be 32 or more characters`.
+- **"What does a CNAME's trailing dot do?"** It marks the name as complete. Without it, dynv6 appended the zone, and Render's Verify failed.
