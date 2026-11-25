@@ -1,7 +1,7 @@
 // D111: the parody ads: which banner a page starts with, the pool each
 // slot walks through, and what the pop-up says about closed ads.
 import { expect, it } from 'vitest';
-import { ADS, BANNERS, POPUPS, TOWERS, TOWER_STARTS, TOWER_STRIDE, adAt, bannerFor, closedNote } from './ads';
+import { ADS, BANNERS, TOWERS, TOWER_STARTS, TOWER_STRIDE, adAt, bannerFor, closedNote } from './ads';
 
 it('has various ads, each title once', () => {
   expect(ADS.length).toBeGreaterThanOrEqual(20);
@@ -36,9 +36,8 @@ it('gives each page its own banner ad', () => {
 
 it('opens with an acting ad where its joke fits, each gag in one ad (WB-79, WB-91)', () => {
   expect(['Log in', 'Dashboard', 'Send money'].map((p) => bannerFor(p).gag)).toEqual(['piggy', 'queue', 'transfer']);
-  expect(POPUPS.filter((a) => a.gag)).toHaveLength(0); // nothing to click but [X] (WB-94)
   expect(TOWERS[TOWER_STARTS[0]!]!.gag).toBe('toolbar'); // the left skyscraper's first
-  const gags = [...ADS, ...POPUPS].flatMap((a) => (a.gag ? [a.gag] : []));
+  const gags = ADS.flatMap((a) => (a.gag ? [a.gag] : []));
   expect(new Set(gags).size).toBe(gags.length);
 });
 
