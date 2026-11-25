@@ -87,10 +87,10 @@ receive money; signing up again resends the code.
 ## Phase 6 - Deploy, phase 10's image first (phase 5's list: `git show 4bbc14a:PROGRESS.md`; open there: WB-74, WB-87)
 
 - [x] Learning file `exports/159`; kickoff D113-D122, D54 (2026-11-25); D112 open
-- [ ] Config: trust proxy (D119), production forces Secure cookies (D120)
-- [ ] `GET /api/health` (D121); Docker image (D116, D122), runs as `node`, no `.env` inside
-- [ ] CI on push to `main` (D115); mail API sender (D112); MIT `LICENSE` (D54)
-- [ ] Hosts: dynv6 records, Render, Vercel (previews off, D117), Atlas prod user (D114)
+- [x] Config: trust proxy (D119), production forces Secure cookies (D120) (#121: `proxy.test.ts`, `config.test.ts`)
+- [ ] `GET /api/health` (D121, #122: `health.test.ts`); Docker image (D116, D122, #123): `docker build` + Postman wait for Docker here
+- [ ] CI on push to `main` (D115, #124 waits for "merge #124"); mail API sender (D112); MIT `LICENSE` (D54, #125)
+- [ ] Hosts: dynv6 records, Render, Vercel (previews off, D117, #125: check `**` on the first branch), Atlas prod user (D114)
 - [ ] Deployed E2E with two real accounts (D113, D118); repo public after a full-history gitleaks scan (D23)
 
 **Done when:** sign up -> passcode -> dashboard -> transfer works on the deployed site; phase 5's E2E passes against it; Postman passes against the container (phase 10); no secret in any ref's history. **Watch AI for:** CORS `*`; `.env` or a secret in the image or repo; the process as root; `trust proxy` = true. **Break:** explain-back (D42) + the quiz on `exports/159`.
