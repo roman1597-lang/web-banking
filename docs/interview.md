@@ -635,7 +635,7 @@ questions an interviewer would ask about it, with the answer.
 - **"Why cancel old runs on PRs but not on `main`?"** On a PR only the newest push matters. On `main` a cancelled run counts as failed, so Render would skip that commit.
 - **"Does every `main` commit really get a run?"** Not in a burst: a concurrency group holds one running and one pending run, and a newer run replaces the pending one (GitHub docs, `queue: single`). Harmless here: the newest commit always runs, and it holds the skipped commit's changes.
 
-## `docs/deploy-as-built`: the deploy as built (D7, D114, #PRNUM, 2026-11-25)
+## `docs/deploy-as-built`: the deploy as built (D7, D114, #144, 2026-11-25)
 
 - **What:** the API on a Render web service (Docker, Frankfurt), the pages on a Render static site, `api.` and `app.` as dynv6 CNAMEs, Atlas open only to Render's outbound ranges and his home IP; `docs/deploy.md` steps 2-6 as set up.
 - **"Why a static site for the pages?"** The build is plain files: Render's CDN serves them and nothing runs, so nothing spins down. Only the free API sleeps after inactivity.

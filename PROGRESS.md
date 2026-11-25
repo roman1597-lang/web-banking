@@ -91,7 +91,7 @@ receive money; signing up again resends the code.
 - [x] `exports/159`, kickoff D112-D123 + D54 (2026-11-25); config: trust proxy (D119), forced Secure cookies (D120) (#121: `proxy.test.ts`, `config.test.ts`)
 - [x] `GET /api/health` (D121, #122: `health.test.ts`); Docker image (D116, D122, #123), 2026-11-25: `docker build` exit 0, user `node`, no `.env` inside; production boot 200 on `/api/health`, refuses `COOKIE_SECURE=false`; Postman 13/13 against it (dev mode: seeds, D98)
 - [x] CI on push to `main` (D115, #124: CI + gitleaks passed on `main` for 1ce1299 and 863f86a); Resend mailer (D112, #127; the app's sign-up mail delivered 2026-11-25); receiver script (D123, `admin-receiver.test.ts`); MIT (D54, #125)
-- [ ] Hosts (`docs/deploy.md`): Atlas (D114), Render API + static site (D7), dynv6 `api`/`app`, live 2026-11-25 (#PRNUM); deployed E2E x2 (D113, D118); repo public after a full-history scan (D23; clean 2026-11-25)
+- [ ] Hosts (`docs/deploy.md`): Atlas (D114), Render API + static site (D7), dynv6 `api`/`app`, live 2026-11-25 (#144); deployed E2E x2 (D113, D118); repo public after a full-history scan (D23; clean 2026-11-25)
 
 **Done when:** sign up -> passcode -> dashboard -> transfer works on the deployed site; phase 5's E2E passes against it; Postman passes against the container (phase 10); no secret in any ref's history. **Watch AI for:** CORS `*`; `.env` or a secret in the image or repo; the process as root; `trust proxy` = true. **Break:** explain-back (D42) + the quiz on `exports/159`.
 
