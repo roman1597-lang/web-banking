@@ -3,7 +3,8 @@
 // (ScamAd.tsx, his pick 2026-11-24, WB-83). Every ad has a
 // working [X], and every closed ad comes back with the next one (see
 // useRecurringAd); the pop-up counts the closes and mocks you for them.
-// Five ads act out their joke (AdGags.tsx). Nothing links anywhere.
+// Seven ads act out their joke (AdGags.tsx); a pressed banner or skyscraper
+// stops rotating. Nothing links anywhere.
 // Classic draws nothing.
 import { Box } from '@mui/material';
 import { useState } from 'react';
@@ -85,7 +86,7 @@ function Skyscraper(props: Slot & { start: number; side: 'left' | 'right' }) {
         <CloseX label={`Close ${props.side} ad`} onClose={slot.close} />
       </Box>
       <Box sx={LABEL}>ADVERTISEMENT</Box>
-      <AdBody ad={ad} />
+      <AdBody ad={ad} onPlay={slot.hold} />
     </Box>
   );
 }
