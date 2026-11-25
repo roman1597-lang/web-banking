@@ -5,21 +5,23 @@ from each vendor's docs (sources: `exports/159`, "How verified"); a name
 the docs did not confirm is marked [UNVERIFIED]. Secrets go only into the
 hosts' environment settings: never into a file in this repo.
 
-## 1. Resend (D112)
+## 1. Resend (D112, D123): done 2026-11-25
 
-1. Sign up at resend.com; add the domain `rk-ledger.dynv6.net`.
-2. Copy the records its Records tab shows. Older domains get a DKIM `TXT`
-   at `resend._domainkey`, plus a `TXT` and an `MX` at `send`. A domain
-   made after August 2026 may get `CNAME` records instead: copy what is shown.
-3. Create an API key (starts with `re_`). It goes to Render (step 4).
+Resend refused the dynv6 domain ("We don't allow free public domains"),
+so the app sends from its test sender `onboarding@resend.dev`, which
+delivers only to the Resend account's own address (his pick).
 
-If Resend refuses the dynv6 domain, stop: the fallback is Brevo (D112).
+1. The sending-only key is in `~/.config/web-banking/resend-sending.key`
+   (mode 600): paste it into Render (step 4); never into a repo file.
+2. You sign up on the deployed site once, with the Resend account's
+   address. Anyone else's sign-up gets 500 and rolls back.
+3. The E2E's receiver (step 6) is made with the admin script (D123).
 
 ## 2. dynv6 zone (D7, `exports/126`)
 
-1. Claim the zone `rk-ledger.dynv6.net` (email + password, no review).
-2. Add step 1's records now. Steps 4 and 5 add `api` and `app` as `CNAME`
-   records; remove any `AAAA` record on those names (`exports/126`).
+1. Claim the zone `rk-ledger.dynv6.net` (done 2026-11-25).
+2. Steps 4 and 5 add `api` and `app` as `CNAME` records; remove any `AAAA`
+   record on those names (`exports/126`).
 
 ## 3. Atlas (D114)
 
@@ -44,8 +46,8 @@ Needs PR #124 merged first (CI on `main`).
    | `MONGODB_URI` | step 3's string |
    | `APP_ORIGIN` | `https://app.rk-ledger.dynv6.net` |
    | `COOKIE_SECURE` | `true` |
-   | `RESEND_API_KEY` | step 1's key |
-   | `MAIL_FROM` | `RK Ledger <passcode@rk-ledger.dynv6.net>` |
+   | `RESEND_API_KEY` | the key file from step 1 |
+   | `MAIL_FROM` | `Web Banking <onboarding@resend.dev>` |
 
    `NODE_ENV=production` is set in the image; Render sets `PORT`;
    `TRUST_PROXY_HOPS` stays unset (1 in production, D119).
@@ -68,9 +70,12 @@ Needs PR #124 merged first (CI on `main`).
 
 1. In a browser: sign up with your address, the passcode arrives,
    dashboard, transfer.
-2. Two verified accounts you own (plus-addresses work: `you+s@`,
-   `you+r@`); fill `client/e2e/deployed.env` from its
-   `.example`; from `client/`, twice: `E2E_DEPLOYED=1 npx playwright test`.
+2. The receiver: from `server/`, after `npm run build`, with step 3's
+   string in a git-ignored `server/prod.env` (`MONGODB_URI=...`):
+   `node --env-file=prod.env dist/src/admin/add-receiver-cli.js <email>`
+   (prints `created`; a rerun prints `exists`). Fill
+   `client/e2e/deployed.env` from its `.example` (you as the sender); from
+   `client/`, twice: `E2E_DEPLOYED=1 npx playwright test`.
 3. Proxy check (D119): after 20 wrong logins from your Wi-Fi, a login from
    your phone's mobile data must still get an answer, not 429.
 4. Before the repo turns public (D23): a gitleaks scan of every ref,

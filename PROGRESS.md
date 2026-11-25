@@ -39,13 +39,15 @@ archive):** D7 client on Vercel at `app.<domain>`, API on Render at
 `api.<domain>`: one site, so the Lax cookies stay; `cors` for `APP_ORIGIN`
 only; another `Origin` on a POST gets 403; domain `rk-ledger.dynv6.net`.
 
-**2026-11-25, phase 6 kickoff (`exports/159`; his picks):** D113 the
-deployed E2E logs in as two real test accounts, passwords in a git-ignored
-local file; its sign-up uses an address he owns. D114 Atlas: access list
-`0.0.0.0/0` + a prod-only database and a user with rights to it alone.
-D115 Render deploys "After CI Checks Pass"; CI also runs on push to `main`;
-Vercel deploys `main` only. D112 (his Q1 a) Resend, domain = the dynv6
-zone; production requires its key (Render blocks SMTP). Auto-picked (no viable alternative): D116
+**2026-11-25, phase 6 kickoff (`exports/159`; his picks):** D112 Resend,
+production requires its key (Render blocks SMTP); it refused the dynv6
+domain, so (his Q1 c) the test sender `onboarding@resend.dev`, which mails
+only his Resend address: one deployed account signs up. D123 the receiver
+is made verified by `admin/add-receiver-cli.ts` (random password; a known
+exception to D98). D113 the deployed E2E logs in as him (password in a
+git-ignored file) and skips sign-up. D114 Atlas: `0.0.0.0/0` + a prod-only
+database and user. D115 Render deploys "After CI Checks Pass"; CI also on
+push to `main`; Vercel `main` only. Auto-picked (no viable alternative): D116
 Dockerfile at the repo root (`npm ci` needs the root lockfile); D119 trust
 proxy = 1 hop, checked on the deploy; D120 production refuses
 `COOKIE_SECURE` other than true (WB-43). Auto-picked (low): D117 Vercel
@@ -86,12 +88,10 @@ receive money; signing up again resends the code.
 
 ## Phase 6 - Deploy, phase 10's image first (phase 5's list: `git show 4bbc14a:PROGRESS.md`; open there: WB-74, WB-87)
 
-- [x] Learning file `exports/159`; kickoff D112-D122, D54 (2026-11-25)
-- [x] Config: trust proxy (D119), production forces Secure cookies (D120) (#121: `proxy.test.ts`, `config.test.ts`)
+- [x] `exports/159`, kickoff D112-D123 + D54 (2026-11-25); config: trust proxy (D119), forced Secure cookies (D120) (#121: `proxy.test.ts`, `config.test.ts`)
 - [ ] `GET /api/health` (D121, #122: `health.test.ts`); Docker image (D116, D122, #123): `docker build` + Postman wait for Docker here
-- [ ] CI on push to `main` (D115, #124 waits for "merge #124"); Resend mailer (D112, #127: `mailer-resend.test.ts`; live send waits for the domain); MIT `LICENSE` (D54, #125)
-- [ ] Hosts: dynv6 records, Render, Vercel (previews off, D117, #125: check `**` on the first branch), Atlas prod user (D114)
-- [ ] Deployed E2E with two real accounts (D113, D118); repo public after a full-history gitleaks scan (D23)
+- [ ] CI on push to `main` (D115, waits for "merge #124"); Resend mailer (D112, #127; the app's sign-up mail delivered 2026-11-25); receiver script (D123, `admin-receiver.test.ts`); MIT (D54, #125)
+- [ ] Hosts (`docs/deploy.md`): dynv6 `app`/`api`, Render, Vercel (previews off, D117: check `**`), Atlas (D114); deployed E2E x2 (D113, D118); repo public after a full-history scan (D23; clean 2026-11-25)
 
 **Done when:** sign up -> passcode -> dashboard -> transfer works on the deployed site; phase 5's E2E passes against it; Postman passes against the container (phase 10); no secret in any ref's history. **Watch AI for:** CORS `*`; `.env` or a secret in the image or repo; the process as root; `trust proxy` = true. **Break:** explain-back (D42) + the quiz on `exports/159`.
 
