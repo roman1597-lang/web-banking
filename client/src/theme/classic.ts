@@ -16,6 +16,7 @@ export const MOTION = '@media (prefers-reduced-motion: no-preference)';
  * own, which fall to about 4:1 on the glass. */
 export const INK = {
   text: '#0f172a', muted: '#475569', primary: '#4f46e5', primaryDark: '#4338ca', success: '#166534', error: '#b91c1c',
+  deep: '#3730a3', // the brand headline's gradient end, on the bare aurora
 };
 
 /** The page under the aurora, and the aurora's three soft lights. */
@@ -36,7 +37,8 @@ const rise = keyframes({ from: { opacity: 0, transform: 'translateY(14px)' }, to
 const drift = keyframes({ to: { transform: 'translate3d(-3%, 2%, 0) scale(1.08)' } });
 
 const AURORA = LIGHTS.map((l) => `radial-gradient(${l.at}, rgba(${l.rgb.join(', ')}, ${l.alpha}), transparent 65%)`).join(', ');
-const GLASS = {
+/** Frosted glass: cards, the app bar, the brand panel's tiles. */
+export const GLASS = {
   backgroundColor: `rgba(255, 255, 255, ${GLASS_ALPHA})`,
   backdropFilter: 'blur(20px) saturate(160%)',
   border: '1px solid rgba(255, 255, 255, 0.8)',
