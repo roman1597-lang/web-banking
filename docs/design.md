@@ -513,6 +513,17 @@ the layout and the texts, not the colours.
   fields glow on focus, the aurora drifts (24 s, there and back). All of
   it sits inside `prefers-reduced-motion: no-preference`, so under
   `reduce` nothing moves (`classic.test.ts`; checked in Chrome).
+- **Brand panel (his pick: restyle + brand panel;** copy in
+  `client/src/theme/brand.ts`, drawn by `BrandPanel.tsx`): Log in and Sign
+  up show "Money that moves at your speed.", a lead and 3 features on
+  glass tiles (transfers by email, whole agorot, the 6-digit sign-up)
+  beside the card from 900 px, under it on a phone. The card comes first
+  in the page, so it is read first; classic only. It slides in once 15% of
+  it is in view (`useReveal.ts`, IntersectionObserver), each part 90 ms
+  after the last. The copy claims only what the app does: no insurance,
+  interest, rates or security claims (`brand.test.ts`). Its headline and
+  lead sit on the bare aurora, so they use inks checked there (3:1 for
+  the 48 px headline, 4.5:1 for the lead).
 - **Phones:** no sideways scroll on any page at 375, 768, 1366 or 1920
   px; on a phone the app bar hides the email, the balance card wraps, and
   a signed amount never breaks.

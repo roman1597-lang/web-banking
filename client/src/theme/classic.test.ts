@@ -32,6 +32,12 @@ it('keeps every text at 4.5:1 or more, on white and on the darkest glass', () =>
   for (const stop of [INK.primary, INK.primaryDark]) expect(contrast([255, 255, 255], toRgb(stop))).toBeGreaterThanOrEqual(4.5);
 });
 
+it('keeps the brand panel readable straight on the aurora, with no glass under it', () => {
+  expect(contrast(toRgb(INK.text), aurora)).toBeGreaterThanOrEqual(4.5); // the lead
+  // The headline's gradient ends: large text (48 px), so 3:1 (WCAG 1.4.3).
+  for (const end of [INK.text, INK.deep]) expect(contrast(toRgb(end), aurora), end).toBeGreaterThanOrEqual(3);
+});
+
 it('draws field borders at 3:1 or more, which the MUI default (1.7:1) does not', () => {
   const field = over([255, 255, 255], FIELD.alpha, glass);
   expect(contrast(toRgb(FIELD.border), field)).toBeGreaterThanOrEqual(3);
