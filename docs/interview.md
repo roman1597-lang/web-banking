@@ -643,3 +643,12 @@ questions an interviewer would ask about it, with the answer.
 - **"Why turn off the API's `onrender.com` name?"** One public name: CORS, cookies and TLS are set up for `api.rk-ledger.dynv6.net`, and a second name only widens the surface.
 - **"How did you find why the first deploy failed?"** The server checks its settings before it listens, so Render's log named the key: `PASSCODE_KEY must be 32 or more characters`.
 - **"What does a CNAME's trailing dot do?"** It marks the name as complete. Without it, dynv6 appended the zone, and Render's Verify failed.
+
+## `fix/trusted-proxies`: the per-IP key is the caller again (D10, D119, WB-112, 2026-11-25)
+
+- **What:** production trusts proxies by address range (Render's private `10.x`, Cloudflare's published ranges, Render's static-site egress) instead of 1 hop; `req.ip`, the per-IP login key, is the first untrusted address from the right.
+- **"What was wrong?"** One hop gave Render's internal load balancer, shared by everyone: 21 wrong logins from one machine never hit 429, and 20 from anyone could lock everyone behind one balancer.
+- **"How did you find the right address?"** A temporary log (#146) of X-Forwarded-For on the live API: the caller sits 3rd from the right on direct calls and 6th through the static site's `/api/*` rewrite.
+- **"Why not a hop count of 6?"** It fits one path only: a script calling the API directly could put a fake address 6th and dodge the limit.
+- **"Why not `cf-connecting-ip`?"** Through the rewrite it names Render's egress, so all visitors would share one counter.
+- **"What can still fake an address?"** Only a machine inside a trusted range. The login route warns, with no address logged, when the key is not the first forwarded address: the sign that Render moved its egress.

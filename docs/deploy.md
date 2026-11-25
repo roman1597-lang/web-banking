@@ -75,7 +75,8 @@ delivers only to the Resend account's own address (his pick).
    | `MAIL_FROM` | `Web Banking <onboarding@resend.dev>` |
 
    `NODE_ENV=production` is set in the image; Render sets `PORT`;
-   `TRUST_PROXY_HOPS` stays unset (1 in production, D119). A missing or
+   `TRUST_PROXY_HOPS` stays unset: production then trusts Render's and
+   Cloudflare's proxy ranges (WB-112). A missing or
    weak value stops the start, and the log names it: the first deploy
    stopped on `PASSCODE_KEY must be 32 or more characters`, a save with
    one mail key on `Set both RESEND_API_KEY and MAIL_FROM, or neither`.

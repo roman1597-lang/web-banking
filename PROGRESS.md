@@ -48,7 +48,7 @@ to D98). D113 the deployed E2E logs in as him, password in a git-ignored
 file. D114 Atlas: a prod-only database and user, open only to his home IP and
 Render's Frankfurt ranges. D115 Render deploys "After CI Checks Pass"; CI also
 on push to `main`. Auto-picked (no viable alternative): D116 Dockerfile at the
-repo root; D119 trust proxy = 1 hop, checked on the deploy; D120 production
+repo root; D119 trust Render's proxy ranges (WB-112, #147); D120 production
 refuses `COOKIE_SECURE` other than true (WB-43). Auto-picked (low): D117
 previews off; D118 cold start accepted; D121 the health route, spec first; D122
 `node:26-slim`, multi-stage, `node`; D54 MIT.

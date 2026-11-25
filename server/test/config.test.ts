@@ -69,10 +69,10 @@ describe('COOKIE_SECURE in production (D120)', () => {
   });
 });
 
-// D119: how many proxies to believe in X-Forwarded-For.
-describe('TRUST_PROXY_HOPS (D119)', () => {
-  it('unset: 0 in dev, 1 in production (Render has one proxy)', () => {
-    expect(loadSettings(env).trustProxyHops).toBe(0);
+// D119, WB-112: which proxies to believe in X-Forwarded-For.
+describe('TRUST_PROXY_HOPS (D119, WB-112)', () => {
+  it("unset: 0 in dev, Render's ranges in production", () => {
+    expect(loadSettings(env).trustProxy).toBe(0);
     const prod = {
       ...env,
       ...mail,
@@ -80,12 +80,13 @@ describe('TRUST_PROXY_HOPS (D119)', () => {
       APP_ORIGIN: 'https://a.test',
       COOKIE_SECURE: 'true',
     };
-    expect(loadSettings(prod).trustProxyHops).toBe(1);
+    expect(loadSettings(prod).trustProxy).toBe('render');
   });
 
   it('a whole number 0-3 passes; anything else stops the start', () => {
-    expect(loadSettings({ ...env, TRUST_PROXY_HOPS: '2' }).trustProxyHops)
-      .toBe(2);
+    expect(loadSettings({ ...env, TRUST_PROXY_HOPS: '2' }).trustProxy).toBe(
+      2,
+    );
     // `true` would believe every address a caller writes (Card 4).
     for (const bad of ['true', '-1', '1.5', '4', 'one']) {
       expect(() => loadSettings({ ...env, TRUST_PROXY_HOPS: bad })).toThrow(

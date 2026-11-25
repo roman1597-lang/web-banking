@@ -22,6 +22,7 @@ import {
   useRefreshToken,
 } from '../services/tokens';
 import { verifyPasscode } from '../services/verify';
+import { warnIfUntrustedProxy } from '../trusted-proxies';
 import {
   EmailOnly,
   LoginRequest,
@@ -115,17 +116,9 @@ export function authRoutes(deps: Deps): Router {
   router.post('/auth/login', async (req, res) => {
     // Destructure the two fields straight out of the validated body.
     const { email, password } = parseBody(LoginRequest, req.body);
-    // TEMPORARY (WB-112): which proxy header holds the client's IP on
-    // Render? One log line per login try; the next PR removes it.
-    console.log(
-      'xff-measure',
-      JSON.stringify({
-        xff: req.headers['x-forwarded-for'],
-        cf: req.headers['cf-connecting-ip'],
-        tci: req.headers['true-client-ip'],
-        ip: req.ip,
-      }),
-    );
+    // WB-112: a log line (no address in it) if the per-IP key is not the
+    // caller's own first address, e.g. Render moved its static-site egress.
+    warnIfUntrustedProxy(req.get('X-Forwarded-For'), req.ip);
     // `req.ip` = the caller's IP address (for the per-IP limit); it may be
     // undefined in theory, so `?? 'unknown'` gives a fallback.
     await logIn(deps, loginLimits, email, password, req.ip ?? 'unknown');
