@@ -68,6 +68,20 @@ describe('rollBackUnsentCode (D93, WB-43)', () => {
     expect(String(warn.mock.calls[0]?.[0])).not.toContain(email);
   });
 
+  it('the last re-read finds a newer sign-up: no warning', async () => {
+    // Reads 1-2 still hold our code; read 3 holds another request's.
+    let reads = 0;
+    // `a ? b : c` = b when a is true, else c.
+    const store = fakeStore(false, () =>
+      (reads += 1) < 3
+        ? pendingAccount(`v${reads}`)
+        : pendingAccount('v9', 'code-2'),
+    );
+    await rollBackUnsentCode(store, email, pendingAccount('v0'), undefined);
+    expect(store.swapAccount).toHaveBeenCalledTimes(3);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
   it('a newer sign-up owns the record: stops, no warning', async () => {
     // The re-read holds another request's code: that write stays.
     const store = fakeStore(false, () => pendingAccount('v9', 'code-2'));
