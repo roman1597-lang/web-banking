@@ -417,10 +417,12 @@ check in section 5 cover classic only.
   - **No ad shows twice at once:** banners and skyscrapers have pools of
     their own, and the skyscrapers walk theirs left on even places,
     right on odd ones.
-- **Ads that act out their joke (his ask, 2026-11-23, WB-79;** rules in
+- **Ads that act out their joke (his ask, 2026-11-23, WB-79; two more on
+  his pick 2026-11-25, WB-91;** rules in
   `gags.ts`, drawn by `AdGags.tsx`). Every control is a real button with
   its own name; only a press changes anything (no timer, nothing new
-  moves), and a banner you press stops rotating until its [X]. Tests:
+  moves), and a banner or skyscraper you press stops rotating until its
+  [X]. Tests:
   `gags.test.ts` (CI), `Y2kAds.test.tsx` (by hand).
 
 | Ad (where it opens) | Behaviour |
@@ -430,6 +432,8 @@ check in section 5 cover classic only.
 | Instant transfers (Send money banner) | a progress bar in business days: each "Make it instant" buys a tenth of a day for one more fee; 50 fees and it arrives |
 | ERROR 404: FUN NOT FOUND!!! (1st pop-up) | "Retry" only brings another error: 403, 408, 418, 503, then round again |
 | CLOSING ADS TAKES CONFIRMING!!! (2nd pop-up) | its [X] asks "Are you sure?" three times; the 3rd "Yes" closes it, and "No, I love ads" (confirmshaming) keeps it |
+| DOUBLE YOUR MODEM SPEED!!! (3rd pop-up) | each "BOOST!!!" slows the modem a step: 28.8k, 14.4k, 9600, 2400 and 300 baud, then a carrier pigeon, where it stays |
+| FREE TOOLBAR!!! (left skyscraper, first) | each "INSTALL!!!" stacks one more toolbar over a small browser window; each takes a fifth of the website, and at five it is gone |
 
 - **Scam pop-ups (his pick, 2026-11-24, WB-83;** copy in `scams.ts`,
   drawn by `ScamAd.tsx`), in place of the cookie notice: four satire

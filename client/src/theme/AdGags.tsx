@@ -5,7 +5,10 @@
 import { Box } from '@mui/material';
 import { keyframes } from '@mui/material/styles';
 import { useState, type ReactNode } from 'react';
-import { CLOSE_ASKS, TRANSFER_TENTHS, piggyText, queueText, retryText, transferText, type Gag } from './gags';
+import {
+  CLOSE_ASKS, TOOLBARS_MAX, TRANSFER_TENTHS,
+  modemText, piggyText, queueText, retryText, toolbarText, transferText, type Gag,
+} from './gags';
 import { MOVE_SECONDS } from './motion';
 import { CALM } from './Y2kParts';
 
@@ -72,6 +75,25 @@ function TransferGag(props: GagProps) {
   );
 }
 
+/** A browser window: each install stacks one more toolbar over the page. */
+function ToolbarGag(props: GagProps) {
+  const [installed, install] = usePresses(props.onPlay);
+  const bars = Math.min(installed, TOOLBARS_MAX);
+  return (
+    <>
+      <Box aria-hidden sx={{ width: 96, height: 60, border: '2px inset #808080', bgcolor: '#ffffff' }}>
+        {Array.from({ length: bars }, (_, i) => (
+          <Box key={i} sx={{ height: 12, bgcolor: i % 2 ? '#808080' : '#000080' }} />
+        ))}
+      </Box>
+      <Line dark={props.dark}>{toolbarText(installed)}</Line>
+      <Press label="Install a toolbar" onClick={install}>
+        INSTALL!!!
+      </Press>
+    </>
+  );
+}
+
 /** A gag that is a line and a button: each press shows the next line. */
 const lineGag = (text: (n: number) => string, button: string, label?: string) =>
   function LineGag(props: GagProps) {
@@ -92,6 +114,8 @@ export const GAGS: Record<Exclude<Gag, 'confirm'>, (props: GagProps) => ReactNod
   transfer: TransferGag,
   queue: lineGag(queueText, 'Press 1 for a human'),
   retry: lineGag(retryText, 'Retry', 'Retry fun search'),
+  modem: lineGag(modemText, 'BOOST!!!', 'Boost my modem'),
+  toolbar: ToolbarGag,
 };
 
 /** When `on`, the [X] asks CLOSE_ASKS in turn and "No" keeps the ad: the

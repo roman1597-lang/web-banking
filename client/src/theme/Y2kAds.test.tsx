@@ -1,6 +1,6 @@
 // D111: the parody ads show only in the Y2K theme; every ad's [X] closes
-// it, and it comes back with the next ad; banners rotate; five ads act out
-// their joke through named buttons (WB-79); the page under the ads works
+// it, and it comes back with the next ad; banners rotate; seven ads act out
+// their joke through named buttons (WB-79, WB-91); the page under the ads works
 // as before. Run once (D109).
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Routes } from 'react-router';
@@ -8,7 +8,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { appRoutes } from '../App';
 import { fakeFetch } from '../test-utils';
 import { ADS, POPUPS, TOWERS, TOWER_STARTS } from './ads';
-import { CLOSE_ASKS, piggyText, queueText, retryText, transferText } from './gags';
+import { CLOSE_ASKS, modemText, piggyText, queueText, retryText, toolbarText, transferText } from './gags';
 import { STORAGE_KEY } from './mode';
 import { AD_SECONDS } from './motion';
 import { ThemeModeProvider } from './ThemeMode';
@@ -113,6 +113,32 @@ it('pop-ups: Retry brings another error; Confirm asks about its own [X] 3 times'
   expect(screen.getByText(CLOSE_ASKS[2]!)).toBeTruthy();
   press('Yes, close it');
   expect(screen.queryByRole('complementary', { name: 'Pop-up ad' })).toBeNull();
+});
+
+it('the left skyscraper stacks a toolbar per press, and holds still (WB-91)', () => {
+  localStorage.setItem(STORAGE_KEY, 'y2k');
+  fakeAdTimers();
+  renderAt('/login');
+  // jsdom ignores @media, so the skyscrapers stay display: none; `hidden` finds them.
+  const install = () => fireEvent.click(screen.getByRole('button', { name: 'Install a toolbar', hidden: true }));
+  install();
+  install();
+  expect(screen.getByText(toolbarText(2))).toBeTruthy();
+  wait(AD_SECONDS.rotate); // a pressed ad stays until its [X]
+  expect(screen.getByText(toolbarText(2))).toBeTruthy();
+});
+
+it('the 3rd pop-up: each BOOST slows the modem (WB-91)', () => {
+  localStorage.setItem(STORAGE_KEY, 'y2k');
+  fakeAdTimers();
+  renderAt('/login');
+  press('Close pop-up ad'); // the Error pop-up
+  wait(AD_SECONDS.comeback);
+  for (const name of ['Close pop-up ad', 'Yes, close it', 'Yes, close it', 'Yes, close it']) press(name); // Confirm
+  wait(AD_SECONDS.comeback);
+  press('Boost my modem');
+  press('Boost my modem');
+  expect(screen.getByText(modemText(2))).toBeTruthy();
 });
 
 const account = { status: 200, body: { email: 'sender@example.com', phone: '+972501234567', balanceAgorot: 523000, transactions: [] } };

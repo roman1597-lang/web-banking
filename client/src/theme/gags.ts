@@ -3,7 +3,7 @@
 // rule; AdGags.tsx draws them. Clicks drive them all, never a timer.
 
 /** Which joke an ad acts out. */
-export type Gag = 'piggy' | 'transfer' | 'queue' | 'retry' | 'confirm';
+export type Gag = 'piggy' | 'transfer' | 'queue' | 'retry' | 'confirm' | 'modem' | 'toolbar';
 
 /** The piggy pays out on the 3rd punch, and every punch has a fee. */
 export function piggyText(punches: number): string {
@@ -46,6 +46,30 @@ const ERRORS = [
 export function retryText(tries: number): string {
   if (tries === 0) return 'Would you like to download some?';
   return `${ERRORS[(tries - 1) % ERRORS.length]} (try ${tries})`;
+}
+
+/** Each BOOST slows the modem one step; the pigeon is as slow as it gets
+ * (WB-91). */
+export const MODEM_SPEEDS = ['56k', '28.8k', '14.4k', '9600 baud', '2400 baud', '300 baud', 'a carrier pigeon'];
+
+export function modemSpeed(boosts: number): string {
+  return MODEM_SPEEDS[Math.min(boosts, MODEM_SPEEDS.length - 1)] ?? 'a carrier pigeon';
+}
+
+export function modemText(boosts: number): string {
+  if (boosts === 0) return 'Your modem: 56k. Press BOOST to double it!!!';
+  return `Boosted ${boosts}x!!! Your modem: ${modemSpeed(boosts)}!!!`;
+}
+
+/** Each toolbar takes a fifth of the page: at five, no website is left
+ * (WB-91). Whole percents, as money is whole agorot (D4). */
+export const TOOLBARS_MAX = 5;
+
+export function toolbarText(installed: number): string {
+  if (installed === 0) return 'Adds 1 handy toolbar to your browser!!!';
+  const left = Math.max(0, 100 - (100 / TOOLBARS_MAX) * installed);
+  if (left === 0) return `${installed} toolbars!!! The website is gone. Enjoy the toolbars!!!`;
+  return `${installed} toolbar${installed === 1 ? '' : 's'} installed!!! Website left: ${left}%!!!`;
 }
 
 /** The Confirm pop-up's [X] asks these in turn; the 3rd "Yes" closes it. */

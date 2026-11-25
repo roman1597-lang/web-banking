@@ -1,7 +1,7 @@
 // D111: the Y2K theme's parody ads. Only the banner jokes about the bank
 // (his pick 2026-11-25, WB-91): satire of the "revolutionary" bank, dry and
 // specific since WB-79 (fees, fine print, consent, loyalty, hype). Every
-// other ad is loud parody of 1999 web junk. Five ads act out their joke
+// other ad is loud parody of 1999 web junk. Seven ads act out their joke
 // (gags.ts). Every product is made up, and nothing links anywhere.
 import type { Gag } from './gags';
 
@@ -39,20 +39,20 @@ export const TOWERS: Ad[] = [
   ad('THE WHOLE INTERNET ON CD-ROM!!!', 'All 600 websites on 3 discs!!! Updated never!!!', 'ORDER 3 DISCS'),
   ad('MIDI JUKEBOX!!!', '1,000 songs that all sound like a doorbell!!! They play on every page at once!!!', 'PLAY ALL'),
   ad('LIVE COFFEE CAM!!!', 'A real coffee pot, live, 24/7!!! New photo every 6 hours!!! Still coffee!!!', 'WATCH LIVE'),
-  ad('MAKE YOUR OWN HOMEPAGE!!!', '40 blinking GIFs, free!!! Plus a guestbook nobody signs!!!', 'BUILD IT'),
   ad('HIT COUNTER BOOSTER!!!', '1,000 new visitors a day!!! All of them are you, pressing Refresh!!!', 'BOOST ME'),
+  acts('FREE TOOLBAR!!!', 'toolbar'), // the left skyscraper's first (TOWER_STARTS)
   ad('IS YOUR TOASTER Y2K READY?!?', 'At midnight it may toast in reverse!!! Our patch: one floppy, ₪49.90!!!', 'PATCH IT'),
 ];
 
 /** Every banner and skyscraper ad. */
 export const ADS = [...BANNERS, ...TOWERS];
 
-/** The pop-up's own pool, shouted too: the Error and Confirm windows act first. */
+/** The pop-up's own pool, shouted too: Error, Confirm and the modem act first. */
 export const POPUPS: Ad[] = [
   { ...acts('ERROR 404: FUN NOT FOUND!!!', 'retry'), window: 'Error' },
   { ...ad('CLOSING ADS TAKES CONFIRMING!!!', 'Every [X] is double-checked!!! Then triple-checked!!!', 'UNDERSTOOD'), gag: 'confirm', window: 'Confirm' },
+  { ...acts('DOUBLE YOUR MODEM SPEED!!!', 'modem'), window: 'Modem Booster 2000' },
   ad('FLYING WAFFLES 3D SCREENSAVER!!!', 'Breakfast flies across your screen in 256 colors!!! Only 48 MB (2 days on 56k)!!!', 'DOWNLOAD'),
-  ad('YOU HAVE (1) NEW E-CARD!!!', 'Someone out there likes you!!! Who? Install our 9 MB viewer to find out!!!', 'OPEN IT'),
   ad('DOWNLOAD MORE RAM!!!', 'Your computer gets 64 MB faster!!! Legal, says our lawyer!!! He is our CEO!!!', 'GET RAM'),
   ad('QUICK SURVEY!!!', 'How did you like our last pop-up?!? Rate it from 1 to 5 pop-ups!!!', 'RATE IT'),
 ];

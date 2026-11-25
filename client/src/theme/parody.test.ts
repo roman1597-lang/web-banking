@@ -4,7 +4,7 @@
 // address. The scam pop-ups have their own test (scams.test.ts).
 import { expect, it } from 'vitest';
 import { BANNERS, POPUPS, TOWERS } from './ads';
-import { CLOSE_ASKS, retryText } from './gags';
+import { CLOSE_ASKS, modemText, retryText, toolbarText } from './gags';
 import { BALANCE_SPONSOR, COUPON, PRESENTED_BY, nativeFor } from './sponsors';
 
 const PAGES = ['Log in', 'Create your account', 'Enter your passcode', 'Dashboard', 'Send money', 'other'];
@@ -17,7 +17,7 @@ const BANK =
 function loudTexts(): string[] {
   const texts = LOUD.flatMap((a) => [a.title, a.body, a.cta]);
   texts.push(...CLOSE_ASKS, PRESENTED_BY, BALANCE_SPONSOR, COUPON.title, COUPON.body);
-  for (let n = 0; n <= 8; n++) texts.push(retryText(n));
+  for (let n = 0; n <= 8; n++) texts.push(retryText(n), modemText(n), toolbarText(n));
   return texts;
 }
 

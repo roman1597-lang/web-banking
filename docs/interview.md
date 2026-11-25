@@ -507,3 +507,10 @@ questions an interviewer would ask about it, with the answer.
 - **"How do you prove only the banner talks bank?"** `parody.test.ts` runs a list of bank words (fee, balance, transfer, savings, money...) over every text outside the banner, the gag texts included, and fails on any hit. A ₪ price is allowed: it is a shop's price, not a bank's.
 - **"How do you test a tone?"** His pick was full burlesque. The test turns that into a rule it can check: every non-bank title is in capitals and ends in !!! or ?!?. A dry ad added later fails CI instead of slipping in.
 - **"Why two arrays instead of one?"** Before, `BANNERS = ADS.slice(0, 16)` cut one list by position, so adding one ad early in it would silently push another into the skyscrapers. Now the bank/web-junk line is written into the code. `ADS` stays, as the two joined, for the tests that read every ad.
+
+## `feat/y2k-clickable-junk`: a modem booster and a toolbar that act out their joke (D111, WB-91, 2026-11-25)
+
+- **What:** two more gags. In `gags.ts`, `modemSpeed`/`modemText` (each BOOST steps down `MODEM_SPEEDS`, ending at a carrier pigeon) and `toolbarText` (each toolbar takes 20% of the website). `AdGags.tsx` draws them: the modem reuses `lineGag`; `ToolbarGag` stacks one bar per press in a small white "browser" box. The modem is the 3rd pop-up; the toolbar is the left skyscraper's first ad.
+- **"Why did the skyscraper need a change?"** Skyscrapers rotate every 12 s. Without `onPlay={slot.hold}`, a press would be wiped out mid-joke when the ad rotated away. The banner already had it; the page test presses twice, waits 12 s, and the toolbar count is still there.
+- **"Why stop the pigeon instead of wrapping round?"** `Math.min` clamps the step, so the 99th press shows the same last speed; a `%` would loop back to a fast 56k and kill the joke. A CI test presses past the end.
+- **"Is a stack of bars new motion?"** No. A bar appears only on a press, with no animation and no timer, which keeps your 2026-11-23 rule that only the ticker, the "NEW!" blink and the piggy move.
