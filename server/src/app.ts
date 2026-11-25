@@ -20,6 +20,7 @@ import type { Mailer } from './mailer';
 // Each router function is a real value (code) imported from its file.
 import { accountRoutes } from './routes/account';
 import { authRoutes } from './routes/auth';
+import { healthRoutes } from './routes/health';
 import { transferRoutes } from './routes/transfers';
 import type { Store } from './store/store';
 
@@ -59,6 +60,7 @@ export function createApp(deps: Deps): Express {
   app.use('/api', authRoutes(deps));
   app.use('/api', accountRoutes(deps));
   app.use('/api', transferRoutes(deps));
+  app.use('/api', healthRoutes()); // D121: needs no deps
   // Anything no route answered (D96): JSON, like every other error.
   // Express runs middleware in order; a request reaches this one only if no
   // route above replied. `_req`, `_res` start with `_` = "unused parameter".
