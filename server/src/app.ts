@@ -23,6 +23,7 @@ import { authRoutes } from './routes/auth';
 import { healthRoutes } from './routes/health';
 import { transferRoutes } from './routes/transfers';
 import type { Store } from './store/store';
+import { trustSetting } from './trusted-proxies';
 
 // "Deps" = dependencies: everything the app needs from outside. Passing them
 // in (dependency injection) lets tests swap each one for a fake.
@@ -43,9 +44,10 @@ export function createApp(deps: Deps): Express {
   // Remove the "X-Powered-By: Express" header, which tells attackers the
   // framework.
   app.disable('x-powered-by');
-  // D119: `trust proxy` = a number of hops makes `req.ip` the address that
-  // many proxies back in X-Forwarded-For (0 = the socket's own address).
-  app.set('trust proxy', deps.config.trustProxyHops ?? 0);
+  // D119, WB-112: `trust proxy` decides which X-Forwarded-For address is
+  // `req.ip`: a hop count, or Render's and Cloudflare's ranges in production
+  // (`trusted-proxies.ts`). 0 = the socket's own address.
+  app.set('trust proxy', trustSetting(deps.config.trustProxy ?? 0));
   // D7, before anything reads the request: CORS answers preflights and
   // adds the Access-Control-* headers (errors included, so the client can
   // read their code); the Origin check stops a foreign POST before its body

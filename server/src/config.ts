@@ -28,9 +28,10 @@ export interface Config {
   /** The one origin the client runs on (D7), e.g. https://app.example.com:
    * CORS allows it, and a POST from any other origin gets 403. */
   appOrigin: string;
-  /** Proxies to believe in X-Forwarded-For (D119); absent = 0, none.
+  /** Proxies to believe in X-Forwarded-For (D119): a hop count, or
+   * 'render' = Render's and Cloudflare's ranges (WB-112); absent = 0.
    * `?` = optional: test configs may leave it out. */
-  trustProxyHops?: number;
+  trustProxy?: number | 'render';
 }
 
 /** True when `text` is exactly an origin as a browser sends it in the
@@ -208,13 +209,17 @@ export function loadSettings(env: NodeJS.ProcessEnv): ServerSettings {
   if (production && secure !== 'true') {
     throw new Error('COOKIE_SECURE must be true in production');
   }
-  // D119: Render puts one proxy in front of the app. Unset = 1 there, 0 on
-  // a laptop. `true` is refused on purpose: it believes the left-most
-  // address, which the caller writes. `/^[0-3]$/` = one digit, 0 to 3.
-  const hops = env.TRUST_PROXY_HOPS ?? (production ? '1' : '0');
-  if (!/^[0-3]$/.test(hops)) {
+  // D119, WB-112: unset = 'render' in production (trust Render's and
+  // Cloudflare's proxies by range: a hop count fits only one path), 0 on a
+  // laptop. A set count wins, e.g. 1 for one local proxy. `true` is refused
+  // on purpose: it believes the left-most address, which the caller writes.
+  // `/^[0-3]$/` = one digit, 0 to 3.
+  const hops = env.TRUST_PROXY_HOPS;
+  if (hops !== undefined && !/^[0-3]$/.test(hops)) {
     throw new Error('TRUST_PROXY_HOPS must be a whole number from 0 to 3');
   }
+  const trustProxy =
+    hops !== undefined ? Number(hops) : production ? 'render' : 0;
   // D112: checked last, so the errors above still come first.
   const mail = loadMail(env);
   // `secureCookies: secure === 'true'` turns the text into a real boolean.
@@ -227,7 +232,7 @@ export function loadSettings(env: NodeJS.ProcessEnv): ServerSettings {
     jwtSecret,
     secureCookies: secure === 'true',
     appOrigin,
-    trustProxyHops: Number(hops),
+    trustProxy,
     port,
     mongoUri,
     ...(seed ? { seed } : {}),
