@@ -417,8 +417,9 @@ check in section 5 cover classic only.
   - **No ad shows twice at once:** banners and skyscrapers have pools of
     their own, and the skyscrapers walk theirs left on even places,
     right on odd ones.
-- **Ads that act out their joke (his ask, 2026-11-23, WB-79; two more on
-  his pick 2026-11-25, WB-91;** rules in
+- **Ads that act out their joke (his ask, 2026-11-23, WB-79; the toolbar
+  on his pick 2026-11-25, WB-91; none in the bottom-right pop-up since
+  WB-94, his pick 2026-11-25: only its [X] works, and it closes at once;** rules in
   `gags.ts`, drawn by `AdGags.tsx`). Every control is a real button with
   its own name; only a press changes anything (no timer, nothing new
   moves), and a banner or skyscraper you press stops rotating until its
@@ -430,9 +431,6 @@ check in section 5 cover classic only.
 | Punch the piggy (Login banner) | the piggy is a button; the 3rd punch wins "an expired PDA voucher", and the fee counts every punch (₪2.50 x n) |
 | Your call is important to us (Dashboard banner) | "Press 1 for a human" moves you 2 places back in the queue, with a new hold line each time |
 | Instant transfers (Send money banner) | a progress bar in business days: each "Make it instant" buys a tenth of a day for one more fee; 50 fees and it arrives |
-| PSST!!! WANNA BUY SOMETHING?!? (1st pop-up, "Totally Legit Deals"; replaced the Error/Retry window, his ask 2026-11-25, WB-93) | a man in a long coat: each "SHOW ME MORE" shows his next sketchy deal (a watch nobody can name, a CD burned by his cousin, beachfront land under water); his last line: the watch was yours |
-| CLOSING ADS TAKES CONFIRMING!!! (2nd pop-up) | its [X] asks "Are you sure?" three times; the 3rd "Yes" closes it, and "No, I love ads" (confirmshaming) keeps it |
-| DOUBLE YOUR MODEM SPEED!!! (3rd pop-up) | each "BOOST!!!" slows the modem a step: 28.8k, 14.4k, 9600, 2400 and 300 baud, then a carrier pigeon, where it stays |
 | FREE TOOLBAR!!! (left skyscraper, first) | each "INSTALL!!!" stacks one more toolbar over a small browser window; each takes a fifth of the website, and at five it is gone |
 
 - **Scam pop-ups (his pick, 2026-11-24, WB-83;** copy in `scams.ts`,

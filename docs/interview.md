@@ -520,3 +520,9 @@ questions an interviewer would ask about it, with the answer.
 - **What:** the bottom-right pop-up's first ad is now "PSST!!! WANNA BUY SOMETHING?!?" in a "Totally Legit Deals" window. `DEALS` and `dealText` in `gags.ts` replace the Retry errors; `AdGags.tsx` draws it with the existing `lineGag` and a "SHOW ME MORE" button.
 - **"Why remove the Retry gag instead of keeping it next to the new one?"** His ask replaced it. Its errors, `retryText` and its tests are gone in the same PR, so no code is left that nothing uses. It also ends the audit's worry (WB-83 item 2): a fake "Error" window with "Retry" on the page whose real 500 offers Retry.
 - **"How does the punchline land?"** The deals are a list clamped at its last line, as the modem is: the first deal sells a watch, and the last says the watch was yours. A CI test checks that order.
+
+## `feat/y2k-popup-no-clicks`: nothing to click in the pop-up but its [X] (D111, WB-94, 2026-11-25)
+
+- **What:** the bottom-right pop-up's 3 clickable jokes are gone: the coat's deals (#116), the modem's BOOST (#115) and the Confirm ad's 3x "Are you sure?" on its [X] (#98). Their rules in `gags.ts`, their drawing in `AdGags.tsx`, `useConfirmClose`, the unused `Ad.window` field and their tests went with them.
+- **"How do you prove it is not clickable?"** A page test walks every pop-up ad in turn and asserts the window holds exactly one button, named "Close pop-up ad", and that one press closes it. A CI test asserts no pop-up ad carries a gag.
+- **"Why delete the code instead of just not using it?"** Code nothing calls still costs a reader time and still has to compile. Narrowing the `Gag` type made the compiler point at every leftover: `GAGS` would not compile with an entry the type no longer has.

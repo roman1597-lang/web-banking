@@ -1,11 +1,11 @@
 // D111: the Y2K theme's parody ads. Only the banner jokes about the bank
 // (his pick 2026-11-25, WB-91): satire of the "revolutionary" bank, dry and
 // specific since WB-79 (fees, fine print, consent, loyalty, hype). Every
-// other ad is loud parody of 1999 web junk. Seven ads act out their joke
-// (gags.ts). Every product is made up, and nothing links anywhere.
+// other ad is loud parody of 1999 web junk. Four ads act out their joke
+// (gags.ts), none in the pop-up (WB-94). Every product is made up, and nothing links anywhere.
 import type { Gag } from './gags';
 
-export type Ad = { title: string; body: string; cta: string; gag?: Gag; window?: string };
+export type Ad = { title: string; body: string; cta: string; gag?: Gag };
 
 const ad = (title: string, body: string, cta: string): Ad => ({ title, body, cta });
 /** An ad whose body acts out its joke (AdGags.tsx) instead of a text. */
@@ -47,11 +47,8 @@ export const TOWERS: Ad[] = [
 /** Every banner and skyscraper ad. */
 export const ADS = [...BANNERS, ...TOWERS];
 
-/** The pop-up's own pool, shouted too: the coat, Confirm and the modem act first. */
+/** The pop-up's own pool, shouted too; nothing in it acts (WB-94). */
 export const POPUPS: Ad[] = [
-  { ...acts('PSST!!! WANNA BUY SOMETHING?!?', 'coat'), window: 'Totally Legit Deals' },
-  { ...ad('CLOSING ADS TAKES CONFIRMING!!!', 'Every [X] is double-checked!!! Then triple-checked!!!', 'UNDERSTOOD'), gag: 'confirm', window: 'Confirm' },
-  { ...acts('DOUBLE YOUR MODEM SPEED!!!', 'modem'), window: 'Modem Booster 2000' },
   ad('FLYING WAFFLES 3D SCREENSAVER!!!', 'Breakfast flies across your screen in 256 colors!!! Only 48 MB (2 days on 56k)!!!', 'DOWNLOAD'),
   ad('DOWNLOAD MORE RAM!!!', 'Your computer gets 64 MB faster!!! Legal, says our lawyer!!! He is our CEO!!!', 'GET RAM'),
   ad('QUICK SURVEY!!!', 'How did you like our last pop-up?!? Rate it from 1 to 5 pop-ups!!!', 'RATE IT'),
