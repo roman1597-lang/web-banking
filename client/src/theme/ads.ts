@@ -47,9 +47,9 @@ export const TOWERS: Ad[] = [
 /** Every banner and skyscraper ad. */
 export const ADS = [...BANNERS, ...TOWERS];
 
-/** The pop-up's own pool, shouted too: Error, Confirm and the modem act first. */
+/** The pop-up's own pool, shouted too: the coat, Confirm and the modem act first. */
 export const POPUPS: Ad[] = [
-  { ...acts('ERROR 404: FUN NOT FOUND!!!', 'retry'), window: 'Error' },
+  { ...acts('PSST!!! WANNA BUY SOMETHING?!?', 'coat'), window: 'Totally Legit Deals' },
   { ...ad('CLOSING ADS TAKES CONFIRMING!!!', 'Every [X] is double-checked!!! Then triple-checked!!!', 'UNDERSTOOD'), gag: 'confirm', window: 'Confirm' },
   { ...acts('DOUBLE YOUR MODEM SPEED!!!', 'modem'), window: 'Modem Booster 2000' },
   ad('FLYING WAFFLES 3D SCREENSAVER!!!', 'Breakfast flies across your screen in 256 colors!!! Only 48 MB (2 days on 56k)!!!', 'DOWNLOAD'),

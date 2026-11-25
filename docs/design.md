@@ -430,7 +430,7 @@ check in section 5 cover classic only.
 | Punch the piggy (Login banner) | the piggy is a button; the 3rd punch wins "an expired PDA voucher", and the fee counts every punch (₪2.50 x n) |
 | Your call is important to us (Dashboard banner) | "Press 1 for a human" moves you 2 places back in the queue, with a new hold line each time |
 | Instant transfers (Send money banner) | a progress bar in business days: each "Make it instant" buys a tenth of a day for one more fee; 50 fees and it arrives |
-| ERROR 404: FUN NOT FOUND!!! (1st pop-up) | "Retry" only brings another error: 403, 408, 418, 503, then round again |
+| PSST!!! WANNA BUY SOMETHING?!? (1st pop-up, "Totally Legit Deals"; replaced the Error/Retry window, his ask 2026-11-25, WB-93) | a man in a long coat: each "SHOW ME MORE" shows his next sketchy deal (a watch nobody can name, a CD burned by his cousin, beachfront land under water); his last line: the watch was yours |
 | CLOSING ADS TAKES CONFIRMING!!! (2nd pop-up) | its [X] asks "Are you sure?" three times; the 3rd "Yes" closes it, and "No, I love ads" (confirmshaming) keeps it |
 | DOUBLE YOUR MODEM SPEED!!! (3rd pop-up) | each "BOOST!!!" slows the modem a step: 28.8k, 14.4k, 9600, 2400 and 300 baud, then a carrier pigeon, where it stays |
 | FREE TOOLBAR!!! (left skyscraper, first) | each "INSTALL!!!" stacks one more toolbar over a small browser window; each takes a fifth of the website, and at five it is gone |
