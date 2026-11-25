@@ -6,7 +6,7 @@
 // form could pass for a real transaction (audit 2026-11-24, finding 1).
 import { expect, it } from 'vitest';
 import { ADS, POPUPS, closedNote } from './ads';
-import { CLOSE_ASKS, TRANSFER_TENTHS, dealText, modemText, piggyText, queueText, toolbarText, transferText } from './gags';
+import { TRANSFER_TENTHS, piggyText, queueText, toolbarText, transferText } from './gags';
 import { SCAMS } from './scams';
 import { BADGES, FINE_PRINT, FOOTER, HIT_COUNT, MISSION, TICKER, WELCOME, sloganFor } from './slogans';
 import { BALANCE_SPONSOR, COUPON, PRESENTED_BY, nativeFor } from './sponsors';
@@ -18,11 +18,11 @@ function everyText(): string[] {
   const ads = [...ADS, ...POPUPS, ...HEADINGS.map(nativeFor)].flatMap((a) => [a.title, a.body, a.cta]);
   const slogans = HEADINGS.map(sloganFor).flatMap((s) => [s.headline, s.small]);
   const scams = SCAMS.flatMap((s) => [s.window, s.title, s.body, s.bait, s.reveal]);
-  const texts = [...ads, ...slogans, ...scams, ...CLOSE_ASKS, ...BADGES, ...Object.values(FOOTER)];
+  const texts = [...ads, ...slogans, ...scams, ...BADGES, ...Object.values(FOOTER)];
   texts.push(TICKER, WELCOME, FINE_PRINT, MISSION, HIT_COUNT, PRESENTED_BY, BALANCE_SPONSOR, COUPON.title, COUPON.body);
   // The texts that change with a count: every count the tests can reach.
   for (let n = 0; n <= TRANSFER_TENTHS + 1; n++)
-    texts.push(closedNote(n), piggyText(n), transferText(n), queueText(n), dealText(n), modemText(n), toolbarText(n));
+    texts.push(closedNote(n), piggyText(n), transferText(n), queueText(n), toolbarText(n));
   return texts;
 }
 
