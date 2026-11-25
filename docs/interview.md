@@ -619,3 +619,11 @@ questions an interviewer would ask about it, with the answer.
 - **"How does the scroll reveal work?"** An IntersectionObserver tells the hook when 15% of the panel is in view; the hook sets `seen` and CSS draws the slide. It stops watching after one reveal, and without IntersectionObserver the panel counts as seen.
 - **"Why is the card first in the HTML but on the right?"** Screen readers and the Tab key follow the HTML order, and the form is the page's task; CSS grid `order` moves the panel left on wide screens only.
 - **"How do you keep marketing copy honest?"** `brand.test.ts` rejects claims a demo cannot back (insurance, interest, %, security) and checks the one number it states: the 6-digit passcode.
+
+## `fix/rollback-gives-up-logged`: the D93 rollback warns when it gives up (WB-43, #139, 2026-11-25)
+
+- **What:** when a passcode mail fails, `rollBackUnsentCode` undoes the sign-up with compare-and-set (write only if the version is unchanged). After 3 lost races it used to give up silently; now it logs one warning, without the email.
+- **"Why not retry forever?"** Each lost race means another request wrote first; an unbounded loop can spin under load. Three tries, then a log line, is bounded and visible.
+- **"What does the user see when it gives up?"** The unsent code stays, so a resend waits out the 60 s window (D10). Rare: a verify try must win the race three times in a row.
+- **"Why `Pick<Store, ...>`?"** The function uses two store calls, so it asks for two. The test passes a two-call fake, no database; any full `Store` still fits.
+- **"Why no email in the log?"** Logs are copied, kept and read by more people than the database; personal data stays out.

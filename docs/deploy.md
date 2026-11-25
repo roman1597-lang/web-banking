@@ -27,7 +27,8 @@ delivers only to the Resend account's own address (his pick).
 
 1. Database Access: a new user (for example `webbank-prod`), a generated
    password, and the role `readWrite` on the database `webbanking-prod`
-   only (Atlas's "Specific Privileges" [UNVERIFIED name]).
+   only: expand "Specific Privileges" and pick it there (Atlas docs, "Add
+   Database Users"), not a "Built-in Role", which covers every database.
 2. Network Access: add `0.0.0.0/0` (Render's free tier has no fixed IP).
 3. The connection string, with `/webbanking-prod` before the `?`, is
    `MONGODB_URI` in step 4.
@@ -63,8 +64,11 @@ Needs PR #124 merged first (CI on `main`).
    (no `/api`: the client adds it). A change needs a new deployment.
 3. Domain `app.rk-ledger.dynv6.net`: a `CNAME` at `app` to the value the
    Domains page shows; a `TXT` at `_vercel` only if it asks.
-4. Previews are off in `client/vercel.json` (#125). Push any branch once:
-   no preview should appear; if one does, `**` did not match [UNVERIFIED].
+4. Previews are off in `client/vercel.json` (#125): `"**": false` stops
+   every branch and `"main": true` wins for `main`, since a branch that
+   matches a `true` rule deploys (Vercel docs, `git.deploymentEnabled`,
+   minimatch syntax). `**`, unlike `*`, matches `feat/x` (minimatch 10.2.6,
+   2026-11-25). Live check: push any branch once; no preview appears.
 
 ## 6. Checks (the done-when)
 
