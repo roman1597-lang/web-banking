@@ -7,17 +7,19 @@
 import { expect, test } from '@playwright/test';
 
 const env = process.env;
+const DEPLOYED = env.E2E_DEPLOYED === '1';
 const SENDER = env.E2E_SENDER_EMAIL ?? 'sender@example.com';
 const RECEIVER = env.E2E_RECEIVER_EMAIL ?? 'receiver@example.com';
 const PASSWORD = env.E2E_SENDER_PASSWORD ?? 'e2e seed password only';
-// `{n}` -> the time in ms: a new address per run, never resent within 60 s.
-const SIGNUP = env.E2E_SIGNUP_EMAIL ?? 'e2e-{n}@example.com';
 
 // "₪5,432.10" -> 543210: digits only, no float (D4).
 const agorot = (text: string | null) => Number((text ?? '').replace(/[^\d]/g, ''));
 
 test('sign up reaches the passcode step (rows 1a, 2a)', async ({ page }) => {
-  const email = SIGNUP.replace('{n}', String(Date.now()));
+  // Deployed mail reaches only his Resend address, once (D112, D123): he
+  // checks sign-up there by hand; a run here would get 500 or 409.
+  test.skip(DEPLOYED, 'deployed: sign-up is checked by hand (D113)');
+  const email = `e2e-${Date.now()}@example.com`;
   await page.goto('/signup');
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill('a long e2e password');
