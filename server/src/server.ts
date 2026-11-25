@@ -55,6 +55,8 @@ async function main(): Promise<void> {
       secureCookies: settings.secureCookies,
       // D7: the client's origin, for CORS and the Origin check.
       appOrigin: settings.appOrigin,
+      // D119: how many proxies sit in front (1 on Render).
+      trustProxyHops: settings.trustProxyHops,
     },
   });
   // Start accepting HTTP connections on the port. The arrow function is a

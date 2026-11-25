@@ -28,6 +28,9 @@ export interface Config {
   /** The one origin the client runs on (D7), e.g. https://app.example.com:
    * CORS allows it, and a POST from any other origin gets 403. */
   appOrigin: string;
+  /** Proxies to believe in X-Forwarded-For (D119); absent = 0, none.
+   * `?` = optional: test configs may leave it out. */
+  trustProxyHops?: number;
 }
 
 /** True when `text` is exactly an origin as a browser sends it in the
@@ -163,8 +166,21 @@ export function loadSettings(env: NodeJS.ProcessEnv): ServerSettings {
   }
   // Production cookies are Secure (HTTPS only), so the app must be https.
   // `startsWith` is safe here: the check above made it a whole origin.
-  if (env.NODE_ENV === 'production' && !appOrigin.startsWith('https://')) {
+  const production = env.NODE_ENV === 'production';
+  if (production && !appOrigin.startsWith('https://')) {
     throw new Error('APP_ORIGIN must be an https:// origin in production');
+  }
+  // D120: production runs on HTTPS only, so a cookie without Secure is a
+  // mistake there, never a choice (WB-43). Refuse to start.
+  if (production && secure !== 'true') {
+    throw new Error('COOKIE_SECURE must be true in production');
+  }
+  // D119: Render puts one proxy in front of the app. Unset = 1 there, 0 on
+  // a laptop. `true` is refused on purpose: it believes the left-most
+  // address, which the caller writes. `/^[0-3]$/` = one digit, 0 to 3.
+  const hops = env.TRUST_PROXY_HOPS ?? (production ? '1' : '0');
+  if (!/^[0-3]$/.test(hops)) {
+    throw new Error('TRUST_PROXY_HOPS must be a whole number from 0 to 3');
   }
   // `secureCookies: secure === 'true'` turns the text into a real boolean.
   // `...(seed ? { seed } : {})` is the spread operator: it copies the fields
@@ -176,6 +192,7 @@ export function loadSettings(env: NodeJS.ProcessEnv): ServerSettings {
     jwtSecret,
     secureCookies: secure === 'true',
     appOrigin,
+    trustProxyHops: Number(hops),
     port,
     mongoUri,
     ...(seed ? { seed } : {}),
