@@ -1,4 +1,4 @@
-// D7 (2026-11-22, exports/123): the client runs on app.<domain> (Vercel),
+// D7 (2026-11-22, exports/123): the client runs on app.<domain> (static site),
 // the API on api.<domain> (Render). One site, so the SameSite=Lax login
 // cookies still ride on fetch; two origins, so the browser asks CORS first.
 // The API answers CORS for exactly one origin, APP_ORIGIN, with credentials.

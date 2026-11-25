@@ -1,4 +1,4 @@
-// D7 (2026-11-22): the client runs on app.<domain> (Vercel), the API on
+// D7 (2026-11-22): the client runs on app.<domain> (static site), the API on
 // api.<domain> (Render). Two ORIGINS (scheme + host + port differ), one
 // SITE (same registrable domain): the SameSite=Lax login cookies still ride
 // on fetch, but the browser asks CORS before it lets the page read an

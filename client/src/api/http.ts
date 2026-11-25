@@ -1,5 +1,5 @@
 // The client's one way to call the API. D7 (2026-11-22): the page runs on
-// app.<domain> (Vercel), the API on api.<domain> (Render). Two origins, one
+// app.<domain>, the API on api.<domain>, both on Render. Two origins, one
 // site: VITE_API_BASE_URL prefixes every call, and `credentials: 'include'`
 // makes fetch send the httpOnly login cookies to the other origin. In
 // development it is unset: relative /api URLs go through the Vite proxy.

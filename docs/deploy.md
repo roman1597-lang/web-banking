@@ -17,37 +17,57 @@ delivers only to the Resend account's own address (his pick).
    address. Anyone else's sign-up gets 500 and rolls back.
 3. The E2E's receiver (step 6) is made with the admin script (D123).
 
-## 2. dynv6 zone (D7, `exports/126`)
+## 2. dynv6 zone (D7, `exports/126`): done 2026-11-25
 
-1. Claim the zone `rk-ledger.dynv6.net` (done 2026-11-25).
-2. Steps 4 and 5 add `api` and `app` as `CNAME` records; remove any `AAAA`
-   record on those names (`exports/126`).
-3. `dynv6.net` is on the Public Suffix List (checked 2026-11-25), so
+1. In the zone `rk-ledger.dynv6.net`: Records, Add Record, type `CNAME`.
+
+   | Name | Data |
+   |---|---|
+   | `api` | `web-banking-api-kfnw.onrender.com.` |
+   | `app` | `web-banking-app.onrender.com.` |
+
+   End each target with a dot. Without it, dynv6 reads the target as a
+   name inside the zone and saves `...onrender.com.rk-ledger.dynv6.net.`,
+   which Render cannot verify. No `AAAA` record on either name
+   (`exports/126`): the zone has none.
+2. `dynv6.net` is on the Public Suffix List (checked 2026-11-25), so
    `rk-ledger.dynv6.net` is a site of its own: `app.` and `api.` are
    same-site (the `Lax` cookies work), and certificate rate limits count
    this zone only, not every dynv6 user.
+3. Some networks block it. A FortiGuard web filter answered 403 "Web
+   Filter Violation", category Dynamic DNS, behind its own certificate
+   (2026-11-25). Check the site from an open network, such as a phone on
+   mobile data.
 
-## 3. Atlas (D114)
+## 3. Atlas (D114): done 2026-11-25
 
-1. Database Access: a new user (for example `webbank-prod`), a generated
-   password, and the role `readWrite` on the database `webbanking-prod`
-   only: expand "Specific Privileges" and pick it there (Atlas docs, "Add
-   Database Users"), not a "Built-in Role", which covers every database.
-2. Network Access: add `0.0.0.0/0` (Render's free tier has no fixed IP).
+1. Database Access: user `webbank-prod`, a generated password, and the
+   role `readWrite` on the database `webbanking-prod` only: expand
+   "Specific Privileges" and pick it there (Atlas docs, "Add Database
+   Users"), not a "Built-in Role", which covers every database.
+2. Network Access (his pick, not `0.0.0.0/0`): his home IP and Render's
+   Frankfurt outbound ranges `74.220.51.0/24` and `74.220.59.0/24` (the
+   API's page, Connect, "Outbound IP Addresses"). Another region, or new
+   ranges from Render, means new entries here. Keep the list narrow: the
+   dev database user is `atlasAdmin`.
 3. The connection string, with `/webbanking-prod` before the `?`, is
-   `MONGODB_URI` in step 4.
+   `MONGODB_URI` in step 4. Local copies, never committed:
+   `~/.config/web-banking/prod-mongodb-uri` (mode 600) and
+   `server/prod.env` (git-ignored, for step 6).
 
-## 4. Render: the API (D115, D116, D118, D121)
+## 4. Render: the API (D115, D116, D118, D121): done 2026-11-25
 
-PR #124 merged 2026-11-25: CI and gitleaks now run on every push to `main`.
-
-1. New Web Service from the GitHub repo; language Docker; Root Directory
-   empty (the repo root); Dockerfile Path `./Dockerfile`; instance Free.
-2. Environment (`openssl rand -base64 32` for each key, two different):
+1. Web Service `web-banking-api` (`srv-dc3fl8mq1p3s738o4hig`) from the
+   GitHub repo: language Docker; Root Directory empty; Dockerfile Path
+   `./Dockerfile`; instance Free; region Frankfurt.
+2. Environment, set by hand in the dashboard. The Render plugin's
+   `update_environment_variables` writes each value into the agent's
+   transcript, so no secret goes through it. Check a value by its length,
+   never by showing it.
 
    | Name | Value |
    |---|---|
-   | `PASSCODE_KEY`, `JWT_SECRET` | two different random keys |
+   | `PASSCODE_KEY`, `JWT_SECRET` | two different random keys, 32+ characters |
    | `MONGODB_URI` | step 3's string |
    | `APP_ORIGIN` | `https://app.rk-ledger.dynv6.net` |
    | `COOKIE_SECURE` | `true` |
@@ -55,7 +75,12 @@ PR #124 merged 2026-11-25: CI and gitleaks now run on every push to `main`.
    | `MAIL_FROM` | `Web Banking <onboarding@resend.dev>` |
 
    `NODE_ENV=production` is set in the image; Render sets `PORT`;
-   `TRUST_PROXY_HOPS` stays unset (1 in production, D119).
+   `TRUST_PROXY_HOPS` stays unset (1 in production, D119). A missing or
+   weak value stops the start, and the log names it: the first deploy
+   stopped on `PASSCODE_KEY must be 32 or more characters`, a save with
+   one mail key on `Set both RESEND_API_KEY and MAIL_FROM, or neither`.
+   The server connects to MongoDB before it listens (D16), so its
+   `API on ...` line proves `MONGODB_URI` and step 3's list.
 3. Health Check Path `/api/health`. Auto-Deploy: "After CI Checks Pass".
    Settings, Build, Build Filters: add these as Included Paths, the
    `.dockerignore` allowlist plus the two build files. Every other change
@@ -75,37 +100,49 @@ PR #124 merged 2026-11-25: CI and gitleaks now run on every push to `main`.
    server/tsconfig.build.json
    server/src/**
    ```
-4. Custom domain `api.rk-ledger.dynv6.net`: a `CNAME` at `api` to the
-   `<service>.onrender.com` name. Once it is verified, turn the
-   `onrender.com` subdomain off.
+4. Custom domain `api.rk-ledger.dynv6.net`, the `api` record of step 2.
+   Verify; a first try can fail while resolvers still remember the name
+   as missing (the zone's negative TTL is 180 s): Retry Verification.
+   The certificate follows on the same page. Then Settings, Render
+   Subdomain, Disable (Render asks for a typed phrase):
+   `web-banking-api-kfnw.onrender.com` now answers 404, so the API has
+   one public name.
 
-## 5. Vercel: the pages (D7, D117)
+## 5. Render: the pages (D7, a static site since 2026-11-25)
 
-1. Import the repo; Root Directory `client`; framework Vite.
+Vercel's sign-up asks for a phone number, so the pages moved to a Render
+static site (his pick). `client/vercel.json` is gone, and D117 is moot:
+the static site's PR previews are off.
+
+1. Static Site `web-banking-app` (`srv-dc3fo2jm8hqs73914f3g`): Root
+   Directory empty; Build Command
+   `npm ci -w client && npm run build -w client`; Publish Directory
+   `client/dist`.
 2. Environment: `VITE_API_BASE_URL` = `https://api.rk-ledger.dynv6.net`
-   (no `/api`: the client adds it). A change needs a new deployment.
-3. Domain `app.rk-ledger.dynv6.net`: a `CNAME` at `app` to the value the
-   Domains page shows; a `TXT` at `_vercel` only if it asks.
-4. Previews are off in `client/vercel.json` (#125): `"**": false` stops
-   every branch and `"main": true` wins for `main`, since a branch that
-   matches a `true` rule deploys (Vercel docs, `git.deploymentEnabled`,
-   minimatch syntax). `**`, unlike `*`, matches `feat/x` (minimatch 10.2.6,
-   2026-11-25). Live check: push any branch once; no preview appears.
-5. Optional: Build and Deployment, Root Directory, the "Skip deployment"
-   switch: a commit that changes only `server/` then builds nothing here.
-   A `docs/` change still builds, since `docs/` is outside the npm
-   workspaces (Vercel docs, "Skipping unaffected projects").
+   (no `/api`: the client adds it). Vite writes it into the bundle at
+   build time, so a change needs a new deploy.
+3. Redirects/Rewrites: source `/*`, destination `/index.html`, action
+   Rewrite. `/dashboard` is no file, so the site answers `index.html`,
+   and React Router reads the URL.
+4. Auto-Deploy "After CI Checks Pass"; Build Filters, Included Paths:
+   `client/**`, `package.json`, `package-lock.json`.
+5. Custom domain `app.rk-ledger.dynv6.net`, the `app` record of step 2.
+   Its `onrender.com` name stays on, but calls from it fail: the API's
+   CORS answers only `APP_ORIGIN`.
 
 ## 6. Checks (the done-when)
 
+Run them from an open network (step 2.3).
+
 1. In a browser: sign up with your address, the passcode arrives,
    dashboard, transfer.
-2. The receiver: from `server/`, after `npm run build`, with step 3's
-   string in a git-ignored `server/prod.env` (`MONGODB_URI=...`):
+2. The receiver `e2e-receiver@example.com` exists (2026-11-25). To make
+   another: from `server/`, after `npm run build`, with step 3's string
+   in `server/prod.env` (`MONGODB_URI=...`):
    `node --env-file=prod.env dist/src/admin/add-receiver-cli.js <email>`
    (prints `created`; a rerun prints `exists`). Fill
-   `client/e2e/deployed.env` from its `.example` (you as the sender); from
-   `client/`, twice: `E2E_DEPLOYED=1 npx playwright test`.
+   `client/e2e/deployed.env` from its `.example` (you as the sender);
+   from `client/`, twice: `E2E_DEPLOYED=1 npx playwright test`.
 3. Proxy check (D119): after 20 wrong logins from your Wi-Fi, a login from
    your phone's mobile data must still get an answer, not 429.
 4. Before the repo turns public (D23): a gitleaks scan of every ref,

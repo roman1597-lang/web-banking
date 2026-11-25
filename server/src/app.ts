@@ -65,7 +65,7 @@ export function createApp(deps: Deps): Express {
   // Express runs middleware in order; a request reaches this one only if no
   // route above replied. `_req`, `_res` start with `_` = "unused parameter".
   // `next(new ApiError(...))` passes a 404 error on to the error handler.
-  // The client's pages are Vercel's job (D7), so every path is API or 404.
+  // The pages are the static site's job (D7): every path is API or 404.
   app.use((_req, _res, next) =>
     next(new ApiError(404, 'NOT_FOUND', 'There is no such route.')),
   );
