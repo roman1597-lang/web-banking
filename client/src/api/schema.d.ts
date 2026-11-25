@@ -4,6 +4,30 @@
  */
 
 export interface paths {
+    "/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The API is up
+         * @description D121. Render calls it before it moves traffic to a new deploy, and
+         *     the deployed E2E polls it while a sleeping free instance wakes
+         *     (D118). It reads nothing and needs no login. The server connects
+         *     to MongoDB before it listens (D16), so an answer means the start
+         *     passed every check.
+         */
+        get: operations["getHealth"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/signup": {
         parameters: {
             query?: never;
@@ -256,6 +280,10 @@ export interface components {
              */
             createdAt: string;
         };
+        Health: {
+            /** @enum {string} */
+            status: "ok";
+        };
         Account: {
             email: components["schemas"]["Email"];
             phone: components["schemas"]["Phone"];
@@ -387,6 +415,39 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    getHealth: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The process is up */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Health"];
+                };
+            };
+            /**
+             * @description Any other method on this path, such as `POST /health`, gets
+             *     `NOT_FOUND` (D96).
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            default: components["responses"]["Unexpected"];
+        };
+    };
     signUp: {
         parameters: {
             query?: never;

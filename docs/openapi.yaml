@@ -22,7 +22,9 @@ info:
       `Lax`); one with no `Origin` (curl, Postman) passes.
 servers:
   - url: http://localhost:3000/api
-    description: Local dev server; the deployed URL is added in phase 6
+    description: Local dev server
+  - url: https://api.rk-ledger.dynv6.net/api
+    description: Deployed API on Render (D7, phase 6)
 security:
   - accessCookie: []
 tags:
@@ -32,7 +34,38 @@ tags:
     description: Balance and recent transactions
   - name: Transfers
     description: Sending money to another user
+  - name: Health
+    description: Whether the API process is up, for the host's checks
 paths:
+  /health:
+    get:
+      tags: [Health]
+      summary: The API is up
+      description: |
+        D121. Render calls it before it moves traffic to a new deploy, and
+        the deployed E2E polls it while a sleeping free instance wakes
+        (D118). It reads nothing and needs no login. The server connects
+        to MongoDB before it listens (D16), so an answer means the start
+        passed every check.
+      operationId: getHealth
+      security: []
+      responses:
+        '200':
+          description: The process is up
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+        '404':
+          description: |
+            Any other method on this path, such as `POST /health`, gets
+            `NOT_FOUND` (D96).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        default:
+          $ref: '#/components/responses/Unexpected'
   /auth/signup:
     post:
       tags: [Auth]
@@ -514,6 +547,13 @@ components:
           type: string
           format: date-time
           example: '2026-11-13T09:30:00Z'
+    Health:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [ok]
     Account:
       type: object
       required: [email, phone, balanceAgorot, transactions]
