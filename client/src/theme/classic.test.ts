@@ -26,7 +26,8 @@ const glass = over([255, 255, 255], GLASS_ALPHA, aurora);
 
 it('keeps every text at 4.5:1 or more, on white and on the darkest glass', () => {
   for (const bg of [toRgb('#ffffff'), glass])
-    for (const ink of [INK.text, INK.muted, INK.primary]) expect(contrast(toRgb(ink), bg), ink).toBeGreaterThanOrEqual(4.5);
+    // success: received amounts; error: field messages. MUI's own (#2e7d32, #d32f2f) fall to ~4:1 on the glass.
+    for (const ink of Object.values(INK)) expect(contrast(toRgb(ink), bg), ink).toBeGreaterThanOrEqual(4.5);
   // White button text on both ends of the button's gradient.
   for (const stop of [INK.primary, INK.primaryDark]) expect(contrast([255, 255, 255], toRgb(stop))).toBeGreaterThanOrEqual(4.5);
 });
