@@ -1,5 +1,6 @@
 // D111: the theme switch on the signed-out card swaps the MUI theme and
-// remembers the pick across a reload. Run once (D109).
+// remembers the pick across a reload. Run once (D109). Classic's primary
+// is indigo #4f46e5 since WB-102 (his pick 2026-11-25; was MUI's #1976d2).
 import { useTheme } from '@mui/material/styles';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it } from 'vitest';
@@ -27,12 +28,12 @@ function renderCard() {
 
 it('switches to Y2K and back, and saves each pick', () => {
   renderCard();
-  expect(screen.getByTestId('primary').textContent).toBe('#1976d2');
+  expect(screen.getByTestId('primary').textContent).toBe('#4f46e5');
   fireEvent.click(screen.getByRole('button', { name: "Party like it's 1999" }));
   expect(screen.getByTestId('primary').textContent).toBe('#000080');
   expect(localStorage.getItem(STORAGE_KEY)).toBe('y2k');
   fireEvent.click(screen.getByRole('button', { name: 'Back to 2026' }));
-  expect(screen.getByTestId('primary').textContent).toBe('#1976d2');
+  expect(screen.getByTestId('primary').textContent).toBe('#4f46e5');
   expect(localStorage.getItem(STORAGE_KEY)).toBe('classic');
 });
 

@@ -16,7 +16,7 @@ export function AuthCard(props: {
   children: ReactNode;
 }) {
   return (
-    <Box sx={{ minHeight: '100vh', bgcolor: 'background.default', pt: 10 }}>
+    <Box sx={{ minHeight: '100vh', bgcolor: 'background.default', pt: 10, px: 2 }}>
       <Y2kTop slogan={sloganFor(props.heading)} />
       <Y2kAds page={props.heading} />
       <Paper variant="outlined" sx={{ maxWidth: 480, mx: 'auto', p: 4 }}>

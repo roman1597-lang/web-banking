@@ -113,6 +113,8 @@ board had no Retry and told the user to check the list first.
   ₪4,200.00.
 
 Colours: MUI's default light palette, so phase 5 needs no theme changes.
+Since WB-102 the classic look has its own colours and type (section 7);
+the table below is the boards' palette.
 
 | Use | Colour |
 |---|---|
@@ -486,6 +488,36 @@ check in section 5 cover classic only.
 - **Motion limits** (`motion.ts`): nothing flashes more than 3 times a
   second (WCAG 2.3.1, seizure risk; `motion.test.ts`), and under
   `prefers-reduced-motion` nothing moves.
+
+## 7. The classic look, polished (WB-102, his picks 2026-11-25)
+
+Sections 1-5 still set the pages, texts and errors; this section sets the
+look (`client/src/theme/classic.ts`). The boards in `docs/design/` keep
+the layout and the texts, not the colours.
+
+- **Glass over an aurora (his pick: light):** cards are frosted white
+  glass (72% white, 20 px blur, 20 px corners, a soft shadow) over three
+  pastel lights (indigo, sky, violet) on `#f6f7fb`; the app bar is glass
+  too.
+- **Type:** the device's own UI font (SF Pro, Segoe UI, Roboto), tight
+  headings, buttons in sentence case; the balance in an ink-to-indigo
+  gradient.
+- **Colours:** text `#0f172a`, muted `#475569`, primary indigo `#4f46e5`
+  to `#4338ca`, success `#166534`, error `#b91c1c`, field border
+  `#7c8799`.
+- **Contrast:** every ink keeps 4.5:1 and field borders 3:1 on the
+  darkest spot the glass can make; MUI's own green, red and field grey
+  fall to about 4:1, 3.9:1 and 1.7:1 there (`classic.test.ts` computes it).
+- **Motion (his pick: CSS, no library):** cards rise in (0.6 s), table
+  rows follow 40 ms apart, buttons lift on hover and press in on a click,
+  fields glow on focus, the aurora drifts (24 s, there and back). All of
+  it sits inside `prefers-reduced-motion: no-preference`, so under
+  `reduce` nothing moves (`classic.test.ts`; checked in Chrome).
+- **Phones:** no sideways scroll on any page at 375, 768, 1366 or 1920
+  px; on a phone the app bar hides the email, the balance card wraps, and
+  a signed amount never breaks.
+- auto-picked (low): the system font stack, not a web font: no new
+  dependency and no font download.
 
 ## Auto-picked (low)
 

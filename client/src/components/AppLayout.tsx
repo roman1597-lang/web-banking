@@ -44,18 +44,21 @@ export function AppLayout(props: {
       <AppBar position="static" elevation={0}>
         <Toolbar>
           <Box sx={{ flexGrow: 1 }}>
-            <Typography variant="h6">Web Banking</Typography>
+            <Typography variant="h6" noWrap>
+              Web Banking
+            </Typography>
             <PresentedBy />
           </Box>
+          {/* Phones hide the email: the brand, switch and Log out fill 375 px. */}
           {props.email && (
-            <Typography variant="body2" sx={{ mr: 2 }}>
+            <Typography variant="body2" sx={{ mr: 2, display: { xs: 'none', sm: 'block' } }}>
               {props.email}
             </Typography>
           )}
           <Box sx={{ mr: 1 }}>
             <ThemeToggle />
           </Box>
-          <Button color="inherit" variant="outlined" onClick={logOut}>
+          <Button color="inherit" variant="outlined" onClick={logOut} sx={{ whiteSpace: 'nowrap', flexShrink: 0 }}>
             Log out
           </Button>
         </Toolbar>

@@ -1,13 +1,10 @@
-// D111: the two MUI themes. classic = MUI's default light theme, the one
-// the docs/design boards use (design.md, section 3). y2k = a parody of the
-// 2000s web: Windows 98 grey bevels, a navy title bar, a starfield, Comic
-// Sans and Times. CSS gradients draw it all, so no image files ship.
+// D111: the two MUI themes. classic (classic.ts) is the default: since
+// WB-102 glass over a pastel aurora. y2k = a parody of the 2000s web:
+// Windows 98 grey bevels, a navy title bar, a starfield, Comic Sans and
+// Times. CSS gradients draw it all, so no image files ship.
 import { createTheme } from '@mui/material/styles';
 
-export const classicTheme = createTheme({
-  // design.md's page background; the layouts paint it (was grey.100).
-  palette: { background: { default: '#f5f5f5' } },
-});
+export { classicTheme } from './classic';
 
 const SERIF = '"Times New Roman", Times, serif';
 const BEVEL = '2px outset #dfdfdf'; // a raised Windows 98 button edge
