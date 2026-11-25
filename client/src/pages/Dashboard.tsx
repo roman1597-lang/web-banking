@@ -28,7 +28,7 @@ function Frame(props: { email: string | null; balance: ReactNode; list: ReactNod
     <AppLayout email={props.email} page="Dashboard">
       <Paper
         variant="outlined"
-        sx={{ p: 4, mb: 4, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}
+        sx={{ p: { xs: 3, sm: 4 }, mb: 4, display: 'flex', flexWrap: 'wrap', gap: 2, alignItems: 'center', justifyContent: 'space-between' }}
       >
         <div>
           <Typography variant="body2" color="text.secondary">
@@ -41,7 +41,7 @@ function Frame(props: { email: string | null; balance: ReactNode; list: ReactNod
           Send money
         </Button>
       </Paper>
-      <Paper variant="outlined" sx={{ p: 4 }}>
+      <Paper variant="outlined" sx={{ p: { xs: 2, sm: 4 } }}>
         <Typography variant="h6" component="h2" sx={{ mb: 2 }}>
           Recent transactions
         </Typography>
@@ -86,7 +86,8 @@ export function Dashboard() {
               {/* Signed for the viewer (D37): received is green. */}
               <TableCell
                 align="right"
-                sx={{ color: t.amountAgorot > 0 ? 'success.main' : 'text.primary' }}
+                // nowrap: a sign never parts from its amount on a phone
+                sx={{ color: t.amountAgorot > 0 ? 'success.main' : 'text.primary', whiteSpace: 'nowrap' }}
               >
                 {formatShekels(t.amountAgorot, { signed: true })}
               </TableCell>
