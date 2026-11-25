@@ -1,5 +1,6 @@
 // D111: the Y2K theme's parody ads: a 468x60 banner, two 120x600
-// skyscrapers from 1280 px wide, a Windows 98 pop-up, and a scam pop-up
+// skyscrapers from 1280 px wide, a pop-up dressed as an ad of today
+// (PopUpAd.tsx, WB-94), and a scam pop-up
 // (ScamAd.tsx, his pick 2026-11-24, WB-83). Every ad has a
 // working [X], and every closed ad comes back with the next one (see
 // useRecurringAd); the pop-up counts the closes and mocks you for them.
@@ -8,8 +9,10 @@
 // Classic draws nothing.
 import { Box } from '@mui/material';
 import { useState } from 'react';
-import { BANNERS, POPUPS, TOWERS, TOWER_STARTS, TOWER_STRIDE, adAt, bannerStart, closedNote } from './ads';
+import { BANNERS, TOWERS, TOWER_STARTS, TOWER_STRIDE, adAt, bannerStart, closedNote } from './ads';
 import { AdBody, BEVEL, CloseX, LABEL } from './AdParts';
+import { PopUpAd } from './PopUpAd';
+import { popAt } from './popups';
 import { useThemeName } from './ThemeMode';
 import { ScamAd } from './ScamAd';
 import { useRecurringAd } from './useRecurringAd';
@@ -90,31 +93,18 @@ function Skyscraper(props: Slot & { start: number; side: 'left' | 'right' }) {
   );
 }
 
-/** A Windows 98 window. An <aside>, not a dialog: it blocks nothing.
- * Each comeback sits a little further up and left, like a new window.
- * Nothing in it is clickable but its [X] (his pick 2026-11-25, WB-94). */
+/** An ad of today (his picks 2026-11-25, WB-94), drawn by PopUpAd.tsx.
+ * An <aside>, not a dialog: it blocks nothing. Each comeback sits a little
+ * further up and left. 220 px wide as before: at a real ad's 300 px it
+ * would reach the Transfer form on screens under ~1,140 px. Nothing in
+ * it is clickable but its [X]. */
 function PopUp(props: Slot & { closes: number }) {
   const slot = useRecurringAd(false, props.onClosed);
-  const ad = adAt(POPUPS, 0, slot.turn);
   if (!slot.open) return null;
   const offset = 16 + (slot.turn % 3) * 24;
-  const note = closedNote(props.closes);
   return (
-    <Box
-      component="aside"
-      aria-label="Pop-up ad"
-      sx={{ position: 'fixed', right: offset, bottom: offset, width: 220, zIndex: 1200, bgcolor: '#c0c0c0', border: BEVEL }}
-    >
-      <Box
-        sx={{ display: 'flex', alignItems: 'center', px: 1, color: '#ffffff', fontWeight: 700, background: 'linear-gradient(90deg, #000080, #1084d0)' }}
-      >
-        <Box sx={{ flexGrow: 1 }}>Special offer</Box>
-        <CloseX label="Close pop-up ad" onClose={slot.close} />
-      </Box>
-      <Box sx={{ p: 2, textAlign: 'center' }}>
-        {note && <Box sx={{ fontSize: 11, color: '#ff0000', mb: 1 }}>{note}</Box>}
-        <AdBody ad={ad} dark />
-      </Box>
+    <Box component="aside" aria-label="Pop-up ad" sx={{ position: 'fixed', right: offset, bottom: offset, width: 220, zIndex: 1200 }}>
+      <PopUpAd ad={popAt(slot.turn)} note={closedNote(props.closes)} onClose={slot.close} />
     </Box>
   );
 }

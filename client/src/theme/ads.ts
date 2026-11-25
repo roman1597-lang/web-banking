@@ -1,8 +1,9 @@
 // D111: the Y2K theme's parody ads. Only the banner jokes about the bank
 // (his pick 2026-11-25, WB-91): satire of the "revolutionary" bank, dry and
 // specific since WB-79 (fees, fine print, consent, loyalty, hype). Every
-// other ad is loud parody of 1999 web junk. Four ads act out their joke
-// (gags.ts), none in the pop-up (WB-94). Every product is made up, and nothing links anywhere.
+// skyscraper ad is loud parody of 1999 web junk; the pop-up's ads of
+// today live in popups.ts (WB-94). Four ads act out their joke (gags.ts).
+// Every product is made up, and nothing links anywhere.
 import type { Gag } from './gags';
 
 export type Ad = { title: string; body: string; cta: string; gag?: Gag };
@@ -46,13 +47,6 @@ export const TOWERS: Ad[] = [
 
 /** Every banner and skyscraper ad. */
 export const ADS = [...BANNERS, ...TOWERS];
-
-/** The pop-up's own pool, shouted too; nothing in it acts (WB-94). */
-export const POPUPS: Ad[] = [
-  ad('FLYING WAFFLES 3D SCREENSAVER!!!', 'Breakfast flies across your screen in 256 colors!!! Only 48 MB (2 days on 56k)!!!', 'DOWNLOAD'),
-  ad('DOWNLOAD MORE RAM!!!', 'Your computer gets 64 MB faster!!! Legal, says our lawyer!!! He is our CEO!!!', 'GET RAM'),
-  ad('QUICK SURVEY!!!', 'How did you like our last pop-up?!? Rate it from 1 to 5 pop-ups!!!', 'RATE IT'),
-];
 
 /** The ad `turn` steps of `stride` after `start`, wrapping round the pool. */
 export function adAt(pool: Ad[], start: number, turn: number, stride = 1): Ad {

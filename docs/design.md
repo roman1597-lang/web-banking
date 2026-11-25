@@ -396,16 +396,16 @@ check in section 5 cover classic only.
   linking nowhere. **Only the banner jokes about the bank** (his pick
   2026-11-25, WB-91): 16 dry, specific ads in sentence case about fees,
   fine print, consent, loyalty schemes and hype, as WB-79 asked ("Free
-  checking\*: looking at your balance is ₪3 a look"). Every other ad (8
-  skyscraper ads, 6 pop-ups, the ads inside the pages) is loud parody of
-  1999 web junk: a title in capitals ending in !!! or ?!?, a made-up
+  checking\*: looking at your balance is ₪3 a look"). The 8 skyscraper
+  ads and the ads inside the pages are loud parody of 1999 web junk: a title in capitals ending in !!! or ?!?, a made-up
   product ("FREE CURSORS!!!", "THE WHOLE INTERNET ON CD-ROM!!!", "IS
   YOUR TOASTER Y2K READY?!?"), no bank word and no web address
-  (`parody.test.ts`).
+  (`parody.test.ts`). The pop-up sells like an ad of today (below).
   - **Slots:** a 468x60 banner per page; two 120x600 skyscrapers at
-    the page's edges from 1280 px, below the tickers; a Windows 98
-    pop-up, bottom right, and the scam pop-up, bottom left, each 220 px
-    wide. On Transfer neither covers the Amount field or Send at 1280,
+    the page's edges from 1280 px, below the tickers; a pop-up dressed
+    as an ad of today, bottom right, and the scam pop-up (Windows 98),
+    bottom left, each 220 px wide (a real corner ad is 300 px: at that
+    width the pop-up would reach the Transfer form under ~1,140 px). On Transfer neither covers the Amount field or Send at 1280,
     1366, 1440 or 1920 px, in any of the pop-up's 3 spots: the form is
     410 px wide (WB-84, Playwright, 2026-11-24). Each is an `<aside>` with its own name
     ("Banner ad"), not a dialog: it blocks nothing.
@@ -417,6 +417,18 @@ check in section 5 cover classic only.
   - **No ad shows twice at once:** banners and skyscrapers have pools of
     their own, and the skyscrapers walk theirs left on even places,
     right on odd ones.
+- **The pop-up: ads of today (his picks 2026-11-25, WB-94;** copy in
+  `popups.ts`, drawn by `PopUpAd.tsx`). Six ads of the 2010s-2020s, each
+  in its own look on a white, flat, rounded card: 2 clickbait boxes
+  ("Doctors hate this local man's trick for sleeping 9 hours in 6"), 2
+  shop listings (a struck-out price, "-93%", "Only 3 left in stock!",
+  "Offer ends in 09:59 (every day since 2019)") and 2 sponsored posts
+  ("@totally_not_a_doctor", "Paid partnership"). Topics: miracle cures,
+  beauty and clickbait. Each labels itself ("Sponsored", "Ad",
+  "Paid partnership"), as real ads must. Nothing in it is a button or a
+  link but its ✕; emoji stand in for product photos (`aria-hidden`), and
+  prices are whole agorot shown unsigned. Tests: `popups.test.ts` (CI);
+  `Y2kAds.test.tsx` checks every text shows and the ✕ is the only button.
 - **Ads that act out their joke (his ask, 2026-11-23, WB-79; the toolbar
   on his pick 2026-11-25, WB-91; none in the bottom-right pop-up since
   WB-94, his pick 2026-11-25: only its [X] works, and it closes at once;** rules in
