@@ -44,7 +44,8 @@ deployed E2E logs in as two real test accounts, passwords in a git-ignored
 local file; its sign-up uses an address he owns. D114 Atlas: access list
 `0.0.0.0/0` + a prod-only database and a user with rights to it alone.
 D115 Render deploys "After CI Checks Pass"; CI also runs on push to `main`;
-Vercel deploys `main` only. Auto-picked (no viable alternative): D116
+Vercel deploys `main` only. D112 (his Q1 a) Resend, domain = the dynv6
+zone; production requires its key (Render blocks SMTP). Auto-picked (no viable alternative): D116
 Dockerfile at the repo root (`npm ci` needs the root lockfile); D119 trust
 proxy = 1 hop, checked on the deploy; D120 production refuses
 `COOKIE_SECURE` other than true (WB-43). Auto-picked (low): D117 Vercel
@@ -55,7 +56,6 @@ Open, each decided when its phase starts (★ = recommended):
 
 | # | Decision | Before |
 |---|---|---|
-| D112 | Production mail API (D3; Render blocks SMTP): ★ Resend, domain in the dynv6 zone / Brevo | 6 |
 | D18 | One chat or two: ★ one, phase 9 replaces 8 / two | 8 |
 | D19 | LLM data and traces: ★ own data, Langfuse Cloud / self-hosted | 8 |
 | D20 | OpenAI model: ★ cheapest that passes the evals / strongest | 8 |
@@ -86,10 +86,10 @@ receive money; signing up again resends the code.
 
 ## Phase 6 - Deploy, phase 10's image first (phase 5's list: `git show 4bbc14a:PROGRESS.md`; open there: WB-74, WB-87)
 
-- [x] Learning file `exports/159`; kickoff D113-D122, D54 (2026-11-25); D112 open
+- [x] Learning file `exports/159`; kickoff D112-D122, D54 (2026-11-25)
 - [x] Config: trust proxy (D119), production forces Secure cookies (D120) (#121: `proxy.test.ts`, `config.test.ts`)
 - [ ] `GET /api/health` (D121, #122: `health.test.ts`); Docker image (D116, D122, #123): `docker build` + Postman wait for Docker here
-- [ ] CI on push to `main` (D115, #124 waits for "merge #124"); mail API sender (D112); MIT `LICENSE` (D54, #125)
+- [ ] CI on push to `main` (D115, #124 waits for "merge #124"); Resend mailer (D112, #127: `mailer-resend.test.ts`; live send waits for the domain); MIT `LICENSE` (D54, #125)
 - [ ] Hosts: dynv6 records, Render, Vercel (previews off, D117, #125: check `**` on the first branch), Atlas prod user (D114)
 - [ ] Deployed E2E with two real accounts (D113, D118); repo public after a full-history gitleaks scan (D23)
 
