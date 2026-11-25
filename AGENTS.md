@@ -8,7 +8,8 @@ tracks them and holds the Decisions table; a rule below names its row (D4).
 ## Stack
 
 React + TypeScript + Material UI in `client/`, Node.js + Express in
-`server/`, MongoDB + Mongoose. Passcodes go out by email (Nodemailer, D3).
+`server/`, MongoDB + Mongoose. Passcodes go out by email: Ethereal through
+Nodemailer in dev (D3, D67), Resend's HTTPS API when deployed (D112).
 
 ## Commands
 
