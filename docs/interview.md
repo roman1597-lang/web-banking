@@ -598,3 +598,24 @@ questions an interviewer would ask about it, with the answer.
 
 - **What:** in deployed mode the sign-up test is skipped with its reason; the sender is his own account.
 - **"Why skip instead of deleting it?"** Locally it still runs and proves rows 1a and 2a. The skip names why, so the report shows "1 skipped" with the reason, not a silent gap.
+
+## `feat/y2k-popup-hooks`: six clickbait layouts for the Y2K pop-up (D111, WB-101, #135, 2026-11-25)
+
+- **What:** his ask, "don't show 3 items in a boring way": each of the 6 pop-up ads gets a layout of its own and a real clickbait trick (a spotlight story with a red circle, a 2x2 grid, a fake video, a before/after split, a stamped shop ad, a flash-sale shop ad). Copy in `popups.ts`, layouts in `PopUpLooks.tsx`, the window in `PopUpAd.tsx`.
+- **"How do you add a layout without breaking the others?"** `PopAd` is a discriminated union on `look`: each layout has its own typed fields, and `if (ad.look === 'video')` narrows the type, so a missing field is a compile error, not a blank box.
+- **"How do decorations stay away from screen readers?"** The circle, arrows, play button and emoji are `aria-hidden`; every word a user should hear is real text, and the page test checks each one shows.
+- **"Why split the file?"** D99 caps a file at 150 lines of code (`PopUpAd.tsx` reached 153); the window and the six layouts were separate concerns anyway.
+
+## `feat/classic-glass-theme`: frosted glass over a pastel aurora, with quiet motion (WB-102, #136, 2026-11-25)
+
+- **What:** `classic.ts`: glass cards and app bar over three pastel lights, the system UI font, indigo gradient buttons, cards that rise in, table rows 40 ms apart, hover lift, press, focus glow and a drifting aurora; no sideways scroll at 375 px.
+- **"How do you honour reduced motion?"** Every animation, transition and transform sits inside `@media (prefers-reduced-motion: no-preference)`: motion is opt-in. A CI test walks the theme object and fails on any motion outside that query.
+- **"Glass is see-through: how do you know text stays readable?"** The test stacks the three lights at full strength, puts the glass on top and computes WCAG contrast for every ink. MUI's own green and red fell to about 4:1 there, so the theme uses darker ones.
+- **"Why no web font?"** The system stack (SF Pro, Segoe UI, Roboto) needs no download and no new dependency.
+
+## `feat/classic-brand-panel`: a brand panel beside the sign-in card (WB-102, #137, 2026-11-25)
+
+- **What:** Log in and Sign up show a headline, a lead and 3 features on glass tiles beside the card (classic only), sliding in on scroll via `useReveal.ts`.
+- **"How does the scroll reveal work?"** An IntersectionObserver tells the hook when 15% of the panel is in view; the hook sets `seen` and CSS draws the slide. It stops watching after one reveal, and without IntersectionObserver the panel counts as seen.
+- **"Why is the card first in the HTML but on the right?"** Screen readers and the Tab key follow the HTML order, and the form is the page's task; CSS grid `order` moves the panel left on wide screens only.
+- **"How do you keep marketing copy honest?"** `brand.test.ts` rejects claims a demo cannot back (insurance, interest, %, security) and checks the one number it states: the 6-digit passcode.
