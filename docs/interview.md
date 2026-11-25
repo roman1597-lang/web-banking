@@ -572,3 +572,17 @@ questions an interviewer would ask about it, with the answer.
 
 - **What:** an MIT `LICENSE`; `vercel.json` deploys `main` only.
 - **"Why turn previews off?"** A preview's URL is another origin than `APP_ORIGIN`, so CORS refuses its API calls (D7): it could never log in.
+
+## `feat/resend-mailer`: passcodes over Resend's API (D112, #127, 2026-11-25)
+
+- **What:** `createResendMailer` POSTs each passcode to `api.resend.com/emails` with a 10 s timeout; `RESEND_API_KEY` + `MAIL_FROM` pick it, and production refuses to start without them. Dev keeps Ethereal.
+- **"Why not keep Nodemailer and SMTP?"** Render's free tier blocks ports 25, 465 and 587, so SMTP cannot leave the machine; an HTTPS API on port 443 can.
+- **"What happens when Resend is down?"** The mailer throws (non-2xx or timeout), so sign-up's rollback (D93) deletes the new account and the user can retry at once. A live check with a fake key: Resend answered 401, sign-up gave 500 twice, never 409.
+- **"How do you test it without sending mail?"** The mailer takes `fetch` as a parameter (dependency injection); the test passes a fake that records the URL, headers and body.
+- **"Why does the error name only the status?"** Error messages reach logs; the key and the user's address must not.
+
+## `feat/e2e-deployed`: the E2E path on the deployed site (D113, D118, #128, 2026-11-25)
+
+- **What:** `E2E_DEPLOYED=1` skips the local servers, reads real accounts from the git-ignored `client/e2e/deployed.env`, and polls `/api/health` before the tests.
+- **"Why not fall back to the seed users?"** Production refuses them (D98); a silent fallback would fail later with a confusing 401. An empty setting stops the run at once with its name.
+- **"Why poll instead of a longer test timeout?"** The wake-up happens once per run, before any test; a global setup waits for that condition, and each test keeps its normal timeout.
