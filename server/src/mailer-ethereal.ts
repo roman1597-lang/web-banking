@@ -1,12 +1,12 @@
 // Dev mail (D67): Nodemailer's Ethereal test inbox accepts the mail and
 // never delivers it; the server log prints a preview link per mail.
-// Deployed mail goes through an email API over HTTPS (D3, phase 6).
+// Deployed mail goes through Resend's HTTPS API (D112, mailer-resend.ts).
 
 // Nodemailer = the Node library that sends email over SMTP. A *default*
 // import (no braces) takes the package's main export and names it here.
 import nodemailer from 'nodemailer';
-// `import type` = the Mailer shape only; nothing is loaded at runtime.
-import type { Mailer } from './mailer';
+// `type Mailer` = the shape only; `passcodeMail` = the shared subject + text.
+import { passcodeMail, type Mailer } from './mailer';
 
 // Builds a Mailer. It is async because creating the test account is a
 // network call to the Ethereal service. The return type `Promise<Mailer>`
@@ -35,9 +35,8 @@ export async function createEtherealMailer(): Promise<Mailer> {
         from: 'Web Banking <no-reply@web-banking.invalid>',
         // `to,` is short for `to: to` (the address passed in).
         to,
-        subject: 'Your web banking passcode',
-        // Backticks = template literal: `${code}` is replaced by its value.
-        text: `Your passcode is ${code}. It expires in 5 minutes.`,
+        // `...` spreads the object: adds its `subject` and `text` fields.
+        ...passcodeMail(code),
       });
       // Ethereal never delivers; instead it gives a web link where you can view
       // the mail. `||` = "if the left side is falsy (undefined/false/''), use

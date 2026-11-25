@@ -1,6 +1,6 @@
 // How a passcode reaches the user (D3, D67). Tests inject a fake that
 // records each code; dev sends through Nodemailer's Ethereal
-// (mailer-ethereal.ts).
+// (mailer-ethereal.ts), the deployed API through Resend (mailer-resend.ts).
 
 // An `interface` describes a SHAPE: which methods an object must have. It
 // has no code and vanishes at runtime. Any object with this method counts as
@@ -14,4 +14,14 @@ export interface Mailer {
   // `Promise<void>` = it is async (the mail takes time) and returns nothing
   // useful. If sending fails, the Promise rejects (throws for `await`).
   sendPasscode(to: string, code: string): Promise<void>;
+}
+
+/** The passcode mail's subject and text, shared by both real mailers
+ * (Ethereal in dev, Resend deployed, D112). 5 minutes = D10's lifetime. */
+export function passcodeMail(code: string): { subject: string; text: string } {
+  return {
+    subject: 'Your web banking passcode',
+    // Backticks = template literal: `${code}` is replaced by its value.
+    text: `Your passcode is ${code}. It expires in 5 minutes.`,
+  };
 }

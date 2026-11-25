@@ -13,6 +13,11 @@ const env = {
   // Never dialled: loadSettings only checks its scheme.
   MONGODB_URI: 'mongodb://127.0.0.1:1/never-used',
 };
+// The Resend mailer's settings (D112), which production requires.
+const mail = {
+  RESEND_API_KEY: 're_test_only_not_a_key',
+  MAIL_FROM: 'Test <passcode@a.test>',
+};
 
 describe('APP_ORIGIN (D7)', () => {
   it('unset: the Vite dev server, http://localhost:5173', () => {
@@ -46,7 +51,7 @@ describe('APP_ORIGIN (D7)', () => {
       loadSettings({ ...prod, APP_ORIGIN: 'http://app.bank.test' }),
     ).toThrow(/https/);
     const ok = 'https://app.bank.test';
-    const secure = { ...prod, APP_ORIGIN: ok, COOKIE_SECURE: 'true' };
+    const secure = { ...prod, ...mail, APP_ORIGIN: ok, COOKIE_SECURE: 'true' };
     expect(loadSettings(secure).appOrigin).toBe(ok);
   });
 });
@@ -59,7 +64,7 @@ describe('COOKIE_SECURE in production (D120)', () => {
     expect(() => loadSettings(prod)).toThrow(/COOKIE_SECURE/);
     const off = { ...prod, COOKIE_SECURE: 'false' };
     expect(() => loadSettings(off)).toThrow(/COOKIE_SECURE/);
-    const on = { ...prod, COOKIE_SECURE: 'true' };
+    const on = { ...prod, ...mail, COOKIE_SECURE: 'true' };
     expect(loadSettings(on).secureCookies).toBe(true);
   });
 });
@@ -70,6 +75,7 @@ describe('TRUST_PROXY_HOPS (D119)', () => {
     expect(loadSettings(env).trustProxyHops).toBe(0);
     const prod = {
       ...env,
+      ...mail,
       NODE_ENV: 'production',
       APP_ORIGIN: 'https://a.test',
       COOKIE_SECURE: 'true',
@@ -86,5 +92,41 @@ describe('TRUST_PROXY_HOPS (D119)', () => {
         /TRUST_PROXY_HOPS/,
       );
     }
+  });
+});
+
+// D112: the Resend mailer's two settings; none = Ethereal (dev only).
+describe('RESEND_API_KEY and MAIL_FROM (D112)', () => {
+  it('none in dev: no mail settings, so Ethereal', () => {
+    expect(loadSettings(env).mail).toBeUndefined();
+  });
+
+  it('both: Resend; one alone or a bad value stops the start', () => {
+    expect(loadSettings({ ...env, ...mail }).mail).toEqual({
+      apiKey: mail.RESEND_API_KEY,
+      from: mail.MAIL_FROM,
+    });
+    const { RESEND_API_KEY: key, MAIL_FROM: from } = mail;
+    expect(() => loadSettings({ ...env, RESEND_API_KEY: key })).toThrow(
+      /MAIL_FROM/,
+    );
+    expect(() => loadSettings({ ...env, MAIL_FROM: from })).toThrow(
+      /RESEND_API_KEY/,
+    );
+    // A key from another service, or a sender with no address.
+    const wrongKey = { ...env, ...mail, RESEND_API_KEY: 'sk_live_abc' };
+    expect(() => loadSettings(wrongKey)).toThrow(/RESEND_API_KEY/);
+    const noAddress = { ...env, ...mail, MAIL_FROM: 'Web Banking' };
+    expect(() => loadSettings(noAddress)).toThrow(/MAIL_FROM/);
+  });
+
+  it('production needs them: Render blocks the SMTP Ethereal uses', () => {
+    const prod = {
+      ...env,
+      NODE_ENV: 'production',
+      APP_ORIGIN: 'https://a.test',
+      COOKIE_SECURE: 'true',
+    };
+    expect(() => loadSettings(prod)).toThrow(/RESEND_API_KEY/);
   });
 });
