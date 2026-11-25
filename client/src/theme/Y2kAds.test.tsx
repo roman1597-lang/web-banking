@@ -7,7 +7,7 @@ import { MemoryRouter, Routes } from 'react-router';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { appRoutes } from '../App';
 import { fakeFetch } from '../test-utils';
-import { ADS, POPUPS } from './ads';
+import { ADS, POPUPS, TOWERS, TOWER_STARTS } from './ads';
 import { CLOSE_ASKS, piggyText, queueText, retryText, transferText } from './gags';
 import { STORAGE_KEY } from './mode';
 import { AD_SECONDS } from './motion';
@@ -45,7 +45,7 @@ it('Y2K Login: banner, two skyscrapers and a pop-up, each with an [X]', () => {
   localStorage.setItem(STORAGE_KEY, 'y2k');
   renderAt('/login');
   expect(screen.getByText('Punch the piggy, win a prize')).toBeTruthy();
-  expect(screen.getByText('Is your money Y2K ready?')).toBeTruthy();
+  expect(screen.getByText(TOWERS[TOWER_STARTS[1]!]!.title)).toBeTruthy(); // the right skyscraper's first
   expect(screen.getByText(POPUPS[0]!.title)).toBeTruthy();
   for (const name of ['Close banner ad', 'Close pop-up ad'])
     expect(screen.getByRole('button', { name })).toBeTruthy();
@@ -100,8 +100,8 @@ it('pop-ups: Retry brings another error; Confirm asks about its own [X] 3 times'
   localStorage.setItem(STORAGE_KEY, 'y2k');
   fakeAdTimers();
   renderAt('/login');
-  press('Retry savings search');
-  press('Retry savings search');
+  press('Retry fun search');
+  press('Retry fun search');
   expect(screen.getByText(retryText(2))).toBeTruthy();
   press('Close pop-up ad'); // the Error pop-up closes at once
   wait(AD_SECONDS.comeback);

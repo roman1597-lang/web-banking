@@ -91,7 +91,7 @@ export const GAGS: Record<Exclude<Gag, 'confirm'>, (props: GagProps) => ReactNod
   piggy: PiggyGag,
   transfer: TransferGag,
   queue: lineGag(queueText, 'Press 1 for a human'),
-  retry: lineGag(retryText, 'Retry', 'Retry savings search'),
+  retry: lineGag(retryText, 'Retry', 'Retry fun search'),
 };
 
 /** When `on`, the [X] asks CLOSE_ASKS in turn and "No" keeps the ad: the

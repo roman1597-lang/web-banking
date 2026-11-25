@@ -8,7 +8,7 @@ const PAGES = ['Log in', 'Create your account', 'Enter your passcode', 'Dashboar
 
 it('gives each page its own native ad, and a default anywhere else', () => {
   expect(new Set(PAGES.map((p) => nativeFor(p).title)).size).toBe(5);
-  expect(nativeFor('constructor').title).toBe('YOUR AD COULD BE HERE');
+  expect(nativeFor('constructor').title).toBe('YOUR AD COULD BE HERE!!!');
 });
 
 it('never writes an ad like a transaction amount (a signed ₪ sum)', () => {

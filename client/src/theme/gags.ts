@@ -36,21 +36,21 @@ export function queueText(presses: number): string {
 }
 
 const ERRORS = [
-  'Error 402: Payment required to retry.',
-  'Error 409: Your savings conflict with our fees.',
-  "Error 418: I'm a teapot. Still no savings.",
-  'Error 503: Savings unavailable since 1999.',
+  'Error 403: Fun is forbidden!!!',
+  'Error 408: Fun timed out!!! Please hold!!!',
+  "Error 418: I'm a teapot!!! Still no fun!!!",
+  'Error 503: Fun unavailable since 1999!!!',
 ];
 
-/** Retry never finds the savings: each try brings the next error. */
+/** Retry never finds the fun: each try brings the next error. */
 export function retryText(tries: number): string {
-  if (tries === 0) return 'Would you like to buy some?';
+  if (tries === 0) return 'Would you like to download some?';
   return `${ERRORS[(tries - 1) % ERRORS.length]} (try ${tries})`;
 }
 
 /** The Confirm pop-up's [X] asks these in turn; the 3rd "Yes" closes it. */
 export const CLOSE_ASKS = [
-  'Are you sure you want to close this ad?',
-  'Are you sure you are sure? This ad has feelings.',
-  'Final answer? Closed ads are not covered by deposit insurance.',
+  'ARE YOU SURE you want to close this ad?!?',
+  'Are you SURE you are sure?!? This ad has FEELINGS!!!',
+  'FINAL ANSWER?!? Closed ads go to ad heaven!!!',
 ];
