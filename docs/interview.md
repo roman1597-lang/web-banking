@@ -586,3 +586,15 @@ questions an interviewer would ask about it, with the answer.
 - **What:** `E2E_DEPLOYED=1` skips the local servers, reads real accounts from the git-ignored `client/e2e/deployed.env`, and polls `/api/health` before the tests.
 - **"Why not fall back to the seed users?"** Production refuses them (D98); a silent fallback would fail later with a confusing 401. An empty setting stops the run at once with its name.
 - **"Why poll instead of a longer test timeout?"** The wake-up happens once per run, before any test; a global setup waits for that condition, and each test keeps its normal timeout.
+
+## `feat/admin-add-receiver`: the deployed receiver, made verified (D123, #132, 2026-11-25)
+
+- **What:** `addReceiver(store, email)` creates one verified account with a random password nobody knows; `add-receiver-cli.ts` runs it against a real database, with `MONGODB_URI` from the environment.
+- **"Why not just sign the receiver up?"** Resend refused the dynv6 domain ("free public domains"), so the app mails from Resend's test sender, which delivers only to the account owner's address. A second account can never get its passcode.
+- **"Isn't this the seed users again, which production refuses (D98)?"** It is a deliberate, narrower exception: one named account per run, with a password nobody holds, so no one can log in as it. The seed users share a known password and start with the server.
+- **"How is a rerun safe?"** `swapAccount(email, undefined, next)` writes only if no account exists; otherwise it returns false and the script prints `exists`, leaving the balance untouched.
+
+## `test/e2e-deployed-no-signup`: the deployed E2E skips sign-up (D113, #133, 2026-11-25)
+
+- **What:** in deployed mode the sign-up test is skipped with its reason; the sender is his own account.
+- **"Why skip instead of deleting it?"** Locally it still runs and proves rows 1a and 2a. The skip names why, so the report shows "1 skipped" with the reason, not a silent gap.
