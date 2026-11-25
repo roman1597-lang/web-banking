@@ -1,7 +1,10 @@
 // D111 (WB-79): ads that act out their joke. What each one says after n
 // presses is a pure function, so these CI tests pin every rule.
 import { expect, it } from 'vitest';
-import { CLOSE_ASKS, TRANSFER_TENTHS, piggyText, queueText, retryText, transferText } from './gags';
+import {
+  CLOSE_ASKS, MODEM_SPEEDS, TOOLBARS_MAX, TRANSFER_TENTHS,
+  modemSpeed, modemText, piggyText, queueText, retryText, toolbarText, transferText,
+} from './gags';
 
 it('the piggy pays out on the 3rd punch, and charges a fee per punch', () => {
   expect(piggyText(2)).not.toMatch(/won/);
@@ -22,6 +25,19 @@ it('pressing 1 moves you back in the queue; Retry only finds new errors', () => 
   for (let n = 1; n < 6; n++) expect(place(n)).toBeGreaterThan(place(n - 1));
   for (let n = 1; n <= 8; n++) expect(retryText(n)).toMatch(/^Error \d{3}: /);
   expect(retryText(2)).not.toBe(retryText(1));
+});
+
+it('each BOOST slows the modem a step, down to a carrier pigeon, and it stays there (WB-91)', () => {
+  for (let n = 1; n < MODEM_SPEEDS.length; n++) expect(modemSpeed(n)).toBe(MODEM_SPEEDS[n]);
+  expect(modemSpeed(MODEM_SPEEDS.length + 5)).toBe('a carrier pigeon');
+  expect(modemText(2)).toBe('Boosted 2x!!! Your modem: 14.4k!!!');
+});
+
+it('each toolbar eats a fifth of the page; at five the website is gone (WB-91)', () => {
+  expect(toolbarText(1)).toBe('1 toolbar installed!!! Website left: 80%!!!');
+  expect(toolbarText(2)).toBe('2 toolbars installed!!! Website left: 60%!!!');
+  expect(toolbarText(TOOLBARS_MAX)).toMatch(/website is gone/);
+  expect(toolbarText(TOOLBARS_MAX + 3)).toMatch(/^8 toolbars!!! The website is gone/);
 });
 
 it('the Confirm ad asks 3 times, and no gag text reads like a signed ₪ amount', () => {

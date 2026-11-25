@@ -6,7 +6,7 @@
 // form could pass for a real transaction (audit 2026-11-24, finding 1).
 import { expect, it } from 'vitest';
 import { ADS, POPUPS, closedNote } from './ads';
-import { CLOSE_ASKS, TRANSFER_TENTHS, piggyText, queueText, retryText, transferText } from './gags';
+import { CLOSE_ASKS, TRANSFER_TENTHS, modemText, piggyText, queueText, retryText, toolbarText, transferText } from './gags';
 import { SCAMS } from './scams';
 import { BADGES, FINE_PRINT, FOOTER, HIT_COUNT, MISSION, TICKER, WELCOME, sloganFor } from './slogans';
 import { BALANCE_SPONSOR, COUPON, PRESENTED_BY, nativeFor } from './sponsors';
@@ -22,7 +22,7 @@ function everyText(): string[] {
   texts.push(TICKER, WELCOME, FINE_PRINT, MISSION, HIT_COUNT, PRESENTED_BY, BALANCE_SPONSOR, COUPON.title, COUPON.body);
   // The texts that change with a count: every count the tests can reach.
   for (let n = 0; n <= TRANSFER_TENTHS + 1; n++)
-    texts.push(closedNote(n), piggyText(n), transferText(n), queueText(n), retryText(n));
+    texts.push(closedNote(n), piggyText(n), transferText(n), queueText(n), retryText(n), modemText(n), toolbarText(n));
   return texts;
 }
 
