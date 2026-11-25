@@ -42,6 +42,9 @@ export function createApp(deps: Deps): Express {
   // Remove the "X-Powered-By: Express" header, which tells attackers the
   // framework.
   app.disable('x-powered-by');
+  // D119: `trust proxy` = a number of hops makes `req.ip` the address that
+  // many proxies back in X-Forwarded-For (0 = the socket's own address).
+  app.set('trust proxy', deps.config.trustProxyHops ?? 0);
   // D7, before anything reads the request: CORS answers preflights and
   // adds the Access-Control-* headers (errors included, so the client can
   // read their code); the Origin check stops a foreign POST before its body

@@ -46,6 +46,45 @@ describe('APP_ORIGIN (D7)', () => {
       loadSettings({ ...prod, APP_ORIGIN: 'http://app.bank.test' }),
     ).toThrow(/https/);
     const ok = 'https://app.bank.test';
-    expect(loadSettings({ ...prod, APP_ORIGIN: ok }).appOrigin).toBe(ok);
+    const secure = { ...prod, APP_ORIGIN: ok, COOKIE_SECURE: 'true' };
+    expect(loadSettings(secure).appOrigin).toBe(ok);
+  });
+});
+
+// D120: production refuses cookies that could ride on plain HTTP.
+describe('COOKIE_SECURE in production (D120)', () => {
+  const prod = { ...env, NODE_ENV: 'production', APP_ORIGIN: 'https://a.test' };
+
+  it('unset or false stops the start; true passes', () => {
+    expect(() => loadSettings(prod)).toThrow(/COOKIE_SECURE/);
+    const off = { ...prod, COOKIE_SECURE: 'false' };
+    expect(() => loadSettings(off)).toThrow(/COOKIE_SECURE/);
+    const on = { ...prod, COOKIE_SECURE: 'true' };
+    expect(loadSettings(on).secureCookies).toBe(true);
+  });
+});
+
+// D119: how many proxies to believe in X-Forwarded-For.
+describe('TRUST_PROXY_HOPS (D119)', () => {
+  it('unset: 0 in dev, 1 in production (Render has one proxy)', () => {
+    expect(loadSettings(env).trustProxyHops).toBe(0);
+    const prod = {
+      ...env,
+      NODE_ENV: 'production',
+      APP_ORIGIN: 'https://a.test',
+      COOKIE_SECURE: 'true',
+    };
+    expect(loadSettings(prod).trustProxyHops).toBe(1);
+  });
+
+  it('a whole number 0-3 passes; anything else stops the start', () => {
+    expect(loadSettings({ ...env, TRUST_PROXY_HOPS: '2' }).trustProxyHops)
+      .toBe(2);
+    // `true` would believe every address a caller writes (Card 4).
+    for (const bad of ['true', '-1', '1.5', '4', 'one']) {
+      expect(() => loadSettings({ ...env, TRUST_PROXY_HOPS: bad })).toThrow(
+        /TRUST_PROXY_HOPS/,
+      );
+    }
   });
 });
