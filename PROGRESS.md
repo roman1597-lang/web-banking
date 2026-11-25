@@ -4,7 +4,7 @@ Infinity Labs exercise, built with AI on purpose; spec `banks.docx.pdf`.
 The AI writes and explains each PR; you decide and run each phase-end
 check (D99). Tick a box when its check passes. D1-D98, phases 3-13 and the
 worksheet questions: `docs/archive/progress-2026-11-17.md`; D15-D17,
-D100-D103: `docs/archive/decisions-phase3-4.md`.
+D100-D111: `docs/archive/decisions-phase3-4.md`.
 
 ## Status
 
@@ -34,24 +34,28 @@ counted, 2026-11-18); per endpoint 1 success + <=4 error tests; CI + gitleaks,
 PR, <=300 added code lines; this file <=100 lines; a 10-line card per PR (`docs/interview.md`; none owed for PRs merged before 2026-11-22, his pick);
 a phase quiz in `exports/`, sized to the phase (his ask 2026-11-19: phase 3 has 6). Replaces D38/D46 and D58.
 
-**2026-11-22, phase 5 kickoff (his picks):** D7 (reopened, `exports/123`):
-client on Vercel at `app.<domain>`, API on Render at `api.<domain>`: one
-site, so the Lax cookies stay; `cors` for `APP_ORIGIN` only; a POST with
-another `Origin` gets 403 `FOREIGN_ORIGIN`; domain `rk-ledger.dynv6.net`
-(dynv6, `exports/126`; set up in phase 6). D104 Vite SPA, React Router. D105 the client maps field + rule to its own text (WB-56).
-D106 types from the spec (openapi-typescript). D64 built now: optional
-`Idempotency-Key` on `POST /transfers`; reuse with another body 422
-`IDEMPOTENCY_KEY_REUSED`; kept 24 h; Transfer 500 gets Retry with the same
-key. D107 a lost sign-up password: the passcode step asks for it. D8
-Playwright; D108 E2E logs in as seed users (D98), sign-up stops at the
-passcode step; D110 on an in-memory MongoDB. D109 client tests: Vitest
-unit tests for logic, in CI; page tests run once per page, not in CI. D111 (2026-11-23, his ask, for fun): an opt-in Y2K parody theme; classic stays the default (`docs/design.md`, section 6).
+**Phase 5 kickoff (2026-11-22; D8, D64, D104-D111 in the decisions
+archive):** D7 client on Vercel at `app.<domain>`, API on Render at
+`api.<domain>`: one site, so the Lax cookies stay; `cors` for `APP_ORIGIN`
+only; another `Origin` on a POST gets 403; domain `rk-ledger.dynv6.net`.
+
+**2026-11-25, phase 6 kickoff (`exports/159`; his picks):** D113 the
+deployed E2E logs in as two real test accounts, passwords in a git-ignored
+local file; its sign-up uses an address he owns. D114 Atlas: access list
+`0.0.0.0/0` + a prod-only database and a user with rights to it alone.
+D115 Render deploys "After CI Checks Pass"; CI also runs on push to `main`;
+Vercel deploys `main` only. Auto-picked (no viable alternative): D116
+Dockerfile at the repo root (`npm ci` needs the root lockfile); D119 trust
+proxy = 1 hop, checked on the deploy; D120 production refuses
+`COOKIE_SECURE` other than true (WB-43). Auto-picked (low): D117 Vercel
+previews off; D118 cold start accepted, the E2E polls the health route; D121
+`GET /api/health`, spec first; D122 `node:26-slim`, multi-stage, `node`; D54 MIT.
 
 Open, each decided when its phase starts (★ = recommended):
 
 | # | Decision | Before |
 |---|---|---|
-| D54 | License: ★ MIT / none | 6 |
+| D112 | Production mail API (D3; Render blocks SMTP): ★ Resend, domain in the dynv6 zone / Brevo | 6 |
 | D18 | One chat or two: ★ one, phase 9 replaces 8 / two | 8 |
 | D19 | LLM data and traces: ★ own data, Langfuse Cloud / self-hosted | 8 |
 | D20 | OpenAI model: ★ cheapest that passes the evals / strongest | 8 |
@@ -80,20 +84,16 @@ receive money; signing up again resends the code.
 | 6a | Renew the login | `POST /auth/refresh` 204 | [ ] | [x] | [ ] |
 | 6b | Resend, not within 60 s | `POST /auth/passcode/resend` | [ ] | [x] | [ ] |
 
-## Phase 5 - Frontend, phase 13 last (phase 4's list: `git show b27c13f:PROGRESS.md`)
+## Phase 6 - Deploy, phase 10's image first (phase 5's list: `git show 4bbc14a:PROGRESS.md`; open there: WB-74, WB-87)
 
-- [x] Learning file `exports/116` (Part 0 first; also D7, and phase 4's E1-E3)
-- [x] Kickoff: D7, D8, D64, D104-D108 (2026-11-22)
-- [x] D64 in spec + server (tests first, #68); design.md, transfer.svg get the Retry (#69)
-- [x] React + TS + MUI app for the 5 pages (`docs/design/`, #76-#83); Cursor trial moves out (WB-75)
-- [x] Protected routes (`RequireLogin.test.tsx`); sign out clears the session (E2E, #84)
-- [ ] MCP `playwright` (D43), `mongodb` (D102, read-only): in `~/GitProject/.mcp.json` (2026-11-24); waits for your approval in `claude` and `MONGODB_URI` (WB-74)
-- [x] Last (phase 13, D77): D8's E2E path, sign up (to the passcode, D108) -> login -> transfer -> sign out (`client/e2e`, headless x2)
+- [x] Learning file `exports/159`; kickoff D113-D122, D54 (2026-11-25); D112 open
+- [ ] Config: trust proxy (D119), production forces Secure cookies (D120)
+- [ ] `GET /api/health` (D121); Docker image (D116, D122), runs as `node`, no `.env` inside
+- [ ] CI on push to `main` (D115); mail API sender (D112); MIT `LICENSE` (D54)
+- [ ] Hosts: dynv6 records, Render, Vercel (previews off, D117), Atlas prod user (D114)
+- [ ] Deployed E2E with two real accounts (D113, D118); repo public after a full-history gitleaks scan (D23)
 
-**Done when:** each requirement row works in the browser (UI column; any part it lacks, you check by hand); `tsc --noEmit` is clean; logged out, the
-dashboard URL lands on login; E2E passes headless twice. **Watch AI for:** client-only validation;
-old MUI or React APIs; a client secret; fixed waits; styling-class selectors; CORS `*` or any origin but `APP_ORIGIN`; a refresh shared only inside one tab (D95: the token is single-use, so two tabs refreshing at once log one out). **Break:**
-explain-back = 3 on the diff (D42) + phase 4's E1-E3 (E3 updated for D64) + 1 on D7; the quiz covers `exports/116`.
+**Done when:** sign up -> passcode -> dashboard -> transfer works on the deployed site; phase 5's E2E passes against it; Postman passes against the container (phase 10); no secret in any ref's history. **Watch AI for:** CORS `*`; `.env` or a secret in the image or repo; the process as root; `trust proxy` = true. **Break:** explain-back (D42) + the quiz on `exports/159`.
 
 ## Session log
 
