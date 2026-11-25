@@ -115,6 +115,17 @@ export function authRoutes(deps: Deps): Router {
   router.post('/auth/login', async (req, res) => {
     // Destructure the two fields straight out of the validated body.
     const { email, password } = parseBody(LoginRequest, req.body);
+    // TEMPORARY (WB-112): which proxy header holds the client's IP on
+    // Render? One log line per login try; the next PR removes it.
+    console.log(
+      'xff-measure',
+      JSON.stringify({
+        xff: req.headers['x-forwarded-for'],
+        cf: req.headers['cf-connecting-ip'],
+        tci: req.headers['true-client-ip'],
+        ip: req.ip,
+      }),
+    );
     // `req.ip` = the caller's IP address (for the per-IP limit); it may be
     // undefined in theory, so `?? 'unknown'` gives a fallback.
     await logIn(deps, loginLimits, email, password, req.ip ?? 'unknown');
