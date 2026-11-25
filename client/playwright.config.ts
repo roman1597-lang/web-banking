@@ -14,11 +14,11 @@ if (deployed) {
   const file = fileURLToPath(new URL('./e2e/deployed.env', import.meta.url));
   // Node's built-in .env reader; it throws when the file is missing.
   process.loadEnvFile(file);
+  // No sign-up address: the deployed run skips sign-up (D113, D123).
   for (const name of [
     'E2E_SENDER_EMAIL',
     'E2E_SENDER_PASSWORD',
     'E2E_RECEIVER_EMAIL',
-    'E2E_SIGNUP_EMAIL',
   ]) {
     // No silent fallback to the seed users: production refuses them (D98).
     if (!process.env[name]) {
