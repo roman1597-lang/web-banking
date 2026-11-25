@@ -14,8 +14,11 @@ on:
 permissions:
   contents: read
 
-# A new push to a PR cancels its older run. On `main` every commit keeps
-# its run: a cancelled run is no pass, so Render would skip that commit.
+# A new push to a PR cancels its older run. On `main` a started run is
+# never cancelled: a cancelled run is no pass, so Render would skip that
+# commit. In a burst of 3+ pushes the one waiting run is still replaced
+# (GitHub's default `queue: single`); the newest commit always runs and
+# carries the skipped commit's changes, so the deploy stays current.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
