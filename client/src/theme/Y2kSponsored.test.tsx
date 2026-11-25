@@ -11,7 +11,7 @@ import { fakeFetch } from '../test-utils';
 import { STORAGE_KEY } from './mode';
 import { AD_SECONDS } from './motion';
 import { SCAMS } from './scams';
-import { COUPON, PRESENTED_BY, nativeFor } from './sponsors';
+import { BALANCE_SPONSOR, COUPON, PRESENTED_BY, nativeFor } from './sponsors';
 import { ThemeModeProvider } from './ThemeMode';
 
 beforeEach(() => localStorage.clear());
@@ -81,7 +81,7 @@ it('Y2K Dashboard: sponsors around the money, never inside it', async () => {
   fakeFetch([account]);
   renderAt('/dashboard');
   expect(await screen.findByText('₪5,230.00')).toBeTruthy();
-  expect(screen.getByText(/brought to you by FeeFiFoFund/)).toBeTruthy();
+  expect(screen.getByText(BALANCE_SPONSOR)).toBeTruthy();
   expect(screen.getByText(nativeFor('Dashboard').title)).toBeTruthy();
   const table = screen.getByRole('table');
   expect(within(table).getAllByRole('row')).toHaveLength(2); // header + the one real row

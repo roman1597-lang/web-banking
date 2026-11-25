@@ -26,7 +26,7 @@ it('pressing 1 moves you back in the queue; Retry only finds new errors', () => 
 
 it('the Confirm ad asks 3 times, and no gag text reads like a signed ₪ amount', () => {
   expect(CLOSE_ASKS).toHaveLength(3);
-  expect(CLOSE_ASKS[0]).toBe('Are you sure you want to close this ad?');
+  expect(CLOSE_ASKS[0]).toBe('ARE YOU SURE you want to close this ad?!?');
   const texts = [...CLOSE_ASKS];
   for (let n = 0; n <= TRANSFER_TENTHS + 1; n++) texts.push(piggyText(n), transferText(n), queueText(n), retryText(n));
   for (const text of texts) expect(text, text).not.toMatch(/[+-]₪\d/);
