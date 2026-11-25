@@ -627,3 +627,10 @@ questions an interviewer would ask about it, with the answer.
 - **"What does the user see when it gives up?"** The unsent code stays, so a resend waits out the 60 s window (D10). Rare: a verify try must win the race three times in a row.
 - **"Why `Pick<Store, ...>`?"** The function uses two store calls, so it asks for two. The test passes a two-call fake, no database; any full `Store` still fits.
 - **"Why no email in the log?"** Logs are copied, kept and read by more people than the database; personal data stays out.
+
+## `chore/ci-on-main`: CI also runs on push to `main` (D115, #124, 2026-11-25)
+
+- **What:** `ci.yml` gains `push: branches: [main]`, so every commit on `main` gets the same checks as its PR; Render's "After CI Checks Pass" deploys a commit only when all its checks pass.
+- **"Why run CI again after the PR passed?"** The PR ran on the branch; the squash commit on `main` is a new commit, and Render reads that commit's checks. Zero checks means no deploy.
+- **"Why cancel old runs on PRs but not on `main`?"** On a PR only the newest push matters. On `main` a cancelled run counts as failed, so Render would skip that commit.
+- **"Does every `main` commit really get a run?"** Not in a burst: a concurrency group holds one running and one pending run, and a newer run replaces the pending one (GitHub docs, `queue: single`). Harmless here: the newest commit always runs, and it holds the skipped commit's changes.

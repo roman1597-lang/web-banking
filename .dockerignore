@@ -1,6 +1,8 @@
 # An allowlist: `*` leaves everything out of the build context, then each
 # `!` line lets one path back in. A new secret file (`.env`,
 # `atlas-credentials.env`, `test credentials`) is out unless named here.
+# Render's build filter lists the same paths (docs/deploy.md step 4):
+# a path added here goes there too, or its changes never deploy.
 *
 !package.json
 !package-lock.json

@@ -121,12 +121,12 @@ sequenceDiagram
     B->>A: GET /account, access_token cookie
     A-->>B: 401 NOT_LOGGED_IN (3a)
     B->>A: POST /auth/refresh, refresh_token cookie (6a)
-    Note right of A: Looks the token up in the Database only if D32 stores it
+    Note right of A: Takes the token's SHA-256 from the Database: found once, then deleted (D32, D95)
     alt refresh cookie missing, expired or cancelled
         A-->>B: 401 INVALID_REFRESH
         Note over B: To the login page
     else valid refresh cookie
-        A-->>B: 204, Set-Cookie new access_token (and refresh_token if D32 rotates it)
+        A-->>B: 204, Set-Cookie new access_token and new refresh_token (D32 rotates it)
         B->>A: GET /account again, new access_token cookie
         A-->>B: 200 Account
     end
@@ -135,7 +135,7 @@ sequenceDiagram
     alt no refresh cookie
         A-->>B: 401 NOT_LOGGED_IN
     else refresh cookie sent
-        Note right of A: Cancels the refresh token on the server only if D32 picks that
+        Note right of A: Deletes the refresh token's record on the server (D32)
         A-->>B: 204, Set-Cookie clears both cookies (Max-Age=0)
         Note over B: To the login page
     end
