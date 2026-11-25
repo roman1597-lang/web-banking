@@ -418,17 +418,23 @@ check in section 5 cover classic only.
     their own, and the skyscrapers walk theirs left on even places,
     right on odd ones.
 - **The pop-up: ads of today (his picks 2026-11-25, WB-94;** copy in
-  `popups.ts`, drawn by `PopUpAd.tsx`). Six ads of the 2010s-2020s in a
+  `popups.ts`, drawn by `PopUpLooks.tsx`). Six ads of the 2010s-2020s in a
   Windows 98 window like the scam pop-up (his change the same day, WB-95:
   the ads stay, the modern white card went), the ad's label in the title
-  bar, link-blue headlines and grey push buttons. Three looks: 2 clickbait boxes
-  ("Doctors hate this local man's trick for sleeping 9 hours in 6"), 2
-  shop listings (a struck-out price, "-93%", "Only 3 left in stock!",
-  "Offer ends in 09:59 (every day since 2019)") and 2 sponsored posts
-  ("@totally_not_a_doctor", "Paid partnership"). Topics: miracle cures,
+  bar and grey push buttons. Since WB-101 (his pick the same day: "don't
+  show 3 items in a boring way") each ad has a layout of its own and the
+  trick real clickbait uses: a spotlight story with a "SHOCKING" sticker,
+  a red circle and arrow and "1 of 37"; a 2x2 photo grid ("#3 WILL SHOCK
+  YOU"); a fake video (a play button, "0:47", "WATCH BEFORE IT'S
+  DELETED"); a before/after split with its asterisk ("*After: 5 filters
+  and better light."); and two shop listings, one with a "SOLD OUT SOON"
+  stamp and a starburst "-93%", one with a "FLASH SALE" bar (a struck-out
+  price, "Only 3 left in stock!", "Offer ends in 09:59 (every day since
+  2019)"). The tilts are fixed: nothing new moves. Topics: miracle cures,
   beauty and clickbait. Each labels itself ("Sponsored", "Ad",
   "Paid partnership"), as real ads must. Nothing in it is a button or a
-  link but its [X]; emoji stand in for product photos (`aria-hidden`), and
+  link but its [X]; emoji stand in for photos, and they and every drawn
+  mark (circle, arrow, play button) are `aria-hidden`;
   prices are whole agorot shown unsigned. Tests: `popups.test.ts` (CI);
   `Y2kAds.test.tsx` checks every text shows and the [X] is the only button.
 - **Ads that act out their joke (his ask, 2026-11-23, WB-79; the toolbar
