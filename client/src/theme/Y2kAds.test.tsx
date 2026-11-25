@@ -1,6 +1,6 @@
 // D111: the parody ads show only in the Y2K theme; every ad's [X] closes
-// it, and it comes back with the next ad; banners rotate; seven ads act out
-// their joke through named buttons (WB-79, WB-91); the page under the ads works
+// it, and it comes back with the next ad; banners rotate; four ads act out
+// their joke through named buttons (WB-79, WB-91), never the pop-up (WB-94); the page under the ads works
 // as before. Run once (D109).
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Routes } from 'react-router';
@@ -8,7 +8,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { appRoutes } from '../App';
 import { fakeFetch } from '../test-utils';
 import { ADS, POPUPS, TOWERS, TOWER_STARTS } from './ads';
-import { CLOSE_ASKS, dealText, modemText, piggyText, queueText, toolbarText, transferText } from './gags';
+import { piggyText, queueText, toolbarText, transferText } from './gags';
 import { STORAGE_KEY } from './mode';
 import { AD_SECONDS } from './motion';
 import { ThemeModeProvider } from './ThemeMode';
@@ -96,23 +96,17 @@ it('the piggy pays out on the 3rd punch, with a fee, and holds its banner', () =
   expect(banner().getByText(ADS[0]!.title)).toBeTruthy();
 });
 
-it('pop-ups: the coat shows the next deal; Confirm asks about its own [X] 3 times', () => {
+it('the pop-up has no button but its [X], which closes it at once (WB-94)', () => {
   localStorage.setItem(STORAGE_KEY, 'y2k');
   fakeAdTimers();
   renderAt('/login');
-  press('Show me more deals');
-  press('Show me more deals');
-  expect(screen.getByText(dealText(2))).toBeTruthy();
-  press('Close pop-up ad'); // the deals pop-up closes at once
-  wait(AD_SECONDS.comeback);
-  press('Close pop-up ad');
-  expect(screen.getByText(CLOSE_ASKS[0]!)).toBeTruthy();
-  press('No, I love ads');
-  expect(screen.getByText(POPUPS[1]!.title)).toBeTruthy();
-  for (const name of ['Close pop-up ad', 'Yes, close it', 'Yes, close it']) press(name);
-  expect(screen.getByText(CLOSE_ASKS[2]!)).toBeTruthy();
-  press('Yes, close it');
-  expect(screen.queryByRole('complementary', { name: 'Pop-up ad' })).toBeNull();
+  for (let turn = 0; turn < POPUPS.length; turn++) {
+    const pop = within(screen.getByRole('complementary', { name: 'Pop-up ad' }));
+    expect(pop.getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Close pop-up ad']);
+    press('Close pop-up ad');
+    expect(screen.queryByRole('complementary', { name: 'Pop-up ad' })).toBeNull();
+    wait(AD_SECONDS.comeback);
+  }
 });
 
 it('the left skyscraper stacks a toolbar per press, and holds still (WB-91)', () => {
@@ -126,19 +120,6 @@ it('the left skyscraper stacks a toolbar per press, and holds still (WB-91)', ()
   expect(screen.getByText(toolbarText(2))).toBeTruthy();
   wait(AD_SECONDS.rotate); // a pressed ad stays until its [X]
   expect(screen.getByText(toolbarText(2))).toBeTruthy();
-});
-
-it('the 3rd pop-up: each BOOST slows the modem (WB-91)', () => {
-  localStorage.setItem(STORAGE_KEY, 'y2k');
-  fakeAdTimers();
-  renderAt('/login');
-  press('Close pop-up ad'); // the deals pop-up
-  wait(AD_SECONDS.comeback);
-  for (const name of ['Close pop-up ad', 'Yes, close it', 'Yes, close it', 'Yes, close it']) press(name); // Confirm
-  wait(AD_SECONDS.comeback);
-  press('Boost my modem');
-  press('Boost my modem');
-  expect(screen.getByText(modemText(2))).toBeTruthy();
 });
 
 const account = { status: 200, body: { email: 'sender@example.com', phone: '+972501234567', balanceAgorot: 523000, transactions: [] } };

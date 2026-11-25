@@ -6,8 +6,7 @@ import { Box } from '@mui/material';
 import { keyframes } from '@mui/material/styles';
 import { useState, type ReactNode } from 'react';
 import {
-  CLOSE_ASKS, TOOLBARS_MAX, TRANSFER_TENTHS,
-  dealText, modemText, piggyText, queueText, toolbarText, transferText, type Gag,
+  TOOLBARS_MAX, TRANSFER_TENTHS, piggyText, queueText, toolbarText, transferText, type Gag,
 } from './gags';
 import { MOVE_SECONDS } from './motion';
 import { CALM } from './Y2kParts';
@@ -108,33 +107,11 @@ const lineGag = (text: (n: number) => string, button: string, label?: string) =>
     );
   };
 
-/** The gags an ad's body acts out; 'confirm' lives on the [X] instead. */
-export const GAGS: Record<Exclude<Gag, 'confirm'>, (props: GagProps) => ReactNode> = {
+/** The gags an ad's body acts out: banners and skyscrapers only, never
+ * the pop-up (WB-94). */
+export const GAGS: Record<Gag, (props: GagProps) => ReactNode> = {
   piggy: PiggyGag,
   transfer: TransferGag,
   queue: lineGag(queueText, 'Press 1 for a human'),
-  coat: lineGag(dealText, 'SHOW ME MORE', 'Show me more deals'),
-  modem: lineGag(modemText, 'BOOST!!!', 'Boost my modem'),
   toolbar: ToolbarGag,
 };
-
-/** When `on`, the [X] asks CLOSE_ASKS in turn and "No" keeps the ad: the
- * guilt-trip "No" is a real dark pattern (confirmshaming). */
-export function useConfirmClose(on: boolean, close: () => void) {
-  const [asked, setAsked] = useState(0);
-  const onX = () => {
-    if (on && asked < CLOSE_ASKS.length) return setAsked(asked + 1);
-    setAsked(0); // the next Confirm ad asks from the start again
-    close();
-  };
-  const panel = asked > 0 && (
-    <Box sx={{ p: 2, textAlign: 'center' }}>
-      <Line dark>{CLOSE_ASKS[asked - 1]}</Line>
-      <Box sx={{ display: 'flex', justifyContent: 'center', gap: 1, mt: 1 }}>
-        <Press onClick={onX}>Yes, close it</Press>
-        <Press onClick={() => setAsked(0)}>No, I love ads</Press>
-      </Box>
-    </Box>
-  );
-  return { onX, panel };
-}

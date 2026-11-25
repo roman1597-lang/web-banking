@@ -3,13 +3,12 @@
 // (ScamAd.tsx, his pick 2026-11-24, WB-83). Every ad has a
 // working [X], and every closed ad comes back with the next one (see
 // useRecurringAd); the pop-up counts the closes and mocks you for them.
-// Seven ads act out their joke (AdGags.tsx); a pressed banner or skyscraper
-// stops rotating. Nothing links anywhere.
+// Four ads act out their joke (AdGags.tsx), never in the pop-up; a pressed
+// banner or skyscraper stops rotating. Nothing links anywhere.
 // Classic draws nothing.
 import { Box } from '@mui/material';
 import { useState } from 'react';
 import { BANNERS, POPUPS, TOWERS, TOWER_STARTS, TOWER_STRIDE, adAt, bannerStart, closedNote } from './ads';
-import { useConfirmClose } from './AdGags';
 import { AdBody, BEVEL, CloseX, LABEL } from './AdParts';
 import { useThemeName } from './ThemeMode';
 import { ScamAd } from './ScamAd';
@@ -93,11 +92,10 @@ function Skyscraper(props: Slot & { start: number; side: 'left' | 'right' }) {
 
 /** A Windows 98 window. An <aside>, not a dialog: it blocks nothing.
  * Each comeback sits a little further up and left, like a new window.
- * The Confirm ad's [X] asks first, in place of the ad's text. */
+ * Nothing in it is clickable but its [X] (his pick 2026-11-25, WB-94). */
 function PopUp(props: Slot & { closes: number }) {
   const slot = useRecurringAd(false, props.onClosed);
   const ad = adAt(POPUPS, 0, slot.turn);
-  const confirm = useConfirmClose(ad.gag === 'confirm', slot.close);
   if (!slot.open) return null;
   const offset = 16 + (slot.turn % 3) * 24;
   const note = closedNote(props.closes);
@@ -110,15 +108,13 @@ function PopUp(props: Slot & { closes: number }) {
       <Box
         sx={{ display: 'flex', alignItems: 'center', px: 1, color: '#ffffff', fontWeight: 700, background: 'linear-gradient(90deg, #000080, #1084d0)' }}
       >
-        <Box sx={{ flexGrow: 1 }}>{ad.window ?? 'Special offer'}</Box>
-        <CloseX label="Close pop-up ad" onClose={confirm.onX} />
+        <Box sx={{ flexGrow: 1 }}>Special offer</Box>
+        <CloseX label="Close pop-up ad" onClose={slot.close} />
       </Box>
-      {confirm.panel || (
-        <Box sx={{ p: 2, textAlign: 'center' }}>
-          {note && <Box sx={{ fontSize: 11, color: '#ff0000', mb: 1 }}>{note}</Box>}
-          <AdBody ad={ad} dark />
-        </Box>
-      )}
+      <Box sx={{ p: 2, textAlign: 'center' }}>
+        {note && <Box sx={{ fontSize: 11, color: '#ff0000', mb: 1 }}>{note}</Box>}
+        <AdBody ad={ad} dark />
+      </Box>
     </Box>
   );
 }

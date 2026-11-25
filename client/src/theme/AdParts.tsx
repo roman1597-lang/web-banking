@@ -29,7 +29,7 @@ function Cta(props: { text: string }) {
 /** `onPlay`: a press on an acting ad, so its banner stops rotating. */
 export function AdBody(props: { ad: Ad; dark?: boolean; onPlay?: () => void }) {
   const { ad, dark } = props;
-  const Gag = ad.gag && ad.gag !== 'confirm' ? GAGS[ad.gag] : undefined;
+  const Gag = ad.gag ? GAGS[ad.gag] : undefined;
   const text = <Box sx={{ fontSize: 11, my: dark ? 0.5 : 0, color: dark ? '#000000' : '#ffffff' }}>{ad.body}</Box>;
   return (
     <>
