@@ -402,9 +402,9 @@ check in section 5 cover classic only.
   YOUR TOASTER Y2K READY?!?"), no bank word and no web address
   (`parody.test.ts`). The pop-up sells like an ad of today (below).
   - **Slots:** a 468x60 banner per page; two 120x600 skyscrapers at
-    the page's edges from 1280 px, below the tickers; a pop-up dressed
-    as an ad of today, bottom right, and the scam pop-up (Windows 98),
-    bottom left, each 220 px wide (a real corner ad is 300 px: at that
+    the page's edges from 1280 px, below the tickers; a Windows 98
+    pop-up with ads of today, bottom right, and the scam pop-up, bottom
+    left, each 220 px wide (a real corner ad is 300 px: at that
     width the pop-up would reach the Transfer form under ~1,140 px). On Transfer neither covers the Amount field or Send at 1280,
     1366, 1440 or 1920 px, in any of the pop-up's 3 spots: the form is
     410 px wide (WB-84, Playwright, 2026-11-24). Each is an `<aside>` with its own name
@@ -418,17 +418,19 @@ check in section 5 cover classic only.
     their own, and the skyscrapers walk theirs left on even places,
     right on odd ones.
 - **The pop-up: ads of today (his picks 2026-11-25, WB-94;** copy in
-  `popups.ts`, drawn by `PopUpAd.tsx`). Six ads of the 2010s-2020s, each
-  in its own look on a white, flat, rounded card: 2 clickbait boxes
+  `popups.ts`, drawn by `PopUpAd.tsx`). Six ads of the 2010s-2020s in a
+  Windows 98 window like the scam pop-up (his change the same day, WB-95:
+  the ads stay, the modern white card went), the ad's label in the title
+  bar, link-blue headlines and grey push buttons. Three looks: 2 clickbait boxes
   ("Doctors hate this local man's trick for sleeping 9 hours in 6"), 2
   shop listings (a struck-out price, "-93%", "Only 3 left in stock!",
   "Offer ends in 09:59 (every day since 2019)") and 2 sponsored posts
   ("@totally_not_a_doctor", "Paid partnership"). Topics: miracle cures,
   beauty and clickbait. Each labels itself ("Sponsored", "Ad",
   "Paid partnership"), as real ads must. Nothing in it is a button or a
-  link but its ✕; emoji stand in for product photos (`aria-hidden`), and
+  link but its [X]; emoji stand in for product photos (`aria-hidden`), and
   prices are whole agorot shown unsigned. Tests: `popups.test.ts` (CI);
-  `Y2kAds.test.tsx` checks every text shows and the ✕ is the only button.
+  `Y2kAds.test.tsx` checks every text shows and the [X] is the only button.
 - **Ads that act out their joke (his ask, 2026-11-23, WB-79; the toolbar
   on his pick 2026-11-25, WB-91; none in the bottom-right pop-up since
   WB-94, his pick 2026-11-25: only its [X] works, and it closes at once;** rules in

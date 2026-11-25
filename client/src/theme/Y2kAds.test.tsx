@@ -97,7 +97,7 @@ it('the piggy pays out on the 3rd punch, with a fee, and holds its banner', () =
   expect(banner().getByText(ADS[0]!.title)).toBeTruthy();
 });
 
-it('the pop-up shows each ad whole, with no button but its [X], which closes it at once (WB-94)', () => {
+it('the pop-up shows each ad whole in a Windows 98 window, with no button but its [X], which closes it at once (WB-94, WB-95)', () => {
   localStorage.setItem(STORAGE_KEY, 'y2k');
   fakeAdTimers();
   renderAt('/login');
@@ -106,6 +106,8 @@ it('the pop-up shows each ad whole, with no button but its [X], which closes it 
     // Every text the CI copy tests read is on screen, so they read what shows.
     for (const text of popupTexts(POPUPS[turn]!)) expect(pop.getAllByText(text).length, text).toBeGreaterThan(0);
     expect(pop.getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Close pop-up ad']);
+    // A Windows 98 window like every other ad: the theme's [X], not today's thin ✕ (WB-95).
+    expect(pop.getByRole('button', { name: 'Close pop-up ad' }).textContent).toBe('X');
     press('Close pop-up ad');
     expect(screen.queryByRole('complementary', { name: 'Pop-up ad' })).toBeNull();
     wait(AD_SECONDS.comeback);
