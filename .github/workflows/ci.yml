@@ -1,18 +1,24 @@
 # Every pull request runs the spec lint, the type check and the tests (D79,
 # slimmed in WB-45). Nothing on GitHub blocks a red merge on this private
 # repo (D26), so the AI merges only after `gh pr checks --watch` is green.
+# It runs again on each push to `main`: Render deploys a commit only after
+# its checks pass there ("After CI Checks Pass", D115).
 name: CI
 
 on:
   pull_request:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
 
+# A new push to a PR cancels its older run. On `main` every commit keeps
+# its run: a cancelled run is no pass, so Render would skip that commit.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   checks:
