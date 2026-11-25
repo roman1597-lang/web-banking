@@ -60,6 +60,39 @@ export interface ServerSettings extends Config {
   mongoUri: string;
   // The `?` makes the field optional: it may be missing entirely.
   seed?: SeedUsers;
+  /** Resend's key and sender (D112); absent = Ethereal, dev only. */
+  mail?: MailSettings;
+}
+
+/** The Resend mailer's settings (D112). The key is a secret, never logged. */
+export interface MailSettings {
+  apiKey: string;
+  /** The sender, e.g. `RK Ledger <passcode@rk-ledger.dynv6.net>`. */
+  from: string;
+}
+
+/** Both mail settings or neither; production needs both (D112). */
+function loadMail(env: NodeJS.ProcessEnv): MailSettings | undefined {
+  const { RESEND_API_KEY: apiKey, MAIL_FROM: from } = env;
+  if (!apiKey && !from) {
+    // Render's free tier blocks SMTP ports, so Ethereal cannot work there.
+    if (env.NODE_ENV === 'production') {
+      throw new Error('RESEND_API_KEY and MAIL_FROM are required in production');
+    }
+    return undefined;
+  }
+  if (!apiKey || !from) {
+    throw new Error('Set both RESEND_API_KEY and MAIL_FROM, or neither');
+  }
+  // Resend keys start with `re_`: this catches a key pasted from elsewhere.
+  if (!apiKey.startsWith('re_')) {
+    throw new Error('RESEND_API_KEY must be a Resend key (starts with re_)');
+  }
+  // An address somewhere in the text: `name@host.tld`, bare or in `<...>`.
+  if (!/[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+/.test(from)) {
+    throw new Error('MAIL_FROM must hold an address: Name <user@domain>');
+  }
+  return { apiKey, from };
 }
 
 /** All three SEED_ settings or none; never in production (D98). */
@@ -182,6 +215,8 @@ export function loadSettings(env: NodeJS.ProcessEnv): ServerSettings {
   if (!/^[0-3]$/.test(hops)) {
     throw new Error('TRUST_PROXY_HOPS must be a whole number from 0 to 3');
   }
+  // D112: checked last, so the errors above still come first.
+  const mail = loadMail(env);
   // `secureCookies: secure === 'true'` turns the text into a real boolean.
   // `...(seed ? { seed } : {})` is the spread operator: it copies the fields
   // of the object after it. When there is no seed it spreads `{}` (nothing),
@@ -196,5 +231,6 @@ export function loadSettings(env: NodeJS.ProcessEnv): ServerSettings {
     port,
     mongoUri,
     ...(seed ? { seed } : {}),
+    ...(mail ? { mail } : {}),
   };
 }

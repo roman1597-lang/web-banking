@@ -8,6 +8,7 @@ import { createApp } from './app';
 import { systemClock } from './clock';
 import { loadSettings } from './config';
 import { createEtherealMailer } from './mailer-ethereal';
+import { createResendMailer } from './mailer-resend';
 import { seedUsers } from './seed';
 import { createConnection } from 'mongoose';
 import { createMongoStore } from './store/mongo/store';
@@ -45,8 +46,11 @@ async function main(): Promise<void> {
   // Build the Express app from its dependencies (an object = "Deps").
   const app = createApp({
     store, // shorthand for `store: store`
-    // `await` here too: creating the mail account is a network call.
-    mailer: await createEtherealMailer(),
+    // D112: Resend when its settings are set (always in production);
+    // else Ethereal, whose account creation is a network call (`await`).
+    mailer: settings.mail
+      ? createResendMailer(settings.mail)
+      : await createEtherealMailer(),
     clock: systemClock,
     // Pick only the settings the app needs (not `port` or `seed`).
     config: {
