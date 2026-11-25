@@ -15,8 +15,10 @@ const ROLLBACK_TRIES = 3;
 // Parameters: `wrote` = the account this request saved; `before` = what was
 // there earlier (undefined if this was the first sign-up).
 // `Account | undefined` = the type says "an account, or nothing".
+// `Pick<Store, ...>` = only the two store calls used here, so a test can
+// pass a small fake (any full Store still fits).
 export async function rollBackUnsentCode(
-  store: Store,
+  store: Pick<Store, 'getAccount' | 'swapAccount'>,
   email: string,
   wrote: Account,
   before: Account | undefined,
@@ -25,15 +27,8 @@ export async function rollBackUnsentCode(
   // `let` because it changes when we re-read.
   let stored: Account | undefined = wrote;
   for (let attempt = 0; attempt < ROLLBACK_TRIES; attempt += 1) {
-    // Stop if the record is gone, verified, or no longer holds OUR pending
-    // sign-up: someone newer owns it, so we must not overwrite it.
-    // `!stored` = nothing there; `||` = or.
-    if (
-      !stored ||
-      stored.verified ||
-      !samePending(stored.pending, wrote.pending)
-    )
-      return;
+    // Stop if someone newer owns the record: we must not overwrite it.
+    if (!stillOurs(stored, wrote)) return;
     // Try the undo with compare-and-set; `true` means it worked, so we are
     // done. `restored(...)` builds the account to put back.
     if (await store.swapAccount(email, stored, restored(before, stored)))
@@ -41,6 +36,30 @@ export async function rollBackUnsentCode(
     // The swap lost a race: re-read the real current state and loop again.
     stored = await store.getAccount(email);
   }
+  // The last re-read may show a newer owner: then nothing went wrong.
+  if (!stillOurs(stored, wrote)) return;
+  // Every undo lost (WB-43): the unsent code stays, so a retry waits out the
+  // 60 s resend window (D10). Say so in the server log (Render keeps it);
+  // the email stays out, since a log is no place for personal data.
+  console.warn(
+    `D93: the undo lost ${ROLLBACK_TRIES} races in a row; ` +
+      'the unsent code stays and a resend waits 60 s',
+  );
+}
+
+// True while the record still holds the pending sign-up this request
+// wrote: not gone, not verified, the same code. `stored is Account` tells
+// TypeScript that after a true answer, `stored` is not undefined.
+// `!stored` = nothing there; `||` = or.
+function stillOurs(
+  stored: Account | undefined,
+  wrote: Account,
+): stored is Account {
+  return !(
+    !stored ||
+    stored.verified ||
+    !samePending(stored.pending, wrote.pending)
+  );
 }
 
 // Builds the account to put back. (Declared after its use; function
