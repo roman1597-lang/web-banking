@@ -300,7 +300,7 @@ export interface components {
              * @description Stable and machine-readable; the client switches on it
              * @enum {string}
              */
-            code: "VALIDATION_FAILED" | "EMAIL_TAKEN" | "INVALID_PASSCODE" | "PASSCODE_EXPIRED" | "TOO_MANY_TRIES" | "RESEND_TOO_SOON" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "TOO_MANY_ATTEMPTS" | "NOT_LOGGED_IN" | "INVALID_REFRESH" | "INSUFFICIENT_FUNDS" | "RECEIVER_NOT_FOUND" | "SELF_TRANSFER" | "IDEMPOTENCY_KEY_REUSED" | "FOREIGN_ORIGIN" | "NOT_FOUND" | "INTERNAL_ERROR";
+            code: "VALIDATION_FAILED" | "EMAIL_TAKEN" | "INVALID_PASSCODE" | "PASSCODE_EXPIRED" | "TOO_MANY_TRIES" | "RESEND_TOO_SOON" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "TOO_MANY_ATTEMPTS" | "NOT_LOGGED_IN" | "INVALID_REFRESH" | "INSUFFICIENT_FUNDS" | "RECEIVER_NOT_FOUND" | "SELF_TRANSFER" | "IDEMPOTENCY_KEY_REUSED" | "DEMO_RECEIVER_ONLY" | "FOREIGN_ORIGIN" | "NOT_FOUND" | "INTERNAL_ERROR";
             /** @description For people; the wording may change */
             message: string;
             /** @description Only with `VALIDATION_FAILED`, one entry per bad field (D29) */
@@ -795,8 +795,11 @@ export interface operations {
             /**
              * @description Valid input that a rule refuses: `INSUFFICIENT_FUNDS`,
              *     `RECEIVER_NOT_FOUND` (no verified account has that email),
-             *     `SELF_TRANSFER` (D10) or `IDEMPOTENCY_KEY_REUSED` (the key was
-             *     used for another body, D64).
+             *     `SELF_TRANSFER` (D10), `IDEMPOTENCY_KEY_REUSED` (the key was
+             *     used for another body, D64) or `DEMO_RECEIVER_ONLY` (D125: a
+             *     demo account sends only to another demo account, such as
+             *     `demo-receiver@example.com`; any other email gets this, whether
+             *     or not it has an account).
              */
             422: {
                 headers: {

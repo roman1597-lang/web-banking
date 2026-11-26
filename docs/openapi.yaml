@@ -395,8 +395,11 @@ paths:
           description: |
             Valid input that a rule refuses: `INSUFFICIENT_FUNDS`,
             `RECEIVER_NOT_FOUND` (no verified account has that email),
-            `SELF_TRANSFER` (D10) or `IDEMPOTENCY_KEY_REUSED` (the key was
-            used for another body, D64).
+            `SELF_TRANSFER` (D10), `IDEMPOTENCY_KEY_REUSED` (the key was
+            used for another body, D64) or `DEMO_RECEIVER_ONLY` (D125: a
+            demo account sends only to another demo account, such as
+            `demo-receiver@example.com`; any other email gets this, whether
+            or not it has an account).
           content:
             application/json:
               schema:
@@ -418,6 +421,10 @@ paths:
                   value:
                     code: IDEMPOTENCY_KEY_REUSED
                     message: This Idempotency-Key was already used for another transfer.
+                demoReceiverOnly:
+                  value:
+                    code: DEMO_RECEIVER_ONLY
+                    message: A demo account can send only to a demo account, such as demo-receiver@example.com.
         default:
           $ref: '#/components/responses/Unexpected'
 components:
@@ -596,6 +603,7 @@ components:
             - RECEIVER_NOT_FOUND
             - SELF_TRANSFER
             - IDEMPOTENCY_KEY_REUSED
+            - DEMO_RECEIVER_ONLY
             - FOREIGN_ORIGIN
             - NOT_FOUND
             - INTERNAL_ERROR
