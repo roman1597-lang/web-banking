@@ -1,3 +1,11 @@
+## `docs/phases-8-13`: the plans of phases 8-13 fitted to the built app and phase 7's plan (WB-7, WB-65, WB-84, 2026-11-26)
+
+- **What:** each later phase now names the built parts it must reuse (`sendMoney`, D64's key, D81's `Deps`, the Origin check, `heavy.sh`), facts re-read in vendor docs, and the choices left to the developer as "Decisions at kickoff".
+- **"Why must the assistant call `sendMoney`?"** It already holds D10, the demo rule and D64; a second path to the money would need all three again.
+- **"Why MongoDB for LangGraph's memory?"** Render Free has no disk and may restart at any time, and the spec names MongoDB. Its saver wants the `mongodb` driver 6, Mongoose brings 7: a probe comes first.
+- **"What was stale?"** Phase 13's Cypress path had run in phase 5 with Playwright (D8); `gpt-5-nano` shuts down 2026-12-11; OpenAI's Evals API turns read-only 2026-11-30.
+- **"What stays open?"** D18-D21 and 14 kickoff questions (K1-K6 in phase 8, K1-K4 in 9, K1-K2 in 11 and 13).
+
 ## `docs/phase7-plan`: phase 7 fitted to the built app (WB-116, 2026-11-26)
 
 - **What:** phase 7's plan in `docs/phases.md`, rewritten: 4 kickoff decisions, 10 auto-picks, 8 tasks, a checkable done-when, 8 "Watch AI for" items.
