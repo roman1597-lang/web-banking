@@ -1,3 +1,8 @@
+## `docs/phase7-plan-fixes`: five gaps the phase-7 learning file found (WB-116, 2026-11-26)
+
+- **What:** K2's trade-off corrected (both options reload the account); K4's recovery option names its limits; the service reaches the sockets through a `notifier` in `Deps`; a replayed `Idempotency-Key` never notifies twice; an emit error never turns a moved transfer into a 500; "Log out", the app's own word.
+- **"Why did writing the lesson find plan bugs?"** Explaining each step forces the questions a plan skips: who calls whom, and what a retry or a failure does.
+
 ## `docs/phases-8-13`: the plans of phases 8-13 fitted to the built app and phase 7's plan (WB-7, WB-65, WB-84, 2026-11-26)
 
 - **What:** each later phase now names the built parts it must reuse (`sendMoney`, D64's key, D81's `Deps`, the Origin check, `heavy.sh`), facts re-read in vendor docs, and the choices left to the developer as "Decisions at kickoff".

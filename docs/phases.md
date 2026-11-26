@@ -23,9 +23,10 @@ A's event: taken, as the server task's fourth error test.
   spec rule gets one line (guarded, D84), after the setup inspector's
   wave 9 PR, which also edits `AGENTS.md`.
 - **K2 What the event carries.** ★ the new transaction, signed for each
-  viewer like `GET /account` (5c): the toast needs no request / a bare
-  "account changed" ping: nothing to keep in step with the spec, one
-  more request per event.
+  viewer like `GET /account` (5c): the toast shows "₪X from <email>" at
+  once / a bare "account changed" ping: one shape fewer in the contract.
+  The client reloads `GET /account` on each event in both, so neither
+  costs a request more.
 - **K3 The 15-minute access token (D32) ends while the socket is open.**
   ★ the server closes the socket at the token's `exp`; the client
   refreshes and reconnects: one timer per socket / the server checks the
@@ -33,7 +34,9 @@ A's event: taken, as the server task's fourth error test.
 - **K4 Notices missed while offline.** ★ none kept: on each connect and
   reconnect the client reloads `GET /account`, which stays the truth /
   Socket.IO's connection state recovery: replays a short gap, lost on a
-  restart or deploy / a stored notification list with an unread badge:
+  restart or deploy, fails if the tab had no event yet, and in 4.8.4 a
+  recovered socket skips the auth middleware unless `skipMiddlewares` is
+  false / a stored notification list with an unread badge:
   a new collection and endpoint.
 
 **Auto-picked (no viable alternative):**
@@ -48,20 +51,28 @@ A's event: taken, as the server task's fourth error test.
   does for a POST: CORS does not cover WebSocket ("WebSocket connections
   are not subject to CORS restrictions", Socket.IO docs), and the Express
   middleware never sees the handshake.
-- `server.ts` stays the only listener (D81): `createServer(app)`, the
-  sockets attach to that server, `createApp` is unchanged. Socket tests
-  start a server on port 0.
+- `server.ts` stays the only listener (D81). It builds, in this order:
+  an `http.Server`, Socket.IO on it, the notifier, then the app (given
+  the notifier) as the server's request handler. Socket tests start a
+  server on port 0.
 - The emit runs in the transfer service after its database transaction
   commits, not in the route: a rolled-back transfer never notifies, and
-  phase 9's assistant transfers notify too.
+  phase 9's assistant transfers notify too. Only a new transfer
+  notifies: an `Idempotency-Key` replay (D64) returns the first
+  transfer and must not notify twice. An emit error is logged and the
+  201 stands: the money moved.
 
-**Auto-picked (low):** one room per account; events named by area
+**Auto-picked (low):** the service reaches the sockets through a
+`notifier` in `Deps`, as it reaches mail through `mailer` (D81), faked
+in tests; one socket per tab, from one provider above the routes (a
+socket inside each page's login guard would reconnect on every page);
+one room per account; events named by area
 (`transfer:received`), so phase 11's call ring can add `call:*` on the
 same socket; both parties' rooms get it, so the sender's other tabs
 update too; one instance with the in-memory adapter (Render Free runs
 one); MUI's Snackbar for the toast; `socket.io` and `socket.io-client`
 4.x, pinned exact; D99's test budget counts the handshake as one
-endpoint (1 success + 4 errors); the client closes its socket on Sign
+endpoint (1 success + 4 errors); the client closes its socket on Log
 out, and K3 bounds a socket left open elsewhere.
 
 - [ ] Learning file (`learn-file`), then K1-K4
@@ -77,7 +88,7 @@ out, and K3 bounds a socket left open elsewhere.
   the browser lands on in `docs/deploy.md`; if the upgrade fails,
   Socket.IO stays on HTTP long-polling, which the rewrite carries
 - [ ] The emit after the commit, and K3's expiry handling
-- [ ] Client: one socket per tab after login, closed on Sign out; a toast
+- [ ] Client: one socket per tab after login, closed on Log out; a toast
   "₪X from <email>"; the account that `RequireLogin` loads reloads on
   each event and each reconnect (K4); the Vite proxy gets `ws: true`.
   The Cursor trial (WB-75): this task in Cursor and in Claude Code, both
@@ -92,7 +103,7 @@ out, and K3 bounds a socket left open elsewhere.
 **Done when:** on the deployed site, two users in two browsers: a
 transfer in one shows in the other within 5 s, with no reload; a third
 user's socket gets nothing; a handshake with no cookie or a foreign
-`Origin` is refused; after Sign out the tab's socket is closed; the
+`Origin` is refused; after Log out the tab's socket is closed; the
 two-user E2E passes twice in a row. Visitors can try it with two private
 windows, a demo account in each (D125): the page shows each one's email.
 
