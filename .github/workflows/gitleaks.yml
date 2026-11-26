@@ -1,7 +1,8 @@
 # A committed secret fails at once, not at the phase-6 scan (D23, D79).
 # Every push scans the whole history: every fetched ref, merge commits
 # included (`-m`; without it git log shows no diff for a merge), and files
-# a `.gitattributes` marks binary or no-diff (`--text`). The
+# a `.gitattributes` marks binary or no-diff (`--text`), then every commit
+# message and annotated tag (D130). The
 # gitleaks action scans only a push's own commits, so this runs the CLI,
 # checksum-pinned. In-repo allowlists are refused: no `.gitleaks.toml` or
 # `.gitleaksignore`, and `gitleaks:allow` comments are ignored. A canary
@@ -74,3 +75,10 @@ jobs:
         run: |
           "$RUNNER_TEMP/gitleaks" git . --no-banner --redact --ignore-gitleaks-allow \
             --log-opts="--all -m --text" --verbose
+          # git mode reads only diffs: scan every commit message and every
+          # annotated tag's text too (D130); pipefail, so a git error fails
+          set -o pipefail
+          { git log --all --format='%H%n%B'
+            git cat-file --batch-all-objects --batch-check='%(objecttype) %(objectname)' |
+              sed -n 's/^tag //p' | git cat-file --batch
+          } | "$RUNNER_TEMP/gitleaks" stdin --no-banner --redact --ignore-gitleaks-allow --verbose

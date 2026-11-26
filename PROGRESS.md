@@ -4,7 +4,7 @@ Infinity Labs exercise, built with AI on purpose; spec `banks.docx.pdf`.
 The AI writes and explains each PR; you decide and run each phase-end
 check (D99). Tick a box when its check passes. Plans for phases 7-13:
 `docs/phases.md`. D1-D98, the worksheet questions: `docs/archive/progress-2026-11-17.md`;
-D15-D17, D100-D111: `docs/archive/decisions-phase3-4.md`.
+D15-D17, D100-D111: `docs/archive/decisions-phase3-4.md`. One row per session: `docs/session-log.md`.
 
 ## Status
 
@@ -30,7 +30,7 @@ Run order (D77): 1, 2, 3 (4 beside it), 5 + 13, 10 + 6, 7, 8, 9, 12 + 13's lefto
 
 **D99 (2026-11-17, WB-45):** files <=150 lines of code (comments not
 counted, 2026-11-18); per endpoint 1 success + <=4 error tests (exception, his Q1 a 2026-11-26: `POST /transfers` + D125's 2 in `demo-transfers.test.ts`); CI + gitleaks,
-21-line pre-push hook; no test-writer or reviewer agents; 1 endpoint per
+a 67-line pre-push hook (D130); no test-writer or reviewer agents; 1 endpoint per
 PR, <=300 added code lines; this file <=100 lines; a 10-line card per PR (`docs/interview.md`; none owed for PRs merged before 2026-11-22, his pick);
 a phase quiz in `exports/`, sized to the phase (his ask 2026-11-19: phase 3 has 6). Replaces D38/D46 and D58.
 
@@ -52,6 +52,10 @@ repo root; D119 trust Render's proxy ranges (WB-112, #147); D120 production
 refuses `COOKIE_SECURE` other than true (WB-43). Auto-picked (low): D117
 previews off; D118 cold start accepted; D121 the health route, spec first; D122
 `node:26-slim`, multi-stage, `node`; D54 MIT.
+
+**D129, D130 (2026-11-26, fix wave 9, `exports/164`): auto-picked (on his delegation, 2026-11-26).** D129 each task in its
+own scratchpad worktree; this folder stays on `main`; merges drop `--delete-branch` (D59's shared tree only for reading). D130
+pre-push and CI also scan commit and tag messages; the hook fails closed on gitleaks errors and stale `origin/*` refs.
 
 Open, each decided at its kickoff; options refreshed 2026-11-26 in `docs/phases.md` (★ = recommended):
 
@@ -94,7 +98,3 @@ user cannot log in or receive money; signing up again resends the code. Demo
 - [x] D125 Try the demo (his picks 2026-11-25, WB-111): a new demo account per click, sending only to demo accounts (tests: #148 `demo-transfers`, #149 `demo`, #150 `Demo.test.tsx`); deployed 2026-11-26, a fresh Playwright profile: demo -> dashboard -> transfer x2 (₪4,838.00 -> ₪4,822.50), a real receiver refused
 
 **Done when:** sign up -> passcode -> dashboard -> transfer works on the deployed site; phase 5's E2E passes against it; Postman passes against the container (phase 10); no secret in any ref's history. **Watch AI for:** CORS `*`; `.env` or a secret in the image or repo; the process as root; `trust proxy` = true. **Break:** explain-back (D42) + the quiz on `exports/159`.
-
-## Session log
-
-One row per session in `docs/session-log.md`; older rows: the archive.
