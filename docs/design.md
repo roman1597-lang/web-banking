@@ -423,6 +423,10 @@ check in section 5 cover classic only.
     closed. It misses you already."), so the form never jumps. Banners
     and skyscrapers also rotate every 12 s. The pop-up counts the page's
     closes and mocks you ("You closed 2 ads. Our ad team is worried.").
+  - **The pop-up's order is random (his ask, 2026-11-26):** shuffled
+    rounds (`popOrder` in `popups.ts`), each showing all 6 ads once, and
+    never the same ad twice in a row. Banners and skyscrapers keep their
+    fixed order.
   - **No ad shows twice at once:** banners and skyscrapers have pools of
     their own, and the skyscrapers walk theirs left on even places,
     right on odd ones.

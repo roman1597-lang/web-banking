@@ -5,7 +5,7 @@
 // (Y2kAds.test.tsx). parody.test.ts keeps bank words and web addresses
 // out; copy.test.ts keeps signed ₪ sums out.
 import { expect, it } from 'vitest';
-import { POPUPS, layoutOf, popAt, popupTexts } from './popups';
+import { POPUPS, layoutOf, nextRound, popAt, popOrder, popupTexts } from './popups';
 
 it('has 6 ads, each in a layout of its own: no two pop-ups look alike', () => {
   expect(POPUPS).toHaveLength(6);
@@ -43,8 +43,27 @@ it('uses the real shop tricks: a fake discount, fake scarcity, a countdown that 
   }
 });
 
-it('walks the ads in order, wraps round, and lists every text an ad shows', () => {
-  expect(popAt(0)).toBe(POPUPS[0]);
-  expect(popAt(POPUPS.length + 1)).toBe(POPUPS[1]);
+// His ask, 2026-11-26: the pop-up shows its ads in a random order.
+it('shuffles each round: every ad once, never the same ad twice in a row, even where it wraps', () => {
+  const order = popOrder(200);
+  const all = POPUPS.map((_, i) => i);
+  for (let r = 0; r < 200; r++) {
+    const round = order.slice(r * POPUPS.length, (r + 1) * POPUPS.length);
+    expect([...round].sort((a, b) => a - b)).toEqual(all);
+  }
+  for (let t = 1; t < order.length; t++) expect(order[t], `turn ${t}`).not.toBe(order[t - 1]);
+  expect(order[0]).not.toBe(order.at(-1));
+});
+
+it('moves the ad that ended the last round off the front of the next', () => {
+  const keep = () => 0.9999; // Fisher-Yates then swaps nothing: 0, 1, 2, ...
+  expect(nextRound(undefined, keep)).toEqual(POPUPS.map((_, i) => i));
+  expect(nextRound(0, keep)[0]).not.toBe(0);
+});
+
+it('wraps round the order, and lists every text an ad shows', () => {
+  const order = popOrder(1);
+  expect(popAt(0, order)).toBe(POPUPS[order[0]!]);
+  expect(popAt(order.length + 1, order)).toBe(POPUPS[order[1]!]);
   for (const ad of POPUPS) for (const text of popupTexts(ad)) expect(text.trim()).not.toBe('');
 });

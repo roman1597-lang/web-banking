@@ -12,7 +12,7 @@ import { useState } from 'react';
 import { BANNERS, TOWERS, TOWER_STARTS, TOWER_STRIDE, adAt, bannerStart, closedNote } from './ads';
 import { AdBody, BEVEL, CloseX, LABEL } from './AdParts';
 import { PopUpAd } from './PopUpAd';
-import { popAt } from './popups';
+import { popAt, popOrder } from './popups';
 import { useThemeName } from './ThemeMode';
 import { ScamAd } from './ScamAd';
 import { useRecurringAd } from './useRecurringAd';
@@ -94,17 +94,19 @@ function Skyscraper(props: Slot & { start: number; side: 'left' | 'right' }) {
 }
 
 /** An ad of today (his picks 2026-11-25, WB-94) in a Windows 98 window
- * (WB-95), drawn by PopUpAd.tsx. An <aside>, not a dialog: it blocks nothing. Each comeback sits a little
+ * (WB-95), drawn by PopUpAd.tsx, in a shuffled order (2026-11-26). An <aside>, not a dialog: it blocks nothing. Each comeback sits a little
  * further up and left. 220 px wide as before: at a real ad's 300 px it
  * would reach the Transfer form on screens under ~1,140 px. Nothing in
  * it is clickable but its [X]. */
 function PopUp(props: Slot & { closes: number }) {
   const slot = useRecurringAd(false, props.onClosed);
+  // Shuffled once per page: 50 rounds = 300 comebacks before it repeats.
+  const [order] = useState(() => popOrder(50));
   if (!slot.open) return null;
   const offset = 16 + (slot.turn % 3) * 24;
   return (
     <Box component="aside" aria-label="Pop-up ad" sx={{ position: 'fixed', right: offset, bottom: offset, width: 220, zIndex: 1200 }}>
-      <PopUpAd ad={popAt(slot.turn)} note={closedNote(props.closes)} onClose={slot.close} />
+      <PopUpAd ad={popAt(slot.turn, order)} note={closedNote(props.closes)} onClose={slot.close} />
     </Box>
   );
 }
