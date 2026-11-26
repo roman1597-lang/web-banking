@@ -541,6 +541,9 @@ the layout and the texts, not the colours.
 - auto-picked (low): field errors showed the server's text until D105; now the client's.
 - auto-picked (low): the Transfer page shows no balance, so it makes no
   second request; the Dashboard shows it.
+- auto-picked (low): the "Try the demo" button with its line, and the demo
+  Transfer page's helper line (D125, #150), are not on the phase-4 boards,
+  so section 4 leaves them out; `Demo.test.tsx` checks their text.
 - auto-picked (low): MUI's default palette and type sizes.
 - auto-picked (low): D99's 300-line cap counts code; an SVG is drawing
   data, one element per line, so `registration.svg` has 301 lines.
