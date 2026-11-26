@@ -5,7 +5,7 @@ frozen (D99). Each phase keeps its `Kickoff nudge` (D78), task boxes,
 done-when check and "Watch AI for" list; edit them here. The phase in
 progress keeps its block in `../PROGRESS.md`; at its kickoff the block
 moves there, and this file keeps a one-line pointer.
-Run order (D77): 7, 8, 9, 12, 11 (10 ran inside 6).
+Run order (D77): 7, 8, 9, 12 + 13's leftovers, 11 (10 ran inside 6).
 
 ## Phase 7 - Socket.IO notifications
 
