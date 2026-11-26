@@ -178,6 +178,9 @@ export function mongoTransfer(
           amountAgorot: t.amountAgorot,
           // When it happened.
           createdAt: t.createdAt,
+          // D125: a demo sender's end, only when there is one (`...` of
+          // `undefined` or `false` adds no field).
+          ...(t.expiresAt && { expiresAt: t.expiresAt }),
         },
       ],
       // Inside the transaction.

@@ -50,6 +50,12 @@ export interface Account {
   phone?: string;
   // Points to a PendingSignUp (above), or is absent when none is waiting.
   pending?: PendingSignUp;
+  /** A "Try the demo" account or the demo receiver (D125): it may send
+   * only to another demo account. Absent on every real account. */
+  demo?: boolean;
+  /** When MongoDB's TTL index deletes this account (D125): demo accounts
+   * only, 24 hours after they were made. The receiver has none. */
+  expiresAt?: Date;
   /**
    * A new random token (newVersion) on every write; swapAccount compares it.
    */
@@ -74,6 +80,9 @@ export interface Transfer {
   /** Integer agorot, more than 0 (D4). */
   amountAgorot: number;
   createdAt: Date;
+  /** A demo sender's expiresAt (D125): the TTL index deletes the transfer
+   * with its account. Absent when a real account sent it. */
+  expiresAt?: Date;
 }
 
 // The contract the store must follow. Every

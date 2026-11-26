@@ -15,6 +15,7 @@ import type { Deps } from '../app';
 import { ApiError } from '../errors';
 // `Transfer` = the shape of one transfer record, defined by the store.
 import type { Transfer } from '../store/store';
+import { DEMO_RECEIVER } from './demo';
 
 // The input shape: the receiver and the amount.
 // `export` = other files may import this. `interface` = a type that only
@@ -67,6 +68,26 @@ export async function sendMoney(
       'You cannot send money to yourself.',
     );
   }
+  const sender = await deps.store.getAccount(fromEmail);
+  // A demo account MongoDB already deleted (D125) can still hold an
+  // access cookie for up to 15 minutes: treat it as logged out, not as a
+  // 500 from the store's "the login proved the sender exists" check. (A
+  // deletion between this read and the store's debit still gives that
+  // 500: a window of milliseconds at the 24-hour mark, accepted.)
+  if (!sender?.verified) {
+    throw new ApiError(401, 'NOT_LOGGED_IN', 'You are not logged in.');
+  }
+  // D125: a demo account sends only to demo accounts. The `demo` flag is
+  // set when an account is made and never changes, so this read cannot
+  // race the store's transfer below. Any other email, real or unknown,
+  // gets the same 422, so a visitor learns nothing about who has an account.
+  if (sender.demo && !(await deps.store.getAccount(input.toEmail))?.demo) {
+    throw new ApiError(
+      422,
+      'DEMO_RECEIVER_ONLY',
+      `A demo account can send only to a demo account, such as ${DEMO_RECEIVER}.`,
+    );
+  }
   // Build the record. Typed as `Transfer`, so the compiler checks every field.
   const transfer: Transfer = {
     // the shape of a MongoDB ObjectId (phase 3)
@@ -83,6 +104,8 @@ export async function sendMoney(
     // `createdAt` = the time now, from our clock.
     // We call `deps.clock` instead of `new Date()` so a test can fake time.
     createdAt: deps.clock.now(),
+    // D125: a demo sender's transfers are deleted with it.
+    ...(sender.expiresAt && { expiresAt: sender.expiresAt }),
   };
   // The store does the check-and-move in one step. It answers 'done' or a
   // refusal code.

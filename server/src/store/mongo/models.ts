@@ -26,6 +26,7 @@ export interface TransferDoc {
   toEmail: string;
   amountAgorot: number;
   createdAt: Date;
+  expiresAt?: Date; // D125: a demo sender's end
 }
 
 /** A refresh token as stored: the SHA-256 of the cookie, never the cookie. */
@@ -48,12 +49,16 @@ const transferSchema = new Schema<TransferDoc>(
       validate: { validator: Number.isSafeInteger },
     },
     createdAt: { type: Date, required: true },
+    expiresAt: { type: Date }, // D125: demo senders only
   },
   { versionKey: false, strict: 'throw' },
 );
 // The two halves of the "last 10" query: sent and received, newest first.
 transferSchema.index({ fromEmail: 1, createdAt: -1 });
 transferSchema.index({ toEmail: 1, createdAt: -1 });
+// TTL index (D125): a demo account's transfers go when it goes. A real
+// sender's transfer has no `expiresAt`, so it stays.
+transferSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
 const refreshTokenSchema = new Schema<RefreshTokenDoc>(
   {

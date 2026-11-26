@@ -55,6 +55,8 @@ const accountSchema = new Schema<Account>(
     passwordHash: { type: String },
     phone: { type: String },
     pending: { type: pendingSchema },
+    demo: { type: Boolean }, // D125: absent on real accounts
+    expiresAt: { type: Date }, // D125: demo accounts only
     version: { type: String, required: true },
   },
   // `strict: 'throw'` = a field the schema does not list is an error,
