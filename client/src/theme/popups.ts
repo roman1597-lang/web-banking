@@ -67,9 +67,33 @@ export const POPUPS: PopAd[] = [
   },
 ];
 
-/** The ad the pop-up shows on its `turn`-th appearance, wrapping round. */
-export function popAt(turn: number): PopAd {
-  return POPUPS[turn % POPUPS.length] ?? POPUPS[0]!;
+/** One round of the pop-up (his ask, 2026-11-26): each ad's index once,
+ * in a random order (a Fisher-Yates shuffle). The ad that ended the last
+ * round never opens this one. A test passes its own `rand`. */
+export function nextRound(last?: number, rand: () => number = Math.random): number[] {
+  const order = POPUPS.map((_, i) => i);
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1)); // any slot from 0 to i
+    [order[i], order[j]] = [order[j]!, order[i]!];
+  }
+  if (order[0] === last) [order[0], order[1]] = [order[1]!, order[0]!];
+  return order;
+}
+
+/** `rounds` rounds back to back. No ad shows twice in a row, not even
+ * where the list wraps round: then the last two swap. */
+export function popOrder(rounds: number, rand: () => number = Math.random): number[] {
+  const all: number[] = [];
+  for (let r = 0; r < rounds; r++) all.push(...nextRound(all.at(-1), rand));
+  const n = all.length;
+  if (n > 1 && all[0] === all[n - 1]) [all[n - 2], all[n - 1]] = [all[n - 1]!, all[n - 2]!];
+  return all;
+}
+
+/** The ad the pop-up shows on its `turn`-th appearance, in `order`
+ * (from popOrder), wrapping round. */
+export function popAt(turn: number, order: number[]): PopAd {
+  return POPUPS[order[turn % order.length] ?? 0] ?? POPUPS[0]!;
 }
 
 /** Which of the 6 layouts PopUpLooks.tsx draws: the two shops differ by sale. */
