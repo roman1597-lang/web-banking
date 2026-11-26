@@ -118,6 +118,34 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/demo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Log in to a new demo account
+         * @description D125, the "Try the demo" button: passcodes reach only one address
+         *     (D112), so a visitor cannot sign up. Each call makes a new verified
+         *     account with a random starting balance (D10), no password and no
+         *     mail, and sets both cookies as a login does. Its email is `demo-`
+         *     and 16 hex characters at `example.com`. The account and its
+         *     transfers are deleted 24 hours later, and its refresh token ends
+         *     then too. A demo account sends money only to demo accounts, such as
+         *     `demo-receiver@example.com`. At most 20 calls per IP address per
+         *     hour; every call counts, success or not.
+         */
+        post: operations["startDemo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/refresh": {
         parameters: {
             query?: never;
@@ -300,7 +328,7 @@ export interface components {
              * @description Stable and machine-readable; the client switches on it
              * @enum {string}
              */
-            code: "VALIDATION_FAILED" | "EMAIL_TAKEN" | "INVALID_PASSCODE" | "PASSCODE_EXPIRED" | "TOO_MANY_TRIES" | "RESEND_TOO_SOON" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "TOO_MANY_ATTEMPTS" | "NOT_LOGGED_IN" | "INVALID_REFRESH" | "INSUFFICIENT_FUNDS" | "RECEIVER_NOT_FOUND" | "SELF_TRANSFER" | "IDEMPOTENCY_KEY_REUSED" | "DEMO_RECEIVER_ONLY" | "FOREIGN_ORIGIN" | "NOT_FOUND" | "INTERNAL_ERROR";
+            code: "VALIDATION_FAILED" | "EMAIL_TAKEN" | "INVALID_PASSCODE" | "PASSCODE_EXPIRED" | "TOO_MANY_TRIES" | "RESEND_TOO_SOON" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "TOO_MANY_ATTEMPTS" | "TOO_MANY_DEMOS" | "NOT_LOGGED_IN" | "INVALID_REFRESH" | "INSUFFICIENT_FUNDS" | "RECEIVER_NOT_FOUND" | "SELF_TRANSFER" | "IDEMPOTENCY_KEY_REUSED" | "DEMO_RECEIVER_ONLY" | "FOREIGN_ORIGIN" | "NOT_FOUND" | "INTERNAL_ERROR";
             /** @description For people; the wording may change */
             message: string;
             /** @description Only with `VALIDATION_FAILED`, one entry per bad field (D29) */
@@ -657,6 +685,50 @@ export interface operations {
                      * @example {
                      *       "code": "TOO_MANY_ATTEMPTS",
                      *       "message": "Too many failed logins. Try again later."
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            default: components["responses"]["Unexpected"];
+        };
+    };
+    startDemo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A demo account was made and logged in */
+            200: {
+                headers: {
+                    "Set-Cookie": components["headers"]["SetLoginCookies"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "email": "demo-3f2b8c1e6d4a4f7e@example.com"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["EmailOnly"];
+                };
+            };
+            403: components["responses"]["ForeignOrigin"];
+            /** @description 20 demo logins from this IP address in the last hour (D125) */
+            429: {
+                headers: {
+                    "Retry-After": components["headers"]["RetryAfter"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "code": "TOO_MANY_DEMOS",
+                     *       "message": "Too many demo logins from this network. Try again later."
                      *     }
                      */
                     "application/json": components["schemas"]["Error"];

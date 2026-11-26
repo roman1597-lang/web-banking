@@ -63,6 +63,11 @@ const accountSchema = new Schema<Account>(
   // not silently dropped.
   { versionKey: false, strict: 'throw' },
 );
+// TTL index (D125): MongoDB deletes an account once its `expiresAt` has
+// passed, checking about once a minute. A document without the field is
+// never touched, so this deletes demo accounts only. (`pending.expiresAt`
+// is another path, with no index: see above.)
+accountSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
 /** The accounts model on `connection`; its indexes exist once it resolves. */
 // `async` + `Promise<Model<Account>>` = callers `await` it. `init()` waits

@@ -37,6 +37,8 @@ export function hashRefreshToken(token: string): string {
 export async function makeLoginTokens(
   deps: Deps,
   email: string,
+  // D125: a demo account's end; the refresh token never outlives it.
+  until?: Date,
 ): Promise<LoginTokens & { record: RefreshToken }> {
   // The current moment from our clock.
   const now = deps.clock.now();
@@ -61,23 +63,37 @@ export async function makeLoginTokens(
   // `base64url` = letters, digits, `-` and `_`: safe inside a cookie.
   const refreshToken = randomBytes(32).toString('base64url');
   // Save only the HASH, with the owner and the expiry date.
-  // `expiresAt` = now plus the lifetime (seconds * 1000 = milliseconds).
+  // `expiresAt` = now plus the lifetime (seconds * 1000 = milliseconds),
+  // or `until` when that comes first (`Math.min` = the smaller number).
+  const end = now.getTime() + REFRESH_LIFETIME_S * 1000;
   const record: RefreshToken = {
     hash: hashRefreshToken(refreshToken),
     email,
-    expiresAt: new Date(now.getTime() + REFRESH_LIFETIME_S * 1000),
+    expiresAt: new Date(until ? Math.min(end, until.getTime()) : end),
   };
   // Return both tokens; `{ accessToken, refreshToken }` = shorthand for the
   // two `name: name` pairs.
   return { accessToken, refreshToken, record };
 }
 
-/** Makes both tokens and stores the refresh token (login, refresh). */
+/** Makes both tokens and stores the refresh token (login, refresh, demo).
+ * It reads the account here, so none of those three can skip D125's cap: a
+ * demo account's refresh token, rotated or not, ends when the account does.
+ * (Verify calls makeLoginTokens directly, uncapped: a demo never verifies.) */
 export async function issueLoginTokens(
   deps: Deps,
   email: string,
 ): Promise<LoginTokens> {
-  const { record, ...tokens } = await makeLoginTokens(deps, email);
+  const account = await deps.store.getAccount(email);
+  // Gone = a demo the TTL already deleted, its last refresh token used a
+  // moment later (MongoDB's clock can run ahead of ours). Login and demo
+  // just made or checked the account, so only a refresh reaches this.
+  if (!account) throw new ApiError(401, 'INVALID_REFRESH', 'Log in again.');
+  const { record, ...tokens } = await makeLoginTokens(
+    deps,
+    email,
+    account.expiresAt,
+  );
   await deps.store.putRefreshToken(record);
   return tokens;
 }
