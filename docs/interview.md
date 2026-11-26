@@ -1,3 +1,11 @@
+## `docs/phase7-plan`: phase 7 fitted to the built app (WB-116, 2026-11-26)
+
+- **What:** phase 7's plan in `docs/phases.md`, rewritten: 4 kickoff decisions, 10 auto-picks, 8 tasks, a checkable done-when, 8 "Watch AI for" items.
+- **"Why `/api/socket.io`?"** The static site forwards only `/api/*` to the API (D126); a socket on the API's own name is another site, so the `Lax` cookie would not ride.
+- **"CORS is set up; why another Origin check?"** Browsers apply CORS to `fetch`, not to WebSocket: any page can open a socket and the browser adds its cookies. `allowRequest` is the only guard (cross-site WebSocket hijacking).
+- **"Why emit in the service, after the commit?"** A route-level emit would miss phase 9's assistant transfers; an emit before the commit could announce a transfer that rolls back.
+- **"What if the socket outlives the login?"** The handshake checks a 15-minute token once (D32); K3 closes the socket at its expiry.
+
 ## `docs/phases-live`: live plans for phases 7-13; the repo goes public in phase 11 (D23, WB-116, 2026-11-26)
 
 - **What:** `docs/phases.md` holds the plans of phases 7-13, copied from the frozen archive, so a phase can be fixed before its kickoff; phase 10 is marked built inside phase 6; D23's "repo public" box moves from phase 6 to phase 11.
