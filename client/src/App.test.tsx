@@ -1,8 +1,10 @@
 // The route table (App.tsx). Each guarded page asks GET /api/account when
 // it opens (the cookie is httpOnly), so the Dashboard shows a transfer
 // just made on the Transfer page. Found by the E2E run (D8). Run once (D109).
+// The front door, `/`: a new visitor gets Login with no "Log in again."
+// (seen live 2026-11-26: a first visit said the session had ended).
 import { cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { appRoutes } from './App';
 import { type Answer, fakeFetch, renderAt } from './test-utils';
 
@@ -42,4 +44,36 @@ it('Dashboard -> Transfer -> Dashboard: each page asks for the account again', a
   expect(await screen.findByText('₪5,219.50')).toBeTruthy();
   expect(screen.getByText('receiver@example.com')).toBeTruthy();
   expect(accountCalls()).toHaveLength(3);
+});
+
+// No login cookie: the account call is 401, and so is the refresh.
+const signedOut = (): Answer[] => [
+  { status: 401, body: { code: 'NOT_LOGGED_IN', message: 'x' } },
+  { status: 401, body: { code: 'INVALID_REFRESH', message: 'x' } },
+];
+
+describe('the front door', () => {
+  it.each(['/', '/no-such-page'])(
+    'a new visitor at %s gets Login with no "Log in again."',
+    async (url) => {
+      fakeFetch(signedOut());
+      renderAt(url, appRoutes);
+      expect(await screen.findByRole('button', { name: 'Log in' })).toBeTruthy();
+      expect(screen.queryByText('Log in again.')).toBeNull();
+    },
+  );
+
+  it('a logged-in visitor at / goes on to the Dashboard', async () => {
+    // One account call at the door, one when the Dashboard opens.
+    const calls = fakeFetch([account(523000, []), account(523000, [])]);
+    renderAt('/', appRoutes);
+    expect(await screen.findByText('No transactions yet')).toBeTruthy();
+    expect(calls.filter((c) => c.url === '/api/account')).toHaveLength(2);
+  });
+
+  it('a session that ends on the Dashboard still says "Log in again."', async () => {
+    fakeFetch(signedOut());
+    renderAt('/dashboard', appRoutes);
+    expect(await screen.findByText('Log in again.')).toBeTruthy();
+  });
 });

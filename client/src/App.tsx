@@ -1,6 +1,6 @@
 // The app shell: the theme (D111: MUI's default, or the Y2K parody) and
 // the routes (D104: React Router, declarative mode). Dashboard and
-// Transfer sit behind the login guard.
+// Transfer sit behind the login guard; `/` is the front door.
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { RequireLogin } from './auth/RequireLogin';
 import { Dashboard, DashboardSkeleton } from './pages/Dashboard';
@@ -13,6 +13,17 @@ import { ThemeModeProvider } from './theme/ThemeMode';
 /** The route table; exported so a page test can render it. */
 export const appRoutes = (
   <>
+    <Route
+      path="/"
+      element={
+        // The front door: logged in -> Dashboard; anyone else -> Login
+        // with no banner, since a first visit's session did not "end".
+        // Its own key, so /dashboard mounts a fresh guard (see below).
+        <RequireLogin key="/" whenOut={<Navigate to="/login" replace />}>
+          <Navigate to="/dashboard" replace />
+        </RequireLogin>
+      }
+    />
     <Route path="/login" element={<Login />} />
     <Route path="/signup" element={<SignupFlow />}>
       <Route index element={<SignUpStep />} />
@@ -37,7 +48,7 @@ export const appRoutes = (
         </RequireLogin>
       }
     />
-    <Route path="*" element={<Navigate to="/dashboard" replace />} />
+    <Route path="*" element={<Navigate to="/" replace />} />
   </>
 );
 
