@@ -82,7 +82,7 @@ user cannot log in or receive money; signing up again resends the code. Demo
 | 2a | 6-digit passcode by email | signup, `POST /auth/passcode/resend` | [ ] | [x] | [ ] |
 | 2b-c | Right passcode logs in; wrong 401, 429 | `POST /auth/verify` | [x] | [x] | [ ] |
 | 3a | Dashboard only when logged in | `GET /account` 401 | [x] | [x] | [x] |
-| 3b-c | Random balance; last 10 transactions | `GET /account` 200 | [ ] | [x] | 3b, newest row |
+| 3b-c | Random balance; last 10 transactions | `GET /account` 200 | [ ] | 3b (10 newest: WB-65) | 3b, newest row |
 | 3d | Sign out clears both cookies | `POST /auth/logout` 204 | [ ] | [x] | [x] |
 | 4a-b | Log in; wrong 401, unverified 403, 429 | `POST /auth/login` | [x] | [x] | 4a |
 | 5a-c | Send by email; 422 rules; signed amounts | `POST /transfers` 201 | [x] | [x] | 5a, 5c |
@@ -92,9 +92,9 @@ user cannot log in or receive money; signing up again resends the code. Demo
 ## Phase 6 - Deploy, phase 10's image first (phase 5's list: `git show 4bbc14a:PROGRESS.md`; open there: WB-74, WB-87)
 
 - [x] `exports/159`, kickoff D112-D123 + D54 (2026-11-25); config: trust proxy (D119), forced Secure cookies (D120) (#121: `proxy.test.ts`, `config.test.ts`)
-- [x] `GET /api/health` (D121, #122: `health.test.ts`); Docker image (D116, D122, #123), 2026-11-25: `docker build` exit 0, user `node`, no `.env` inside; production boot 200 on `/api/health`, refuses `COOKIE_SECURE=false`; Postman 13/13 against it (dev mode: seeds, D98)
-- [x] CI on push to `main` (D115, #124: CI + gitleaks passed on `main` for 1ce1299 and 863f86a); Resend mailer (D112, #127; the app's sign-up mail delivered 2026-11-25); receiver script (D123, `admin-receiver.test.ts`); MIT (D54, #125); D128 (his Q1 a, 2026-11-26, WB-117): an address Resend refuses gets sign-up's 422 `EMAIL_UNDELIVERABLE`, not 500; resend keeps 500, as its 204 hides accounts (tests: `signup`, `mailer-resend`, `Registration`).
-- [ ] Hosts (`docs/deploy.md`): Atlas (D114), Render API + static site (D7), one origin on `onrender.com` (D126), live 2026-11-25 (#144, #154); deployed E2E x2 (D113, D118); full-history scan clean 2026-11-25 (repo public, D23: moved to phase 11, his ask 2026-11-26)
+- [x] `GET /api/health` (D121, #122: `health.test.ts`); Docker image (D116, D122, #123), 2026-11-25: `docker build` exit 0, user `node`, no `.env` inside; production boot 200 on `/api/health`, refuses `COOKIE_SECURE=false`; Postman: its 13 requests ran against it, 9 assertions in 5 of them (WB-66), in dev mode for the seeds (D98)
+- [x] CI on push to `main` (D115, #124: CI + gitleaks passed on `main` for 1ce1299 and 863f86a); Resend mailer (D112, #127; the app's sign-up mail delivered 2026-11-25); receiver script (D123, `admin-receiver.test.ts`); MIT (D54, #125); D128 (his Q1 a, 2026-11-26, WB-117): an address Resend refuses gets sign-up's 422 `EMAIL_UNDELIVERABLE`, not 500; resend keeps 500, as its 204 hides accounts (tests: `signup`, `mailer-resend`, `Registration`); live 2026-11-26: `sender3@example.com` -> 422 `EMAIL_UNDELIVERABLE`.
+- [x] Hosts (`docs/deploy.md`): Atlas (D114), Render API + static site (D7), one origin on `onrender.com` (D126), live 2026-11-25 (#144, #154); his deployed account, signed up by hand with the mailed passcode (D113), runs the deployed E2E (D118): x2 2026-11-26 10:23 UTC, again 13:19 UTC on `6ca7027` (1 passed; the sign-up test skips there, D112); gitleaks over a mirror clone of every ref, diffs and messages (D130): clean 2026-11-26 at `3be5a2b`, 168 refs, 460 commits (repo public, D23: moved to phase 11, his ask 2026-11-26)
 - [x] D125 Try the demo (his picks 2026-11-25, WB-111): a new demo account per click, sending only to demo accounts (tests: #148 `demo-transfers`, #149 `demo`, #150 `Demo.test.tsx`); deployed 2026-11-26, a fresh Playwright profile: demo -> dashboard -> transfer x2 (₪4,838.00 -> ₪4,822.50), a real receiver refused
 
 **Done when:** sign up -> passcode -> dashboard -> transfer works on the deployed site; phase 5's E2E passes against it; Postman passes against the container (phase 10); no secret in any ref's history. **Watch AI for:** CORS `*`; `.env` or a secret in the image or repo; the process as root; `trust proxy` = true. **Break:** explain-back (D42) + the quiz on `exports/159`.

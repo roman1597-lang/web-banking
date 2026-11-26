@@ -1,40 +1,681 @@
-## `fix/secret-gates`: the secret scans read messages and fail closed; a worktree per task (D129, D130, 2026-11-26)
+# Interview cards
 
-- **What:** `scripts/git-hooks/pre-push` scans the commits the remote lacks (`remote_sha..local_sha`, or `git ls-remote` for a new branch) and every commit and tag message, with gitleaks' built-in rules only; it refuses a stray `.gitleaks.toml` or `.gitleaksignore`, a gitleaks `ERR` line, or no "N commits scanned" line. CI's history scan adds the messages. `AGENTS.md`: each task in its own scratchpad worktree.
-- **"Why not trust gitleaks' exit code?"** 8.30.1 exits 0 with "0 commits scanned" when its own `git log` fails: an empty ref under `refs/remotes`, or a push path with a space ("AI projects").
-- **"Why not `--not --remotes`?"** Those refs are a local cache: a branch deleted on GitHub, or `origin` pointed at an empty repo, let commits the target lacks go out unscanned.
-- **"Why scan messages apart?"** `gitleaks git` reads only the diffs' added lines; a token pasted into a commit or tag message passed both scans.
-- **"Why not match the commit count with `git rev-list --count`?"** gitleaks skips commits with no added lines (empty, delete-only), so a normal push would be refused.
-- **"Why a worktree per task?"** In the one shared checkout, the merge's branch deletion switched it to `main` under another session, and two sessions' commits landed on each other's branches.
+One card per pull request, at most 10 lines (WB-45): what it does, and the
+questions an interviewer would ask about it, with the answer.
 
-## `docs/phase7-plan-fixes`: five gaps the phase-7 learning file found (WB-116, 2026-11-26)
+## `test/slim-down`: 320 tests cut to 16 (2026-11-17)
 
-- **What:** K2's trade-off corrected (both options reload the account); K4's recovery option names its limits; the service reaches the sockets through a `notifier` in `Deps`; a replayed `Idempotency-Key` never notifies twice; an emit error never turns a moved transfer into a 500; "Log out", the app's own word.
-- **"Why did writing the lesson find plan bugs?"** Explaining each step forces the questions a plan skips: who calls whom, and what a retry or a failure does.
+- **What:** per endpoint, one success and up to four errors, one per status in `docs/openapi.yaml`.
+- **"How does a test run without a real mail server or waiting 60 s?"** `buildApp()` injects a fake mailer and a fake clock (D81); `clock.advance()` moves time.
+- **"What does the sign-up 500 test prove?"** A failed mail rolls the account back, so a retry is a fresh 201, not a 429 (D93).
+- **"Why test that an unknown email gets the same resend answer?"** Different answers would let anyone list which emails have accounts.
+- **"Why is the 6th wrong code a 429 even when it is right?"** The lockout is checked before the code, or brute force would still work (D10).
+- **Dropped on purpose:** parallel races, JWT internals, NFKC, field-by-field edges.
 
-## `docs/phases-8-13`: the plans of phases 8-13 fitted to the built app and phase 7's plan (WB-7, WB-65, WB-84, 2026-11-26)
+## `chore/slim-tooling`: only CI and gitleaks kept (#26, 2026-11-17)
 
-- **What:** each later phase now names the built parts it must reuse (`sendMoney`, D64's key, D81's `Deps`, the Origin check, `heavy.sh`), facts re-read in vendor docs, and the choices left to the developer as "Decisions at kickoff".
-- **"Why must the assistant call `sendMoney`?"** It already holds D10, the demo rule and D64; a second path to the money would need all three again.
-- **"Why MongoDB for LangGraph's memory?"** Render Free has no disk and may restart at any time, and the spec names MongoDB. Its saver wants the `mongodb` driver 6, Mongoose brings 7: a probe comes first.
-- **"What was stale?"** Phase 13's Cypress path had run in phase 5 with Playwright (D8); `gpt-5-nano` shuts down 2026-12-11; OpenAI's Evals API turns read-only 2026-11-30.
-- **"What stays open?"** D18-D21 and 14 kickoff questions (K1-K6 in phase 8, K1-K4 in 9, K1-K2 in 11 and 13).
+- **What:** CI runs the spec lint, the type check and the tests on every PR; gitleaks scans every push; a 21-line pre-push hook scans the pushed commits first.
+- **"Why scan before the push if CI scans after?"** After the push the secret is on GitHub; you must rotate it. Before, it never leaves your machine.
+- **"What does `--not --remotes=origin` do?"** It drops the commits the remote already has, so only the new ones get scanned.
+- **"Why is a missing gitleaks a refusal, not a skip?"** A check that passes when it cannot run proves nothing: it fails closed.
+- **Dropped on purpose:** the merge-gate script, the hook's 555 lines of tests, the spec-to-docs checks.
 
-## `docs/phase7-plan`: phase 7 fitted to the built app (WB-116, 2026-11-26)
+## `docs/slim-progress`: a 100-line tracker (2026-11-17)
 
-- **What:** phase 7's plan in `docs/phases.md`, rewritten: 4 kickoff decisions, 10 auto-picks, 8 tasks, a checkable done-when, 8 "Watch AI for" items.
-- **"Why `/api/socket.io`?"** The static site forwards only `/api/*` to the API (D126); a socket on the API's own name is another site, so the `Lax` cookie would not ride.
-- **"CORS is set up; why another Origin check?"** Browsers apply CORS to `fetch`, not to WebSocket: any page can open a socket and the browser adds its cookies. `allowRequest` is the only guard (cross-site WebSocket hijacking).
-- **"Why emit in the service, after the commit?"** A route-level emit would miss phase 9's assistant transfers; an emit before the commit could announce a transfer that rolls back.
-- **"What if the socket outlives the login?"** The handshake checks a 15-minute token once (D32); K3 closes the socket at its expiry.
+- **What:** `PROGRESS.md` keeps only what the current phase needs; D1-D98 moved to `docs/archive/`, frozen.
+- **"Did the old lines lose their history?"** No: `git blame -C -C` on the archive traces each line to the commit that wrote it, and `git log -- PROGRESS.md` still lists the old commits.
 
-## `docs/phases-live`: live plans for phases 7-13; the repo goes public in phase 11 (D23, WB-116, 2026-11-26)
+## `feat/login`: log in with email and password (2026-11-17)
 
-- **What:** `docs/phases.md` holds the plans of phases 7-13, copied from the frozen archive, so a phase can be fixed before its kickoff; phase 10 is marked built inside phase 6; D23's "repo public" box moves from phase 6 to phase 11.
-- **"Why a new file, not PROGRESS.md?"** PROGRESS.md is capped at 100 lines (D99) and is at the cap; it keeps only the phase in progress.
-- **"Why move the public repo to the end?"** His ask. The flip needs a fresh full-history scan anyway: a scan covers only the commits that exist when it runs.
+- **What:** 200 + both cookies; 401 for a wrong password or an unknown email; 403 when not verified; 429 after 5 failures per email or 20 per IP in 15 minutes.
+- **"Why count the attempt before checking the password?"** The check awaits Argon2; counting after would let 100 parallel guesses all pass the limit first.
+- **"Why the same 401 for an unknown email?"** A different answer, or a faster one (`verifyNothing`), tells an attacker which emails have accounts.
+- **"What breaks behind a proxy?"** `req.ip` is the proxy's address, so all users share one limit: phase 6 sets Express's `trust proxy`.
+- **Dropped on purpose:** the 400 test (shared `parseBody`); cleanup of old counter keys (phase 3).
 
+## `feat/refresh`: a new access cookie from the refresh cookie (2026-11-17)
 
+- **What:** 204 and both cookies new (rotation, D32); 401 `INVALID_REFRESH` when the cookie is missing, used or older than 7 days.
+- **"Why rotate the refresh token?"** A stolen one works once; when the owner refreshes first, the thief's copy is dead.
+- **"Why does the store take, not get?"** Get-and-delete in one step: two parallel refreshes with one cookie cannot both pass.
+- **"Why keep only a SHA-256 of it?"** A leaked store holds no token anyone can send (D95).
+- **Dropped on purpose:** reuse detection (log out every session when an old token comes back); cleanup of expired tokens (phase 3, a TTL index).
+
+## `feat/logout`: log out (2026-11-17)
+
+- **What:** 204, both cookies cleared with `Max-Age=0`, the refresh token deleted on the server (D32); 401 `NOT_LOGGED_IN` with no refresh cookie.
+- **"Is the user logged out at once?"** The refresh token dies now; the access JWT is stateless and works until it expires, at most 15 minutes. That is why it is short.
+- **"Why does logout need only the refresh cookie?"** A user whose access token expired can still log out.
+- **"Why clear with the same `Path`?"** A browser treats a cookie with another path as a different cookie and keeps the old one.
+
+## `feat/seed-users`: dev seed users for the Postman runner (D98, 2026-11-17)
+
+- **What:** with `SEED_EMAIL`, `SEED_RECEIVER_EMAIL` and `SEED_PASSWORD` set, the server starts with two verified accounts; with `NODE_ENV=production` it refuses to start.
+- **"Why fail the start, not skip the seed, in production?"** A skipped seed hides a wrong setting; a failed start is seen at once (fail closed).
+- **"Why not a test-only endpoint that verifies a user?"** It would ship in the API; a seed lives outside it, behind settings.
+- **Fixed on the way:** the low-balance request sent more than the spec's `maximum`, so it would get 400, never 422.
+
+## `feat/account`: the dashboard data and the login check (2026-11-17)
+
+- **What:** `requireLogin` checks the access cookie's JWT; `GET /account` returns email, phone, balance and the last 10 transfers, signed for the viewer.
+- **"Why pin `algorithms: ['HS256']`?"** Without it, a token whose header says `alg: none` could pass with no signature at all.
+- **"Why read the time from `clock`?"** Tests move it forward to expire a token; `Date.now()` would make them wait 15 minutes.
+- **"Why store a transfer once, unsigned?"** One record, two views: the sender sees -1050, the receiver +1050; no two rows to keep in step.
+- **"Expired, forged or missing: why one answer?"** The client does the same in each case (refresh, then retry); details would only help an attacker.
+
+## `feat/transfers`: send money by email (2026-11-17)
+
+- **What:** 201 with the sender's view (-amount); 422 `INSUFFICIENT_FUNDS`, `RECEIVER_NOT_FOUND`, `SELF_TRANSFER`; 400 for a zero, negative, fractional or text amount.
+- **"How do two transfers at once not overdraw?"** `store.transfer` checks the balance and debits with no `await` in between; a test sends the whole balance twice at once: one 201, one 422.
+- **"How do you know that test works?"** I added an `await` between check and debit on purpose: the test went red.
+- **"What changes in phase 3?"** The same `store.transfer` becomes a MongoDB transaction with a conditional update (`balance >= amount`).
+- **"Why integer agorot?"** `0.1 + 0.2 !== 0.3` in floating point; integers add exactly (D4).
+
+## `feat/mongoose-store`: MongoDB accounts and the test replica set (2026-11-19)
+
+- **What:** `createMongoStore` implements the account half of `Store` with Mongoose; tests run on one in-memory replica set, a database per Jest worker.
+- **"Why a replica set in tests?"** MongoDB transactions need one; a single node counts, and the transfers task needs transactions.
+- **"How is a duplicate email refused?"** A unique index on `email`: two sign-ups racing past the code's check still give one win, one loss.
+- **"How do you know that test works?"** Without the index the race test went red.
+- **"Why `runValidators: true`?"** `replaceOne` skips the schema's checks by default; a fractional balance would be written.
+
+## `feat/mongo-transfers`: transfers in one transaction (2026-11-19)
+
+- **What:** `store.transfer` runs the debit, the credit and the record in one MongoDB transaction; the app and every test now use MongoDB; `memory.ts` is gone.
+- **"How does it not overdraw?"** The debit's filter holds `balanceAgorot >= amount`, so check and debit are one atomic update; no read-then-write.
+- **"How do you know the 50-transfer test works?"** Without that filter it went red; a first version (a ring of transfers) stayed green, so I changed it.
+- **"Why `{ session }` on every call?"** A call without it commits on its own, outside the transaction, and an abort would not undo it.
+- **"What if the server can't reach the DB?"** It exits 1 after 10 s, naming `MONGODB_URI` but never printing it.
+
+## `feat/mongo-login-limits`: login counters and verify in one transaction (2026-11-19)
+
+- **What:** login failures are documents in `loginattempts` (TTL cleanup); verify stores the verified account and its refresh token in one transaction.
+- **"Why insert, then count?"** Count-then-insert lets two requests both read 4 and both pass; inserting first, each sees the other.
+- **"Why is TTL not the time limit?"** MongoDB deletes expired documents in a background sweep that can lag; the code counts by `at`.
+- **"What did the verify transaction fix?"** A failed token write used to leave a verified account behind a 500; now both roll back. A test proves it, and fails without `{ session }`.
+- **"Why sign the JWT outside the transaction?"** A transaction holds locks; keep it to the writes only.
+
+## `docs/design-spec`: the error map and text list for the frames (2026-11-21)
+
+- **What:** `docs/design.md`: per page, its requirement rows and every response (status, code, message, place on screen); the states per page; every text each SVG must hold.
+- **"Why list the text before drawing?"** The list is the test: the SVGs are diffed against it, so a missing error shows as a failed check, not a review guess.
+- **"Where do the messages come from?"** The spec's examples; per-field 400 text from `validation.ts` or Zod's defaults. Each one is grepped in its source.
+- **"Why does the client switch on `code`?"** `message` is for people and may change; `code` is a stable enum.
+- **"Why no Retry on a failed transfer?"** A money `POST` may have committed before the error; a retry could send it twice.
+- **"How do you know the grep works?"** A planted typo ("incorrect" for "wrong") failed it.
+
+## `docs/design-registration`: Registration frames, 15 boards (2026-11-21)
+
+- **What:** `docs/design/registration.svg`: sign up (6 boards) and the passcode step (9); each signup, verify and resend answer has its own board.
+- **"Why is the passcode a step, not its own page?"** Verify needs the sign-up password (D61); the page that collected it still holds it in memory, so it never goes to storage.
+- **"Why does the resend 204 say 'if the account needs one'?"** The server answers 204 for any email so it reveals nothing; the page must not claim more than the server knows.
+- **"Where does '42 s' come from?"** The 429's `Retry-After` header, in seconds.
+- **"How do you know every error has a place?"** A script diffs each `<text>` node against `docs/design.md`; planted faults (a wrong message, lorem, an off-grid size) each failed it.
+
+## `docs/design-login`: Login frames with the signed-out states (2026-11-21)
+
+- **What:** `docs/design/login.svg`: 10 boards; logout has no page of its own, it lands on Login with "You are logged out.".
+- **"Why is a wrong password a banner, not a message under Password?"** The server sends one 401 for an unknown email and a wrong password, so the page cannot know which field is wrong, and must not hint who has an account.
+- **"What does the user see when the refresh token expires?"** Login with "Log in again." (`INVALID_REFRESH`), after the client's one refresh try failed.
+- **"Why is Log in disabled on the 429 board?"** Every try inside the window fails anyway; `Retry-After` says when it opens.
+- **"What does 'Sign up again' on the 403 do?"** Signing up with an unverified email resends the code (D10), so it is the way back to the passcode step.
+
+## `docs/design-dashboard`: Dashboard frames (2026-11-21)
+
+- **What:** `docs/design/dashboard.svg`: default (balance + last 10 rows), loading (skeleton), empty, and the 500 banner with Retry.
+- **"Why a skeleton, not a spinner?"** Grey bars hold the layout, so nothing jumps when the data arrives; the user sees what is coming.
+- **"Why may the Dashboard retry but Transfer may not?"** `GET /account` changes nothing (D5: no state change on GET), so a second try is safe.
+- **"Is the sample data consistent?"** Start ₪5,000.00 (whole shekels, D90) plus the 10 signed rows is ₪5,230.00: checked in agorot, 500000 + rows = 523000.
+- **"Where is the 401?"** No board: the client refreshes and retries once; a failed refresh shows Login's "Log in again." board.
+
+## `docs/design-transfer`: Transfer frames and the check results (2026-11-21)
+
+- **What:** `docs/design/transfer.svg` (8 boards) and `docs/design.md` section 5: what the text check covers and its two passing runs.
+- **"Why is the amount a text field?"** The user types "10.50"; phase 5 turns the string into 1050 agorot with integers, never `parseFloat(x) * 100` (D4).
+- **"Why does each 422 sit under a field?"** `INSUFFICIENT_FUNDS` is about the amount; `RECEIVER_NOT_FOUND` and `SELF_TRANSFER` are about the email: the place tells the user what to change.
+- **"Why run the check on a fresh worktree too?"** It proves the committed files pass, not only what is on my disk.
+- **"What can't the check see?"** Layout and overlap: I rendered each board in headless Chrome and found a doubled "Web Banking" on Transfer, which no text diff catches.
+
+## `docs/phase4-built`: phase 4 ticked but the import (2026-11-21)
+
+- **What:** four of phase 4's five boxes ticked; two session-log rows (the prep session and this run).
+- **"Why is phase 4 not 'Done' in the Status table?"** Its done-when needs your import and your check at the break (D49); my passing check is not your check.
+- **"What did the AI get wrong this phase?"** A plan on a Figma plan you could not get (caught by your account check), a doubled brand (caught by a render), a grid rule text cannot meet (caught while laying out).
+
+## `docs/phase4-close`: phase 4 done (2026-11-22)
+
+- **What:** the import box ticked and phase 4 dated in the Status table.
+- **"How do you know the import kept the text?"** In Figma's Layers panel each label shows a T icon: a text layer, not vector outlines.
+- **"Why close before the quiz?"** The quiz and explain-back test the learner, not the build; no phase-4 box waits on them (D49 hands them over at the break).
+
+## `docs/phase5-plan`: phase 5's list, D7 moved in (2026-11-22)
+
+- **What:** phase 5's boxes, done-when, watch list and break checks replace phase 4's; D7 (hosting) is now due before phase 5.
+- **"Why decide hosting before the frontend?"** One service is same-origin: `SameSite=Lax` cookies flow and no CORS. Vercel + Render is cross-site: the cookies need `SameSite=None; Secure` and CORS with credentials, so the client's API code differs.
+- **"Is phase 6 merged into 5?"** No: only the decision moved; deploying, Docker and the public repo stay in phase 6.
+- **"Why carry phase 4's explain-back into phase 5?"** E1-E3 are about how the client reacts to errors, which phase 5 codes; you learn their material in `exports/116` first.
+
+## `fix/amount-max`: the transfer amount cap matches the spec (2026-11-22)
+
+- **What:** `amountAgorot` now accepts up to 2^53 - 1 (`Number.MAX_SAFE_INTEGER`), the spec's maximum (D65); it stopped at 9,007,199,254 while its comment claimed the spec's value.
+- **"Why 2^53 - 1?"** Above it a JavaScript number can no longer hold every whole number, so 2^53 + 1 would silently become 2^53 before the balance check.
+- **"How did the test prove it?"** It sends the maximum and expects 422 INSUFFICIENT_FUNDS (validation passed, the balance check refused), and 2^53 expecting 400. Before the fix the maximum got 400.
+- **"Why no new test?"** D99 allows 1 success + 4 error tests per endpoint; the cases joined the existing 400 test.
+- **"Who found it?"** The phase-5 learning-file subagent, comparing the spec with the server.
+
+## `test/verify-d61`: the passcode needs its own sign-up's password (2026-11-22)
+
+- **What:** verify's 401 test also sends the right code with another password and expects 401 `INVALID_PASSCODE`, no cookie.
+- **"Why test this?"** D61 came from the spec review's only High finding: someone who sees the email alone must not finish the sign-up. The code checked it, but no test did since the slim-down (#25).
+- **"Why not a new test?"** D99 allows 4 error tests per endpoint; the case joined the existing 401 test.
+- **"Who found it?"** The phase 1-4 audit subagent (Opus, xhigh), 2026-11-22.
+
+## `fix/seed-restart`: a dev restart with seed users works (2026-11-22)
+
+- **What:** `seedUsers` keeps a seed account that is already stored instead of throwing, so the second start with `SEED_` set no longer exits 1.
+- **"Why did it fail?"** Atlas keeps data between starts (D16); the seed wrote with "must not exist yet" and threw when the account was there.
+- **"Why keep, not overwrite?"** Overwriting would reset the balance and break the transactions' history; the seed only has to make sure both accounts exist.
+- **"The catch?"** Changing `SEED_PASSWORD` later does not change a kept account's password.
+- **"Who found it?"** The phase 1-4 audit subagent; the test seeds twice and failed before the fix.
+
+## `docs/session-2026-11-22`: session log row; past PRs owe no card (2026-11-22)
+
+- **What:** the session-log row for 2026-11-22 and a D99 note: PRs merged before today need no interview card.
+- **"What did the AI get wrong?"** Earlier phases left a too-low amount cap, an unbuilt decision (D64), a restart-breaking seed and an untested High finding (D61); this session gave a Figma step too vague to follow.
+- **"What caught them?"** Two subagents that compared the repo against its own decisions and spec, and your question.
+## `chore/audit-lessons`: rules from the phase 1-4 audit; `.env` deny at any depth (2026-11-22)
+
+- **What:** five rules in AGENTS.md (edge tests per spec limit, keep coverage when cutting tests, a tick names its proof, a decision gets its task the day it is made, a phase-end audit) and `.claude/settings.json` denying `**/.env`.
+- **"Why rules, not just fixes?"** Each audit finding came from a missing habit: a fix closes one bug; a rule stops the next one of its kind.
+- **"What was wrong with `Read(./.env)`?"** Claude Code resolves `./` against the session's working directory, and sessions start in GitProject (D50), so it never meant this app's `.env`; `**/.env` matches at any depth under the working directory.
+- **"Why is this PR guarded?"** AGENTS.md and `.claude/` steer the agent and guard secrets (D84, D55): the developer merges it.
+
+## `docs/phase5-kickoff`: phase 5 decisions (2026-11-22)
+
+- **What:** D7 (one Render service), D104 (Vite SPA), D105 (client owns field text), D106 (types from the spec), D64 built now (key reuse 422, 24 h, Retry with the same key), D107 (ask for a lost sign-up password), D8 (Playwright), D108 (E2E as seed users). Phase 3-4 decisions moved to `docs/archive/decisions-phase3-4.md` for the 100-line cap.
+- **"Why one Render service?"** Same origin: `SameSite=Lax` cookies flow and no CORS; the client calls relative `/api` URLs.
+- **"Why does D64 change the Transfer 500 board?"** With a key, a repeat returns the first result instead of a second debit, so a Retry is safe only when it resends the same key.
+- **"Why does the client own field text?"** The server's Zod text is for developers; the client switches on `field` + rule, never on `message`.
+
+## `feat/idempotency-key`: `Idempotency-Key` on POST /transfers (D64, 2026-11-22)
+
+- **What:** an optional header; the same key again returns the first 201, another body with it is 422 `IDEMPOTENCY_KEY_REUSED`; keys live 24 h in `idempotencykeys` (TTL index), one per sender (unique index).
+- **"Why store the key inside the transfer's transaction?"** Then a key exists only for money that moved: a refused or failed transfer leaves no key, so its retry simply runs again.
+- **"Two requests with the same key at once?"** Both debit the same account, so MongoDB's write conflict makes one transaction rerun; the rerun finds the key and returns the first transfer. If the other commits after this one started, the unique index refuses the copy and the store runs once more. The test sends two at once: one transfer.
+- **"Why compare receiver and amount on a repeat?"** A key names one request; a changed amount under an old key is a client bug, and replaying the old result would hide it.
+- **"Why 24 hours?"** Long enough for any real retry; the TTL monitor deletes old keys, like the refresh tokens (D101).
+
+## `docs/transfer-retry`: Transfer 500 gets Retry (D64, 2026-11-22)
+
+- **What:** the Transfer 500 board shows Retry instead of "Check your recent transactions before you send again."; section 1 adds `IDEMPOTENCY_KEY_REUSED` with no board.
+- **"Why is Retry safe now?"** Retry resends the same `Idempotency-Key`; if the first request committed, the server returns that transfer instead of a second debit.
+- **"Why no board for IDEMPOTENCY_KEY_REUSED?"** The client makes a new key per transfer and reuses it only for the same body, so only a client bug can get it.
+- **"Proof?"** The design check ran twice more (working tree and a fresh worktree): missing 0, not in the spec 0, failures 0.
+
+## `feat/serve-client`: Express serves the built client (D7, 2026-11-22)
+
+- **What:** with `client/dist` built, Express serves its files, and any other GET outside `/api` gets `index.html`; `/api` paths and other methods keep the JSON 404 (D96).
+- **"Why send index.html for /dashboard?"** The page doesn't exist as a file: React Router reads the URL in the browser and shows the right page. Without this fallback a reload on /dashboard is a 404.
+- **"Why keep /api out of the fallback?"** A typo in an API call must still get the JSON error the client can read, not an HTML page that fails to parse.
+- **"And with no build?"** `clientDir` stays unset and the server is API-only, as before.
+## `chore/client-scaffold`: the React client's skeleton (2026-11-22)
+
+- **What:** `client/` (Vite 8, React 19, TypeScript 7, MUI 9, React Router 8), a dev proxy for `/api`, types generated from the spec (`src/api/schema.d.ts`), and CI building the client.
+- **"Why a proxy in development?"** D7 serves client and API from one origin in production; the proxy gives development the same shape, so `fetch('/api/...')` sends the cookies with no CORS.
+- **"Why commit the generated types?"** `tsc` then checks the client against the spec in CI without network; `npm run gen:types -w client` refreshes them after a spec change.
+- **"Why `npx openapi-typescript@7.13.0`, not a dev dependency?"** Its peer range is TypeScript 5, and the client uses 7: run in its own temp folder, it needs neither `--force` nor a downgrade.
+- **"What did the install change for the server?"** No locked version: a script compared every package in the old and new lockfile.
+
+## `test/client-api`: the client's API layer, tests first (D109, 2026-11-22)
+
+- **What:** `client/src/api/`: `money.ts` (text -> agorot with BigInt, `₪5,230.00` formatting), `http.ts` (relative `/api` calls, `ApiError` by code, one shared refresh then one retry, `SessionEnded`), `errors.ts` (the client's own field and banner texts, D105); Vitest unit tests, in CI.
+- **"Why one shared refresh?"** The refresh token works once (D32, D95): two parallel refreshes log the user out, so every 401 waits for the same promise. The test fires two 401s at once and counts one refresh.
+- **"Why no refresh on a 401 from /auth/?"** There a 401 is the answer (a wrong password), not an expired token: refreshing would hide the real error.
+- **"Why BigInt in toAgorot?"** It checks a long amount against the spec's 2^53 - 1 maximum (D65) exactly, instead of rounding it first.
+- **"Which tests recur?"** D109: unit tests for logic run in CI; page tests run once per page, by hand.
+
+## `feat/client-login`: app shell, login guard, Log out, Login page (2026-11-22)
+
+- **What:** routes; `RequireLogin` (asks `GET /api/account`; a failed refresh goes to Login with "Log in again."); the app bar with Log out (204 -> "You are logged out.", 401 -> "You are not logged in."); the Login page with every board of `login.svg`.
+- **"Why ask the server whether the user is logged in?"** The cookie is httpOnly: JavaScript can't see it, so only `GET /api/account` can answer.
+- **"Why one banner for a wrong email or password?"** A message under one field would tell an attacker which emails have accounts (E1).
+- **"How was it checked?"** Page tests once (D109: 8 tests, jsdom), then Chrome driven by Playwright against the real API: logged-out /dashboard landed on Login with "Log in again.", a wrong password showed one banner, a reload on /login worked.
+
+## `feat/cors-origin-check`: CORS for one origin, 403 for a foreign one (D7, 2026-11-22)
+
+- **What:** `server/src/cross-origin.ts`: `cors` 2.8.6 for `APP_ORIGIN` only, with credentials, GET/POST, `Content-Type` + `Idempotency-Key`; then a 403 `FOREIGN_ORIGIN` for a POST whose `Origin` is another origin. `APP_ORIGIN` must be an exact origin (https in production). PR #71's static serving is gone: Vercel serves the client.
+- **"Why do the cookies still work across two hosts?"** `app.<domain>` and `api.<domain>` are two origins but one site (same registrable domain), and `SameSite=Lax` is about sites. On `*.vercel.app` + `*.onrender.com` they would be two sites, and `fetch` would carry no cookie.
+- **"Why an Origin check if CORS is there?"** CORS only hides the answer from the page; the request still runs. A sibling host (say `old.<domain>`) is same-site, so Lax sends the cookies too. Only the exact `Origin` tells them apart.
+- **"Why `origin: [x]`, not `origin: x`?"** With a string, `cors` sends that Allow-Origin to every caller; with an array it compares with `===` and sends none on a miss. The test asserts the header is absent for six near-miss origins.
+- **"Why does a missing Origin pass?"** Browsers send `Origin` on every POST, so no `Origin` means curl or Postman: no browser, no victim's cookies to abuse.
+- **"How was it checked?"** 5 CORS + 3 config tests first; three planted bugs (string origin, `startsWith`, no Origin check) each turned one test red.
+
+## `feat/client-api-origin`: the client calls `api.<domain>` with its cookies (D7, 2026-11-22)
+
+- **What:** `client/src/api/http.ts` prefixes every call with `VITE_API_BASE_URL` and sends `credentials: 'include'`, the refresh included; `src/vite-env.d.ts` types the variable; `client/vercel.json` sends every page URL to `index.html`.
+- **"Why `credentials: 'include'`?"** fetch's default is `same-origin`: `app.` to `api.` is another origin, so without it no cookie goes and every call is 401. With it, the server must answer the exact origin and `Allow-Credentials: true` (PR #74).
+- **"Is the API URL in the bundle a secret?"** No: Vite bakes `VITE_*` values into the public JS at build time, so they must never hold one. A build with the variable set showed the URL in the bundle.
+- **"Why read it in a function?"** Tests stub it per test (`vi.stubEnv`); in a build Vite has already replaced it with the text, so the function returns a constant.
+- **"Why the `vercel.json` rewrite?"** `/dashboard` is no file: Vercel answers `index.html`, and React Router reads the URL. Files win over rewrites (Vercel docs), so the JS and CSS still load.
+
+## `feat/client-signup`: Registration step 1, sign up (rows 1a-1c, 2a; 2026-11-22)
+
+- **What:** `client/src/pages/Registration.tsx`: `SignupFlow` (the parent route of `/signup` and `/signup/passcode`) and `SignUpStep` (Email, Password, Phone, "Create account"); every board of `registration.svg` 1-6. `AuthCard` gets the "Step 1 of 2" line.
+- **"Where does the password wait for step 2?"** In `SignupFlow`'s React state, handed down by `<Outlet context>`. Navigation state and `sessionStorage` both survive a reload, so a password there would sit in the browser; memory dies with the page, and step 2 then asks for it (D107).
+- **"Why is a 409 under Email, with no banner?"** It is about one field, and "Log in instead" is the fix; a banner would repeat it (design.md section 1).
+- **"Why the server's email in step 2?"** It trims and lowercases (D62); the page shows what was saved, and verify sends the same text.
+- **"How was it checked?"** 7 page tests once (D109: 201/200, loading, 400, 409, 429, 500 + offline). `FormEvent` is deprecated in React 19's types; both pages use `SubmitEvent` now.
+
+## `feat/client-passcode`: Registration step 2, passcode and resend (rows 2b-2c, 6b; D107, 2026-11-22)
+
+- **What:** `client/src/pages/Passcode.tsx` at `/signup/passcode`: "We sent a 6-digit passcode to ...", Passcode, Verify, "Send a new passcode"; boards 7-15. A Password field appears only when the remembered one is gone (D107).
+- **"Why can the password be gone?"** It lived in `SignupFlow`'s memory; a reload clears memory but keeps navigation state (the email). Verify needs the sign-up's password (D61), so the page asks.
+- **"Why does 429 TOO_MANY_TRIES disable Verify until a resend?"** Five wrong tries spend that passcode (D10); only a new one gets new tries, so the button would only fail again.
+- **"Why a deadline in the countdown, not a counter?"** A timer can fire late; `until - now` stays right, a `left - 1` per tick drifts.
+- **"What went wrong on the way?"** The first countdown test faked every timer, React's effect scheduler too: under a loaded run the interval was not set yet when the test moved the clock. Faking only `setInterval` and `Date` fixed it; 5 full runs green.
+
+## `feat/client-dashboard`: Dashboard, loading skeleton, empty, 500 + Retry (rows 3a-3c, 5c; 2026-11-22)
+
+- **What:** `client/src/pages/Dashboard.tsx`: the Balance card with "Send money", "Recent transactions" (Date, With, signed Amount, received in green) or "No transactions yet"; `DashboardSkeleton`, the same frame with grey bars; `src/api/dates.ts`, "21 Nov 2026, 09:30" in the viewer's zone.
+- **"Who fetches the account?"** The login guard (`RequireLogin`, #73): it must ask `GET /api/account` anyway, since the cookie is httpOnly. It owns the 500 board with Retry; the page only draws the data it hands down.
+- **"Why a skeleton in the page's own frame?"** The bars sit where the numbers will be, so nothing jumps when the data comes (D103); 10 rows is the most the list holds (D10).
+- **"Does the client sort the rows?"** No: the server sends the last 10, newest first (D10); the test checks the order is kept.
+- **"What went wrong on the way?"** The "Send money" test clicked the skeleton's link, which React replaced a moment later: a click on a removed node does nothing. The test now waits for the balance first.
+
+## `feat/client-field-errors`: each error under its field (D105, 2026-11-22)
+
+- **What:** `fieldErrors(code, details)` in `client/src/api/errors.ts`: a 400's `details[].field` gets the client's text for that field; a 422 that belongs to one field (`INSUFFICIENT_FUNDS` -> amount, `RECEIVER_NOT_FOUND`, `SELF_TRANSFER` -> email) gets its own text there. An empty result means "banner only".
+- **"Why key by field, not by message?"** The server's `message` is for developers and may change; `field` and `code` are the contract (spec, `Error`). The page asks "what goes under this field?" and gets one answer.
+- **"How was it checked?"** 3 unit tests in CI, one per kind: 400 fields, the three 422 codes, a banner-only code.
+
+## `feat/client-transfer`: Money Transfer, field errors, Retry with the same key (rows 5a-5c; D64, 2026-11-22)
+
+- **What:** `client/src/pages/Transfer.tsx`: "To (email)", "Amount (₪)", Send; the 201 view ("Transfer done", the new row, "Send another"); `fieldErrors` in `src/api/errors.ts` puts a 400's fields and a 422's code under the right field.
+- **"When is the Idempotency-Key reused?"** Only for the same body after a 500 or no answer: Retry, or Send with the form unchanged. Then, if the first request committed, the server answers with that transfer instead of moving the money twice (D64). Any edit makes a new key.
+- **"Why keep the key on 'no answer' too?"** A lost response is the classic case: the server may have committed and the reply died on the way.
+- **"Why check the amount in the client?"** "10.555" has no whole number of agorot to send (D4), so there is no request to make; the server still checks every request it gets.
+- **"How was it checked?"** 10 page tests (D109) and 3 unit tests for `fieldErrors` (CI); two planted bugs (a new key on every Send, a new key on Retry) each failed a test.
+
+## `docs/design-client-texts`: the design shows the client's field texts (WB-69, D105, 2026-11-22)
+
+- **What:** `docs/design.md` sections 1 and 4 and three SVGs: "Invalid email address" -> "Enter a valid email address.", the password texts -> "Use 15 to 64 characters.", "Too small: expected number to be >=1" -> "Enter an amount of at least ₪0.01."; source `client` for every field text; a no-board row for 403 `FOREIGN_ORIGIN` (#74).
+- **"Why change a finished design?"** D105 moved field texts into the client; a design that shows Zod's developer text would make the next AI build it again.
+- **"How do you know the files agree?"** The design check (section 5), rebuilt from its rules: on `7b6413c` it reproduced run 3; on main it found the missing `FOREIGN_ORIGIN` row; with `--pages` it also checks each message is in `client/src`. Five planted faults each failed it.
+
+## `fix/fresh-account-per-page`: the Dashboard shows a transfer just made (2026-11-22)
+
+- **What:** `client/src/App.tsx`: `key="/dashboard"` and `key="/transfer"` on the two `<RequireLogin>` guards; the route table exported as `appRoutes` for a test.
+- **"What was wrong?"** React matches the old and new tree by type and place. Both routes put a `RequireLogin` in the same place, so React kept the one instance across the route change, with the account it fetched first: after a transfer the Dashboard showed the old balance and "No transactions yet".
+- **"Why does a key fix it?"** A different `key` tells React it is another component: it unmounts the old guard and mounts a new one, whose effect asks `GET /api/account` again.
+- **"How was it found?"** The Playwright E2E (D8) failed on the newest row; a page test on the real routes then failed with "expected 2 account calls, got 1" and passes with the keys. My first version of that test clicked a link React was replacing, and only seemed to reproduce the bug.
+
+## `test/e2e-playwright`: the phase-5 E2E path in Chrome (D8, D108, D110, 2026-11-22)
+
+- **What:** `client/e2e/flow.spec.ts` (sign-up to the passcode step; seed sender logs in, sends ₪10.50, sees it first on the Dashboard with the balance 1050 agorot lower, logs out, `/dashboard` lands on Login); `e2e/start-api.mjs` (the real server build on an in-memory MongoDB replica set, test-only seed users); `playwright.config.ts` (both servers, Chrome headless).
+- **"Why `vite preview` on 4173 and the API on 3100?"** Two origins, one site, the production shape of D7: the run proves CORS, credentials, the Lax cookies and the Origin check together, not a dev proxy.
+- **"Why an in-memory database?"** D110: never touches Atlas, starts empty every run, so the test can count on a fresh seed account; the seed only inserts missing users, so a real DB would need your password.
+- **"What did it find?"** On its first run the Dashboard after a transfer still showed the old account: fixed in #83 (a key per guarded page).
+- **"Why no npm script?"** A `scripts` change is guarded (D84); `npx playwright test` from `client/` does the same.
+
+## `docs/d7-domain-phase5-boxes`: the domain pick and the phase-5 boxes (D7, #85, 2026-11-22; card written 2026-11-24)
+
+- **What:** `PROGRESS.md` records the D7 domain (`rk-ledger.dynv6.net`, set up in phase 6) and ticks the built phase-5 boxes; the MCP box stays open (WB-74) and the Cursor trial moves out (WB-75).
+- **"Why tick a box only with a test named?"** A box is a claim. Each tick names what proves it (`RequireLogin.test.tsx`, the E2E), so a reviewer can rerun it.
+
+## `fix/cors-expose-retry-after`: the browser could not read a 429's wait (D7, audit finding 1, #86, 2026-11-22)
+
+- **What:** `server/src/cross-origin.ts` adds `exposedHeaders: ['Retry-After']`; `cors.test.ts` asserts the `Access-Control-Expose-Headers` reply header.
+- **"Why did it work in dev?"** The Vite dev server serves the page and `/api` from one origin. Across origins (D7: `app.` -> `api.`) a page reads only safelisted reply headers unless the server lists more.
+- **"Why did no test catch it?"** Page tests fake `fetch` (no browser, no CORS), and the E2E never causes a 429.
+
+## `fix/logout-error-stays`: a failed Log out stays on the page (audit finding 2, #87, 2026-11-22)
+
+- **What:** `AppLayout.tsx`: on a 500 or no answer, Log out shows the error banner with Retry instead of going to Login; 204 and 401 keep their Login notices.
+- **"Why not go to Login anyway?"** The cookies are `HttpOnly`: only the server's reply can clear them. Going to Login after a failure looks like a logout while the session lives, which matters on a shared PC.
+
+## `fix/transfer-retry-matches-form`: Retry only while the form holds the unsure body (D64, audit finding 3, #88, 2026-11-22)
+
+- **What:** `Transfer.tsx` shows Retry only while the form equals the stored unsure request; the done view moved to `TransferDone.tsx` (Transfer.tsx 162 -> 116 code lines).
+- **"Why not clear the stored request on any edit?"** Editing back to the same body must reuse its key on Send, or a request that did commit would move the money twice (D64). Auto-picked (no viable alternative).
+
+## `docs/phase5-break-log`: the session log row for the phase-5 break (#89, 2026-11-22)
+
+- **What:** one row in `docs/session-log.md`: what #85-#88 built, what the AI got wrong (a 429 wait CORS hid, a logout that looked done, a Retry that resent an edited-away body), and what caught it (the read-only audit, red-first page tests).
+
+## `feat/y2k-theme`: a switchable Y2K parody theme (D111, 2026-11-23)
+
+- **What:** `client/src/theme/`: `mode.ts` (which look opens: `?theme=` in the URL, then the saved pick, then classic), `themes.ts` (MUI's default and the Y2K theme), `ThemeMode.tsx` (a context that holds the pick and wraps `ThemeProvider`, plus the switch button); the switch in `AuthCard` and `AppLayout`, whose page box now paints `background.default` instead of `grey.100`.
+- **"How does one switch restyle every page?"** MUI components read colours, fonts and borders from the theme in React context. A new theme object in `ThemeProvider` re-renders every component with the new values; no page changed.
+- **"Why `styleOverrides`, not CSS classes?"** They name MUI's own slots (`MuiButton.root`, `MuiPaper.outlined`) and TypeScript checks the keys, so a class rename in a later MUI cannot break them silently.
+- **"Why does the switch draw nothing without the provider?"** The page tests render pages without it: throwing would break every one, and a dead button would mislead.
+- **"Why save on click, not on load?"** A `?theme=` link is a preview; only a click is a pick.
+- **"How was it checked?"** 4 unit tests (CI) and 3 page tests (D109); two planted bugs (the saved pick beats the URL; the click does not save) each failed a test.
+
+## `feat/y2k-slogans`: the Y2K theme's parody frame (D111, 2026-11-23)
+
+- **What:** `client/src/theme/slogans.ts` (the ticker, a slogan per signed-out page by its card heading, one for the signed-in pages, the footer copy) and `Y2kChrome.tsx` (`Y2kTop`: ticker + slogan; `Y2kBottom`: stripe, hit counter, footer), placed in `AuthCard` and `AppLayout`; no page file changed.
+- **"Why a `Map` for the slogans?"** An object literal also answers for inherited keys: `obj['constructor']` is `Object`, not `undefined`, so `?? DEFAULT` never fires. A unit test asks for `'constructor'`; the object version failed it.
+- **"Why `aria-hidden` on the ticker?"** It is decoration that loops; a screen reader would read it again and again. The slogan and footer stay readable.
+- **"How does the ticker scroll?"** The text gets `padding-left: 100%` of the bar, so it starts at the right edge, then a CSS animation moves it to `translateX(-100%)` of its own width. My first version started it a full text-width to the right: a real-browser screenshot showed an empty bar for ~15 s, which jsdom tests cannot see.
+- **"What about motion sensitivity?"** `prefers-reduced-motion: reduce` stops the ticker and the blink (WCAG 2.2.2); a Playwright screenshot with `reducedMotion: 'reduce'` shows the still ticker.
+- **"How was it checked?"** 2 unit tests (CI) and 3 page tests: classic shows no parody; Y2K Login and Dashboard keep their form and data. Two planted bugs (the frame ignores the theme; a plain-object lookup) each failed a test.
+
+## `feat/y2k-exaggerated`: the Y2K parody, turned up (D111, 2026-11-23)
+
+- **What:** `Y2kParts.tsx` (two tickers, one reversed; a WordArt banner; a flashing prize bar; a progress bar stuck at 99%; ten 88x31 badges), `motion.ts` (every speed in one place), about 50 cliches in `slogans.ts`, a slogan for Dashboard and Send money (`AppLayout`'s new `page` prop), rainbow card headings and a star cursor in `themes.ts`.
+- **"Why a flash-rate test in a parody?"** "Exaggerated" invites faster blinking. WCAG 2.3.1 sets 3 flashes a second as the seizure threshold, so `motion.test.ts` holds every on-off cycle at 1/3 s or more; a planted 0.2 s prize bar failed it.
+- **"How does the reversed ticker work?"** The same `padding-left: 100%` span, animated from `translateX(-100%)` to `0`: the text starts just off the left edge and leaves on the right.
+- **"Why are badges and tickers `aria-hidden`?"** They repeat or loop and carry no task; the slogans, mission and footer stay readable.
+- **"How was it checked?"** 3 unit + 4 page tests (a new one for Transfer's slogan, which a planted missing `page` prop failed); Playwright screenshots, normal and reduced motion, found a badge whose text overflowed its 31 px.
+
+## `feat/y2k-ads`: parody ads in the Y2K theme (D111, 2026-11-23)
+
+- **What:** `client/src/theme/ads.ts` (a banner per page, two skyscrapers, a pop-up; made-up products) and `Y2kAds.tsx` (a 468x60 banner, 120x600 skyscrapers from 1280 px, a Windows 98 pop-up with a working [X]), placed in `AuthCard` and `AppLayout`.
+- **"Why is the pop-up an `<aside>`, not a dialog?"** A dialog promises focus moves into it and the page waits; this one blocks nothing. Its [X] is a real button with the name "Close ad", so a keyboard or screen-reader user can close it too.
+- **"Why is the ads' 'CLICK HERE' a span, not a button?"** It does nothing, and a button that does nothing is a trap for keyboard users; the banner and skyscrapers are `aria-hidden`, so they hold nothing focusable.
+- **"Why does the [X] state live in `Y2kAds`?"** Each page mounts its own, so the pop-up comes back on the next page, as 1999 pop-ups did; no global state needed.
+- **"How was it checked?"** 2 unit + 3 page tests; planted bugs (a dead [X]; ads in classic) each failed a test. Screenshots at 1440 px found three layout faults no jsdom test can see: off-centre banner text with the piggy over it, skyscrapers over the tickers, a pop-up over the Amount column.
+
+## `feat/y2k-ads-recurring`: satirical ads that come back (D111, 2026-11-23)
+
+- **What:** `ads.ts` (24 bank-satire ads and 5 pop-ups; `adAt` walks a pool with a stride; `closedNote` mocks the closes), `useRecurringAd.ts` (open, closed, comeback, rotation), `AdParts.tsx` (text, blinking fake button, piggy, the [X]), `Y2kAds.tsx` (banner, two skyscrapers, pop-up, the page's close count).
+- **"How does one hook run two timers safely?"** One `useEffect` keyed on `open`: closed, it sets the comeback `setTimeout`; open, the rotation `setInterval`. The cleanup clears the old timer each time `open` flips and when the page leaves, so no timer fires into an unmounted slot.
+- **"How do you test a 6-second timer?"** Vitest fake timers for `setTimeout`/`setInterval` only, so React's own scheduling stays real, then `act(() => vi.advanceTimersByTime(6000))`.
+- **"Why can two skyscrapers never match?"** Each owns a residue: left starts even, right odd, both step by 2 through an 8-ad pool. A screenshot caught them matching with step 1; a unit test over every pair of turns now fails on step 1.
+- **"What did the tests get wrong?"** Mine: jsdom ignores `@media`, so the skyscrapers stay `display: none` and `getByRole` skips them (`hidden: true` finds them); and a page-wide search found the piggy ad in a rotated skyscraper, so the banner check now uses `within` its named `<aside>`.
+
+## `feat/y2k-tone-down`: the Y2K theme, calmer (D111, 2026-11-23)
+
+- **What:** the star cursor removed (`themes.ts`), the e-stock ticker removed, and the rainbow cycling, prize-bar flash, progress crawl and ad-button blink stopped (`Y2kParts.tsx`, `AdParts.tsx`); `motion.ts` keeps only the ticker, the piggy and the "NEW!" blink.
+- **"How do tests pin a style decision?"** `themes.test.ts` reads the theme object (no `cursor` in the baseline styles) and the motion table (exactly three moving things); the page test counts elements holding the ticker separator `+++` (one). Planted back, a cursor and a second ticker each failed a test.
+- **"Why one table of speeds again?"** Toning down was deleting keys from `motion.ts`; TypeScript then flagged every animation that still used a deleted key.
+
+## `feat/y2k-ads-everywhere`: ads inside the pages (D111, 2026-11-23)
+
+- **What:** `sponsors.ts` (copy) and `Y2kSponsored.tsx`: a "presented by" line under the brand, a classified-style native ad in each card, a balance sponsor in small print, a footer coupon, and a cookie notice that comes back asking again; plus an "Error 404: Savings not found" pop-up and a testimonial skyscraper (`ads.ts`).
+- **"How do you keep an ad from passing for money?"** Placement and text, both tested: no ad renders inside the balance or the transaction table (the page test counts the table's rows: header + real rows only), and no ad text matches a signed ₪ amount (`/[+-]₪\d/`, the format the table uses). A planted `-₪10.50` coupon failed the unit test.
+- **"Why do both cookie buttons close it?"** That is the satire: consent with no real choice. Both are real buttons, so a keyboard can use them, and the notice uses the same comeback hook as the ads.
+- **"What did the screenshots catch?"** The "presented by" line squeezed the theme switch onto two lines; it moved below the brand row.
+
+## `feat/y2k-calm-top`: a calmer Y2K top (D111, WB-79, 2026-11-23)
+
+- **What:** `Y2kParts.tsx` loses `PrizeBar` and `StuckProgress`, `slogans.ts` loses their copy (`PRIZE`, `LOADING`), and `WELCOME` becomes "Welcome to the Future of Money"; `Y2kChrome.tsx` places one part fewer above and below the slogan.
+- **"How do you test that something is gone?"** `queryBy*`, not `getBy*`: `queryByText(/1,000,000th visitor/)` returns `null` when nothing matches, where `getBy*` would throw. Both checks ran red first, while the bars were still there, so they can fail.
+- **"Why pin a sentence in a unit test?"** The casing is the decision itself (no `~*~`, no aLtErNaTiNg case); `expect(WELCOME).toBe(...)` fails on any drift back, in CI, without rendering a page.
+- **"Why delete the components, not hide them?"** Dead code is still code to read and keep typed; with the export gone, TypeScript flags any leftover import.
+
+## `feat/y2k-ad-gags`: ads that act out their joke (D111, WB-79, 2026-11-23)
+
+- **What:** `gags.ts` (each gag's text after n presses, pure functions), `AdGags.tsx` (piggy, instant transfer, queue, retry, and `useConfirmClose` for the pop-up's [X]), `AdBody` hands an acting ad its gag, `useRecurringAd` gains `hold()`, and dry sentence-case copy in `ads.ts`.
+- **"Why split rules from components?"** The rules (3rd punch pays, Retry never succeeds, the queue grows) are pure functions, so CI tests them in milliseconds; the page tests, run by hand (D109), only check the wiring: a named button, a press, the new line.
+- **"Why count tenths of a day as integers?"** As agorot for money (D4): `5 - 0.1` fifty times leaves `1.03e-15`, not 0, so "Arrived" would never show. My first test comment blamed `5 - 0.1 * 3` instead, which prints 4.7; a one-line `node -e` showed the real failure before it was committed.
+- **"How do the buttons stay accessible?"** Real `<button>`s, found in the page tests by their names (`getByRole('button', { name })`); the changing line is `role="status"`, so a screen reader says it; the ad's "Retry" is named "Retry savings search", so it never collides with the Dashboard's own Retry.
+- **"What is confirmshaming?"** A dark pattern: the refuse option guilt-trips you ("No, I love ads"). The Confirm pop-up acts it out, but its 3rd "Yes" always closes it.
+
+## `chore/heavy-cap`: each workspace's tests run in a memory-capped scope (plan 142 N3, #99, 2026-11-23; card written 2026-11-24)
+
+- **What:** `scripts/heavy.sh` runs `npm test` per workspace in its own systemd user scope (`MemoryMax`: server 2200M, client 600M; swap off; `OOMPolicy=kill`), one heavy run at a time across sessions (`flock`, 10 min wait, exit 75); a killed run exits 137 with a hint. CI and `HEAVY_OFF=1` run plain. `scripts/heavy.test.sh` is its own test, run by hand.
+- **"Why a cap at all?"** On 2026-11-19 a full test run pushed the shared cgroup over the limit and systemd-oomd killed VS Code with every session. A scope of its own means only the runaway test dies.
+- **"How was the cap sized?"** Each workspace's peak with swap off, measured twice, times 1.5.
+
+## `fix/heavy-lock-and-cap`: heavy.sh keeps its lock and cap honest (audit 145 fix wave 4, #100, 2026-11-24; card written 2026-11-24)
+
+- **What:** `flock -o` closes the lock before the command runs, so a child left in the background never holds it; a malformed cap exits 2 instead of running uncapped; only `CI=true|1` and `HEAVY_OFF=1` run plain; `heavy.test.sh` gains H6-H8.
+- **"How do you know the old script was wrong?"** H6-H8 ran on a scratch copy first: 9 of 13 checks failed on the old `heavy.sh`, 13 of 13 pass on the new one.
+
+## `fix/d64-key-24h`: an Idempotency-Key counts for 24 h, not 24 h and a minute (D64, WB-77 item 4, 2026-11-24)
+
+- **What:** `KEY_KEPT_SECONDS` in `models.ts` feeds both the TTL index and the lookup in `transfer.ts`, which now deletes a key older than 24 h inside the transaction before it looks; `server/test/mongo-idempotency.test.ts` pins the index and both sides of the edge.
+- **"Isn't the TTL index enough?"** No. MongoDB's TTL monitor runs about once a minute, so an expired key can live on for a while and still replay its old transfer. The index is cleanup; the rule is the date check, as for the refresh tokens (D101).
+- **"Why delete it, not just skip it?"** The unique index on (sender, key) would refuse the new transfer's key while the old row exists. Deleting it in the same transaction lets the new key take its place.
+- **"How do you test 24 hours without waiting?"** The store takes the transfer's `createdAt`, so the test makes the first transfer 24 h + 1 s in the past. Red first: before the fix it replayed.
+
+## `fix/amount-over-maximum`: a too-large amount gets a true text (WB-77 item 8, 2026-11-24)
+
+- **What:** `overMaximum()` in `money.ts` tells a plain amount above 2^53 - 1 agorot (D65) from a malformed one; `Transfer.tsx` then shows "The amount is more than your balance." under Amount, and still sends no request.
+- **"Why not a new 'at most' text?"** No balance can come near ₪90 trillion (starting balances are at most ₪10,000, D90), so the 422 text is true, and `docs/design.md` already has it (D105: the client owns its texts). A new text would need a design change for an amount no user can have.
+- **"Why does the client stop it at all?"** `Number()` above 2^53 - 1 rounds, so the request could carry a different amount than the user typed. The client refuses it; the server checks every request anyway.
+- **"How is it tested?"** A unit test in CI for the helper (one past the maximum, the maximum itself, malformed text), and a page test, run by hand (D109), for the text and the missing request. Both red first.
+
+## `fix/passcode-under-cap`: Passcode.tsx back under 150 code lines (D99, WB-77 item 7, 2026-11-24)
+
+- **What:** the resend countdown hook `useCountdown` moves, unchanged, from `Passcode.tsx` (159 code lines) to `pages/useCountdown.ts`; 140 are left.
+- **"Why move a hook, not shorten the page?"** It is the one self-contained part: it owns its own state and timer and returns `{ left, start }`. Moving it changes no behaviour, so the page tests prove the move (8/8, the countdown test included).
+- **"How did it get over the cap?"** No check counts code lines per file, so #77 shipped it at 159 and only the phase-5 audit counted. D99 counts code lines only (no comments, no blanks); this count comes from a `grep` that drops both.
+
+## `docs/requirements-ui-column`: which rows a real browser has checked (WB-64 item 11, WB-77 item 5, 2026-11-24)
+
+- **What:** a UI column in the Requirements table of `PROGRESS.md`: `[x]` when the E2E (`client/e2e/flow.spec.ts`, Chrome) checks the row, the parts it checks (`1a`, `5a, 5c`), or `[ ]`.
+- **"Why a column, when the page tests pass?"** Page tests run on a fake `fetch` in jsdom: no cookies, no CORS, no real server. The phase-5 audit found a bug only a browser shows (a `Retry-After` CORS hid, #86). The column makes the gap visible instead of implied by a ticked Test box.
+- **"Why are 2a-2c, 6a, 6b empty?"** The E2E cannot read the passcode mail (Ethereal never delivers, D67; so sign-up stops at the passcode step, D108), and it never waits out an access token. Those rows are the done-when's by-hand part.
+
+## `fix/e2e-api-from-server`: the E2E API takes its database package and version from the server (WB-77 item 12, 2026-11-24)
+
+- **What:** `client/e2e/start-api.mjs` loads `mongodb-memory-server` and the mongod version through `createRequire(server/package.json)`, instead of a bare import and a hand-copied `'8.2.6'`.
+- **"What was wrong with the bare import?"** Only `server/package.json` declares the package. The import from `client/` worked because npm hoists workspace packages to the root `node_modules`; a change in hoisting would break the E2E with "cannot find package". `createRequire` starts the lookup in `server/`, which declares it.
+- **"Why read the version instead of copying it?"** A copied number drifts (the #62 lesson, a hand-copied cap). Now a mongod bump in `server/package.json` reaches the server tests, CI's cache key and the E2E at once.
+
+## `docs/watch-two-tab-refresh`: two tabs, one single-use refresh token (D95, WB-64 item 12, 2026-11-24)
+
+- **What:** the phase-5 "Watch AI for" list in `PROGRESS.md` gains "a refresh shared only inside one tab".
+- **"Why is that a trap?"** The client shares one refresh per tab (`refreshing ??= fetch(...)` in `http.ts`), so two calls in one tab spend the token once. Two tabs each have their own variable; the refresh token works once (D95), so the slower tab gets 401 `INVALID_REFRESH` and logs its user out.
+- **"Why only a Watch item, not a fix?"** Fixing it needs tab-to-tab coordination (a lock or a broadcast between tabs), which no decision covers yet; the Watch line makes a reviewer ask whenever refresh code changes.
+
+## `test/theme-copy-money-guard`: every Y2K text, checked for a signed ₪ sum (D111, audit 2026-11-24 finding 1)
+
+- **What:** `client/src/theme/copy.test.ts` collects every string the theme can show (ads, pop-ups, the closed-ads note at each count, sponsors, slogans, badges, footer, gags) and fails on any `-₪`/`+₪` sum, the transaction table's format.
+- **"The old tests checked this. What was missing?"** Their lists skipped `closedNote` and all of `slogans.ts`. Planting `-₪10.50` in the closed-ads note left both old tests green; the new one went red.
+- **"Why assert the count of texts?"** A guard over an empty list passes for nothing. `> 300` proves the lists were really read.
+- **"Why not ban every ₪ in ads?"** The design keeps unsigned jokes like "Fee: ₪2.50 x n" (`docs/design.md`, section 6). Whether text under the balance may carry any ₪ is the developer's call, filed for him.
+
+## `chore/ci-spec-types-drift`: CI fails when the client's types drift from the spec (D106, WB-77 item 11, 2026-11-24)
+
+- **What:** two CI steps after the spec lint: `npm run gen:types -w client` regenerates `client/src/api/schema.d.ts` from `docs/openapi.yaml` (pinned `openapi-typescript@7.13.0`), then `git diff --exit-code` on that file fails the run if it changed.
+- **"Why not just regenerate in CI and use the result?"** The committed file is what the developer's editor and `tsc` saw. Failing on a diff makes a spec edit ship its types in the same PR, where a reviewer sees both.
+- **"How do you know it can fail?"** A planted new error code in a scratch copy of the spec changed one line (the `code` union) and `diff` exited 1; the real spec regenerates byte-identical.
+- **"What does it not catch?"** The client keys its error texts by `code` as a plain `string`, so a new code in the spec is no compile error in `errors.ts`; that gap is filed.
+
+## `docs/phase5-done`: phase 5 closed (D49, 2026-11-24)
+
+- **What:** the Status table in `PROGRESS.md` dates phase 5 done, after the developer's "looks good" on the phase report.
+- **"What closed it?"** The break (D49): a read-only audit of every PR since the last one (#89-#100: 1 fixed, 1 fixed in docs, 8 filed), the done-when re-run on the final code (`typecheck` exit 0, E2E 2/2 twice, logged out `/dashboard` -> Login), and his check. The MCP box stays open (WB-74), and E4-E6 wait for their learning cards.
+
+## `chore/y2k-drop-construction-line`: no under-construction stripe (D111, WB-83, #112, 2026-11-24)
+
+- **What:** removes `'*** THIS PARADIGM IS UNDER CONSTRUCTION ***'` from `slogans.ts` and the yellow/black stripe in `Y2kChrome.tsx` that showed it; `docs/design.md` section 6 says so.
+- **"How do you test that something is gone?"** A CI test reads every footer line and fails on /under construction/i; the page test renders Y2K Login and expects no such text. Both failed first on the old line, which proves they can see it.
+- **"Why remove the stripe, not only its text?"** The stripe existed only to hold that text; an empty hazard band would look broken.
+
+## `feat/y2k-scam-ads`: satire scam pop-ups in place of the cookie notice (D111, WB-83, WB-84 item 3, 2026-11-24)
+
+- **What:** `scams.ts` (4 scams: a prize you pay shipping for, "verify your account", a miracle exchange rate, a prince's fee) and `ScamAd.tsx`, a Windows 98 window bottom left that brings the next scam 6 s after its [X]. The cookie notice and its copy are gone.
+- **"What may its buttons do?"** His limits: close it, or play the joke. The bait swaps the pitch for the catch, which names the red flag ("A real bank never asks you to verify from a pop-up."). No field, no link: nothing to type, nowhere to go.
+- **"How does the next scam start at its pitch, not at the last catch?"** [X] makes the window render `null`, so React unmounts `Pitch` and drops its `caught` state; the comeback mounts a fresh one at `false`. My first draft also gave it `key={slot.turn}`, which did nothing; the review caught it.
+- **"How do you keep real names out?"** `scams.test.ts` fails on any web address and on a list of real Israeli banks and payment brands; `copy.test.ts` (#107) fails on a signed ₪ sum.
+- **"Did a pop-up cover the Transfer form?"** Playwright measured both pop-ups at 1280, 1366, 1440 and 1920 px, every spot: no overlap. The form is 410 px wide and centred, so it starts at least 435 px from each edge. Each pop-up is 220 px wide and sits 16-64 px from its edge, so it stays inside the outer 284 px.
+
+## `docs/pr-description-cap`: a PR description is at most 100 words (his pick, 2026-11-24)
+
+- **What:** `AGENTS.md` step 4. The brief opens the description in at most 100 words (`wc -w`). Tables, test output and file lists fold into a `<details>` block below it.
+- **"Why a cap?"** He reviews the merged PRs at the phase break (D56). Long bodies (#98 ran 473 words) went unread.
+- **"Why `<details>`, not a separate file?"** The full text stays with the PR on GitHub. A local file is out of a reviewer's reach.
+- **"How do you know it renders?"** GitHub's Markdown API (`gh api markdown`, mode `gfm`) turned a sample table into a `<table>` when a blank line followed `</summary>`. Without that line it stayed raw text.
+
+## `feat/y2k-parody-ads`: only the banner jokes about the bank (D111, WB-91, 2026-11-25)
+
+- **What:** `ads.ts` now has two named pools. `BANNERS` keeps the 16 dry bank ads; `TOWERS` (8) and `POPUPS` (6) get new loud web-junk copy. `sponsors.ts` rewrites the presented-by line, the 5 SPONSORED notes, the balance sponsor and the coupon. The Retry and Confirm jokes keep how they behave; only their words changed ("ERROR 404: FUN NOT FOUND!!!").
+- **"How do you prove only the banner talks bank?"** `parody.test.ts` runs a list of bank words (fee, balance, transfer, savings, money...) over every text outside the banner, the gag texts included, and fails on any hit. A ₪ price is allowed: it is a shop's price, not a bank's.
+- **"How do you test a tone?"** His pick was full burlesque. The test turns that into a rule it can check: every non-bank title is in capitals and ends in !!! or ?!?. A dry ad added later fails CI instead of slipping in.
+- **"Why two arrays instead of one?"** Before, `BANNERS = ADS.slice(0, 16)` cut one list by position, so adding one ad early in it would silently push another into the skyscrapers. Now the bank/web-junk line is written into the code. `ADS` stays, as the two joined, for the tests that read every ad.
+
+## `feat/y2k-clickable-junk`: a modem booster and a toolbar that act out their joke (D111, WB-91, 2026-11-25)
+
+- **What:** two more gags. In `gags.ts`, `modemSpeed`/`modemText` (each BOOST steps down `MODEM_SPEEDS`, ending at a carrier pigeon) and `toolbarText` (each toolbar takes 20% of the website). `AdGags.tsx` draws them: the modem reuses `lineGag`; `ToolbarGag` stacks one bar per press in a small white "browser" box. The modem is the 3rd pop-up; the toolbar is the left skyscraper's first ad.
+- **"Why did the skyscraper need a change?"** Skyscrapers rotate every 12 s. Without `onPlay={slot.hold}`, a press would be wiped out mid-joke when the ad rotated away. The banner already had it; the page test presses twice, waits 12 s, and the toolbar count is still there.
+- **"Why stop the pigeon instead of wrapping round?"** `Math.min` clamps the step, so the 99th press shows the same last speed; a `%` would loop back to a fast 56k and kill the joke. A CI test presses past the end.
+- **"Is a stack of bars new motion?"** No. A bar appears only on a press, with no animation and no timer, which keeps your 2026-11-23 rule that only the ticker, the "NEW!" blink and the piggy move.
+
+## `feat/y2k-sketchy-popup`: a sketchy seller in place of the Error/Retry pop-up (D111, WB-93, 2026-11-25)
+
+- **What:** the bottom-right pop-up's first ad is now "PSST!!! WANNA BUY SOMETHING?!?" in a "Totally Legit Deals" window. `DEALS` and `dealText` in `gags.ts` replace the Retry errors; `AdGags.tsx` draws it with the existing `lineGag` and a "SHOW ME MORE" button.
+- **"Why remove the Retry gag instead of keeping it next to the new one?"** His ask replaced it. Its errors, `retryText` and its tests are gone in the same PR, so no code is left that nothing uses. It also ends the audit's worry (WB-83 item 2): a fake "Error" window with "Retry" on the page whose real 500 offers Retry.
+- **"How does the punchline land?"** The deals are a list clamped at its last line, as the modem is: the first deal sells a watch, and the last says the watch was yours. A CI test checks that order.
+
+## `feat/y2k-popup-no-clicks`: nothing to click in the pop-up but its [X] (D111, WB-94, 2026-11-25)
+
+- **What:** the bottom-right pop-up's 3 clickable jokes are gone: the coat's deals (#116), the modem's BOOST (#115) and the Confirm ad's 3x "Are you sure?" on its [X] (#98). Their rules in `gags.ts`, their drawing in `AdGags.tsx`, `useConfirmClose`, the unused `Ad.window` field and their tests went with them.
+- **"How do you prove it is not clickable?"** A page test walks every pop-up ad in turn and asserts the window holds exactly one button, named "Close pop-up ad", and that one press closes it. A CI test asserts no pop-up ad carries a gag.
+- **"Why delete the code instead of just not using it?"** Code nothing calls still costs a reader time and still has to compile. Narrowing the `Gag` type made the compiler point at every leftover: `GAGS` would not compile with an entry the type no longer has.
+
+## `feat/y2k-modern-popup-ads`: the pop-up sells like an ad of today (D111, WB-94, 2026-11-25)
+
+- **What:** `popups.ts` holds 6 ads of the 2010s-2020s in 3 looks (2 clickbait boxes, 2 shop listings, 2 sponsored posts), selling miracle cures, beauty and clickbait. `PopUpAd.tsx` draws each look on a white, flat card; `CloseX` gains a `flat` ✕. `Y2kAds.tsx`'s pop-up now only places the card. The old pop-up pool left `ads.ts`.
+- **"Why a union type for the ads?"** The looks need different fields: a shop listing has prices and urgency lines, a post has a handle and likes. `PopAd` is a discriminated union on `look`, so `if (ad.look === 'shop')` lets TypeScript allow `ad.wasAgorot` only there. A field in the wrong look fails to compile.
+- **"How do the copy tests know what the card shows?"** `popupTexts(ad)` lists every text an ad shows. CI runs the bank-word, address and signed-₪ checks over it, and a page test checks each of those texts is on screen for all 6 ads. If the card showed a text the list missed, nothing would check it; the page test closes that gap from the other side.
+- **"Why are the prices numbers, not strings?"** D4: money is whole agorot. The shop stores `wasAgorot: 39900, nowAgorot: 2990`, and the app's own `formatShekels` prints them, unsigned. The test can then check the fake discount is real arithmetic: the old price is higher.
+- **"Why not 300 px, the real size?"** At 300 px the pop-up would reach the Transfer form on screens narrower than about 1,140 px (form right edge = width / 2 + 205; pop-up left edge = width - 364). At 220 px that only happens under about 980 px.
+
+## `feat/y2k-popup-2000s-look`: the ads of today in a Windows 98 window (D111, WB-95, 2026-11-25)
+
+- **What:** his change of mind about #118: the 6 ads and their 3 looks stay; `PopUpAd.tsx` now draws them in a Windows 98 window like the scam pop-up. The label sits in the title bar, the page is sunken white, headlines are link-blue and underlined, and the fake buttons are grey push buttons. `CloseX` lost its `flat` ✕, which nothing used any more.
+- **"How much of the code changed?"** Only the drawing. `popups.ts` (the data and `popupTexts`) is untouched, so every copy test kept passing unchanged; the page test gained one line: the close button reads "X", the theme's [X].
+- **"Why did the contrast fix go?"** The orange and blue buttons it fixed are gone. Black on Windows grey is about 11:1, well past the 4.5:1 that small text needs.
+
+## `docs/phase6-kickoff`: phase 6 decisions D112-D122, D54 (#120, 2026-11-25)
+
+- **What:** his picks for the deploy (D113-D115), the auto-picks (D116-D122, D54), and D112 (mail API) left open; phase 5's kickoff text moved to the decisions archive to keep `PROGRESS.md` at 100 lines.
+- **"Why open the database to `0.0.0.0/0`?"** Render's free tier has no fixed outgoing IP, so a narrow list would lock the API out. The wall moves to the user: a prod-only database and a user with rights to it alone (D114), so a leaked password reaches no dev data.
+
+## `fix/prod-proxy-cookies`: trust one proxy hop, force Secure cookies (D119, D120, #121, 2026-11-25)
+
+- **What:** `TRUST_PROXY_HOPS` (0-3; unset = 1 in production) sets Express's `trust proxy`; production refuses to start unless `COOKIE_SECURE=true`.
+- **"What breaks without `trust proxy` on Render?"** Every request arrives from the proxy's address, so `req.ip` is the same for all users: 20 failed logins anywhere lock everyone out for 15 minutes (D10).
+- **"Why not `trust proxy = true`?"** `true` takes the left-most `X-Forwarded-For` entry, which the caller writes. A number counts hops from the right, where the proxy appends the real address. `proxy.test.ts` forges a left-most address and stays blocked.
+- **"Why refuse to start instead of defaulting Secure on?"** A missing setting in production is a mistake to surface at deploy time, not to paper over. The health check then never passes, so the old version keeps serving.
+- **"What did the tests not catch?"** `server.ts` copies config fields one by one; a missed line would leave production at 0 hops. Reading the call site caught it.
+
+## `feat/health`: `GET /api/health` (D121, #122, 2026-11-25)
+
+- **What:** a fixed `{ status: "ok" }`, no login, no database read, spec first.
+- **"Why not ping MongoDB in the health route?"** The server connects before it listens (D16), so a running process already passed that check. A DB ping would make a short Atlas blip restart a healthy instance.
+- **"Why does the spec list a 404?"** The lint wants a 4xx per operation; the real one is another method on the path (D96). Fixed in the spec, not by turning the rule off.
+
+## `chore/docker-image`: the API's image (D116, D122, #123, 2026-11-25)
+
+- **What:** a two-stage `Dockerfile` at the root and an allowlist `.dockerignore`.
+- **"Why build from the root, not `server/`?"** `server/` is an npm workspace; `npm ci` needs the root `package-lock.json`, which a `server/` context cannot see.
+- **"Why an allowlist?"** A denylist misses the next secret file (`atlas-credentials.env`, `test credentials`); an allowlist leaves out anything not named.
+- **"Why two stages?"** The compiler and dev packages stay in stage 1; the image holds 42 MB of runtime packages and the compiled JS, and runs as `node`, not root.
+- **"Why `CMD node` and not `npm start`?"** `npm start` loads `.env` with `--env-file`, which exits 9 when the file is missing; the host passes settings as environment variables.
+
+## `chore/license-no-previews`: MIT and Vercel on `main` only (D54, D117, #125, 2026-11-25)
+
+- **What:** an MIT `LICENSE`; `vercel.json` deploys `main` only.
+- **"Why turn previews off?"** A preview's URL is another origin than `APP_ORIGIN`, so CORS refuses its API calls (D7): it could never log in.
+
+## `feat/resend-mailer`: passcodes over Resend's API (D112, #127, 2026-11-25)
+
+- **What:** `createResendMailer` POSTs each passcode to `api.resend.com/emails` with a 10 s timeout; `RESEND_API_KEY` + `MAIL_FROM` pick it, and production refuses to start without them. Dev keeps Ethereal.
+- **"Why not keep Nodemailer and SMTP?"** Render's free tier blocks ports 25, 465 and 587, so SMTP cannot leave the machine; an HTTPS API on port 443 can.
+- **"What happens when Resend is down?"** The mailer throws (non-2xx or timeout), so sign-up's rollback (D93) deletes the new account and the user can retry at once. A live check with a fake key: Resend answered 401, sign-up gave 500 twice, never 409.
+- **"How do you test it without sending mail?"** The mailer takes `fetch` as a parameter (dependency injection); the test passes a fake that records the URL, headers and body.
+- **"Why does the error name only the status?"** Error messages reach logs; the key and the user's address must not.
+
+## `feat/e2e-deployed`: the E2E path on the deployed site (D113, D118, #128, 2026-11-25)
+
+- **What:** `E2E_DEPLOYED=1` skips the local servers, reads real accounts from the git-ignored `client/e2e/deployed.env`, and polls `/api/health` before the tests.
+- **"Why not fall back to the seed users?"** Production refuses them (D98); a silent fallback would fail later with a confusing 401. An empty setting stops the run at once with its name.
+- **"Why poll instead of a longer test timeout?"** The wake-up happens once per run, before any test; a global setup waits for that condition, and each test keeps its normal timeout.
+
+## `feat/admin-add-receiver`: the deployed receiver, made verified (D123, #132, 2026-11-25)
+
+- **What:** `addReceiver(store, email)` creates one verified account with a random password nobody knows; `add-receiver-cli.ts` runs it against a real database, with `MONGODB_URI` from the environment.
+- **"Why not just sign the receiver up?"** Resend refused the dynv6 domain ("free public domains"), so the app mails from Resend's test sender, which delivers only to the account owner's address. A second account can never get its passcode.
+- **"Isn't this the seed users again, which production refuses (D98)?"** It is a deliberate, narrower exception: one named account per run, with a password nobody holds, so no one can log in as it. The seed users share a known password and start with the server.
+- **"How is a rerun safe?"** `swapAccount(email, undefined, next)` writes only if no account exists; otherwise it returns false and the script prints `exists`, leaving the balance untouched.
+
+## `test/e2e-deployed-no-signup`: the deployed E2E skips sign-up (D113, #133, 2026-11-25)
+
+- **What:** in deployed mode the sign-up test is skipped with its reason; the sender is his own account.
+- **"Why skip instead of deleting it?"** Locally it still runs and proves rows 1a and 2a. The skip names why, so the report shows "1 skipped" with the reason, not a silent gap.
+
+## `feat/y2k-popup-hooks`: six clickbait layouts for the Y2K pop-up (D111, WB-101, #135, 2026-11-25)
+
+- **What:** his ask, "don't show 3 items in a boring way": each of the 6 pop-up ads gets a layout of its own and a real clickbait trick (a spotlight story with a red circle, a 2x2 grid, a fake video, a before/after split, a stamped shop ad, a flash-sale shop ad). Copy in `popups.ts`, layouts in `PopUpLooks.tsx`, the window in `PopUpAd.tsx`.
+- **"How do you add a layout without breaking the others?"** `PopAd` is a discriminated union on `look`: each layout has its own typed fields, and `if (ad.look === 'video')` narrows the type, so a missing field is a compile error, not a blank box.
+- **"How do decorations stay away from screen readers?"** The circle, arrows, play button and emoji are `aria-hidden`; every word a user should hear is real text, and the page test checks each one shows.
+- **"Why split the file?"** D99 caps a file at 150 lines of code (`PopUpAd.tsx` reached 153); the window and the six layouts were separate concerns anyway.
+
+## `feat/classic-glass-theme`: frosted glass over a pastel aurora, with quiet motion (WB-102, #136, 2026-11-25)
+
+- **What:** `classic.ts`: glass cards and app bar over three pastel lights, the system UI font, indigo gradient buttons, cards that rise in, table rows 40 ms apart, hover lift, press, focus glow and a drifting aurora; no sideways scroll at 375 px.
+- **"How do you honour reduced motion?"** Every animation, transition and transform sits inside `@media (prefers-reduced-motion: no-preference)`: motion is opt-in. A CI test walks the theme object and fails on any motion outside that query.
+- **"Glass is see-through: how do you know text stays readable?"** The test stacks the three lights at full strength, puts the glass on top and computes WCAG contrast for every ink. MUI's own green and red fell to about 4:1 there, so the theme uses darker ones.
+- **"Why no web font?"** The system stack (SF Pro, Segoe UI, Roboto) needs no download and no new dependency.
+
+## `feat/classic-brand-panel`: a brand panel beside the sign-in card (WB-102, #137, 2026-11-25)
+
+- **What:** Log in and Sign up show a headline, a lead and 3 features on glass tiles beside the card (classic only), sliding in on scroll via `useReveal.ts`.
+- **"How does the scroll reveal work?"** An IntersectionObserver tells the hook when 15% of the panel is in view; the hook sets `seen` and CSS draws the slide. It stops watching after one reveal, and without IntersectionObserver the panel counts as seen.
+- **"Why is the card first in the HTML but on the right?"** Screen readers and the Tab key follow the HTML order, and the form is the page's task; CSS grid `order` moves the panel left on wide screens only.
+- **"How do you keep marketing copy honest?"** `brand.test.ts` rejects claims a demo cannot back (insurance, interest, %, security) and checks the one number it states: the 6-digit passcode.
+
+## `fix/rollback-gives-up-logged`: the D93 rollback warns when it gives up (WB-43, #139, 2026-11-25)
+
+- **What:** when a passcode mail fails, `rollBackUnsentCode` undoes the sign-up with compare-and-set (write only if the version is unchanged). After 3 lost races it used to give up silently; now it logs one warning, without the email.
+- **"Why not retry forever?"** Each lost race means another request wrote first; an unbounded loop can spin under load. Three tries, then a log line, is bounded and visible.
+- **"What does the user see when it gives up?"** The unsent code stays, so a resend waits out the 60 s window (D10). Rare: a verify try must win the race three times in a row.
+- **"Why `Pick<Store, ...>`?"** The function uses two store calls, so it asks for two. The test passes a two-call fake, no database; any full `Store` still fits.
+- **"Why no email in the log?"** Logs are copied, kept and read by more people than the database; personal data stays out.
+
+## `chore/ci-on-main`: CI also runs on push to `main` (D115, #124, 2026-11-25)
+
+- **What:** `ci.yml` gains `push: branches: [main]`, so every commit on `main` gets the same checks as its PR; Render's "After CI Checks Pass" deploys a commit only when all its checks pass.
+- **"Why run CI again after the PR passed?"** The PR ran on the branch; the squash commit on `main` is a new commit, and Render reads that commit's checks. Zero checks means no deploy.
+- **"Why cancel old runs on PRs but not on `main`?"** On a PR only the newest push matters. On `main` a cancelled run counts as failed, so Render would skip that commit.
+- **"Does every `main` commit really get a run?"** Not in a burst: a concurrency group holds one running and one pending run, and a newer run replaces the pending one (GitHub docs, `queue: single`). Harmless here: the newest commit always runs, and it holds the skipped commit's changes.
+
+## `docs/deploy-as-built`: the deploy as built (D7, D114, #144, 2026-11-25)
+
+- **What:** the API on a Render web service (Docker, Frankfurt), the pages on a Render static site, `api.` and `app.` as dynv6 CNAMEs, Atlas open only to Render's outbound ranges and his home IP; `docs/deploy.md` steps 2-6 as set up.
+- **"Why a static site for the pages?"** The build is plain files: Render's CDN serves them and nothing runs, so nothing spins down. Only the free API sleeps after inactivity.
+- **"Why not `0.0.0.0/0` on Atlas?"** A leaked password would then work from anywhere. Two networks remain; the cost is new entries if Render changes its ranges or the region.
+- **"Why turn off the API's `onrender.com` name?"** One public name: CORS, cookies and TLS are set up for `api.rk-ledger.dynv6.net`, and a second name only widens the surface.
+- **"How did you find why the first deploy failed?"** The server checks its settings before it listens, so Render's log named the key: `PASSCODE_KEY must be 32 or more characters`.
+- **"What does a CNAME's trailing dot do?"** It marks the name as complete. Without it, dynv6 appended the zone, and Render's Verify failed.
+
+## `fix/trusted-proxies`: the per-IP key is the caller again (D10, D119, WB-112, 2026-11-25)
+
+- **What:** production trusts proxies by address range (Render's private `10.x`, Cloudflare's published ranges, Render's static-site egress) instead of 1 hop; `req.ip`, the per-IP login key, is the first untrusted address from the right.
+- **"What was wrong?"** One hop gave Render's internal load balancer, shared by everyone: 21 wrong logins from one machine never hit 429, and 20 from anyone could lock everyone behind one balancer.
+- **"How did you find the right address?"** A temporary log (#146) of X-Forwarded-For on the live API: the caller sits 3rd from the right on direct calls and 6th through the static site's `/api/*` rewrite.
+- **"Why not a hop count of 6?"** It fits one path only: a script calling the API directly could put a fake address 6th and dodge the limit.
+- **"Why not `cf-connecting-ip`?"** Through the rewrite it names Render's egress, so all visitors would share one counter.
+- **"What can still fake an address?"** Only a machine inside a trusted range. The login route warns, with no address logged, when the key is not the first forwarded address: the sign that Render moved its egress.
+
+## `feat/demo-rule`: a demo account sends only to demo accounts (D125, #148, 2026-11-26)
+
+- **What:** `sendMoney` reads the sender; a demo sender to any email that is not a demo account gets 422 `DEMO_RECEIVER_ONLY`. A demo sender's transfers carry its `expiresAt`, and a TTL index deletes them with it.
+- **"Why the same 422 for a real and an unknown email?"** Two different answers would let any visitor test which emails have accounts, and the demo opens the app to anyone.
+- **"Isn't a read before the transaction a race?"** Not here: `demo` is set when an account is made and never changes, and the store checks the receiver again inside its transaction.
+- **"Why merge this before the endpoint?"** Alone it is inert: no demo account exists yet. The other order would have deployed a demo that could pay real accounts until the rule landed (review R1).
+- **"What does a deleted sender get?"** 401, not the store's 500: the TTL can delete a demo while its 15-minute access cookie still works.
+
+## `feat/demo-endpoint`: `POST /auth/demo` (D125, #149, 2026-11-26)
+
+- **What:** a verified account with a D90 balance and no password, logged in with the usual cookies; 20 calls per IP per hour; a TTL index deletes it 24 hours later.
+- **"Why a new account per click, not one shared?"** One visitor could empty a shared balance, or lock it with 5 wrong passwords (D10). Each visitor gets their own, with nothing to guess.
+- **"How does the TTL index skip real accounts?"** MongoDB expires only documents whose indexed field holds a date, and real accounts have no `expiresAt` (the review checked it on a scratch `mongod`).
+- **"Why cap the refresh token?"** D32 rotates it into 7 fresh days on each refresh. `issueLoginTokens` caps it at the account's end, and a refresh for an account already gone is 401.
+- **"What stops a script?"** The per-IP limit, kept in MongoDB (D101), counts every call. It relies on `req.ip` from #147's proxy ranges; there is no site-wide cap yet (the hosts are IPv4 only).
+- **"Why no password at all?"** Login runs its dummy check and answers 401 for that email, and no Argon2 hash is spent per click.
+
+## `feat/demo-ui`: the "Try the demo" button (D125, #150, 2026-11-26)
+
+- **What:** a button under the Login form calls `/auth/demo` and opens the dashboard; a demo session's Transfer page starts with `demo-receiver@example.com` filled in.
+- **"How does the page know it is a demo?"** By the email shape the spec states (`demo-` + 16 hex at example.com). It only fills in a field: the server enforces the rule.
+- **"Why one `enter()` for both buttons?"** The same request shape, banner and navigation; a `pending` state picks which button shows the spinner.
+- **"What does a visitor see after 24 hours?"** "Log in again.", with the demo button right below it (review R11, left as is).
 
 ## `docs/one-origin`: the site moves to one `onrender.com` origin (D126, D127, WB-109, 2026-11-25)
 
@@ -51,3 +692,39 @@
 - **"Why not map every 4xx?"** Resend answers a bad key with 401 `validation_error`: that is our bug, so it must stay 500.
 - **"Why not the same in resend?"** Its 204 never says whether an account exists; a 422 there would.
 - **"What does it not fix?"** Only a verified domain of our own lets the site mail anyone.
+
+## `docs/phases-live`: live plans for phases 7-13; the repo goes public in phase 11 (D23, WB-116, 2026-11-26)
+
+- **What:** `docs/phases.md` holds the plans of phases 7-13, copied from the frozen archive, so a phase can be fixed before its kickoff; phase 10 is marked built inside phase 6; D23's "repo public" box moves from phase 6 to phase 11.
+- **"Why a new file, not PROGRESS.md?"** PROGRESS.md is capped at 100 lines (D99) and is at the cap; it keeps only the phase in progress.
+- **"Why move the public repo to the end?"** His ask. The flip needs a fresh full-history scan anyway: a scan covers only the commits that exist when it runs.
+
+## `docs/phase7-plan`: phase 7 fitted to the built app (WB-116, 2026-11-26)
+
+- **What:** phase 7's plan in `docs/phases.md`, rewritten: 4 kickoff decisions, 10 auto-picks, 8 tasks, a checkable done-when, 8 "Watch AI for" items.
+- **"Why `/api/socket.io`?"** The static site forwards only `/api/*` to the API (D126); a socket on the API's own name is another site, so the `Lax` cookie would not ride.
+- **"CORS is set up; why another Origin check?"** Browsers apply CORS to `fetch`, not to WebSocket: any page can open a socket and the browser adds its cookies. `allowRequest` is the only guard (cross-site WebSocket hijacking).
+- **"Why emit in the service, after the commit?"** A route-level emit would miss phase 9's assistant transfers; an emit before the commit could announce a transfer that rolls back.
+- **"What if the socket outlives the login?"** The handshake checks a 15-minute token once (D32); K3 closes the socket at its expiry.
+
+## `docs/phases-8-13`: the plans of phases 8-13 fitted to the built app and phase 7's plan (WB-7, WB-65, WB-84, 2026-11-26)
+
+- **What:** each later phase now names the built parts it must reuse (`sendMoney`, D64's key, D81's `Deps`, the Origin check, `heavy.sh`), facts re-read in vendor docs, and the choices left to the developer as "Decisions at kickoff".
+- **"Why must the assistant call `sendMoney`?"** It already holds D10, the demo rule and D64; a second path to the money would need all three again.
+- **"Why MongoDB for LangGraph's memory?"** Render Free has no disk and may restart at any time, and the spec names MongoDB. Its saver wants the `mongodb` driver 6, Mongoose brings 7: a probe comes first.
+- **"What was stale?"** Phase 13's Cypress path had run in phase 5 with Playwright (D8); `gpt-5-nano` shuts down 2026-12-11; OpenAI's Evals API turns read-only 2026-11-30.
+- **"What stays open?"** D18-D21 and 14 kickoff questions (K1-K6 in phase 8, K1-K4 in 9, K1-K2 in 11 and 13).
+
+## `docs/phase7-plan-fixes`: five gaps the phase-7 learning file found (WB-116, 2026-11-26)
+
+- **What:** K2's trade-off corrected (both options reload the account); K4's recovery option names its limits; the service reaches the sockets through a `notifier` in `Deps`; a replayed `Idempotency-Key` never notifies twice; an emit error never turns a moved transfer into a 500; "Log out", the app's own word.
+- **"Why did writing the lesson find plan bugs?"** Explaining each step forces the questions a plan skips: who calls whom, and what a retry or a failure does.
+
+## `fix/secret-gates`: the secret scans read messages and fail closed; a worktree per task (D129, D130, 2026-11-26)
+
+- **What:** `scripts/git-hooks/pre-push` scans the commits the remote lacks (`remote_sha..local_sha`, or `git ls-remote` for a new branch) and every commit and tag message, with gitleaks' built-in rules only; it refuses a stray `.gitleaks.toml` or `.gitleaksignore`, a gitleaks `ERR` line, or no "N commits scanned" line. CI's history scan adds the messages. `AGENTS.md`: each task in its own scratchpad worktree.
+- **"Why not trust gitleaks' exit code?"** 8.30.1 exits 0 with "0 commits scanned" when its own `git log` fails: an empty ref under `refs/remotes`, or a push path with a space ("AI projects").
+- **"Why not `--not --remotes`?"** Those refs are a local cache: a branch deleted on GitHub, or `origin` pointed at an empty repo, let commits the target lacks go out unscanned.
+- **"Why scan messages apart?"** `gitleaks git` reads only the diffs' added lines; a token pasted into a commit or tag message passed both scans.
+- **"Why not match the commit count with `git rev-list --count`?"** gitleaks skips commits with no added lines (empty, delete-only), so a normal push would be refused.
+- **"Why a worktree per task?"** In the one shared checkout, the merge's branch deletion switched it to `main` under another session, and two sessions' commits landed on each other's branches.
