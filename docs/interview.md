@@ -1,3 +1,9 @@
+## `docs/phases-live`: live plans for phases 7-13; the repo goes public in phase 11 (D23, WB-116, 2026-11-26)
+
+- **What:** `docs/phases.md` holds the plans of phases 7-13, copied from the frozen archive, so a phase can be fixed before its kickoff; phase 10 is marked built inside phase 6; D23's "repo public" box moves from phase 6 to phase 11.
+- **"Why a new file, not PROGRESS.md?"** PROGRESS.md is capped at 100 lines (D99) and is at the cap; it keeps only the phase in progress.
+- **"Why move the public repo to the end?"** His ask. The flip needs a fresh full-history scan anyway: a scan covers only the commits that exist when it runs.
+
 
 
 ## `docs/one-origin`: the site moves to one `onrender.com` origin (D126, D127, WB-109, 2026-11-25)
