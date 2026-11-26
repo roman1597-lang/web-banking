@@ -6,6 +6,7 @@
 import { Button, CircularProgress, Stack, TextField } from '@mui/material';
 import { type SubmitEvent, useState } from 'react';
 import { useNavigate } from 'react-router';
+import { DEMO_RECEIVER, isDemoEmail } from '../api/demo';
 import { fieldErrors } from '../api/errors';
 import { ApiError, SessionEnded, api } from '../api/http';
 import { overMaximum, toAgorot } from '../api/money';
@@ -26,7 +27,11 @@ const sameBody = (a: TransferRequest, b: TransferRequest) =>
 export function Transfer() {
   const account = useAccount();
   const navigate = useNavigate();
-  const [toEmail, setToEmail] = useState('');
+  // D125: a demo account may send only to the demo receiver, so its form
+  // starts (and restarts) with that email filled in.
+  const demo = isDemoEmail(account.email);
+  const firstTo = demo ? DEMO_RECEIVER : '';
+  const [toEmail, setToEmail] = useState(firstTo);
   const [amount, setAmount] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
@@ -81,7 +86,7 @@ export function Transfer() {
 
   function sendAnother() {
     setDone(null);
-    setToEmail('');
+    setToEmail(firstTo);
     setAmount('');
   }
 
@@ -120,7 +125,7 @@ export function Transfer() {
           value={toEmail}
           onChange={(e) => setToEmail(e.target.value)}
           error={under.toEmail !== undefined}
-          helperText={under.toEmail}
+          helperText={under.toEmail ?? (demo ? `Demo accounts send only to ${DEMO_RECEIVER}` : undefined)}
           disabled={busy}
         />
         <TextField

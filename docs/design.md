@@ -42,6 +42,8 @@ One board per response: two codes never share a board.
 | Login | 4b | `POST /auth/login` | 403 | EMAIL_NOT_VERIFIED | Verify your email first. | spec | warning banner with "Sign up again" (it resends the code) |
 | Login | 4b | `POST /auth/login` | 429 | TOO_MANY_ATTEMPTS | Too many failed logins. Try again later. | spec | error banner; `Retry-After` gives the wait |
 | Login | 4a | `POST /auth/login` | 500 | INTERNAL_ERROR | Something went wrong on our side. | spec | error banner above the form |
+| Login | D125 | `POST /auth/demo` | 429 | TOO_MANY_DEMOS | Too many demo logins from this network. Try again later. | spec | error banner; `Retry-After` gives the wait |
+| Login | D125 | `POST /auth/demo` | 500 | INTERNAL_ERROR | Something went wrong on our side. | spec | error banner above the form |
 | Login | 3d | `POST /auth/logout` | 401 | NOT_LOGGED_IN | You are not logged in. | spec | info banner, where "You are logged out." goes |
 | Dashboard, Transfer | 3d | `POST /auth/logout` | 500 | INTERNAL_ERROR | Something went wrong on our side. | spec | error banner with Retry; the page stays, since the cookies may still be valid (audit 2026-11-22) |
 | Login | 6a | `POST /auth/refresh` | 401 | INVALID_REFRESH | Log in again. | spec | warning banner: the session ended |
@@ -52,6 +54,7 @@ One board per response: two codes never share a board.
 | Transfer | 5b | `POST /transfers` | 422 | INSUFFICIENT_FUNDS | The amount is more than your balance. | spec | under "Amount (₪)" |
 | Transfer | 5b | `POST /transfers` | 422 | RECEIVER_NOT_FOUND | No verified account has that email. | spec | under "To (email)" |
 | Transfer | 5b | `POST /transfers` | 422 | SELF_TRANSFER | You cannot send money to yourself. | spec | under "To (email)" |
+| Transfer | D125 | `POST /transfers` | 422 | DEMO_RECEIVER_ONLY | A demo account can send only to demo-receiver@example.com. | spec | under "To (email)"; a demo session opens with that email filled in |
 | Transfer | 5a | `POST /transfers` | 500 | INTERNAL_ERROR | Something went wrong on our side. | spec | error banner with Retry: resends the same `Idempotency-Key` (D64) |
 | none | 3a | `GET /account` | 401 | NOT_LOGGED_IN | You are not logged in. | spec | no board: the client calls refresh, then retries once |
 | none | 5a | `POST /transfers` | 401 | NOT_LOGGED_IN | You are not logged in. | spec | no board: refresh, retry once; a failed refresh shows Login's INVALID_REFRESH board |
