@@ -2,6 +2,9 @@
 .env*
 *.env
 !.env.example
+# The deployed E2E login, kept by hand at the repo root (WB-103); its
+# values also live in client/e2e/deployed.env.
+test credentials
 
 # Dependencies and build output
 node_modules/
