@@ -22,9 +22,9 @@ D15-D17, D100-D111: `docs/archive/decisions-phase3-4.md`.
 | 10 | Backend in Docker | | core |
 | 11 | Video call (Jitsi) | | low |
 | 12 | Backend tests | | core |
-| 13 | Frontend tests (Cypress) | | core |
+| 13 | Frontend tests (Playwright, D8) | | core |
 
-Run order (D77): 1, 2, 3 (4 beside it), 5 + 13, 10 + 6, 7, 8, 9, 12, 11.
+Run order (D77): 1, 2, 3 (4 beside it), 5 + 13, 10 + 6, 7, 8, 9, 12 + 13's leftovers, 11.
 
 ## Decisions
 
@@ -53,7 +53,7 @@ refuses `COOKIE_SECURE` other than true (WB-43). Auto-picked (low): D117
 previews off; D118 cold start accepted; D121 the health route, spec first; D122
 `node:26-slim`, multi-stage, `node`; D54 MIT.
 
-Open, each decided when its phase starts (★ = recommended):
+Open, each decided at its kickoff; options refreshed 2026-11-26 in `docs/phases.md` (★ = recommended):
 
 | # | Decision | Before |
 |---|---|---|
