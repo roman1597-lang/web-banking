@@ -2,7 +2,8 @@
 // unverified account with a random starting balance and a passcode by mail
 // (201); an unverified email gets a new passcode, which replaces the old one
 // (200, D10, D61); a verified email gets 409; a repeat inside 60 seconds
-// gets 429 with Retry-After.
+// gets 429 with Retry-After; an address the mail provider refuses gets 422
+// (D128).
 // D93: the sign-up is saved before the mail goes out, so two requests at
 // once cannot both pass the 60-second check, and rolled back if the send
 // fails, so an immediate retry works.
@@ -10,6 +11,7 @@
 import { randomInt } from 'node:crypto';
 import type { Deps } from '../app';
 import { ApiError } from '../errors';
+import { MailRefusedError } from '../mailer';
 import { type Account, newVersion } from '../store/store';
 import {
   freshPending,
@@ -100,6 +102,16 @@ export async function signUp(
     } catch (err) {
       // D93: put back what was there, under a new version (rollback.ts).
       await rollBackUnsentCode(store, email, next, current);
+      // D128: a refused address is the user's to fix; anything else is 500.
+      if (err instanceof MailRefusedError) {
+        // Keep the reason in the server log (status and name, no address).
+        console.warn(`sign-up mail refused: ${err.message}`);
+        throw new ApiError(
+          422,
+          'EMAIL_UNDELIVERABLE',
+          "We can't send email to this address.",
+        );
+      }
       throw err;
     }
     // 200 if the email already had an unverified account, 201 if it is new.

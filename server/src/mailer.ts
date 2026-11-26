@@ -13,7 +13,17 @@ export interface Mailer {
   //   code: string = the passcode text (a string, so "000123" keeps its zeros).
   // `Promise<void>` = it is async (the mail takes time) and returns nothing
   // useful. If sending fails, the Promise rejects (throws for `await`).
+  // A refused address rejects with MailRefusedError (D128).
   sendPasscode(to: string, code: string): Promise<void>;
+}
+
+/** D128: the mail provider refused this address, so the same address
+ * will never work; sign-up answers 422, not a 500. Any other failure (a
+ * bad key, a timeout, the provider down) stays a plain Error. */
+// `extends Error` = a kind of Error; `instanceof` tells the two apart.
+export class MailRefusedError extends Error {
+  // `override` = replaces Error's own `name` field.
+  override name = 'MailRefusedError';
 }
 
 /** The passcode mail's subject and text, shared by both real mailers

@@ -24,6 +24,7 @@ const OOPS = 'Something went wrong on our side.';
 const BANNER_TEXT: Record<string, string> = {
   VALIDATION_FAILED: 'Some fields are invalid.',
   EMAIL_TAKEN: 'This email is already registered.',
+  EMAIL_UNDELIVERABLE: "We can't send email to this address. Use another one.",
   INVALID_PASSCODE: 'The passcode is wrong.',
   PASSCODE_EXPIRED: 'The passcode has expired. Ask for a new one.',
   TOO_MANY_TRIES: 'Too many wrong tries. Ask for a new passcode.',

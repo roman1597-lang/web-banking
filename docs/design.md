@@ -25,6 +25,7 @@ One board per response: two codes never share a board.
 | Registration | 1c | `POST /auth/signup` | 400 | VALIDATION_FAILED | Use 15 to 64 characters. | client | under Password |
 | Registration | 1c | `POST /auth/signup` | 400 | VALIDATION_FAILED | Use the international format, such as +972501234567. | client | under Phone |
 | Registration | 1b | `POST /auth/signup` | 409 | EMAIL_TAKEN | This email is already registered. | spec | under Email, with "Log in instead" |
+| Registration | 1a | `POST /auth/signup` | 422 | EMAIL_UNDELIVERABLE | We can't send email to this address. Use another one. | client | under Email, no banner (D128) |
 | Registration | 2a | `POST /auth/signup` | 429 | RESEND_TOO_SOON | Wait a minute before asking for a new passcode. | spec | warning banner; `Retry-After` gives the seconds |
 | Registration | 1a | `POST /auth/signup` | 500 | INTERNAL_ERROR | Something went wrong on our side. | spec | error banner above the form |
 | Registration | 2b | `POST /auth/verify` | 400 | VALIDATION_FAILED | Some fields are invalid. | spec | error banner above the form |

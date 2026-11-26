@@ -110,6 +110,17 @@ paths:
               example:
                 code: EMAIL_TAKEN
                 message: This email is already registered.
+        '422':
+          description: |
+            The mail provider refused this address, so no passcode can reach
+            it (D128); nothing is saved. Any other send failure is a 500.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: EMAIL_UNDELIVERABLE
+                message: We can't send email to this address.
         '429':
           $ref: '#/components/responses/ResendTooSoon'
         default:
@@ -634,6 +645,7 @@ components:
           enum:
             - VALIDATION_FAILED
             - EMAIL_TAKEN
+            - EMAIL_UNDELIVERABLE
             - INVALID_PASSCODE
             - PASSCODE_EXPIRED
             - TOO_MANY_TRIES
