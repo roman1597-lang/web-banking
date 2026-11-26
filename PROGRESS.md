@@ -89,7 +89,7 @@ user cannot log in or receive money; signing up again resends the code. Demo
 
 - [x] `exports/159`, kickoff D112-D123 + D54 (2026-11-25); config: trust proxy (D119), forced Secure cookies (D120) (#121: `proxy.test.ts`, `config.test.ts`)
 - [x] `GET /api/health` (D121, #122: `health.test.ts`); Docker image (D116, D122, #123), 2026-11-25: `docker build` exit 0, user `node`, no `.env` inside; production boot 200 on `/api/health`, refuses `COOKIE_SECURE=false`; Postman 13/13 against it (dev mode: seeds, D98)
-- [x] CI on push to `main` (D115, #124: CI + gitleaks passed on `main` for 1ce1299 and 863f86a); Resend mailer (D112, #127; the app's sign-up mail delivered 2026-11-25); receiver script (D123, `admin-receiver.test.ts`); MIT (D54, #125)
+- [x] CI on push to `main` (D115, #124: CI + gitleaks passed on `main` for 1ce1299 and 863f86a); Resend mailer (D112, #127; the app's sign-up mail delivered 2026-11-25); receiver script (D123, `admin-receiver.test.ts`); MIT (D54, #125); D128 (his Q1 a, 2026-11-26, WB-117): an address Resend refuses gets sign-up's 422 `EMAIL_UNDELIVERABLE`, not 500; resend keeps 500, as its 204 hides accounts (tests: `signup`, `mailer-resend`, `Registration`).
 - [ ] Hosts (`docs/deploy.md`): Atlas (D114), Render API + static site (D7), one origin on `onrender.com` (D126), live 2026-11-25 (#144, #154); deployed E2E x2 (D113, D118); repo public after a full-history scan (D23; clean 2026-11-25)
 - [x] D125 Try the demo (his picks 2026-11-25, WB-111): a new demo account per click, sending only to demo accounts (tests: #148 `demo-transfers`, #149 `demo`, #150 `Demo.test.tsx`); deployed 2026-11-26, a fresh Playwright profile: demo -> dashboard -> transfer x2 (₪4,838.00 -> ₪4,822.50), a real receiver refused
 

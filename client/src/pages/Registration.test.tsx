@@ -104,6 +104,16 @@ describe('Registration, step 1', () => {
     expect(await screen.findByText('LOGIN')).toBeTruthy();
   });
 
+  it('422 EMAIL_UNDELIVERABLE (D128): under Email; no banner', async () => {
+    fakeFetch([fail(422, 'EMAIL_UNDELIVERABLE')]);
+    renderAt('/signup', routes);
+    submit();
+    expect(
+      await screen.findByText("We can't send email to this address. Use another one."),
+    ).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('429 RESEND_TOO_SOON: a warning with the wait in seconds', async () => {
     fakeFetch([
       { ...fail(429, 'RESEND_TOO_SOON'), headers: { 'Retry-After': '42' } },

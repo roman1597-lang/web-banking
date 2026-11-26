@@ -2,6 +2,7 @@
 // passcodes go out over Resend's HTTPS API. A fake `fetch` records each
 // call; nothing reaches the network.
 import { describe, expect, it } from '@jest/globals';
+import { MailRefusedError } from '../src/mailer';
 import { createResendMailer } from '../src/mailer-resend';
 
 // Throwaway values: never a real key or a real sender.
@@ -13,13 +14,14 @@ const settings = {
 // One recorded call: the URL and the options object passed to fetch.
 type Call = { url: string; init: RequestInit };
 
-// A stand-in for the global `fetch` that answers every call with `status`.
-function fakeFetch(status: number) {
+// A stand-in for the global `fetch` that answers every call with `status`
+// and `body` (Resend's error body names the error, as `name`).
+function fakeFetch(status: number, body: object = { id: 'fake' }) {
   const calls: Call[] = [];
   // Same parameters as `fetch`; `String(url)` turns a URL object into text.
   const fn = async (url: string | URL | Request, init?: RequestInit) => {
     calls.push({ url: String(url), init: init ?? {} });
-    return new Response(JSON.stringify({ id: 'fake' }), { status });
+    return new Response(JSON.stringify(body), { status });
   };
   // `as typeof fetch` = use it where the real fetch's type is expected.
   return { calls, fn: fn as typeof fetch };
@@ -56,5 +58,25 @@ describe('Resend mailer (D112)', () => {
     const sent = mailer.sendPasscode('dana@example.com', '012345');
     await expect(sent).rejects.toThrow(/Resend answered 403/);
     await expect(sent).rejects.not.toThrow(settings.apiKey);
+  });
+
+  // D128: Resend refuses the address itself (403: the test sender mails
+  // only the account owner; 422: a domain like example.com). Retrying the
+  // same address cannot help, so sign-up tells the user.
+  it.each([403, 422])(
+    '%i validation_error rejects with MailRefusedError (D128)',
+    async (status) => {
+      const { fn } = fakeFetch(status, { name: 'validation_error' });
+      const sent = createResendMailer(settings, fn).sendPasscode('d@x.test', '1');
+      await expect(sent).rejects.toBeInstanceOf(MailRefusedError);
+    },
+  );
+
+  // A bad key is our fault, not the address's: it stays a plain error (500).
+  it('401 validation_error (a bad key) is not a refused address', async () => {
+    const { fn } = fakeFetch(401, { name: 'validation_error' });
+    const sent = createResendMailer(settings, fn).sendPasscode('d@x.test', '1');
+    await expect(sent).rejects.toThrow(/Resend answered 401 validation_error/);
+    await expect(sent).rejects.not.toBeInstanceOf(MailRefusedError);
   });
 });

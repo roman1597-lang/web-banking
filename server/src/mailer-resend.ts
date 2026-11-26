@@ -3,7 +3,7 @@
 // unless RESEND_API_KEY is set.
 
 import type { MailSettings } from './config';
-import { passcodeMail, type Mailer } from './mailer';
+import { MailRefusedError, passcodeMail, type Mailer } from './mailer';
 
 // Resend's send endpoint (resend.com/docs/api-reference/emails/send-email).
 const SEND_URL = 'https://api.resend.com/emails';
@@ -32,8 +32,32 @@ export function createResendMailer(
       });
       // `res.ok` = a 2xx status. Anything else rejects, so sign-up's
       // rollback (D93) removes the account and the user can try again.
-      // The message names the status only: never the key or the address.
-      if (!res.ok) throw new Error(`Resend answered ${res.status}`);
+      if (res.ok) return;
+      // The message names the status and Resend's error name only: never
+      // the key or an address (Resend's own message can hold one).
+      const name = await errorName(res);
+      const why = `Resend answered ${res.status} ${name}`;
+      // D128: 403 = the test sender mails only the owner; 422 = a refused
+      // `to`, such as example.com. A 401 validation_error is a bad key.
+      const refused =
+        (res.status === 403 || res.status === 422) &&
+        name === 'validation_error';
+      throw refused ? new MailRefusedError(why) : new Error(why);
     },
   };
+}
+
+/** Resend's error body is `{ name, message, statusCode }`; `name` is the
+ * stable part. Any other body gives 'unknown'. */
+async function errorName(res: Response): Promise<string> {
+  try {
+    const body: unknown = await res.json();
+    // Narrow `unknown` step by step before reading a field.
+    if (typeof body === 'object' && body !== null && 'name' in body) {
+      return typeof body.name === 'string' ? body.name : 'unknown';
+    }
+  } catch {
+    // Not JSON: fall through.
+  }
+  return 'unknown';
 }

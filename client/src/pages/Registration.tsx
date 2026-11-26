@@ -74,6 +74,8 @@ export function SignUpStep() {
   const named = (field: string) =>
     error?.details?.some((d) => d.field === field) ?? false;
   const taken = error?.code === 'EMAIL_TAKEN'; // 409: under Email, no banner
+  // 422 (D128): the mail provider refused the address: under Email too.
+  const refused = error?.code === 'EMAIL_UNDELIVERABLE';
   const wait = error?.code === 'RESEND_TOO_SOON' ? error.retryAfterSeconds : undefined;
 
   return (
@@ -84,7 +86,7 @@ export function SignUpStep() {
           {wait !== undefined && <div>You can ask again in {wait} s.</div>}
         </Alert>
       )}
-      {error && !taken && error.code !== 'RESEND_TOO_SOON' && (
+      {error && !taken && !refused && error.code !== 'RESEND_TOO_SOON' && (
         <ErrorBanner error={error} />
       )}
       <Stack component="form" spacing={3} onSubmit={onSubmit} noValidate>
@@ -94,7 +96,7 @@ export function SignUpStep() {
           autoComplete="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          error={taken || named('email')}
+          error={taken || refused || named('email')}
           helperText={
             taken ? (
               <Box component="span" sx={{ display: 'flex', justifyContent: 'space-between' }}>
@@ -103,6 +105,8 @@ export function SignUpStep() {
                   Log in instead
                 </Link>
               </Box>
+            ) : refused ? (
+              bannerText('EMAIL_UNDELIVERABLE')
             ) : named('email') ? (
               fieldText('email')
             ) : undefined

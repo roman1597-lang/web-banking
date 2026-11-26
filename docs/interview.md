@@ -7,3 +7,11 @@
 - **"Why not the two `onrender.com` names, page and API?"** `onrender.com` is on the Public Suffix List, so they are two sites: the `Lax` login cookie would never reach the API.
 - **"Is the rewrite safe for logged-in pages?"** Tested: POST bodies and `Origin` pass, and the CDN answers `cf-cache-status: BYPASS`, so no user's answer is cached for another.
 - **"What did the move cost?"** One more proxy chain: the per-IP key had to be fixed for it (#147).
+
+## `fix/mail-refused`: a refused mail address is 422, not 500 (D128, WB-117, 2026-11-26)
+
+- **What:** `mailer-resend.ts` reads Resend's error `name`; a 403 or 422 `validation_error` throws `MailRefusedError`, and sign-up turns it into 422 `EMAIL_UNDELIVERABLE`, shown under Email. Other failures stay 500. Both roll back (D93).
+- **"Why did sign-up fail?"** Resend's test sender `onboarding@resend.dev` mails only the account owner (403) and refuses reserved domains like `example.com` (422). The log showed `Resend answered 422` three times and `403` once.
+- **"Why not map every 4xx?"** Resend answers a bad key with 401 `validation_error`: that is our bug, so it must stay 500.
+- **"Why not the same in resend?"** Its 204 never says whether an account exists; a 422 there would.
+- **"What does it not fix?"** Only a verified domain of our own lets the site mail anyone.

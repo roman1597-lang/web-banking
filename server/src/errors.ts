@@ -14,6 +14,7 @@ import type { ErrorRequestHandler } from 'express';
 export type ErrorCode =
   | 'VALIDATION_FAILED'
   | 'EMAIL_TAKEN'
+  | 'EMAIL_UNDELIVERABLE'
   | 'INVALID_PASSCODE'
   | 'PASSCODE_EXPIRED'
   | 'TOO_MANY_TRIES'

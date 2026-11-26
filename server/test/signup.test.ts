@@ -1,8 +1,9 @@
 // POST /api/auth/signup (operationId signUp), from docs/openapi.yaml and the
-// decisions D10, D29, D92, D93: one success, then one test per error status.
+// decisions D10, D29, D92, D93, D128: one success, then one test per error status.
 
 // `describe` / `it` / `expect` = Jest test words (see helpers.ts).
 import { describe, it, expect } from '@jest/globals';
+import { MailRefusedError } from '../src/mailer';
 // Helpers from helpers.ts: each builds, sends, or checks something.
 import {
   buildApp,
@@ -58,13 +59,20 @@ describe('POST /api/auth/signup', () => {
     );
   });
 
-  describe('500 INTERNAL_ERROR: the mail cannot be sent (D93)', () => {
+  describe('422 EMAIL_UNDELIVERABLE or 500: the mail cannot be sent (D93, D128)', () => {
     it(
-      'the failed sign-up is rolled back: an immediate ' +
-        'retry is 201, not 429 or 200',
+      'a refused address is 422, any other send failure 500; both are ' +
+        'rolled back, so an immediate retry is 201, not 429 or 200',
       async () => {
         const { app, mailer } = await buildApp();
-        // The first mail fails: the sign-up must be undone.
+        // The provider refuses this address (D128): the user can fix it.
+        mailer.failNextSend(new MailRefusedError('refused'));
+        expectError(
+          await postSignUp(app, validBody),
+          422,
+          'EMAIL_UNDELIVERABLE',
+        );
+        // Any other failure is ours: the generic 500.
         mailer.failNextSend();
         expectError(await postSignUp(app, validBody), 500, 'INTERNAL_ERROR');
         // The retry works at once (no 60-second wait), with status 201.
