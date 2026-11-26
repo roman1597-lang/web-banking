@@ -64,17 +64,23 @@ decisions.
 3. **Tests first** (from phase 2, D41): write the tests from the spec
    before the code, in `server/test/` (D80): one success and at most four
    errors per endpoint, each file at most 150 lines. Commit them as the
-   first commit on the task's branch (step 4 names it). Never change a
+   first commit on the task's branch, in its worktree (create it first, as
+   step 4 says). Never change a
    test to make the code pass: a test that looks wrong goes to the
    developer with the reason. Test each spec limit at its edge: the
    maximum passes, one past it fails (a hand-copied cap drifted, #62).
    Cutting tests keeps one assertion for each decision or review finding
    they covered (D61 went untested after #25). A box is ticked only with
    the test or request that asserts it, named in the PR.
-4. **Build**, run every check (the commands above), and fix until they
-   pass. One endpoint per PR, at most 300 added lines. Commit on its own
-   branch, `<type>/<short-name>` with type `feat`, `fix`, `docs`, `test`
-   or `chore`, with the brief in the message. Self-review the diff with
+4. **Build** in the task's own git worktree in your session's scratchpad
+   (D129), never in this folder, which stays on `main` for reading:
+   `git fetch origin`, then `git worktree add <scratchpad>/wb-<task> -b
+   <branch> origin/main`, and `npm ci` there once. Link each untracked
+   env file the task needs (such as `server/.env`) from this folder with
+   `ln -s`; never read or copy one. Run every check (the commands above),
+   and fix until they pass. One endpoint per PR, at most 300 added lines.
+   The branch is `<type>/<short-name>` with type `feat`, `fix`, `docs`, `test`
+   or `chore`; commit with the brief in the message. Self-review the diff with
    `/check-diff`, push, and open a pull request whose description is the
    brief (D26) in at most 100 words (`wc -w`; the attribution lines don't
    count). Tables, test output and file lists fold below it into a
@@ -82,9 +88,12 @@ decisions.
    line after `</summary>` or GitHub shows the Markdown raw (his pick
    2026-11-24). Never commit to `main` directly: GitHub cannot block it
    on this private repo. When `gh pr checks <number> --watch` is green,
-   squash-merge it yourself, pinned to the commit you checked:
-   `gh pr merge <number> --squash --delete-branch
-   --match-head-commit "$(git rev-parse HEAD)"` (D56).
+   squash-merge it yourself from the worktree, pinned to the commit you
+   checked: `gh pr merge <number> --squash
+   --match-head-commit "$(git rev-parse HEAD)"` (D56), then
+   `git push origin --delete <branch>` and `git worktree remove <path>`.
+   The local branch stays: delete it only when no other session holds
+   files here (the guard refuses `git branch -D` then; WB-113).
    **Guarded files (D84):** a PR that changes `.github/`, `scripts/`,
    `redocly.yaml`, `.nvmrc`, the `scripts` field of a `package.json`,
    `AGENTS.md`, `CLAUDE.md` or any `.claude/` folder waits for his message
@@ -117,17 +126,19 @@ decisions.
 
 ## Boundaries
 
-- Inside this folder, edit without asking (D47), except `.claude/**` and
-  `.gitignore`, which guard secrets and ask first (D55). Ask before
-  touching any file outside it.
-- Several sessions may work in this folder at once (D59). Hooks guard
-  it: a refused edit or git command says why and gives a background
-  wait command. Run it; when it exits, re-read the file or run
-  `git status`, then retry. Stage only your own files
-  (`git add <paths>`), never `git add -A` or `commit -a`.
+- Inside this folder and your task's worktree, edit without asking (D47),
+  except `.claude/**` and `.gitignore`, which guard secrets and ask first
+  (D55). Ask before touching any other file.
+- Several sessions may work at once (D59, D129): each task in its own
+  worktree (step 4), this folder on `main`. Hooks guard this folder: a
+  refused edit or git command says why and gives a background wait
+  command. Run it; when it exits, re-read the file or run `git status`,
+  then retry. Stage only your own files (`git add <paths>`), never
+  `git add -A` or `commit -a`.
 - Never read, print or commit `.env` files.
-- A pre-push hook scans every commit a push sends for secrets and refuses
-  the push on a hit or on any error (D86; on with
+- A pre-push hook scans every commit a push sends, commit and tag
+  messages included, for secrets and refuses the push on a hit or on any
+  error (D86, D130; on with
   `git config core.hooksPath scripts/git-hooks`). Read its message. A
   found secret: take it out of those commits and tell the developer,
   since the key must be rotated. A missing gitleaks or a git error: fix

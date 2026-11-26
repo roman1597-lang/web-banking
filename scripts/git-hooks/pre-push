@@ -1,21 +1,67 @@
 #!/usr/bin/env bash
-# Pre-push secret check (D86, slimmed in WB-45): scan the commits this push
-# sends with gitleaks, and refuse the push on a hit or on any error.
+# Pre-push secret check (D86, slimmed in WB-45, D130): scan what this push
+# sends - each new commit's added lines, every commit and tag message - with
+# gitleaks' built-in rules, and refuse the push on a hit or on any error.
 # CI scans the whole history again after the push (gitleaks.yml).
 # On: git config core.hooksPath scripts/git-hooks (once per clone).
 set -euo pipefail
-remote=$1   # the remote's name; git sends one line per pushed ref on stdin
+url=$2   # where the push goes; git sends one line per pushed ref on stdin
+trap 'rc=$?; ((rc == 0)) || { echo "pre-push: nothing was pushed" >&2; exit 1; }' EXIT
+refuse() { echo "pre-push: $*" >&2; exit 1; }
 
-command -v gitleaks >/dev/null ||
-    { echo "pre-push: gitleaks not found; nothing was pushed" >&2; exit 1; }
-
-while read -r local_ref local_sha _ _; do
-    [[ $local_sha =~ ^0+$ ]] && continue   # a delete sends no commits
-    # the new commits: reachable from this ref, not yet on the remote
-    range="$local_sha --not --remotes=$remote"
-    if ! gitleaks git . --no-banner --redact --ignore-gitleaks-allow \
-            --log-opts="$range -m --text"; then
-        echo "pre-push: gitleaks refused $local_ref (a secret or an error); nothing was pushed" >&2
-        exit 1
-    fi
+command -v gitleaks >/dev/null || refuse "gitleaks not found"
+# only the built-in rules count: no local allowlist file or env config
+unset GITLEAKS_CONFIG GITLEAKS_CONFIG_TOML
+top=$(git rev-parse --show-toplevel)
+cd "$top"
+for d in . "$(git rev-parse --git-dir)" "$(git rev-parse --git-common-dir)"; do
+    for f in "$d/.gitleaks.toml" "$d/.gitleaksignore"; do
+        [[ ! -e $f ]] || refuse "$f would hide secrets; ask the developer, then remove it"
+    done
 done
+
+# scan <what> <gitleaks args>: gitleaks exits 0 when its own git log fails,
+# so an ERR line, or no "N commits scanned" line in git mode, refuses too
+scan() {
+    local what=$1 log rc=0
+    shift
+    log=$(gitleaks "$@" --no-banner --no-color --redact --ignore-gitleaks-allow \
+        --config <(printf '[extend]\nuseDefault = true\n') 2>&1) || rc=$?
+    printf '%s\n' "$log" >&2
+    if ((rc != 0)) || grep -Eq '^[^ ]+ (ERR|FTL) ' <<<"$log" ||
+        { [[ $1 == git ]] && ! grep -Eq '^[^ ]+ INF [0-9]+ commits scanned' <<<"$log"; }; then
+        refuse "gitleaks refused $what (a secret or an error)"
+    fi
+}
+
+mapfile -t pushed
+msgs=""
+for line in "${pushed[@]}"; do
+    read -r local_ref local_sha _ remote_sha <<<"$line"
+    [[ $local_sha =~ ^0+$ ]] && continue   # a delete sends no commits
+    if [[ $remote_sha =~ ^0+$ ]]; then
+        # a new ref: skip only what the remote itself lists, not the local
+        # origin/* cache; a remote that cannot be listed means scan it all
+        refs=$(git ls-remote -- "$url" 2>/dev/null) ||
+            { echo "pre-push: cannot list $url; scanning all of $local_ref" >&2; refs=""; }
+        mapfile -t have < <(cut -f1 <<<"$refs" | sed 's/$/^{commit}/' |
+            git cat-file --batch-check='%(objectname)' 2>/dev/null | grep -E '^[0-9a-f]+$' | sort -u)
+    else
+        git cat-file -e "$remote_sha^{commit}" 2>/dev/null ||
+            refuse "the remote's $local_ref is at a commit this clone lacks: fetch first"
+        have=("$remote_sha")
+    fi
+    new=$(git rev-list "$local_sha" --not "${have[@]}") ||
+        refuse "git rev-list failed for $local_ref"
+    if [[ -n $new ]]; then
+        scan "$local_ref" git . --log-opts="$local_sha ${have[*]:+--not ${have[*]} }-m --text"
+        msgs+=$(git log --format=%H%n%B "$local_sha" --not "${have[@]}")$'\n'
+    fi
+    obj=$local_sha
+    while [[ $(git cat-file -t "$obj") == tag ]]; do   # annotated, maybe nested
+        tag=$(git cat-file tag "$obj")
+        msgs+=$tag$'\n'
+        obj=$(sed -n '1s/^object //p' <<<"$tag")
+    done
+done
+[[ -z $msgs ]] || scan "a commit or tag message" stdin <<<"$msgs"

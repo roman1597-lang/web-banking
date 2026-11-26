@@ -1,3 +1,12 @@
+## `fix/secret-gates`: the secret scans read messages and fail closed; a worktree per task (D129, D130, 2026-11-26)
+
+- **What:** `scripts/git-hooks/pre-push` scans the commits the remote lacks (`remote_sha..local_sha`, or `git ls-remote` for a new branch) and every commit and tag message, with gitleaks' built-in rules only; it refuses a stray `.gitleaks.toml` or `.gitleaksignore`, a gitleaks `ERR` line, or no "N commits scanned" line. CI's history scan adds the messages. `AGENTS.md`: each task in its own scratchpad worktree.
+- **"Why not trust gitleaks' exit code?"** 8.30.1 exits 0 with "0 commits scanned" when its own `git log` fails: an empty ref under `refs/remotes`, or a push path with a space ("AI projects").
+- **"Why not `--not --remotes`?"** Those refs are a local cache: a branch deleted on GitHub, or `origin` pointed at an empty repo, let commits the target lacks go out unscanned.
+- **"Why scan messages apart?"** `gitleaks git` reads only the diffs' added lines; a token pasted into a commit or tag message passed both scans.
+- **"Why not match the commit count with `git rev-list --count`?"** gitleaks skips commits with no added lines (empty, delete-only), so a normal push would be refused.
+- **"Why a worktree per task?"** In the one shared checkout, the merge's branch deletion switched it to `main` under another session, and two sessions' commits landed on each other's branches.
+
 ## `docs/phase7-plan-fixes`: five gaps the phase-7 learning file found (WB-116, 2026-11-26)
 
 - **What:** K2's trade-off corrected (both options reload the account); K4's recovery option names its limits; the service reaches the sockets through a `notifier` in `Deps`; a replayed `Idempotency-Key` never notifies twice; an emit error never turns a moved transfer into a 500; "Log out", the app's own word.
