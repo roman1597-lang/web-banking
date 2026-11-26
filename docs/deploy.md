@@ -17,7 +17,11 @@ delivers only to the Resend account's own address (his pick).
    address. Anyone else's sign-up gets 500 and rolls back.
 3. The E2E's receiver (step 6) is made with the admin script (D123).
 
-## 2. dynv6 zone (D7, `exports/126`): done 2026-11-25
+## 2. dynv6 zone (D7, `exports/126`): retired 2026-11-25 (D126)
+
+Some networks block `*.dynv6.net` (item 3), so since D126 the site is
+one origin, `https://web-banking-app.onrender.com` (step 5). The zone
+and the two custom domains still exist; nothing uses them.
 
 1. In the zone `rk-ledger.dynv6.net`: Records, Add Record, type `CNAME`.
 
@@ -69,7 +73,7 @@ delivers only to the Resend account's own address (his pick).
    |---|---|
    | `PASSCODE_KEY`, `JWT_SECRET` | two different random keys, 32+ characters |
    | `MONGODB_URI` | step 3's string |
-   | `APP_ORIGIN` | `https://app.rk-ledger.dynv6.net` |
+   | `APP_ORIGIN` | `https://web-banking-app.onrender.com` (D126) |
    | `COOKIE_SECURE` | `true` |
    | `RESEND_API_KEY` | the key file from step 1 |
    | `MAIL_FROM` | `Web Banking <onboarding@resend.dev>` |
@@ -107,7 +111,8 @@ delivers only to the Resend account's own address (his pick).
    The certificate follows on the same page. Then Settings, Render
    Subdomain, Disable (Render asks for a typed phrase):
    `web-banking-api-kfnw.onrender.com` now answers 404, so the API has
-   one public name.
+   one public name. D126 turned it back on: step 5's `/api/*` rewrite
+   forwards to it.
 
 ## 5. Render: the pages (D7, a static site since 2026-11-25)
 
@@ -119,21 +124,31 @@ the static site's PR previews are off.
    Directory empty; Build Command
    `npm ci -w client && npm run build -w client`; Publish Directory
    `client/dist`.
-2. Environment: `VITE_API_BASE_URL` = `https://api.rk-ledger.dynv6.net`
-   (no `/api`: the client adds it). Vite writes it into the bundle at
-   build time, so a change needs a new deploy.
-3. Redirects/Rewrites: source `/*`, destination `/index.html`, action
-   Rewrite. `/dashboard` is no file, so the site answers `index.html`,
+2. Environment: `VITE_API_BASE_URL` empty (D126), so the client calls
+   `/api` on its own origin. Vite writes it into the bundle at build
+   time, so a change needs a new deploy.
+3. Redirects/Rewrites, in this order (the first match wins):
+
+   | Source | Destination | Action |
+   |---|---|---|
+   | `/api/*` | `https://web-banking-api-kfnw.onrender.com/api/*` | Rewrite |
+   | `/*` | `/index.html` | Rewrite |
+
+   The first makes the API part of this origin (D126): one site, so the
+   `Lax` cookies stay. Tested 2026-11-25: GET, POST bodies and `Origin`
+   pass, and Render's CDN caches no answer (`cf-cache-status: BYPASS`).
+   The second answers `index.html` for `/dashboard`, which is no file,
    and React Router reads the URL.
 4. Auto-Deploy "After CI Checks Pass"; Build Filters, Included Paths:
    `client/**`, `package.json`, `package-lock.json`.
-5. Custom domain `app.rk-ledger.dynv6.net`, the `app` record of step 2.
-   Its `onrender.com` name stays on, but calls from it fail: the API's
-   CORS answers only `APP_ORIGIN`.
+5. Its `onrender.com` name, `https://web-banking-app.onrender.com`, is the site
+   (D126). The custom domain `app.rk-ledger.dynv6.net` no longer logs
+   in: the API's CORS answers only `APP_ORIGIN`.
 
 ## 6. Checks (the done-when)
 
-Run them from an open network (step 2.3).
+`https://web-banking-app.onrender.com` passes the course network's filter
+(2026-11-25), unlike dynv6.
 
 1. In a browser: sign up with your address, the passcode arrives,
    dashboard, transfer.
@@ -142,10 +157,11 @@ Run them from an open network (step 2.3).
    in `server/prod.env` (`MONGODB_URI=...`):
    `node --env-file=prod.env dist/src/admin/add-receiver-cli.js <email>`
    (prints `created`; a rerun prints `exists`). Fill
-   `client/e2e/deployed.env` from its `.example` (you as the sender);
+   `client/e2e/deployed.env` from its `.example` (the sender: your account
+   on the deployed site, from item 1, not a local seed user);
    from `client/`, twice: `E2E_DEPLOYED=1 npx playwright test`.
-3. Proxy check (D119): after 20 wrong logins from your Wi-Fi, a login from
-   your phone's mobile data must still get an answer, not 429.
+3. Proxy check (D119, WB-112): after 20 wrong logins from your Wi-Fi, a
+   login from your phone's mobile data must still get an answer, not 429.
 4. Demo (D125): in a fresh profile (a private window), "Try the demo" ->
    dashboard -> send to `demo-receiver@example.com` (filled in), twice.
    The first click on a new database makes the receiver.
