@@ -47,7 +47,7 @@ One board per response: two codes never share a board.
 | Login | D125 | `POST /auth/demo` | 500 | INTERNAL_ERROR | Something went wrong on our side. | spec | error banner above the form |
 | Login | 3d | `POST /auth/logout` | 401 | NOT_LOGGED_IN | You are not logged in. | spec | info banner, where "You are logged out." goes |
 | Dashboard, Transfer | 3d | `POST /auth/logout` | 500 | INTERNAL_ERROR | Something went wrong on our side. | spec | error banner with Retry; the page stays, since the cookies may still be valid (audit 2026-11-22) |
-| Login | 6a | `POST /auth/refresh` | 401 | INVALID_REFRESH | Log in again. | spec | warning banner: the session ended |
+| Login | 6a | `POST /auth/refresh` | 401 | INVALID_REFRESH | Log in again. | spec | warning banner: the session ended; a guarded page only: `/`, the front door, gives a signed-out visitor Login with no banner |
 | Dashboard | 3b | `GET /account` | 500 | INTERNAL_ERROR | Something went wrong on our side. | spec | error banner with Retry |
 | Transfer | 5b | `POST /transfers` | 400 | VALIDATION_FAILED | Some fields are invalid. | spec | error banner above the form |
 | Transfer | 5b | `POST /transfers` | 400 | VALIDATION_FAILED | Enter a valid email address. | client | under "To (email)" |

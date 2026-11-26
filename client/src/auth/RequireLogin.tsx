@@ -1,7 +1,8 @@
 // The login guard for Dashboard and Transfer. The login cookie is
 // httpOnly, so JavaScript cannot see it: the guard asks GET /api/account.
 // 200 shows the page; a failed refresh (SessionEnded) goes to Login with
-// "Log in again."; any other error shows the 500 banner with Retry.
+// "Log in again." (or to `whenOut`: the front door's plain Login); any
+// other error shows the 500 banner with Retry.
 import { Alert, Button, LinearProgress } from '@mui/material';
 import {
   createContext,
@@ -43,6 +44,7 @@ type State =
 export function RequireLogin(props: {
   children: ReactNode;
   loading?: ReactNode; // what the page shows while the account loads
+  whenOut?: ReactNode; // what a signed-out visitor gets instead
 }) {
   const [state, setState] = useState<State>({ kind: 'loading' });
   const [attempt, setAttempt] = useState(0); // bumped by Retry and reload
@@ -62,7 +64,13 @@ export function RequireLogin(props: {
   const reload = useCallback(() => setAttempt((n) => n + 1), []);
 
   if (state.kind === 'out')
-    return <Navigate to="/login" replace state={{ notice: 'sessionEnded' }} />;
+    return (
+      <>
+        {props.whenOut ?? (
+          <Navigate to="/login" replace state={{ notice: 'sessionEnded' }} />
+        )}
+      </>
+    );
   if (state.kind === 'loading')
     return <>{props.loading ?? <LinearProgress aria-label="Loading" />}</>;
   if (state.kind === 'error')

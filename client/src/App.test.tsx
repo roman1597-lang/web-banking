@@ -65,9 +65,10 @@ describe('the front door', () => {
 
   it('a logged-in visitor at / goes on to the Dashboard', async () => {
     // One account call at the door, one when the Dashboard opens.
-    fakeFetch([account(523000, []), account(523000, [])]);
+    const calls = fakeFetch([account(523000, []), account(523000, [])]);
     renderAt('/', appRoutes);
     expect(await screen.findByText('No transactions yet')).toBeTruthy();
+    expect(calls.filter((c) => c.url === '/api/account')).toHaveLength(2);
   });
 
   it('a session that ends on the Dashboard still says "Log in again."', async () => {
