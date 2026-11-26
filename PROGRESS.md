@@ -61,15 +61,14 @@ Open, each decided when its phase starts (★ = recommended):
 | D19 | LLM data and traces: ★ own data, Langfuse Cloud / self-hosted | 8 |
 | D20 | OpenAI model: ★ cheapest that passes the evals / strongest | 8 |
 | D21 | Video: ★ JaaS / self-hosted Jitsi | 11 |
-| D125 | Visitor login (mail reaches only him): ★ demo account / Brevo / view only | 6 |
 
-**D10 limits** (read them; never guess one): passcode expires in 5
-minutes, 5 tries, resend after 60 s, stored hashed (D89). Login: 5
-failures per email and 20 per IP per 15 minutes, then 429. Amount: more
-than 0, whole agorot, at most the balance; no transfer to yourself.
-Starting balance: random, ₪1,000-10,000 in whole shekels (D90). Recent
-transactions: last 10, newest first. An unverified user cannot log in or
-receive money; signing up again resends the code.
+**D10 limits** (read them; never guess one): passcode expires in 5 minutes, 5
+tries, resend after 60 s, stored hashed (D89). Login: 5 failures per email and
+20 per IP per 15 minutes, then 429. Amount: more than 0, whole agorot, at most
+the balance; no transfer to yourself. Starting balance: random, ₪1,000-10,000 in
+whole shekels (D90). Recent transactions: last 10, newest first. An unverified
+user cannot log in or receive money; signing up again resends the code. Demo
+(D125): 20 per IP per hour; ends after 24 h.
 
 ## Requirements (API: Postman passes; Test: a test covers it; UI: the E2E checks it in Chrome, or only the parts named)
 
@@ -92,6 +91,7 @@ receive money; signing up again resends the code.
 - [x] `GET /api/health` (D121, #122: `health.test.ts`); Docker image (D116, D122, #123), 2026-11-25: `docker build` exit 0, user `node`, no `.env` inside; production boot 200 on `/api/health`, refuses `COOKIE_SECURE=false`; Postman 13/13 against it (dev mode: seeds, D98)
 - [x] CI on push to `main` (D115, #124: CI + gitleaks passed on `main` for 1ce1299 and 863f86a); Resend mailer (D112, #127; the app's sign-up mail delivered 2026-11-25); receiver script (D123, `admin-receiver.test.ts`); MIT (D54, #125)
 - [ ] Hosts (`docs/deploy.md`): Atlas (D114), Render API + static site (D7), dynv6 `api`/`app`, live 2026-11-25 (#144); deployed E2E x2 (D113, D118); repo public after a full-history scan (D23; clean 2026-11-25)
+- [x] D125 Try the demo (his picks 2026-11-25, WB-111): a new demo account per click, sending only to demo accounts (tests: #148 `demo-transfers`, #149 `demo`, #150 `Demo.test.tsx`); deployed 2026-11-26, a fresh Playwright profile: demo -> dashboard -> transfer x2 (₪4,838.00 -> ₪4,822.50), a real receiver refused
 
 **Done when:** sign up -> passcode -> dashboard -> transfer works on the deployed site; phase 5's E2E passes against it; Postman passes against the container (phase 10); no secret in any ref's history. **Watch AI for:** CORS `*`; `.env` or a secret in the image or repo; the process as root; `trust proxy` = true. **Break:** explain-back (D42) + the quiz on `exports/159`.
 

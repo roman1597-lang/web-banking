@@ -146,5 +146,8 @@ Run them from an open network (step 2.3).
    from `client/`, twice: `E2E_DEPLOYED=1 npx playwright test`.
 3. Proxy check (D119): after 20 wrong logins from your Wi-Fi, a login from
    your phone's mobile data must still get an answer, not 429.
-4. Before the repo turns public (D23): a gitleaks scan of every ref,
+4. Demo (D125): in a fresh profile (a private window), "Try the demo" ->
+   dashboard -> send to `demo-receiver@example.com` (filled in), twice.
+   The first click on a new database makes the receiver.
+5. Before the repo turns public (D23): a gitleaks scan of every ref,
    `+refs/*:refs/mirror/*` fetched first; rotate any key it ever flags.

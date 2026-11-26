@@ -652,3 +652,27 @@ questions an interviewer would ask about it, with the answer.
 - **"Why not a hop count of 6?"** It fits one path only: a script calling the API directly could put a fake address 6th and dodge the limit.
 - **"Why not `cf-connecting-ip`?"** Through the rewrite it names Render's egress, so all visitors would share one counter.
 - **"What can still fake an address?"** Only a machine inside a trusted range. The login route warns, with no address logged, when the key is not the first forwarded address: the sign that Render moved its egress.
+
+## `feat/demo-rule`: a demo account sends only to demo accounts (D125, #148, 2026-11-26)
+
+- **What:** `sendMoney` reads the sender; a demo sender to any email that is not a demo account gets 422 `DEMO_RECEIVER_ONLY`. A demo sender's transfers carry its `expiresAt`, and a TTL index deletes them with it.
+- **"Why the same 422 for a real and an unknown email?"** Two different answers would let any visitor test which emails have accounts, and the demo opens the app to anyone.
+- **"Isn't a read before the transaction a race?"** Not here: `demo` is set when an account is made and never changes, and the store checks the receiver again inside its transaction.
+- **"Why merge this before the endpoint?"** Alone it is inert: no demo account exists yet. The other order would have deployed a demo that could pay real accounts until the rule landed (review R1).
+- **"What does a deleted sender get?"** 401, not the store's 500: the TTL can delete a demo while its 15-minute access cookie still works.
+
+## `feat/demo-endpoint`: `POST /auth/demo` (D125, #149, 2026-11-26)
+
+- **What:** a verified account with a D90 balance and no password, logged in with the usual cookies; 20 calls per IP per hour; a TTL index deletes it 24 hours later.
+- **"Why a new account per click, not one shared?"** One visitor could empty a shared balance, or lock it with 5 wrong passwords (D10). Each visitor gets their own, with nothing to guess.
+- **"How does the TTL index skip real accounts?"** MongoDB expires only documents whose indexed field holds a date, and real accounts have no `expiresAt` (the review checked it on a scratch `mongod`).
+- **"Why cap the refresh token?"** D32 rotates it into 7 fresh days on each refresh. `issueLoginTokens` caps it at the account's end, and a refresh for an account already gone is 401.
+- **"What stops a script?"** The per-IP limit, kept in MongoDB (D101), counts every call. It relies on `req.ip` from #147's proxy ranges; there is no site-wide cap yet (the hosts are IPv4 only).
+- **"Why no password at all?"** Login runs its dummy check and answers 401 for that email, and no Argon2 hash is spent per click.
+
+## `feat/demo-ui`: the "Try the demo" button (D125, #150, 2026-11-26)
+
+- **What:** a button under the Login form calls `/auth/demo` and opens the dashboard; a demo session's Transfer page starts with `demo-receiver@example.com` filled in.
+- **"How does the page know it is a demo?"** By the email shape the spec states (`demo-` + 16 hex at example.com). It only fills in a field: the server enforces the rule.
+- **"Why one `enter()` for both buttons?"** The same request shape, banner and navigation; a `pending` state picks which button shows the spinner.
+- **"What does a visitor see after 24 hours?"** "Log in again.", with the demo button right below it (review R11, left as is).
