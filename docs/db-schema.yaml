@@ -40,6 +40,13 @@ components:
           $ref: 'openapi.yaml#/components/schemas/Phone'
         pending:
           $ref: '#/components/schemas/DbPendingSignUp'
+        demo:
+          type: boolean
+          description: True for a "Try the demo" account and for demo-receiver@example.com (D125); a demo account sends only to demo accounts. Set when the account is made, never changed
+        expiresAt:
+          type: string
+          format: date-time
+          description: A demo account's end, 24 hours after it was made (D125); absent on every other account, the demo receiver included
         version:
           type: string
           format: uuid
@@ -76,6 +83,7 @@ components:
       x-indexes:
         - '{ fromEmail: 1, createdAt: -1 }: the sent half of the last-10 query'
         - '{ toEmail: 1, createdAt: -1 }: the received half'
+        - '{ expiresAt: 1 }, expireAfterSeconds 0: deletes a transfer a demo account sent, with that account (D125)'
       required: [_id, fromEmail, toEmail, amountAgorot, createdAt]
       properties:
         _id:
@@ -94,6 +102,10 @@ components:
         createdAt:
           type: string
           format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+          description: The demo sender's expiresAt (D125), so the transfer also leaves its receiver's history then (the money stays); absent when a real account sent it
     DbRefreshToken:
       type: object
       description: A refresh token (D32, D95); taken (deleted) on use, so it works once.
