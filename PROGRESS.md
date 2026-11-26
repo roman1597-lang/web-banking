@@ -34,15 +34,15 @@ counted, 2026-11-18); per endpoint 1 success + <=4 error tests (exception, his Q
 PR, <=300 added code lines; this file <=100 lines; a 10-line card per PR (`docs/interview.md`; none owed for PRs merged before 2026-11-22, his pick);
 a phase quiz in `exports/`, sized to the phase (his ask 2026-11-19: phase 3 has 6). Replaces D38/D46 and D58.
 
-**Phase 5 kickoff (2026-11-22; D8, D64, D104-D111 archived):** D7 pages on a
-Render static site at `app.<domain>` (Vercel wants a phone), API on Render at
-`api.<domain>`: one site, so the Lax cookies stay; `cors` for `APP_ORIGIN` only;
-another `Origin` on a POST gets 403; domain `rk-ledger.dynv6.net`.
+**Phase 5 kickoff (2026-11-22; D8, D64, D104-D111 archived):** D7 on Render;
+`cors` for `APP_ORIGIN` only; a foreign `Origin` on a POST gets 403. D126: one
+origin, `https://web-banking-app.onrender.com`, its `/api/*` rewrite reaches
+the API (dynv6 gets blocked). D127 Render Free, pinger later.
 
 **2026-11-25, phase 6 kickoff (`exports/159`; his picks):** D112 Resend; it
 refused the dynv6 domain, so (his Q1 c) its test sender `onboarding@resend.dev`
 mails only his Resend address: one deployed account signs up. D124 no domain
-bought (his answer, `exports/160`): visitors use the dynv6 site. D123 the
+bought (his answer, `exports/160`): visitors use D126's address. D123 the
 receiver is made verified by `admin/add-receiver-cli.ts` (an exception
 to D98). D113 the deployed E2E logs in as him, password in a git-ignored
 file. D114 Atlas: a prod-only database and user, open only to his home IP and
@@ -90,7 +90,7 @@ user cannot log in or receive money; signing up again resends the code. Demo
 - [x] `exports/159`, kickoff D112-D123 + D54 (2026-11-25); config: trust proxy (D119), forced Secure cookies (D120) (#121: `proxy.test.ts`, `config.test.ts`)
 - [x] `GET /api/health` (D121, #122: `health.test.ts`); Docker image (D116, D122, #123), 2026-11-25: `docker build` exit 0, user `node`, no `.env` inside; production boot 200 on `/api/health`, refuses `COOKIE_SECURE=false`; Postman 13/13 against it (dev mode: seeds, D98)
 - [x] CI on push to `main` (D115, #124: CI + gitleaks passed on `main` for 1ce1299 and 863f86a); Resend mailer (D112, #127; the app's sign-up mail delivered 2026-11-25); receiver script (D123, `admin-receiver.test.ts`); MIT (D54, #125)
-- [ ] Hosts (`docs/deploy.md`): Atlas (D114), Render API + static site (D7), dynv6 `api`/`app`, live 2026-11-25 (#144); deployed E2E x2 (D113, D118); repo public after a full-history scan (D23; clean 2026-11-25)
+- [ ] Hosts (`docs/deploy.md`): Atlas (D114), Render API + static site (D7), one origin on `onrender.com` (D126), live 2026-11-25 (#144, #155); deployed E2E x2 (D113, D118); repo public after a full-history scan (D23; clean 2026-11-25)
 - [x] D125 Try the demo (his picks 2026-11-25, WB-111): a new demo account per click, sending only to demo accounts (tests: #148 `demo-transfers`, #149 `demo`, #150 `Demo.test.tsx`); deployed 2026-11-26, a fresh Playwright profile: demo -> dashboard -> transfer x2 (₪4,838.00 -> ₪4,822.50), a real receiver refused
 
 **Done when:** sign up -> passcode -> dashboard -> transfer works on the deployed site; phase 5's E2E passes against it; Postman passes against the container (phase 10); no secret in any ref's history. **Watch AI for:** CORS `*`; `.env` or a secret in the image or repo; the process as root; `trust proxy` = true. **Break:** explain-back (D42) + the quiz on `exports/159`.

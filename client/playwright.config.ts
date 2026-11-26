@@ -29,10 +29,10 @@ if (deployed) {
 
 // `??` = use the right side when the variable is not set.
 const APP = deployed
-  ? (process.env.E2E_APP_URL ?? 'https://app.rk-ledger.dynv6.net')
+  ? (process.env.E2E_APP_URL ?? 'https://web-banking-app.onrender.com')
   : 'http://localhost:4173';
 const API = deployed
-  ? (process.env.E2E_API_URL ?? 'https://api.rk-ledger.dynv6.net')
+  ? (process.env.E2E_API_URL ?? 'https://web-banking-app.onrender.com')
   : 'http://localhost:3100';
 // The deployed run's global setup reads it (e2e/wait-for-api.ts).
 process.env.E2E_API_URL = API;

@@ -23,8 +23,8 @@ info:
 servers:
   - url: http://localhost:3000/api
     description: Local dev server
-  - url: https://api.rk-ledger.dynv6.net/api
-    description: Deployed API on Render (D7, phase 6)
+  - url: https://web-banking-app.onrender.com/api
+    description: Deployed API on Render, through the site's /api rewrite (D126)
 security:
   - accessCookie: []
 tags:
