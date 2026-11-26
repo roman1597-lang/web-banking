@@ -7,6 +7,7 @@ import { type Response, Router } from 'express';
 // `../` = go up one folder (from routes/ back to src/).
 import type { Deps } from '../app';
 import { readCookie } from '../cookies';
+import { createDemoLimit, startDemo } from '../services/demo';
 import { createLoginLimits, logIn } from '../services/login';
 import { resendPasscode } from '../services/resend';
 import { signUp } from '../services/signup';
@@ -86,6 +87,7 @@ export function authRoutes(deps: Deps): Router {
   // one per app, so each test starts at zero
   // The limiter counts failed logins; it lives as long as this router.
   const loginLimits = createLoginLimits(deps.store);
+  const demoLimit = createDemoLimit(deps.store); // D125: 20 per IP per hour
   // POST /api/auth/signup: start a sign-up.
   // `router.post(path, handler)` = answer POST requests to that path.
   // `async (req, res) => ...` = the handler; req = request, res = response.
@@ -122,6 +124,21 @@ export function authRoutes(deps: Deps): Router {
     // `req.ip` = the caller's IP address (for the per-IP limit); it may be
     // undefined in theory, so `?? 'unknown'` gives a fallback.
     await logIn(deps, loginLimits, email, password, req.ip ?? 'unknown');
+    setLoginCookies(
+      res,
+      await issueLoginTokens(deps, email),
+      deps.config.secureCookies,
+    );
+    res.status(200).json({ email });
+  });
+  // POST /api/auth/demo (D125): a new demo account, logged in like a login.
+  // No body is read. The Origin check (cross-origin.ts) already ran, so a
+  // foreign page cannot make one; `req.ip` keys the per-IP limit (WB-112).
+  router.post('/auth/demo', async (req, res) => {
+    // WB-112's warning here too: if Render moved its egress, every visitor
+    // would share one req.ip, so the 20 per hour would be site-wide.
+    warnIfUntrustedProxy(req.get('X-Forwarded-For'), req.ip);
+    const email = await startDemo(deps, demoLimit, req.ip ?? 'unknown');
     setLoginCookies(
       res,
       await issueLoginTokens(deps, email),
