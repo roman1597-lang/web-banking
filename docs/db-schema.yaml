@@ -20,6 +20,7 @@ components:
       x-collection: accounts
       x-indexes:
         - '{ email: 1 }, unique: a duplicate email is refused here, not only in code'
+        - '{ expiresAt: 1 }, expireAfterSeconds 0: deletes demo accounts only, since no other account has the field (D125)'
       required: [email, verified, balanceAgorot, version]
       properties:
         email:
@@ -123,13 +124,14 @@ components:
         expiresAt:
           type: string
           format: date-time
-          description: 7 days after issue (D32)
+          description: 7 days after issue (D32), or the account's own expiresAt when that comes first (D125)
     DbLoginAttempt:
       type: object
       description: |
         One counted login failure (D10: 5 per email, 20 per IP per 15
-        minutes). The limiter counts the documents for a key inside the
-        window; a success deletes its own attempt again.
+        minutes), or one demo login (D125: 20 per IP per hour). The limiter
+        counts the documents for a key inside the window; a successful
+        login deletes its own attempt again, a demo login never does.
       x-collection: loginattempts
       x-indexes:
         - '{ key: 1, at: 1 }: the count inside the window'
@@ -138,7 +140,7 @@ components:
       properties:
         key:
           type: string
-          description: '`email:<address>` or `ip:<address>`'
+          description: '`email:<address>`, `ip:<address>` or `demo:<address>`'
           example: 'email:dana@example.com'
         at:
           type: string
@@ -146,7 +148,7 @@ components:
         expiresAt:
           type: string
           format: date-time
-          description: at + 15 minutes, the end of the window
+          description: at + the window (15 minutes; 1 hour for demo:)
     DbIdempotencyKey:
       type: object
       description: |

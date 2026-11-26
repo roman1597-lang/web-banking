@@ -4,7 +4,7 @@ import request = require('supertest');
 // `describe`, `expect`, `it`: Jest's test words (see helpers.ts).
 import { describe, expect, it } from '@jest/globals';
 import type { Express } from 'express';
-import { expectError, setCookieLines } from './helpers';
+import { expectError, setCookieLines, validBody } from './helpers';
 import { cookieValue, loggedIn } from './session';
 
 // Seven days in milliseconds: the refresh token's lifetime (D32).
@@ -62,5 +62,16 @@ describe('POST /api/auth/refresh', () => {
     // Move the fake clock past seven days, then try the old token.
     clock.advance(SEVEN_DAYS_MS + 1);
     expectError(await postRefresh(app, refresh), 401, 'INVALID_REFRESH');
+  });
+
+  it('401 when the account is gone, its token still valid (D125)', async () => {
+    // A demo account the TTL index deleted a moment before its last
+    // refresh: no new tokens may come for an email with no account.
+    const { app, store, refresh } = await loggedIn();
+    const stored = await store.getAccount(validBody.email);
+    expect(await store.swapAccount(validBody.email, stored, undefined)).toBe(true);
+    const res = await postRefresh(app, refresh);
+    expectError(res, 401, 'INVALID_REFRESH');
+    expect(setCookieLines(res)).toEqual([]);
   });
 });
