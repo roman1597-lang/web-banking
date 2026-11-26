@@ -8,6 +8,9 @@ export type Feature = { mark: string; title: string; body: string };
 
 export const BRAND = {
   headline: 'Money that moves at your speed.',
+  // His ask, 2026-11-26: this word of the headline is the secret way into
+  // the Y2K theme (SecretWord in ThemeMode.tsx).
+  secretWord: 'speed',
   lead: 'Send shekels to anyone with an account, by email. See every agora. Open your account in two steps.',
   features: [
     { mark: '➜', title: 'Send in seconds', body: 'Type an email and an amount. It lands in their balance the moment you press Send.' },

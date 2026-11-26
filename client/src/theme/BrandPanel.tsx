@@ -1,6 +1,7 @@
 // WB-102 (his picks 2026-11-25): the brand panel beside the Log in and
 // Sign up card, in the classic look only (AuthCard.tsx): a gradient
-// headline, a lead and 3 features on glass tiles (copy in brand.ts). It
+// headline, a lead and 3 features on glass tiles (copy in brand.ts). One
+// word of the headline is the secret way into Y2K (2026-11-26). It
 // slides in once it scrolls into view (useReveal.ts), each part 90 ms
 // after the one above; a tile's mark tilts on hover. All motion sits
 // inside MOTION. The headline and lead sit straight on the aurora, so
@@ -8,12 +9,14 @@
 import { Box, Typography } from '@mui/material';
 import { BRAND } from './brand';
 import { GLASS, INK, MOTION } from './classic';
+import { SecretWord } from './ThemeMode';
 import { useReveal } from './useReveal';
 
 const EASE = 'cubic-bezier(0.2, 0.7, 0.2, 1)';
 
 export function BrandPanel(props: { sx?: object }) {
   const { ref, seen } = useReveal<HTMLElement>();
+  const [before, after] = BRAND.headline.split(BRAND.secretWord);
   // Hidden only while waiting, and only where motion is welcome.
   const slide = (delay: number, more: object = {}) => ({
     [MOTION]: {
@@ -36,7 +39,9 @@ export function BrandPanel(props: { sx?: object }) {
   return (
     <Box component="section" ref={ref} aria-labelledby="brand-headline" data-reveal={seen ? 'in' : 'out'} sx={props.sx}>
       <Typography id="brand-headline" component="h2" sx={{ ...headline, ...slide(0) }}>
-        {BRAND.headline}
+        {before}
+        <SecretWord word={BRAND.secretWord} />
+        {after}
       </Typography>
       <Typography sx={{ fontSize: { xs: 16, md: 18 }, color: INK.text, maxWidth: 460, mb: 4, ...slide(90) }}>
         {BRAND.lead}

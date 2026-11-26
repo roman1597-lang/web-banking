@@ -99,3 +99,11 @@ export const FOOTER = {
     "Site designed by the CEO's nephew.",
   disclaimer: 'A parody theme. Your actual money stays safe and boring.',
 };
+
+/** Y2K's top banner (his ask, 2026-11-26): the way in was a secret, so
+ * Y2K says it was found, and gives a big way back. */
+export const SECRET = {
+  title: 'SECRET FOUND!!!',
+  body: 'You clicked "speed" and this site went back in time to 1999.',
+  back: 'Take me back to 2026',
+};
