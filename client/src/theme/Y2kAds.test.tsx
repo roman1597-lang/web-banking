@@ -1,5 +1,6 @@
 // D111: the parody ads show only in the Y2K theme; every ad's [X] closes
-// it, and it comes back with the next ad; banners rotate; four ads act out
+// it, and it comes back with the next ad (the pop-up's in a random order
+// since 2026-11-26, his ask); banners rotate; four ads act out
 // their joke through named buttons (WB-79, WB-91), never the pop-up (WB-94); the page under the ads works
 // as before. Run once (D109).
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
@@ -36,6 +37,13 @@ function fakeAdTimers() {
 }
 const wait = (seconds: number) => act(() => vi.advanceTimersByTime(seconds * 1000));
 
+/** Which of POPUPS the pop-up shows now, by its title; -1 for none. */
+function shownPop(): number {
+  const pop = screen.queryByRole('complementary', { name: 'Pop-up ad' });
+  if (!pop) return -1;
+  return POPUPS.findIndex((ad) => within(pop).queryAllByText(popupTitle(ad)).length > 0);
+}
+
 it('classic Login shows no ads', () => {
   renderAt('/login');
   expect(screen.queryAllByText('ADVERTISEMENT')).toHaveLength(0);
@@ -47,7 +55,7 @@ it('Y2K Login: banner, two skyscrapers and a pop-up, each with an [X]', () => {
   renderAt('/login');
   expect(screen.getByText('Punch the piggy, win a prize')).toBeTruthy();
   expect(screen.getByText(TOWERS[TOWER_STARTS[1]!]!.title)).toBeTruthy(); // the right skyscraper's first
-  expect(screen.getByText(popupTitle(POPUPS[0]!))).toBeTruthy();
+  expect(shownPop()).toBeGreaterThanOrEqual(0);
   for (const name of ['Close banner ad', 'Close pop-up ad'])
     expect(screen.getByRole('button', { name })).toBeTruthy();
   // jsdom ignores @media, so the skyscrapers keep their narrow-screen
@@ -64,12 +72,14 @@ it('a closed ad comes back with the next one, and the pop-up counts closes', () 
   localStorage.setItem(STORAGE_KEY, 'y2k');
   fakeAdTimers();
   renderAt('/login');
+  const first = shownPop();
   fireEvent.click(screen.getByRole('button', { name: 'Close pop-up ad' }));
   fireEvent.click(screen.getByRole('button', { name: 'Close banner ad' }));
-  expect(screen.queryByText(popupTitle(POPUPS[0]!))).toBeNull();
+  expect(shownPop()).toBe(-1);
   expect(screen.getByText('This ad was closed. It misses you already.')).toBeTruthy();
   wait(AD_SECONDS.comeback);
-  expect(screen.getByText(popupTitle(POPUPS[1]!))).toBeTruthy();
+  expect(shownPop()).toBeGreaterThanOrEqual(0);
+  expect(shownPop()).not.toBe(first); // never the same ad twice in a row
   expect(screen.getByText('You closed 2 ads. Our ad team is worried.')).toBeTruthy();
   expect(banner().getByText(ADS[1]!.title)).toBeTruthy(); // its next ad
   expect(screen.getByRole('button', { name: 'Log in' })).toBeTruthy();
@@ -101,10 +111,13 @@ it('the pop-up shows each ad whole in a Windows 98 window, with no button but it
   localStorage.setItem(STORAGE_KEY, 'y2k');
   fakeAdTimers();
   renderAt('/login');
+  const seen = new Set<number>();
   for (let turn = 0; turn < POPUPS.length; turn++) {
     const pop = within(screen.getByRole('complementary', { name: 'Pop-up ad' }));
+    const shown = shownPop();
+    seen.add(shown);
     // Every text the CI copy tests read is on screen, so they read what shows.
-    for (const text of popupTexts(POPUPS[turn]!)) expect(pop.getAllByText(text).length, text).toBeGreaterThan(0);
+    for (const text of popupTexts(POPUPS[shown]!)) expect(pop.getAllByText(text).length, text).toBeGreaterThan(0);
     expect(pop.getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Close pop-up ad']);
     // A Windows 98 window like every other ad: the theme's [X], not today's thin ✕ (WB-95).
     expect(pop.getByRole('button', { name: 'Close pop-up ad' }).textContent).toBe('X');
@@ -112,6 +125,7 @@ it('the pop-up shows each ad whole in a Windows 98 window, with no button but it
     expect(screen.queryByRole('complementary', { name: 'Pop-up ad' })).toBeNull();
     wait(AD_SECONDS.comeback);
   }
+  expect(seen.size).toBe(POPUPS.length); // one round shows every ad once
 });
 
 it('the left skyscraper stacks a toolbar per press, and holds still (WB-91)', () => {
