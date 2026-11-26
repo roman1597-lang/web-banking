@@ -5,9 +5,11 @@ import {
   Alert,
   Button,
   CircularProgress,
+  Divider,
   Link,
   Stack,
   TextField,
+  Typography,
 } from '@mui/material';
 import { type SubmitEvent, useState } from 'react';
 import { Link as RouterLink, useLocation, useNavigate } from 'react-router';
@@ -25,27 +27,41 @@ const NOTICES = {
   sessionEnded: { severity: 'warning', text: 'Log in again.' },
 } as const;
 
+/** The two ways in: the form's login, or the demo button (D125). */
+type Entry = '/auth/login' | '/auth/demo';
+
 export function Login() {
   const navigate = useNavigate();
   const state = useLocation().state as { notice?: Notice } | null;
   const notice = state?.notice ? NOTICES[state.notice] : undefined;
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [busy, setBusy] = useState(false);
+  // Which request is running, so its own button shows the spinner; both
+  // buttons and the fields are disabled while either runs.
+  const [pending, setPending] = useState<Entry | null>(null);
+  const busy = pending !== null;
+  const spinner = (entry: Entry) =>
+    pending === entry ? <CircularProgress size={20} /> : undefined;
   const [error, setError] = useState<ApiError | null>(null);
 
-  async function onSubmit(event: SubmitEvent) {
-    event.preventDefault(); // the page stays; React sends the request
-    setBusy(true);
+  // Log in (`/auth/login` with the form) or start a demo (`/auth/demo`,
+  // D125, no body); both set the cookies, then the dashboard opens.
+  async function enter(path: Entry, json?: object) {
+    setPending(path);
     setError(null);
     try {
-      await api('/auth/login', { method: 'POST', json: { email, password } });
+      await api(path, { method: 'POST', json });
       navigate('/dashboard', { replace: true });
     } catch (err) {
       // A network failure has no code: show it as the 500 banner.
       setError(err instanceof ApiError ? err : new ApiError(0, 'INTERNAL_ERROR'));
-      setBusy(false);
+      setPending(null);
     }
+  }
+
+  function onSubmit(event: SubmitEvent) {
+    event.preventDefault(); // the page stays; React sends the request
+    void enter('/auth/login', { email, password });
   }
 
   // The client's own text under a field the 400 named (D105).
@@ -97,13 +113,29 @@ export function Login() {
           variant="contained"
           size="large"
           disabled={busy}
-          startIcon={busy ? <CircularProgress size={20} /> : undefined}
+          startIcon={spinner('/auth/login')}
         >
           Log in
         </Button>
         <Link component={RouterLink} to="/signup">
           New here? Create an account
         </Link>
+      </Stack>
+      <Divider sx={{ my: 3 }}>or</Divider>
+      <Stack spacing={1}>
+        <Button
+          variant="outlined"
+          size="large"
+          disabled={busy}
+          startIcon={spinner('/auth/demo')}
+          onClick={() => void enter('/auth/demo')}
+        >
+          Try the demo
+        </Button>
+        <Typography variant="body2" color="text.secondary">
+          A new account with a random balance, no sign-up. It is deleted
+          after 24 hours.
+        </Typography>
       </Stack>
     </AuthCard>
   );

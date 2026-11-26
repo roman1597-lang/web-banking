@@ -1,6 +1,7 @@
 // The text users see for an error (D105): the client owns it. Fields are
 // keyed by `details[].field`, banners by `code`; the server's `message` is
 // for developers and is never shown or compared.
+import { DEMO_RECEIVER } from './demo';
 
 const FIELD_TEXT: Record<string, string> = {
   email: 'Enter a valid email address.',
@@ -30,11 +31,13 @@ const BANNER_TEXT: Record<string, string> = {
   INVALID_CREDENTIALS: 'The email or password is wrong.',
   EMAIL_NOT_VERIFIED: 'Verify your email first.',
   TOO_MANY_ATTEMPTS: 'Too many failed logins. Try again later.',
+  TOO_MANY_DEMOS: 'Too many demo logins from this network. Try again later.',
   NOT_LOGGED_IN: 'You are not logged in.',
   INVALID_REFRESH: 'Log in again.',
   INSUFFICIENT_FUNDS: 'The amount is more than your balance.',
   RECEIVER_NOT_FOUND: 'No verified account has that email.',
   SELF_TRANSFER: 'You cannot send money to yourself.',
+  DEMO_RECEIVER_ONLY: `A demo account can send only to ${DEMO_RECEIVER}.`,
   INTERNAL_ERROR: OOPS,
 };
 
@@ -49,6 +52,7 @@ const CODE_FIELD: Record<string, string> = {
   INSUFFICIENT_FUNDS: 'amountAgorot',
   RECEIVER_NOT_FOUND: 'toEmail',
   SELF_TRANSFER: 'toEmail',
+  DEMO_RECEIVER_ONLY: 'toEmail',
 };
 
 /** The text under each field for an error answer, keyed by field: a
