@@ -25,3 +25,7 @@ it('writes no signed ₪ sum and no web address, like every other text', () => {
     expect(text, text).not.toMatch(/https?:|www\.|\b[a-z0-9-]+\.[a-z]{2,}\b/i);
   }
 });
+
+it('hides the way into Y2K in one word of the headline (his ask, 2026-11-26)', () => {
+  expect(BRAND.headline.split(BRAND.secretWord)).toHaveLength(2); // exactly once
+});

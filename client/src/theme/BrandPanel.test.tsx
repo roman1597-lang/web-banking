@@ -27,7 +27,7 @@ it('shows the brand beside the card in classic, and not in Y2K', () => {
   renderCard();
   expect(panel()?.dataset.reveal).toBe('in');
   for (const f of BRAND.features) expect(screen.getByText(f.title)).toBeTruthy();
-  fireEvent.click(screen.getByRole('button', { name: "Party like it's 1999" }));
+  fireEvent.click(screen.getByRole('button', { name: 'speed' }));
   expect(panel()).toBeNull();
 });
 
