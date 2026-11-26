@@ -2,9 +2,9 @@
 
 Infinity Labs exercise, built with AI on purpose; spec `banks.docx.pdf`.
 The AI writes and explains each PR; you decide and run each phase-end
-check (D99). Tick a box when its check passes. D1-D98, phases 3-13 and the
-worksheet questions: `docs/archive/progress-2026-11-17.md`; D15-D17,
-D100-D111: `docs/archive/decisions-phase3-4.md`.
+check (D99). Tick a box when its check passes. Plans for phases 7-13:
+`docs/phases.md`. D1-D98, the worksheet questions: `docs/archive/progress-2026-11-17.md`;
+D15-D17, D100-D111: `docs/archive/decisions-phase3-4.md`.
 
 ## Status
 
@@ -90,7 +90,7 @@ user cannot log in or receive money; signing up again resends the code. Demo
 - [x] `exports/159`, kickoff D112-D123 + D54 (2026-11-25); config: trust proxy (D119), forced Secure cookies (D120) (#121: `proxy.test.ts`, `config.test.ts`)
 - [x] `GET /api/health` (D121, #122: `health.test.ts`); Docker image (D116, D122, #123), 2026-11-25: `docker build` exit 0, user `node`, no `.env` inside; production boot 200 on `/api/health`, refuses `COOKIE_SECURE=false`; Postman 13/13 against it (dev mode: seeds, D98)
 - [x] CI on push to `main` (D115, #124: CI + gitleaks passed on `main` for 1ce1299 and 863f86a); Resend mailer (D112, #127; the app's sign-up mail delivered 2026-11-25); receiver script (D123, `admin-receiver.test.ts`); MIT (D54, #125); D128 (his Q1 a, 2026-11-26, WB-117): an address Resend refuses gets sign-up's 422 `EMAIL_UNDELIVERABLE`, not 500; resend keeps 500, as its 204 hides accounts (tests: `signup`, `mailer-resend`, `Registration`).
-- [ ] Hosts (`docs/deploy.md`): Atlas (D114), Render API + static site (D7), one origin on `onrender.com` (D126), live 2026-11-25 (#144, #154); deployed E2E x2 (D113, D118); repo public after a full-history scan (D23; clean 2026-11-25)
+- [ ] Hosts (`docs/deploy.md`): Atlas (D114), Render API + static site (D7), one origin on `onrender.com` (D126), live 2026-11-25 (#144, #154); deployed E2E x2 (D113, D118); full-history scan clean 2026-11-25 (repo public, D23: moved to phase 11, his ask 2026-11-26)
 - [x] D125 Try the demo (his picks 2026-11-25, WB-111): a new demo account per click, sending only to demo accounts (tests: #148 `demo-transfers`, #149 `demo`, #150 `Demo.test.tsx`); deployed 2026-11-26, a fresh Playwright profile: demo -> dashboard -> transfer x2 (₪4,838.00 -> ₪4,822.50), a real receiver refused
 
 **Done when:** sign up -> passcode -> dashboard -> transfer works on the deployed site; phase 5's E2E passes against it; Postman passes against the container (phase 10); no secret in any ref's history. **Watch AI for:** CORS `*`; `.env` or a secret in the image or repo; the process as root; `trust proxy` = true. **Break:** explain-back (D42) + the quiz on `exports/159`.
