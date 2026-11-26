@@ -1,6 +1,6 @@
 // D111: holds the theme pick and hands MUI the matching theme. The pick is
 // saved in localStorage on each click, so it survives a reload.
-import { Button, CssBaseline, ThemeProvider } from '@mui/material';
+import { Box, Button, CssBaseline, ThemeProvider } from '@mui/material';
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { STORAGE_KEY, type ThemeName, pickTheme } from './mode';
 import { classicTheme, y2kTheme } from './themes';
@@ -53,13 +53,40 @@ export function useThemeName(): ThemeName {
   return useContext(ModeContext)?.name ?? 'classic';
 }
 
-/** The switch: "Party like it's 1999" in classic, "Back to 2026" in Y2K. */
+/** Flips the theme; null outside the provider. */
+export function useThemeToggle(): (() => void) | null {
+  return useContext(ModeContext)?.toggle ?? null;
+}
+
+/** The header switch, in Y2K only: "Back to 2026". Classic has no button
+ * since 2026-11-26 (his ask): its way in is SecretWord. */
 export function ThemeToggle() {
   const mode = useContext(ModeContext);
-  if (!mode) return null;
+  if (mode?.name !== 'y2k') return null;
   return (
     <Button size="small" color="inherit" onClick={mode.toggle}>
-      {mode.name === 'y2k' ? 'Back to 2026' : "Party like it's 1999"}
+      Back to 2026
     </Button>
+  );
+}
+
+// Looks like the words around it: no background, border, underline or
+// pointer; it takes the font and the gradient ink of its heading. A
+// keyboard still reaches it, and focus shows an outline in the theme's
+// primary (not currentColor: a gradient heading's ink is transparent).
+const HIDDEN = {
+  all: 'inherit', display: 'inline', p: 0, m: 0, border: 0, background: 'none', cursor: 'text',
+  '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: 2 },
+};
+
+/** The secret way into Y2K: a word of a classic heading that is a button.
+ * Outside the provider, or already in Y2K, it is the plain word. */
+export function SecretWord(props: { word: string }) {
+  const mode = useContext(ModeContext);
+  if (mode?.name !== 'classic') return <>{props.word}</>;
+  return (
+    <Box component="button" type="button" onClick={mode.toggle} sx={HIDDEN}>
+      {props.word}
+    </Box>
   );
 }

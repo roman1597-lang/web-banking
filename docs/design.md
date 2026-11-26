@@ -378,8 +378,12 @@ A second look for the same pages: a parody of the 2000s web. Classic,
 the look in sections 1-5, stays the default; this file's boards and the
 check in section 5 cover classic only.
 
-- **Switch:** a button on every page, "Party like it's 1999" / "Back to
-  2026". The pick is saved in `localStorage` (`wb-theme`); `?theme=y2k`
+- **Switch, a secret since 2026-11-26 (his ask):** classic shows no
+  button. The word "speed" in the brand headline on Log in and Sign up is
+  a button that looks like the rest of the headline (`SecretWord` in
+  `ThemeMode.tsx`). Y2K opens with a "SECRET FOUND!!!" banner holding a
+  big "Take me back to 2026" button, and keeps "Back to 2026" in the
+  header. The pick is saved in `localStorage` (`wb-theme`); `?theme=y2k`
   or `?theme=classic` in the URL wins, so a link can show either look.
 - **Look** (`client/src/theme/themes.ts`): navy `#000080`, Windows 98
   grey `#c0c0c0` cards with ridge borders, raised button bevels, square

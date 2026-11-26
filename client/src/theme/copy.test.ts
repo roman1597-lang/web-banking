@@ -9,7 +9,7 @@ import { ADS, closedNote } from './ads';
 import { TRANSFER_TENTHS, piggyText, queueText, toolbarText, transferText } from './gags';
 import { POPUPS, popupTexts } from './popups';
 import { SCAMS } from './scams';
-import { BADGES, FINE_PRINT, FOOTER, HIT_COUNT, MISSION, TICKER, WELCOME, sloganFor } from './slogans';
+import { BADGES, FINE_PRINT, FOOTER, HIT_COUNT, MISSION, SECRET, TICKER, WELCOME, sloganFor } from './slogans';
 import { BALANCE_SPONSOR, COUPON, PRESENTED_BY, nativeFor } from './sponsors';
 
 // The five page headings, and one that has no slogan of its own.
@@ -19,7 +19,7 @@ function everyText(): string[] {
   const ads = [...ADS, ...HEADINGS.map(nativeFor)].flatMap((a) => [a.title, a.body, a.cta]);
   const slogans = HEADINGS.map(sloganFor).flatMap((s) => [s.headline, s.small]);
   const scams = SCAMS.flatMap((s) => [s.window, s.title, s.body, s.bait, s.reveal]);
-  const texts = [...ads, ...POPUPS.flatMap(popupTexts), ...slogans, ...scams, ...BADGES, ...Object.values(FOOTER)];
+  const texts = [...ads, ...POPUPS.flatMap(popupTexts), ...slogans, ...scams, ...BADGES, ...Object.values(FOOTER), ...Object.values(SECRET)];
   texts.push(TICKER, WELCOME, FINE_PRINT, MISSION, HIT_COUNT, PRESENTED_BY, BALANCE_SPONSOR, COUPON.title, COUPON.body);
   // The texts that change with a count: every count the tests can reach.
   for (let n = 0; n <= TRANSFER_TENTHS + 1; n++)

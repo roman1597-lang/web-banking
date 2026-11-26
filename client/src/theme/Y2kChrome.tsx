@@ -3,17 +3,41 @@
 // "HOT!" and fine print (calmer since 2026-11-23: no prize bar, no stuck
 // progress bar). Below it: the mission statement, 88x31 badges, a hit
 // counter and a 1999 footer (no under-construction stripe since
-// 2026-11-24, his ask, WB-83). Classic draws nothing here.
-import { Box, Typography } from '@mui/material';
-import { FINE_PRINT, FOOTER, HIT_COUNT, MISSION, TICKER, WELCOME, type Slogan } from './slogans';
-import { useThemeName } from './ThemeMode';
+// 2026-11-24, his ask, WB-83). On top since 2026-11-26: the secret-found
+// banner with a way back to classic. Classic draws nothing here.
+import { Box, Button, Typography } from '@mui/material';
+import { FINE_PRINT, FOOTER, HIT_COUNT, MISSION, SECRET, TICKER, WELCOME, type Slogan } from './slogans';
+import { useThemeName, useThemeToggle } from './ThemeMode';
 import { Badges, Ticker, WordArt, blinking } from './Y2kParts';
 import { Coupon } from './Y2kSponsored';
+
+/** "SECRET FOUND!!!" and a big button back to classic. */
+function SecretBanner() {
+  const toggle = useThemeToggle();
+  return (
+    <Box
+      component="section"
+      aria-label="Secret found"
+      sx={{ mb: 2, p: 1.5, bgcolor: '#000000', color: '#ffff00', border: '3px dashed #ff00ff' }}
+    >
+      <Typography sx={{ fontWeight: 700, fontSize: 20, ...blinking }}>{SECRET.title}</Typography>
+      <Typography variant="body2" sx={{ color: '#00ffff', mb: 1 }}>
+        {SECRET.body}
+      </Typography>
+      {toggle && (
+        <Button variant="contained" size="large" onClick={toggle}>
+          {SECRET.back}
+        </Button>
+      )}
+    </Box>
+  );
+}
 
 export function Y2kTop(props: { slogan: Slogan }) {
   if (useThemeName() !== 'y2k') return null;
   return (
     <Box sx={{ textAlign: 'center', mb: 3 }}>
+      <SecretBanner />
       <WordArt text={WELCOME} />
       <Ticker text={TICKER} color="#00ff00" bg="#000000" />
       <Typography variant="h5" component="p" sx={{ color: '#ffff00', mt: 2, textShadow: '2px 2px #ff00ff' }}>
