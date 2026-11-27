@@ -728,3 +728,10 @@ questions an interviewer would ask about it, with the answer.
 - **"Why scan messages apart?"** `gitleaks git` reads only the diffs' added lines; a token pasted into a commit or tag message passed both scans.
 - **"Why not match the commit count with `git rev-list --count`?"** gitleaks skips commits with no added lines (empty, delete-only), so a normal push would be refused.
 - **"Why a worktree per task?"** In the one shared checkout, the merge's branch deletion switched it to `main` under another session, and two sessions' commits landed on each other's branches.
+
+## `docs/readme`: a README for recruiters, with screenshots (2026-11-27)
+
+- **What:** `README.md`: the live link and the demo first, two screenshots of the deployed site, how the AI and I split the work, the engineering highlights, the stack, the checks, how to run it.
+- **"Why the live demo before anything else?"** A reviewer opens the demo first; "Try the demo" needs no sign-up, and the cold-start note keeps a 1-minute wait from looking broken.
+- **"Why say the AI wrote the code?"** The commits carry the agent's co-author line anyway; the README shows what I owned: the spec, the decisions, the reviews.
+- **"Why no test counts?"** They change with each PR; the list of checks CI runs stays true.
