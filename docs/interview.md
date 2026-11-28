@@ -749,3 +749,10 @@ questions an interviewer would ask about it, with the answer.
 - **"Why an AsyncAPI file for one event?"** Events are an API too; phases 8, 9 and 11 add `chat:*`, transfers and `call:*` on the same socket, and the payload reuses the spec's `Transaction`, so the client's type stays generated.
 - **"Why close the socket at the token's `exp`?"** A socket outlives its 15-minute token otherwise; closing bounds a forgotten tab to 15 minutes, and the client refreshes, then reconnects.
 - **"What about notices missed offline?"** None kept: each connect reloads `GET /account`, which already holds every transfer.
+
+## `docs/asyncapi-contract`: the Socket.IO event contract, `docs/asyncapi.yaml` (D131, WB-128, 2026-11-28)
+
+- **What:** an AsyncAPI 3 file for `transfer:received`, linted with the REST spec; `AGENTS.md` builds from both; the MIT license (D54) in all three specs.
+- **"Why not just a TypeScript type?"** Both sides would hand-copy it. Here the payload is a `$ref` to the spec's `Transaction`, so the client's type stays generated, and the lint fails on a broken `$ref` (tried).
+- **"What does a client do on `connect_error` `NOT_LOGGED_IN`?"** It does not retry by itself: refresh with `POST /auth/refresh`, then `connect()`.
+- **"Why does the contract say the client sends no events?"** The room comes from the token, never from the client, so one user cannot join another's room.

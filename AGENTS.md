@@ -13,7 +13,8 @@ Nodemailer in dev (D3, D67), Resend's HTTPS API when deployed (D112).
 
 ## Commands
 
-- `npm run lint:api` - lints `docs/openapi.yaml`; it must exit 0.
+- `npm run lint:api` - lints `docs/openapi.yaml`, `docs/asyncapi.yaml`
+  and `docs/db-schema.yaml` (`redocly.yaml`'s `apis:`); it must exit 0.
 - `npm test` - both workspaces' tests: the server's Jest + Supertest
   (D41, D68), then the client's Vitest; every one must pass. A `todo`
   names its decision (D92). Each workspace's tests run through
@@ -36,8 +37,9 @@ Nodemailer in dev (D3, D67), Resend's HTTPS API when deployed (D112).
 
 ## Rules for code
 
-- Build from `docs/openapi.yaml`. Never add an endpoint, field or status
-  code that is not in it. A spec that looks wrong is a decision for the
+- Build from `docs/openapi.yaml`, and for Socket.IO events from
+  `docs/asyncapi.yaml` (D131). Never add an endpoint, event, field or
+  status code that is not in them. A spec that looks wrong is a decision for the
   developer (see "The flow").
 - Money is integer agorot everywhere (`amountAgorot: 1050` = ₪10.50),
   never a float (D4).
