@@ -2,6 +2,9 @@ openapi: 3.0.3
 info:
   title: Web Banking API
   version: 0.1.0
+  license:
+    name: MIT
+    url: https://opensource.org/license/mit
   description: |
     The contract for the web banking app (Infinity Labs course). Code is
     built from this file; nothing outside it is added (AGENTS.md).

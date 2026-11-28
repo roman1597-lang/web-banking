@@ -1,0 +1,94 @@
+asyncapi: 3.0.0
+info:
+  title: Web Banking events
+  version: 0.1.0
+  license:
+    name: MIT
+    url: https://opensource.org/license/mit
+  description: |
+    The events the server pushes over Socket.IO (phase 7, D131).
+    `openapi.yaml` holds the requests and answers; this file holds the
+    pushes. Code is built from both; nothing outside them is added
+    (AGENTS.md). Event payloads reuse that spec's schemas.
+
+    - Transport: Socket.IO 4 on the path `/api/socket.io`, the only path
+      the site forwards to the API (D126). It starts on HTTP long-polling
+      and upgrades to WebSocket when it can.
+    - Login: the handshake carries the `access_token` cookie and is
+      checked as every route checks it. No cookie, or a bad or expired
+      token: the client gets `connect_error` with the message
+      `NOT_LOGGED_IN` and does not retry. Call `POST /auth/refresh`,
+      then `connect()`.
+    - Origin: a handshake whose `Origin` names another origin is refused
+      with HTTP 403 before any session starts (CORS does not cover
+      WebSocket).
+    - Token end (D133): the server closes the socket when its access
+      token expires; the client sees `disconnect` with the reason
+      `io server disconnect`, refreshes, then calls `connect()`.
+    - Missed events (D134): none are kept. On each `connect` the client
+      reloads `GET /account`, which stays the truth.
+    - Rooms: the server puts each socket in its account's room from the
+      token. The client never names a room, and sends no events.
+servers:
+  dev:
+    host: localhost:3000
+    pathname: /api/socket.io
+    protocol: ws
+    description: Local dev server (the Vite dev server forwards `/api` here)
+    security:
+      - $ref: '#/components/securitySchemes/accessCookie'
+  deployed:
+    host: web-banking-app.onrender.com
+    pathname: /api/socket.io
+    protocol: wss
+    description: Deployed API on Render, through the site's /api rewrite (D126)
+    security:
+      - $ref: '#/components/securitySchemes/accessCookie'
+channels:
+  account:
+    address: account
+    title: The logged-in account's own room
+    description: |
+      One room per account. The server joins each socket to it from the
+      access token's `sub`; every tab of the account is in it.
+    messages:
+      transferReceived:
+        $ref: '#/components/messages/transferReceived'
+operations:
+  sendTransferReceived:
+    action: send
+    channel:
+      $ref: '#/channels/account'
+    summary: A new transfer, pushed to both parties' rooms
+    description: |
+      Sent after the transfer's database transaction commits, only for a
+      new transfer: an `Idempotency-Key` replay (D64) sends nothing, a
+      refused or rolled-back transfer sends nothing. Each party gets its
+      own view (D132): the receiver `+amountAgorot` from the sender, the
+      sender's other tabs `-amountAgorot` to the receiver. Requirement
+      5c's signed amounts, as in `GET /account`.
+    messages:
+      - $ref: '#/channels/account/messages/transferReceived'
+components:
+  securitySchemes:
+    accessCookie:
+      type: httpApiKey
+      in: cookie
+      name: access_token
+      description: Short-lived JWT in an httpOnly, SameSite=Lax cookie (D5)
+  messages:
+    transferReceived:
+      name: transfer:received
+      title: Transfer received or sent
+      summary: The new transaction, signed for the viewer (D132)
+      contentType: application/json
+      payload:
+        $ref: './openapi.yaml#/components/schemas/Transaction'
+      examples:
+        - name: received
+          summary: The receiver's view of a 10.50 ILS transfer
+          payload:
+            id: 6738a1f0c2e4b5d6a7f80912
+            amountAgorot: 1050
+            counterpartyEmail: sender@example.com
+            createdAt: '2026-11-28T09:30:00Z'

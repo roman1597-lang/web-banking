@@ -2,6 +2,9 @@ openapi: 3.0.3
 info:
   title: Web Banking database schema
   version: 0.1.0
+  license:
+    name: MIT
+    url: https://opensource.org/license/mit
   description: |
     The MongoDB documents the server stores (phase 3; the sheet: "Design DB
     schema using swagger"). The API's shapes are in `openapi.yaml`; these are

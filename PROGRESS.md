@@ -82,12 +82,12 @@ user cannot log in or receive money; signing up again resends the code. Demo
 ## Phase 7 - Socket.IO notifications (plan, reasons: `git show 50fc3da:docs/phases.md`; phase 6's list: `git show 880af49:PROGRESS.md`)
 
 - [x] Learning file `exports/168`; K1-K4 decided as D131-D134 (2026-11-28)
-- [ ] D131 contract `docs/asyncapi.yaml`, first; `redocly.yaml` lists it and `AGENTS.md`'s spec rule names it (both guarded, D84: his `merge #N`)
+- [x] D131 contract `docs/asyncapi.yaml` (2026-11-28): `redocly.yaml` lists it, `AGENTS.md`'s spec rule names it; `npm run lint:api` exit 0, and 1 on a broken `$ref` or a bad `action`; D54's MIT in all three specs, `info-license` on (WB-128)
 - [ ] The unexplained transfer-test failure (1 in 9 runs, WB-65 item 14): 20 runs of the transfer tests before the emit lands
 - [ ] Server: an `http.Server` in `server.ts` (D81), path `/api/socket.io` (D126), the access cookie checked with `requireLogin`'s `jwtVerify` options, `allowRequest` refuses a foreign `Origin`, one room per account, a `notifier` in `Deps`. Handshake tests: a cookie connects and a notice reaches its account; no cookie, a bad or expired token, a foreign `Origin` refused
 - [ ] Transport check on the deploy right after the server PR (a Node `socket.io-client` script after a demo login, the site's `Origin`), recorded in `docs/deploy.md`
 - [ ] The emit in the transfer service after the commit, new transfers only (D64); D133's close at `exp` (the handshake's 4th error test). `transfer:received` tests: both parties get their signed view (D132); the marker test (D78); a replay and a rollback send nothing; a failed emit keeps the 201
-- [ ] Client: one socket per tab from a provider above the routes, closed on Log out; a toast "₪X from <email>"; the account reloads on each event and reconnect (D134); the Vite proxy gets `ws: true`; Vitest with a fake socket (toast, reload, closed on Log out and unmount). Cursor trial (WB-75) if he takes it: the same task in Cursor, both logged in `AI_LEARNING.md`
+- [ ] Client: one socket per tab from a provider above the routes, closed on Log out; a toast "₪X from <email>"; the account reloads on each event and reconnect (D134); the Vite proxy gets `ws: true`; Vitest with a fake socket (toast, reload, closed on Log out and unmount). Cursor trial (WB-75): postponed (his Q2 b, 2026-11-28)
 - [ ] Two-user E2E (Playwright, two browser contexts, A sends, B's page shows it with no reload): on dev, and on the deploy with two demo accounts (D125)
 - [ ] `docs/deploy.md`: the transport, and Render Free's sleep (15 minutes with no HTTP request or WebSocket message); a deploy closes every socket, the client reconnects
 
