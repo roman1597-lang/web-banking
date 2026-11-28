@@ -167,3 +167,31 @@ the static site's PR previews are off.
    The first click on a new database makes the receiver.
 5. Before the repo turns public (D23): a gitleaks scan of every ref,
    `+refs/*:refs/mirror/*` fetched first; rotate any key it ever flags.
+
+## 7. Socket.IO transport (phase 7, D131): checked 2026-11-28
+
+Checked on `ab49ab2` with a Node `socket.io-client` 4.8.4 script: a demo
+login (`POST /api/auth/demo`), then sockets with its access cookie and
+the site's `Origin`, all through `https://web-banking-app.onrender.com`.
+
+| Try | Result |
+|---|---|
+| Default (long-polling, then the upgrade) | connects in about 1 s (7 of 8 tries; the first, right after the deploy, took 9.2 s); stays on polling |
+| WebSocket only, through the site | `502` from the `/api/*` rewrite |
+| WebSocket only, on the API's own name | reaches the server (`NOT_LOGGED_IN`: no cookie there) |
+| Held for 70 s | still connected after two 25 s ping cycles |
+| No cookie | `connect_error` `NOT_LOGGED_IN` |
+| A foreign `Origin` | `403` on polling |
+
+- **What it means:** the static site's rewrite forwards HTTP but not
+  WebSocket, so the deployed site uses HTTP long-polling; dev (Vite's
+  proxy with `ws: true`) gets WebSocket. A notice is the answer to the
+  poll already waiting, so it should still arrive at once [UNVERIFIED]
+  until the emit lands: the two-user E2E times it.
+- **Why not WebSocket on the API's own name:** the login cookies belong
+  to the site's host only (`onrender.com` is a public suffix, so the API's
+  name is another site), and a token readable by the page would break the
+  httpOnly cookies (D5). So the client never names a transport: Socket.IO
+  falls back by itself.
+- **Free-tier sleep:** each poll is an HTTP request, so an open tab keeps
+  the API awake (15 minutes with none puts it to sleep).

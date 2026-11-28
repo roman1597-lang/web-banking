@@ -763,3 +763,10 @@ questions an interviewer would ask about it, with the answer.
 - **"Why check the Origin in `allowRequest`, not with Socket.IO's `cors` option?"** CORS only hides answers from a page; a WebSocket has no CORS at all. `allowRequest` refuses the handshake itself, on polling and on WebSocket.
 - **"Why is the room never named by the client?"** The middleware takes the email from the verified token's `sub`; a client that could name a room could read another user's notices.
 - **"How does the test prove a notice is not sent to everyone?"** A second account's first notice must be its own: with `io.emit`, the first account's notice would arrive there first.
+
+## `docs/socket-transport`: which transport the deployed site gets (2026-11-28)
+
+- **What:** a Node `socket.io-client` script after a demo login, through the site; results in `docs/deploy.md` step 7.
+- **"What did you find?"** Render's static-site rewrite answers a WebSocket with 502, so the deployed client stays on HTTP long-polling, about 1 s to connect. On the API's own name, WebSocket works.
+- **"Why not connect to the API's name, then?"** The cookies belong to the site's host, and `onrender.com` is a public suffix, so the API's name is another site and gets no cookie. A token the page can read would undo the httpOnly cookies (D5).
+- **"Why test it before the client existed?"** The plan's one unverified fact was whether Render's rewrite carries WebSocket; a script answers that in minutes, before UI code depends on it.
