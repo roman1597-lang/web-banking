@@ -15,7 +15,7 @@ D15-D17, D100-D111: `docs/archive/decisions-phase3-4.md`. One row per session: `
 | 3 | MongoDB schema + Mongoose | 2026-11-21 | core |
 | 4 | Figma: 5 pages | 2026-11-22 | low |
 | 5 | Frontend (React, TS, MUI) | 2026-11-24 | core |
-| 6 | Deploy BE/FE | | core |
+| 6 | Deploy BE/FE | 2026-11-28 | core |
 | 7 | Transfer notifications (Socket.IO) | | core |
 | 8 | Customer-service chatbot | | core |
 | 9 | AI banking assistant (LangGraph) | | core |
@@ -97,4 +97,4 @@ user cannot log in or receive money; signing up again resends the code. Demo
 - [x] Hosts (`docs/deploy.md`): Atlas (D114), Render API + static site (D7), one origin on `onrender.com` (D126), live 2026-11-25 (#144, #154); his deployed account, signed up by hand with the mailed passcode (D113), runs the deployed E2E (D118): x2 2026-11-26 10:23 UTC, again 13:19 UTC on `6ca7027` (1 passed; the sign-up test skips there, D112); gitleaks over a mirror clone of every ref, diffs and messages (D130): clean 2026-11-26 at `3be5a2b`, 168 refs, 460 commits (repo public, D23: moved to phase 11, his ask 2026-11-26)
 - [x] D125 Try the demo (his picks 2026-11-25, WB-111): a new demo account per click, sending only to demo accounts (tests: #148 `demo-transfers`, #149 `demo`, #150 `Demo.test.tsx`); deployed 2026-11-26, a fresh Playwright profile: demo -> dashboard -> transfer x2 (₪4,838.00 -> ₪4,822.50), a real receiver refused
 
-**Done when:** sign up -> passcode -> dashboard -> transfer works on the deployed site; phase 5's E2E passes against it; Postman passes against the container (phase 10); no secret in any ref's history. **Watch AI for:** CORS `*`; `.env` or a secret in the image or repo; the process as root; `trust proxy` = true. **Break:** explain-back (D42) + the quiz on `exports/159`.
+**Done when:** sign up -> passcode -> dashboard -> transfer works on the deployed site; phase 5's E2E passes against it; Postman passes against the container (phase 10); no secret in any ref's history. **Watch AI for:** CORS `*`; `.env` or a secret in the image or repo; the process as root; `trust proxy` = true. **Break:** explain-back (D42) + the quiz on `exports/159`. Taken 2026-11-26 to 2026-11-28 (`exports/165`): E1-E2 and Q1-Q4 answered, each partly right; the misses were the platform layer (listen address, cross-site cookies, first-match rewrites, which CI ran on the merged commit). Closed on his "looks good" (2026-11-28).
