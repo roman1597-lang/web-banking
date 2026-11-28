@@ -9,135 +9,9 @@ Run order (D77): 7, 8, 9, 12 + 13's leftovers, 11 (10 ran inside 6).
 
 ## Phase 7 - Socket.IO notifications
 
-**Rewritten 2026-11-26 (WB-116)** against what phases 1-6 built.
-**Kickoff nudge (D78):** a test that user B's socket never receives user
-A's event: taken, as the marker test (`exports/168` Card 15) among
-`transfer:received`'s error tests; it sends real transfers, so it waits
-for the emit task.
-
-**Decisions at kickoff** (asked after the learning file; ★ = recommended):
-
-- **K1 Where the event contract lives.** `AGENTS.md` says build only from
-  `docs/openapi.yaml`, and OpenAPI has no events. ★ an AsyncAPI 3 file,
-  `docs/asyncapi.yaml`, beside the spec: the event spec teams use, one
-  more file to lint / a typed event map in the code plus one paragraph
-  in the spec: no new tool, no machine check, and the event type is
-  written twice (`server/`, `client/`) with nothing checking they match.
-  With the file, its payload points at the spec's `Transaction`, so the
-  client's type comes from `gen:types`, and `redocly.yaml` lists the file
-  under `apis:`. Either way `AGENTS.md`'s spec rule gets one line; both
-  files are guarded (D84), so that PR waits for his `merge #N`.
-- **K2 What the event carries.** ★ the new transaction, signed for each
-  viewer like `GET /account` (5c): the toast shows "₪X from <email>" at
-  once / a bare "account changed" ping: one shape fewer in the contract.
-  The client reloads `GET /account` on each event in both, so neither
-  costs a request more.
-- **K3 The 15-minute access token (D32) ends while the socket is open.**
-  ★ the server closes the socket at the token's `exp`; the client
-  refreshes and reconnects: one timer per socket / the server checks the
-  token before each event: no timer, but a silent socket stays open.
-- **K4 Notices missed while offline.** ★ none kept: on each connect and
-  reconnect the client reloads `GET /account`, which stays the truth /
-  Socket.IO's connection state recovery: replays a short gap, lost on a
-  restart or deploy, fails if the tab had no event yet, and in 4.8.4 a
-  recovered socket skips the auth middleware unless `skipMiddlewares` is
-  false / a stored notification list with an unread badge:
-  a new collection and endpoint.
-
-**Auto-picked (no viable alternative):**
-
-- The socket path is `/api/socket.io`: the static site rewrites only
-  `/api/*` to the API (D126). One origin keeps the `Lax` cookies:
-  `onrender.com` is a public suffix, so the API's own name is another site.
-- The auth middleware reads the access cookie with `requireLogin`'s
-  `jwtVerify` options (HS256 pinned, the clock, D81), never an id or room
-  name the client sends.
-- `allowRequest` refuses a foreign `Origin`, as `rejectForeignOrigin`
-  does for a POST: CORS does not cover WebSocket ("WebSocket connections
-  are not subject to CORS restrictions", Socket.IO docs), and the Express
-  middleware never sees the handshake.
-- `server.ts` stays the only listener (D81). It builds, in this order:
-  an `http.Server`, Socket.IO on it, the notifier, then the app (given
-  the notifier) as the server's request handler. Socket tests start a
-  server on port 0.
-- The emit runs in the transfer service after its database transaction
-  commits, not in the route: a rolled-back transfer never notifies, and
-  phase 9's assistant transfers notify too. Only a new transfer
-  notifies: an `Idempotency-Key` replay (D64) returns the first
-  transfer and must not notify twice. An emit error is logged and the
-  201 stands: the money moved.
-
-**Auto-picked (low):** the service reaches the sockets through a
-`notifier` in `Deps`, as it reaches mail through `mailer` (D81), faked
-in tests; one socket per tab, from one provider above the routes (a
-socket inside each page's login guard would reconnect on every page);
-one room per account; events named by area
-(`transfer:received`), so phase 11's call ring can add `call:*` on the
-same socket; both parties' rooms get it, so the sender's other tabs
-update too; one instance with the in-memory adapter (Render Free runs
-one); MUI's Snackbar for the toast; `socket.io` and `socket.io-client`
-4.x, pinned exact; D99's test budget counts the handshake and
-`transfer:received` as one endpoint each (1 success + 4 errors each, so
-no exception); one client Vitest file with a fake socket, as every page
-has one; the client closes its socket on Log out, and K3 bounds a socket
-left open elsewhere. Auto-picked (no viable alternative): the deployed
-two-user checks use two demo accounts (only his account signs up there,
-D112; a demo pays only demo accounts, D125).
-
-- [ ] Learning file (`learn-file`), then K1-K4. The kickoff PR moves
-  this block to `PROGRESS.md` cut to its boxes, done-when and lists
-  (D99's 100 lines), phase 6's list becoming a `git show` pointer
-- [ ] The event contract (K1), first, as the spec was in phase 1
-- [ ] The transfer-test failure nobody explained (1 in 9 runs, 2026-11-19;
-  WB-65 item 14, moved from phase 12): 20 runs of the transfer tests
-  before the emit lands, so a new failure is the emit's
-- [ ] Server: the http server, the auth middleware, `allowRequest`, one
-  room per user. Handshake tests: a cookie connects, and a notice sent
-  to its account arrives; no cookie, a bad or expired token, a foreign
-  `Origin`, each refused (the fourth error, the socket closed at the
-  token's end, comes with K3)
-- [ ] Transport check on the deploy, right after the server PR: Render's
-  rewrite docs never mention WebSocket [UNVERIFIED]. Record the transport
-  the browser lands on in `docs/deploy.md`; if the upgrade fails,
-  Socket.IO stays on HTTP long-polling, which the rewrite carries.
-  Before the client exists: a Node `socket.io-client` script after a
-  demo login, with the site's `Origin`
-- [ ] The emit after the commit, and K3's expiry handling.
-  `transfer:received` tests: after a real transfer both parties get
-  their signed view; the marker test (the nudge); a replayed
-  `Idempotency-Key` and a rolled-back transfer send nothing; a failed
-  emit keeps the 201
-- [ ] Client: one socket per tab after login, closed on Log out; a toast
-  "₪X from <email>"; the account that `RequireLogin` loads reloads on
-  each event and each reconnect (K4); the Vite proxy gets `ws: true`.
-  Tests (Vitest, a fake socket): the toast text, the reload on each
-  event, the socket closed on Log out and on unmount.
-  The Cursor trial (WB-75): this task in Cursor and in Claude Code, both
-  logged in `AI_LEARNING.md`
-- [ ] Two-user E2E (moved from phase 13): Playwright, two browser
-  contexts in one test, A sends and B's page shows it with no reload;
-  run on dev and on the deploy (two demo accounts there)
-- [ ] `docs/deploy.md`: the transport, and Render Free's sleep (15
-  minutes without HTTP requests or WebSocket messages; a deploy closes
-  every socket, and the client reconnects by itself)
-
-**Done when:** on the deployed site, two users in two browsers: a
-transfer in one shows in the other within 5 s, with no reload; a third
-user's socket gets nothing; a handshake with no cookie or a foreign
-`Origin` is refused; after Log out the tab's socket is closed; the
-two-user E2E passes twice in a row. Visitors can try it with two private
-windows, a demo account in each (D125): the page shows each one's email.
-
-**Watch AI for:** sockets with no authentication, so one user can join
-another's channel; a room joined by a name the client sends; `io.emit`
-(every user) instead of `io.to(room)`; Socket.IO's `cors` option taken
-as security; an emit before the commit; `transports: ['websocket']`
-with no fallback; a `useEffect` that opens a socket or adds a listener
-with no cleanup (duplicate toasts, leaked sockets); a socket that
-outlives its token.
-
-**Break:** explain-back (D42) on the socket auth middleware and the
-emit, and the quiz.
+In progress since its kickoff (2026-11-28): the block is in
+`../PROGRESS.md`, decisions D131-D134. The plan with its reasons:
+`git show 50fc3da:docs/phases.md`.
 
 ## Phase 8 - Customer-service chatbot
 
@@ -167,7 +41,7 @@ from OpenAI's and Langfuse's docs):
   answer (SSE): text shows sooner, but whether the static site's `/api/*`
   rewrite passes a stream unbuffered is [UNVERIFIED] / `chat:*` events on
   phase 7's socket: they stream, but live outside `openapi.yaml`, under
-  phase 7's K1 contract.
+  phase 7's event contract (D131, `docs/asyncapi.yaml`).
 - **K2 who chats, and its limits (new D10 rows):** ★ logged-in accounts,
   demo ones too (D125: the only visitors who can log in), with a cap per
   account per hour, a cap on message length and a site-wide daily cap
@@ -340,8 +214,8 @@ joined with a JWT, so no one can guess the room.
   of a 5-minute limit when embedded are [UNVERIFIED].
 - **K1 how a call starts:** ★ `POST /api/calls` (spec first) checks that
   the caller is a party of the transaction and returns the JWT; the other
-  party is rung by a `call:*` event on phase 7's socket, under its K1
-  contract / a link only: the other party opens the same transaction to
+  party is rung by a `call:*` event on phase 7's socket, under its event
+  contract (D131) / a link only: the other party opens the same transaction to
   join; no ring, no socket work.
 - **K2 demo accounts and calls** (on the deployed site only you can sign
   up: Resend's test sender mails only you, D112, and D124 bought no
