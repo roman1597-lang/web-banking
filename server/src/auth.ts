@@ -27,6 +27,58 @@ import { readCookie } from './cookies';
 // ApiError = our error class; the error handler turns it into JSON.
 import { ApiError } from './errors';
 
+/** Checks an access token; gives its email, or undefined if it is bad. */
+// The one token check, shared by requireLogin below and the Socket.IO
+// handshake (sockets.ts, D131), so a socket is let in exactly when a route
+// would be. `Pick<Deps, 'config' | 'clock'>` = only those two fields of
+// Deps: the socket server is built before the app and has no store.
+// The return type is a function: it takes the token text (or undefined)
+// and returns a Promise of the email (or undefined).
+export function accessChecker(
+  deps: Pick<Deps, 'config' | 'clock'>,
+): (token: string | undefined) => Promise<string | undefined> {
+  // `const` = a variable that can never be reassigned (`let` can be).
+  // The secret is a string; `jose` wants raw bytes. TextEncoder turns a
+  // string into a Uint8Array (an array of bytes). `new` creates an object
+  // from a class. This runs once, at startup, not per request.
+  const key = new TextEncoder().encode(deps.config.jwtSecret);
+  // The returned arrow function runs on every check. `async` means it may
+  // wait (with `await`) and always returns a Promise (a value that arrives
+  // later).
+  return async (token) => {
+    // `if (!token)` is true for undefined and for an empty string: there
+    // is nothing to verify, so no login.
+    if (!token) return undefined;
+    // try/catch: run the code in `try`; if it throws, jump to `catch`.
+    // jwtVerify throws on any bad token, and we want to handle that.
+    try {
+      // `await` pauses here until jwtVerify finishes (it is async).
+      // `{ payload }` is destructuring: take the `payload` field out of
+      // the returned object. The payload is the data inside the token.
+      // Arguments:
+      //   token = the string to check, key = the secret to check the
+      //   signature with.
+      //   algorithms: ['HS256'] = accept ONLY HMAC-SHA256. This blocks
+      //   forged tokens that claim `alg: none` or a different algorithm.
+      //   currentDate = "now", taken from our clock object instead of the
+      //   system time, so tests can set the time (D81).
+      const { payload } = await jwtVerify(token, key, {
+        algorithms: ['HS256'],
+        currentDate: deps.clock.now(),
+      });
+      // `payload.sub` ("subject") is the standard JWT field for who the
+      // token is about; here it holds the user's email. `typeof` checks
+      // the runtime type; anything else counts as no login.
+      // `? :` is a ternary: condition ? if-true : if-false.
+      return typeof payload.sub === 'string' ? payload.sub : undefined;
+    } catch {
+      // `catch` with no (error) variable: we do not need the error.
+      // A bad signature, an expired or malformed token: no login.
+      return undefined;
+    }
+  };
+}
+
 // `export` makes this function usable from other files; without it, it
 // stays private to this file.
 // `function requireLogin(deps: Deps)` takes one parameter named `deps`.
@@ -34,58 +86,18 @@ import { ApiError } from './errors';
 // `: RequestHandler` after the parentheses is the RETURN type: this function
 // returns an Express middleware, not a plain value.
 export function requireLogin(deps: Deps): RequestHandler {
-  // `const` = a variable that can never be reassigned (`let` can be).
-  // The secret is a string; `jose` wants raw bytes. TextEncoder turns a
-  // string into a Uint8Array (an array of bytes). `new` creates an object
-  // from a class. This runs once, when requireLogin is called at startup.
-  const key = new TextEncoder().encode(deps.config.jwtSecret);
+  // Build the token check once, when the routes are set up.
+  const check = accessChecker(deps);
   // This is the middleware that Express calls on every request.
-  // `async` means the function may wait (with `await`) and always returns a
-  // Promise (a value that arrives later).
   // `(req, res, next) => {...}` is an arrow function. TypeScript infers the
   // parameter types from RequestHandler, so they need no annotations:
   //   req  = the incoming request, res = the response we may send,
   //   next = a function that passes control onward.
   return async (req, res, next) => {
     // The token is stored in a cookie named access_token. If the cookie is
-    // missing, `token` is undefined.
-    const token = readCookie(req, 'access_token');
-    // `let` because we assign it later. The type `string | undefined` is a
-    // union: it holds either a string or nothing yet. TypeScript then forces
-    // us to check it before use.
-    let email: string | undefined;
-    // `if (token)` is false for undefined and for an empty string, so we
-    // only verify when there is something to verify.
-    if (token) {
-      // try/catch: run the code in `try`; if it throws, jump to `catch`.
-      // jwtVerify throws on any bad token, and we want to handle that.
-      try {
-        // `await` pauses here until jwtVerify finishes (it is async).
-        // `{ payload }` is destructuring: take the `payload` field out of
-        // the returned object. The payload is the data inside the token.
-        // Arguments:
-        //   token = the string to check, key = the secret to check the
-        //   signature with.
-        //   algorithms: ['HS256'] = accept ONLY HMAC-SHA256. This blocks
-        //   forged tokens that claim `alg: none` or a different algorithm.
-        //   currentDate = "now", taken from our clock object instead of the
-        //   system time, so tests can set the time (D81).
-        // `{ ... }` after the key is an options object: named settings.
-        const { payload } = await jwtVerify(token, key, {
-          algorithms: ['HS256'],
-          currentDate: deps.clock.now(),
-        });
-        // `payload.sub` ("subject") is the standard JWT field for who the
-        // token is about; here it holds the user's email. `typeof` checks
-        // the runtime type. After this check TypeScript knows `sub` is a
-        // string, so the assignment type-checks.
-        // `if (...) x = y;` on one line runs the assignment only when true.
-        if (typeof payload.sub === 'string') email = payload.sub;
-      } catch {
-        // `catch` with no (error) variable: we do not need the error.
-        // a bad signature, an expired or malformed token: the same 401 below
-      }
-    }
+    // missing, `check` gets undefined and gives undefined back.
+    // `string | undefined` is a union: an email, or no valid login.
+    const email = await check(readCookie(req, 'access_token'));
     // `!email` is true when email is undefined (or empty): no valid login.
     if (!email) {
       // `next(error)` hands the error to Express's one error handler,

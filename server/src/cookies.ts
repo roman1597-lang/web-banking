@@ -3,13 +3,18 @@
 // so a split is enough.
 
 // A cookie header looks like: "access_token=abc; refresh_token=xyz".
-// `Request` = the type of Express's `req` object (type-only import).
-import type { Request } from 'express';
+// `IncomingMessage` = Node's raw HTTP request (type-only import). Express's
+// `req` extends it, and so does a Socket.IO handshake (`socket.request`),
+// so one reader serves routes and sockets (D131).
+import type { IncomingMessage } from 'node:http';
 
 // Returns the cookie's value, or `undefined` if the cookie is not there.
 // `string | undefined` is a union type: one of the two.
 // `name: string` is a parameter: the cookie name the caller wants.
-export function readCookie(req: Request, name: string): string | undefined {
+export function readCookie(
+  req: IncomingMessage,
+  name: string,
+): string | undefined {
   // `req.headers.cookie` is the raw header text, or undefined if the browser
   // sent none. `??` (nullish coalescing) means "use the right side if the left
   // is undefined or null", so we get '' instead of a crash.

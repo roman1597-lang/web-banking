@@ -4,12 +4,15 @@
 // "Wiring" = creating the real store, mailer and clock and handing them to
 // createApp. This is the entry point: `node` starts running here.
 // Each line imports one function or value from another file in this project.
+// `createServer` = Node's HTTP server: Express and Socket.IO share one.
+import { createServer } from 'node:http';
 import { createApp } from './app';
 import { systemClock } from './clock';
 import { loadSettings } from './config';
 import { createEtherealMailer } from './mailer-ethereal';
 import { createResendMailer } from './mailer-resend';
 import { seedUsers } from './seed';
+import { createSockets } from './sockets';
 import { createConnection } from 'mongoose';
 import { createMongoStore } from './store/mongo/store';
 
@@ -43,6 +46,19 @@ async function main(): Promise<void> {
     // A backtick string (template literal) puts the values into the text.
     console.log(`Seed users (D98): ${email}, ${receiverEmail}`);
   }
+  // Pick only the settings the app needs (not `port` or `seed`).
+  const config = {
+    passcodeKey: settings.passcodeKey,
+    jwtSecret: settings.jwtSecret,
+    secureCookies: settings.secureCookies,
+    // D7: the client's origin, for CORS and the Origin check.
+    appOrigin: settings.appOrigin,
+    // D119, WB-112: which proxies to believe ('render' on Render).
+    trustProxy: settings.trustProxy,
+  };
+  // D131: the Socket.IO server, with the same config and clock, so a
+  // socket's login is checked exactly as a route's.
+  const sockets = createSockets({ config, clock: systemClock });
   // Build the Express app from its dependencies (an object = "Deps").
   const app = createApp({
     store, // shorthand for `store: store`
@@ -52,21 +68,17 @@ async function main(): Promise<void> {
       ? createResendMailer(settings.mail)
       : await createEtherealMailer(),
     clock: systemClock,
-    // Pick only the settings the app needs (not `port` or `seed`).
-    config: {
-      passcodeKey: settings.passcodeKey,
-      jwtSecret: settings.jwtSecret,
-      secureCookies: settings.secureCookies,
-      // D7: the client's origin, for CORS and the Origin check.
-      appOrigin: settings.appOrigin,
-      // D119, WB-112: which proxies to believe ('render' on Render).
-      trustProxy: settings.trustProxy,
-    },
+    config,
+    notifier: sockets.notifier,
   });
+  // One HTTP server for both (D81): Socket.IO takes the requests on its
+  // path (/api/socket.io, D126), Express gets every other one.
+  const server = createServer(app);
+  sockets.attach(server);
   // Start accepting HTTP connections on the port. The arrow function is a
   // callback that runs once the server is listening.
-  // `app.listen(port, callback)`: `listen` = open the port and wait for calls.
-  app.listen(settings.port, () =>
+  // `server.listen(port, callback)`: open the port and wait for calls.
+  server.listen(settings.port, () =>
     console.log(`API on http://localhost:${settings.port}/api`),
   );
 }

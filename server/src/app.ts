@@ -1,8 +1,9 @@
 // The app, built from its dependencies (D81): tests pass a store on the
-// in-memory replica set, a fake mailer, a fake clock and throwaway config; server.ts passes
-// the real ones and is the only caller of listen. The client runs on
-// another origin of the same site (D7), so CORS and the Origin check come
-// first (cross-origin.ts).
+// in-memory replica set, a fake mailer, a fake clock and throwaway config;
+// server.ts passes the real ones and is the only caller of listen. The
+// notifier's Socket.IO server is built beside the app (sockets.ts) and
+// shares its HTTP server. The client runs on another origin of the same
+// site (D7), so CORS and the Origin check come first (cross-origin.ts).
 
 // `express` (default import) is the function that creates an app. `Express`
 // is its type; the inline `type` keyword marks it as type-only.
@@ -17,6 +18,8 @@ import { corsFor, rejectForeignOrigin } from './cross-origin';
 // `{ ApiError, errorHandler }` = two real things from errors.ts.
 import { ApiError, errorHandler } from './errors';
 import type { Mailer } from './mailer';
+// The notice sender (D131); a type only, so no import cycle at run time.
+import type { Notifier } from './sockets';
 // Each router function is a real value (code) imported from its file.
 import { accountRoutes } from './routes/account';
 import { authRoutes } from './routes/auth';
@@ -33,6 +36,7 @@ export interface Deps {
   mailer: Mailer; // how passcodes are sent
   clock: Clock; // what time it is
   config: Config; // secrets and flags
+  notifier: Notifier; // pushes transfer notices over Socket.IO (D131)
 }
 
 // Builds a configured Express app and returns it WITHOUT starting a server.
