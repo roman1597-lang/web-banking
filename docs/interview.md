@@ -735,3 +735,17 @@ questions an interviewer would ask about it, with the answer.
 - **"Why the live demo before anything else?"** A reviewer opens the demo first; "Try the demo" needs no sign-up, and the cold-start note keeps a 1-minute wait from looking broken.
 - **"Why say the AI wrote the code?"** The commits carry the agent's co-author line anyway; the README shows what I owned: the spec, the decisions, the reviews.
 - **"Why no test counts?"** They change with each PR; the list of checks CI runs stays true.
+
+## `docs/phase7-align`: phase 7's plan checked against phases 1-6 before kickoff (#168, WB-116, 2026-11-28)
+
+- **What:** six gaps fixed in the plan and in `exports/168`; no code changed.
+- **"What was the worst gap?"** The isolation test sat in the server PR, but it sends real transfers, which notify only after the later emit task: it could never have passed there.
+- **"How do socket tests fit 1 success + 4 errors (D99)?"** Each contract operation counts as one endpoint: the handshake, and `transfer:received`.
+- **"Why demo accounts for the deployed two-user check?"** Only one real account can sign up there (Resend's test sender, D112), and a demo account pays only demo accounts (D125).
+
+## `docs/phase7-kickoff`: phase 7 started; K1-K4 decided as D131-D134 (2026-11-28)
+
+- **What:** his picks recorded; the plan's block moved into `PROGRESS.md`; the phase 5-6 kickoff paragraphs moved to `docs/archive/decisions-phase5-6.md` to keep `PROGRESS.md` under 100 lines (D99).
+- **"Why an AsyncAPI file for one event?"** Events are an API too; phases 8, 9 and 11 add `chat:*`, transfers and `call:*` on the same socket, and the payload reuses the spec's `Transaction`, so the client's type stays generated.
+- **"Why close the socket at the token's `exp`?"** A socket outlives its 15-minute token otherwise; closing bounds a forgotten tab to 15 minutes, and the client refreshes, then reconnects.
+- **"What about notices missed offline?"** None kept: each connect reloads `GET /account`, which already holds every transfer.

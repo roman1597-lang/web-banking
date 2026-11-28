@@ -4,7 +4,8 @@ Infinity Labs exercise, built with AI on purpose; spec `banks.docx.pdf`.
 The AI writes and explains each PR; you decide and run each phase-end
 check (D99). Tick a box when its check passes. Plans for phases 7-13:
 `docs/phases.md`. D1-D98, the worksheet questions: `docs/archive/progress-2026-11-17.md`;
-D15-D17, D100-D111: `docs/archive/decisions-phase3-4.md`. One row per session: `docs/session-log.md`.
+D15-D17, D100-D111: `docs/archive/decisions-phase3-4.md`.
+D7, D112-D128 (phases 5-6 kickoffs): `docs/archive/decisions-phase5-6.md`. One row per session: `docs/session-log.md`.
 
 ## Status
 
@@ -34,28 +35,17 @@ a 67-line pre-push hook (D130); no test-writer or reviewer agents; 1 endpoint pe
 PR, <=300 added code lines; this file <=100 lines; a 10-line card per PR (`docs/interview.md`; none owed for PRs merged before 2026-11-22, his pick);
 a phase quiz in `exports/`, sized to the phase (his ask 2026-11-19: phase 3 has 6). Replaces D38/D46 and D58.
 
-**Phase 5 kickoff (2026-11-22; D8, D64, D104-D111 archived):** D7 on Render;
-`cors` for `APP_ORIGIN` only; a foreign `Origin` on a POST gets 403. D126: one
-origin, `https://web-banking-app.onrender.com`, its `/api/*` rewrite reaches
-the API (dynv6 gets blocked). D127 Render Free, pinger later.
-
-**2026-11-25, phase 6 kickoff (`exports/159`; his picks):** D112 Resend; it
-refused the dynv6 domain, so (his Q1 c) its test sender `onboarding@resend.dev`
-mails only his Resend address: one deployed account signs up. D124 no domain
-bought (his answer, `exports/160`): visitors use D126's address. D123 the
-receiver is made verified by `admin/add-receiver-cli.ts` (an exception
-to D98). D113 the deployed E2E logs in as him, password in a git-ignored
-file. D114 Atlas: a prod-only database and user, open only to his home IP and
-Render's Frankfurt ranges. D115 Render deploys "After CI Checks Pass"; CI also
-on push to `main`. Auto-picked (no viable alternative): D116 Dockerfile at the
-repo root; D119 trust Render's proxy ranges (WB-112, #147); D120 production
-refuses `COOKIE_SECURE` other than true (WB-43). Auto-picked (low): D117
-previews off; D118 cold start accepted; D121 the health route, spec first; D122
-`node:26-slim`, multi-stage, `node`; D54 MIT.
-
 **D129, D130 (2026-11-26, fix wave 9, `exports/164`): auto-picked (on his delegation, 2026-11-26).** D129 each task in its
 own scratchpad worktree; this folder stays on `main`; merges drop `--delete-branch` (D59's shared tree only for reading). D130
 pre-push and CI also scan commit and tag messages; the hook fails closed on gitleaks errors and stale `origin/*` refs.
+
+**2026-11-28, phase 7 kickoff (`exports/168`; his picks):** D131 the event
+contract is an AsyncAPI 3 file, `docs/asyncapi.yaml`, linted through
+`redocly.yaml`'s `apis:`; its payload points at the spec's `Transaction`.
+D132 `transfer:received` carries the new transaction, signed per viewer.
+D133 the server closes a socket at its token's `exp`; the client refreshes
+and reconnects. D134 no notice kept: each connect and reconnect reloads
+`GET /account`. Auto-picks and reasons: `git show 50fc3da:docs/phases.md`.
 
 Open, each decided at its kickoff; options refreshed 2026-11-26 in `docs/phases.md` (★ = recommended):
 
@@ -89,12 +79,16 @@ user cannot log in or receive money; signing up again resends the code. Demo
 | 6a | Renew the login | `POST /auth/refresh` 204 | [ ] | [x] | [ ] |
 | 6b | Resend, not within 60 s | `POST /auth/passcode/resend` | [ ] | [x] | [ ] |
 
-## Phase 6 - Deploy, phase 10's image first (phase 5's list: `git show 4bbc14a:PROGRESS.md`; open there: WB-74, WB-87)
+## Phase 7 - Socket.IO notifications (plan, reasons: `git show 50fc3da:docs/phases.md`; phase 6's list: `git show 880af49:PROGRESS.md`)
 
-- [x] `exports/159`, kickoff D112-D123 + D54 (2026-11-25); config: trust proxy (D119), forced Secure cookies (D120) (#121: `proxy.test.ts`, `config.test.ts`)
-- [x] `GET /api/health` (D121, #122: `health.test.ts`); Docker image (D116, D122, #123), 2026-11-25: `docker build` exit 0, user `node`, no `.env` inside; production boot 200 on `/api/health`, refuses `COOKIE_SECURE=false`; Postman: its 13 requests ran against it, 9 assertions in 5 of them (WB-66), in dev mode for the seeds (D98)
-- [x] CI on push to `main` (D115, #124: CI + gitleaks passed on `main` for 1ce1299 and 863f86a); Resend mailer (D112, #127; the app's sign-up mail delivered 2026-11-25); receiver script (D123, `admin-receiver.test.ts`); MIT (D54, #125); D128 (his Q1 a, 2026-11-26, WB-117): an address Resend refuses gets sign-up's 422 `EMAIL_UNDELIVERABLE`, not 500; resend keeps 500, as its 204 hides accounts (tests: `signup`, `mailer-resend`, `Registration`); live 2026-11-26: `sender3@example.com` -> 422 `EMAIL_UNDELIVERABLE`.
-- [x] Hosts (`docs/deploy.md`): Atlas (D114), Render API + static site (D7), one origin on `onrender.com` (D126), live 2026-11-25 (#144, #154); his deployed account, signed up by hand with the mailed passcode (D113), runs the deployed E2E (D118): x2 2026-11-26 10:23 UTC, again 13:19 UTC on `6ca7027` (1 passed; the sign-up test skips there, D112); gitleaks over a mirror clone of every ref, diffs and messages (D130): clean 2026-11-26 at `3be5a2b`, 168 refs, 460 commits (repo public, D23: moved to phase 11, his ask 2026-11-26)
-- [x] D125 Try the demo (his picks 2026-11-25, WB-111): a new demo account per click, sending only to demo accounts (tests: #148 `demo-transfers`, #149 `demo`, #150 `Demo.test.tsx`); deployed 2026-11-26, a fresh Playwright profile: demo -> dashboard -> transfer x2 (₪4,838.00 -> ₪4,822.50), a real receiver refused
+- [x] Learning file `exports/168`; K1-K4 decided as D131-D134 (2026-11-28)
+- [ ] D131 contract `docs/asyncapi.yaml`, first; `redocly.yaml` lists it and `AGENTS.md`'s spec rule names it (both guarded, D84: his `merge #N`)
+- [ ] The unexplained transfer-test failure (1 in 9 runs, WB-65 item 14): 20 runs of the transfer tests before the emit lands
+- [ ] Server: an `http.Server` in `server.ts` (D81), path `/api/socket.io` (D126), the access cookie checked with `requireLogin`'s `jwtVerify` options, `allowRequest` refuses a foreign `Origin`, one room per account, a `notifier` in `Deps`. Handshake tests: a cookie connects and a notice reaches its account; no cookie, a bad or expired token, a foreign `Origin` refused
+- [ ] Transport check on the deploy right after the server PR (a Node `socket.io-client` script after a demo login, the site's `Origin`), recorded in `docs/deploy.md`
+- [ ] The emit in the transfer service after the commit, new transfers only (D64); D133's close at `exp` (the handshake's 4th error test). `transfer:received` tests: both parties get their signed view (D132); the marker test (D78); a replay and a rollback send nothing; a failed emit keeps the 201
+- [ ] Client: one socket per tab from a provider above the routes, closed on Log out; a toast "₪X from <email>"; the account reloads on each event and reconnect (D134); the Vite proxy gets `ws: true`; Vitest with a fake socket (toast, reload, closed on Log out and unmount). Cursor trial (WB-75) if he takes it: the same task in Cursor, both logged in `AI_LEARNING.md`
+- [ ] Two-user E2E (Playwright, two browser contexts, A sends, B's page shows it with no reload): on dev, and on the deploy with two demo accounts (D125)
+- [ ] `docs/deploy.md`: the transport, and Render Free's sleep (15 minutes with no HTTP request or WebSocket message); a deploy closes every socket, the client reconnects
 
-**Done when:** sign up -> passcode -> dashboard -> transfer works on the deployed site; phase 5's E2E passes against it; Postman passes against the container (phase 10); no secret in any ref's history. **Watch AI for:** CORS `*`; `.env` or a secret in the image or repo; the process as root; `trust proxy` = true. **Break:** explain-back (D42) + the quiz on `exports/159`. Taken 2026-11-26 to 2026-11-28 (`exports/165`): E1-E2 and Q1-Q4 answered, each partly right; the misses were the platform layer (listen address, cross-site cookies, first-match rewrites, which CI ran on the merged commit). Closed on his "looks good" (2026-11-28).
+**Done when:** on the deployed site, two users in two browsers: a transfer in one shows in the other within 5 s, with no reload; a third user's socket gets nothing; a handshake with no cookie or a foreign `Origin` is refused; after Log out the tab's socket is closed; the two-user E2E passes twice in a row. **Watch AI for:** sockets with no authentication; a room joined by a name the client sends; `io.emit` instead of `io.to(room)`; Socket.IO's `cors` option taken as security; an emit before the commit; `transports: ['websocket']` with no fallback; a `useEffect` with no cleanup (duplicate toasts, leaked sockets); a socket that outlives its token. **Break:** explain-back (D42) on the socket auth middleware and the emit, and the quiz.
