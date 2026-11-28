@@ -43,21 +43,33 @@ export function corsFor(appOrigin: string): RequestHandler {
 // `new Set([...])` = a collection with a fast `.has()` lookup.
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
+/** True when a request's Origin header may pass: absent, or exactly
+ * `appOrigin`. Browsers send Origin on every POST and on every WebSocket
+ * and Socket.IO handshake, so a missing one means no browser (curl,
+ * Postman, a Node script): no cookies to abuse. The routes below and the
+ * Socket.IO handshake (sockets.ts, D131) share this one rule. */
+// `origin: string | undefined` = the header's text, or undefined if absent.
+export function originAllowed(
+  origin: string | undefined,
+  appOrigin: string,
+): boolean {
+  // Exact match only: 'http://', another port, a sibling host such as
+  // api.<domain> (same site, so Lax sends the cookies) and 'null' (a
+  // sandboxed page) all differ from APP_ORIGIN, and are refused.
+  return origin === undefined || origin === appOrigin;
+}
+
 /** 403 FOREIGN_ORIGIN for a state-changing request whose Origin header
  * names another origin. Browsers send Origin on every POST, so a missing
  * one means no browser (curl, Postman): no cookies to abuse, so it passes. */
 export function rejectForeignOrigin(appOrigin: string): RequestHandler {
   // The returned arrow function is the middleware; `_res` is unused.
   return (req, _res, next) => {
-    // `string | undefined`: the header's text, or undefined when absent.
-    const origin = req.headers.origin;
-    // Exact match only: 'http://', another port, a sibling host such as
-    // api.<domain> (same site, so Lax sends the cookies) and 'null' (a
-    // sandboxed page) all differ from APP_ORIGIN, and are refused.
+    // A safe method changes nothing; any other passes only from APP_ORIGIN
+    // or from no browser at all (originAllowed above).
     if (
       SAFE_METHODS.has(req.method) ||
-      origin === undefined ||
-      origin === appOrigin
+      originAllowed(req.headers.origin, appOrigin)
     ) {
       // Allowed: hand the request on to the next middleware.
       return next();

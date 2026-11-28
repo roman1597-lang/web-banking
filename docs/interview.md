@@ -756,3 +756,10 @@ questions an interviewer would ask about it, with the answer.
 - **"Why not just a TypeScript type?"** Both sides would hand-copy it. Here the payload is a `$ref` to the spec's `Transaction`, so the client's type stays generated, and the lint fails on a broken `$ref` (tried).
 - **"What does a client do on `connect_error` `NOT_LOGGED_IN`?"** It does not retry by itself: refresh with `POST /auth/refresh`, then `connect()`.
 - **"Why does the contract say the client sends no events?"** The room comes from the token, never from the client, so one user cannot join another's room.
+
+## `feat/socket-server`: the Socket.IO server, its handshake and rooms (D131, 2026-11-28)
+
+- **What:** Socket.IO on Express's HTTP server at `/api/socket.io`; the access cookie checked by the same function as the routes; a foreign `Origin` refused with 403; one room per account; a `notifier` in `Deps`. 4 handshake tests.
+- **"Why check the Origin in `allowRequest`, not with Socket.IO's `cors` option?"** CORS only hides answers from a page; a WebSocket has no CORS at all. `allowRequest` refuses the handshake itself, on polling and on WebSocket.
+- **"Why is the room never named by the client?"** The middleware takes the email from the verified token's `sub`; a client that could name a room could read another user's notices.
+- **"How does the test prove a notice is not sent to everyone?"** A second account's first notice must be its own: with `io.emit`, the first account's notice would arrive there first.
