@@ -14,6 +14,7 @@ import { createApp } from '../src/app';
 import type { Clock } from '../src/clock';
 import type { Config } from '../src/config';
 import type { Mailer } from '../src/mailer';
+import { createSockets } from '../src/sockets';
 import { fileStore } from './mongo';
 
 // A type alias: a name for the shape `{ to, code }`. `export` lets other test
@@ -108,15 +109,20 @@ export async function buildApp(overrides: Partial<Config> = {}) {
   await Promise.all(
     Object.values(connection.collections).map((c) => c.deleteMany({})),
   );
+  const config = { ...testConfig(), ...overrides };
+  // D131: the real Socket.IO server, not listening. Only a socket test
+  // attaches it to a server (sockets.test.ts); for the rest it is idle.
+  const sockets = createSockets({ config, clock });
   // `: Express` = a type annotation on the variable.
   const app: Express = createApp({
     store,
     mailer,
     clock,
-    config: { ...testConfig(), ...overrides },
+    config,
+    notifier: sockets.notifier,
   });
   // Return the app and the fakes, so the test can check them.
-  return { app, mailer, clock, store };
+  return { app, mailer, clock, store, sockets };
 }
 
 // A valid sign-up body used by many tests. `export const` = shared value.
