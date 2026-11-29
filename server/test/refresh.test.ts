@@ -38,9 +38,16 @@ describe('POST /api/auth/refresh', () => {
     },
   );
 
-  it('401 INVALID_REFRESH with no refresh cookie', async () => {
-    const { app } = await loggedIn();
+  it('401 INVALID_REFRESH with no refresh cookie; 400 for a body that is not JSON', async () => {
+    const { app, refresh } = await loggedIn();
     expectError(await postRefresh(app), 401, 'INVALID_REFRESH');
+    // WB-126 R15: express.json() refuses a broken body before the route,
+    // so the token is not spent and still works.
+    const broken = await postRefresh(app, refresh)
+      .set('Content-Type', 'application/json')
+      .send('{');
+    expectError(broken, 400, 'VALIDATION_FAILED');
+    expect((await postRefresh(app, refresh)).status).toBe(204);
   });
 
   it(
