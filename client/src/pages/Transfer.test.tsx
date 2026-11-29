@@ -124,7 +124,8 @@ describe('Money Transfer', () => {
   });
 
   it('401 and a failed refresh: the session is over, so Login', async () => {
-    await open([fail(401, 'NOT_LOGGED_IN'), fail(401, 'INVALID_REFRESH')]);
+    // The last 401 answers the one retry after a failed refresh (WB-134).
+    await open([fail(401, 'NOT_LOGGED_IN'), fail(401, 'INVALID_REFRESH'), fail(401, 'NOT_LOGGED_IN')]);
     send();
     expect(await screen.findByText('LOGIN')).toBeTruthy();
   });
