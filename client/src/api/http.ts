@@ -1,8 +1,9 @@
-// The client's one way to call the API. D7 (2026-11-22): the page runs on
-// app.<domain>, the API on api.<domain>, both on Render. Two origins, one
-// site: VITE_API_BASE_URL prefixes every call, and `credentials: 'include'`
-// makes fetch send the httpOnly login cookies to the other origin. In
-// development it is unset: relative /api URLs go through the Vite proxy.
+// The client's one way to call the API. Deployed (D126), the site is one
+// origin: the static site forwards /api/* to the API, so every call is a
+// relative /api URL and VITE_API_BASE_URL is unset; in development the
+// Vite proxy does the same. Set, it prefixes every call (the local E2E's
+// two origins, D7), and `credentials: 'include'` sends the httpOnly login
+// cookies there too.
 import type { components } from './schema';
 
 /** The API's origin, or '' for relative URLs. Read per call, so a test can

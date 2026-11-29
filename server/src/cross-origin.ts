@@ -1,8 +1,8 @@
-// D7 (2026-11-22): the client runs on app.<domain> (static site), the API on
-// api.<domain> (Render). Two ORIGINS (scheme + host + port differ), one
-// SITE (same registrable domain): the SameSite=Lax login cookies still ride
-// on fetch, but the browser asks CORS before it lets the page read an
-// answer. Two steps, both keyed on the one origin in APP_ORIGIN:
+// Deployed (D126), page and API share one origin: the static site
+// forwards /api/* to the API. Two origins remain where page and API run
+// apart (the local E2E, D7): one SITE, so the SameSite=Lax login cookies
+// still ride on fetch, but the browser asks CORS before it lets the page
+// read an answer. Two steps, both keyed on the one origin in APP_ORIGIN:
 //   1. CORS: tells the browser that APP_ORIGIN may read answers and send
 //      cookies. It only hides answers; the request itself still runs.
 //   2. The Origin check: refuses a state-changing request from any other

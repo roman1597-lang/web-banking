@@ -93,8 +93,8 @@ describe('api()', () => {
   });
 });
 
-// D7 (2026-11-22): the page runs on app.<domain>, the API on api.<domain>.
-// Two origins, so fetch sends cookies only with `credentials: 'include'`
+// D7: when page and API run on two origins (the local E2E; deployed, D126
+// made it one), fetch sends cookies only with `credentials: 'include'`
 // (its default, 'same-origin', would log every user out).
 describe('D7: the API on another origin of the same site', () => {
   afterEach(() => {

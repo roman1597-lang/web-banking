@@ -17,7 +17,7 @@ const agorot = (text: string | null) => Number((text ?? '').replace(/[^\d]/g, ''
 
 test('sign up reaches the passcode step (rows 1a, 2a)', async ({ page }) => {
   // Deployed mail reaches only his Resend address, once (D112, D123): he
-  // checks sign-up there by hand; a run here would get 500 or 409.
+  // checks sign-up there by hand; a run here would get 422 or 409.
   test.skip(DEPLOYED, 'deployed: sign-up is checked by hand (D113)');
   const email = `e2e-${Date.now()}@example.com`;
   await page.goto('/signup');

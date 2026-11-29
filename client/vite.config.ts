@@ -7,10 +7,10 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   plugins: [react()],
   server: {
-    // D7: in production the app runs on app.<domain> and calls the API on
-    // api.<domain> (VITE_API_BASE_URL). In development that is unset: the
-    // dev server (port 5173) forwards /api to the API (port 3000), so the
-    // browser sees one origin, and the API's APP_ORIGIN default matches.
+    // Deployed, the static site forwards /api/* to the API: one origin
+    // (D126). In development the dev server (port 5173) does the same,
+    // forwarding /api to the API (port 3000), so the browser sees one
+    // origin, and the API's APP_ORIGIN default matches.
     // `ws: true` also forwards WebSocket upgrades, so the notices socket
     // (D131, /api/socket.io) gets WebSocket in dev, not only polling.
     proxy: { '/api': { target: 'http://localhost:3000', ws: true } },

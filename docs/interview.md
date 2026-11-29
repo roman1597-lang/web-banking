@@ -807,3 +807,27 @@ questions an interviewer would ask about it, with the answer.
 - **"What was the bug?"** Two tabs whose access tokens ran out refresh at once. The refresh token works once (D32), so the slower tab's refresh gets 401 and that tab went to Login, though the session lived: the winner's new cookies are in the jar both tabs share.
 - **"Why not a lock between tabs?"** A lock (`navigator.locks`) fixes the same race with more code. The server deletes a used token and revokes nothing else, so the retry carries the winner's cookie and passes. A real logout costs one extra 401, and the retry happens once, so there's no loop.
 - **"How do you know it was the bug?"** The two new tests failed on `main` first: the retry was missing.
+
+## `feat/secret-1999` (#155): the Y2K theme behind a secret word (his ask, 2026-11-26; card added 2026-11-29, WB-129)
+
+- **What:** the word "speed" in the brand headline is a button styled exactly like the text (`SecretWord` in `client/src/theme/ThemeMode.tsx`, `secretWord` in `brand.ts`). Clicking it opens Y2K with a "SECRET FOUND!!!" banner; `?theme=y2k` still works.
+- **"How does a hidden button stay accessible?"** It is a real `<button>`, so a keyboard and a screen reader still reach it; only its look matches the headline.
+- **"How was it tested?"** Page tests that click the word; they failed on `main` first.
+
+## `feat/shuffled-popups` (#156): the Y2K pop-up in shuffled rounds (his ask, 2026-11-26; card added 2026-11-29, WB-129)
+
+- **What:** `popOrder(50)` in `client/src/theme/popups.ts` builds 50 rounds once per page. Each round is a Fisher-Yates shuffle of the 6 ads (`nextRound`), so every ad shows once per round.
+- **"How do you stop the same ad twice in a row?"** At a round's seam: when a new round starts with the ad that ended the last one, its first two swap. The same check runs where the list wraps after 300 turns.
+- **"How do you test randomness?"** Assert properties, not one order: over 200 real random rounds, each is a permutation and no neighbours repeat. The seam swap gets a fixed `rand` (`keep`), so it is forced, not waited for.
+
+## `fix/front-door` (#161): a first visit to `/` gets Login with no banner (2026-11-26; card added 2026-11-29, WB-129)
+
+- **What:** `/` asks for the account once (`client/src/App.tsx`): logged in -> Dashboard, signed out -> Login with no banner. Unknown URLs go to `/`; `/dashboard` and `/transfer` keep "Log in again." when a session ends.
+- **"What was the bug?"** The catch-all sent `/` to `/dashboard`, whose guard read a failed refresh (no cookie at all) as an ended session, so a new visitor saw "Log in again.".
+- **"How was it found?"** Reproduced live first in a clean browser: `GET /api/account` 401, refresh 401, then `/login` with the banner. The two new-visitor page tests failed on the old routes.
+
+## `docs/stale-comments`: comments that outlived D126 and D128 (WB-122, 2026-11-29)
+
+- **What:** ten files still said the site has two origins, `app.` and `api.` (D126 made it one, through the `/api/*` rewrite), or that another sign-up gets 500 (D128 made it 422 `EMAIL_UNDELIVERABLE`).
+- **"Why fix comments?"** A comment is read as truth by the next reader and by an AI that edits the file. A stale "two origins" invites CORS work the deploy no longer needs.
+- **"How do you find them?"** Grep for a decision's old words when it changes (AGENTS.md step 5). These were found by audits, which is the slow way.

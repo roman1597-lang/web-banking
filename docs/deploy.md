@@ -14,7 +14,8 @@ delivers only to the Resend account's own address (his pick).
 1. The sending-only key is in `~/.config/web-banking/resend-sending.key`
    (mode 600): paste it into Render (step 4); never into a repo file.
 2. You sign up on the deployed site once, with the Resend account's
-   address. Anyone else's sign-up gets 500 and rolls back.
+   address. Anyone else's sign-up gets 422 `EMAIL_UNDELIVERABLE` and
+   saves nothing (D128).
 3. The E2E's receiver (step 6) is made with the admin script (D123).
 
 ## 2. dynv6 zone (D7, `exports/126`): retired 2026-11-25 (D126)

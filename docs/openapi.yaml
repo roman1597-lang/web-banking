@@ -17,10 +17,11 @@ info:
     - Limits (passcode, login attempts, amounts, starting balance) are the
       D10 table in `PROGRESS.md`.
     - Requirement rows (1a-6b) are named in each operation's description.
-    - Hosting (D7): the client runs on `app.<domain>`, this API on
-      `api.<domain>`. One site, so the `Lax` cookies ride on `fetch` with
-      `credentials: 'include'`; two origins, so the API answers CORS for
-      that one origin, with credentials. A POST whose `Origin` header names
+    - Hosting (D126): deployed, the static site forwards `/api/*` to this
+      API, so page and API share one origin. Where they run apart (the
+      local E2E, D7), they are one site, so the `Lax` cookies ride on
+      `fetch` with `credentials: 'include'`, and the API answers CORS for
+      the one origin in `APP_ORIGIN`, with credentials. A POST whose `Origin` header names
       any other origin gets 403 `FOREIGN_ORIGIN` (CSRF defence on top of
       `Lax`); one with no `Origin` (curl, Postman) passes.
 servers:
