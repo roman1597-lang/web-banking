@@ -802,6 +802,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            400: components["responses"]["BodyNotJson"];
             /** @description The refresh cookie is missing, expired or cancelled */
             401: {
                 headers: {

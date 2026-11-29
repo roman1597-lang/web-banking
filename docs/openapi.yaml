@@ -349,6 +349,8 @@ paths:
           headers:
             Set-Cookie:
               $ref: '#/components/headers/SetAccessCookie'
+        '400':
+          $ref: '#/components/responses/BodyNotJson'
         '401':
           description: The refresh cookie is missing, expired or cancelled
           content:
