@@ -800,3 +800,10 @@ questions an interviewer would ask about it, with the answer.
 - **"What was the worst one?"** Two tabs: both sockets close at the same `exp`, both refresh at once, and the refresh token works once (D32). The loser's refresh fails, so its socket never came back. Fix: connect anyway; the winner's new cookie is in the shared jar, and a real logout still ends in `NOT_LOGGED_IN` with no loop.
 - **"Why did the tests miss it?"** They had one tab and a fake socket. The audit read the code against the token rules, not against the tests.
 - **"Is 'no `Origin` = no browser' true?"** No: a same-origin GET carries none, and our own polling handshake is one. A missing `Origin` must pass for that reason; a foreign page's request is cross-origin, so it always carries one.
+
+## `fix/two-tab-refresh`: the API call survives a lost refresh race (WB-134, D32, 2026-11-29)
+
+- **What:** `api()` in `client/src/api/http.ts` sends the request once more after a failed refresh, then gives up with `SessionEnded`.
+- **"What was the bug?"** Two tabs whose access tokens ran out refresh at once. The refresh token works once (D32), so the slower tab's refresh gets 401 and that tab went to Login, though the session lived: the winner's new cookies are in the jar both tabs share.
+- **"Why not a lock between tabs?"** A lock (`navigator.locks`) fixes the same race with more code. The server deletes a used token and revokes nothing else, so the retry carries the winner's cookie and passes. A real logout costs one extra 401, and the retry happens once, so there's no loop.
+- **"How do you know it was the bug?"** The two new tests failed on `main` first: the retry was missing.

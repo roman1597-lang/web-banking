@@ -110,7 +110,10 @@ export async function api<T = unknown>(
   const res = await send(path, options);
   // /auth/ answers its own 401s (a wrong password is not an expired token).
   if (res.status !== 401 || path.startsWith('/auth/')) return read<T>(res);
-  if (!(await refreshOnce())) throw new SessionEnded();
+  // Retry even when this refresh failed: another tab may have spent the
+  // single-use token first (D32), and its new cookies are in the shared
+  // jar. A real logout still ends below, after one extra request.
+  await refreshOnce();
   const again = await send(path, options);
   if (again.status === 401) throw new SessionEnded();
   return read<T>(again);
