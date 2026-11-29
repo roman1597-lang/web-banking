@@ -1,4 +1,4 @@
-// POST /api/auth/logout (spec `logOut`, row 3d; D32): one success, one error.
+// POST /api/auth/logout (spec `logOut`, row 3d; D32): one success, two errors.
 // `describe` / `it` / `expect` are Jest's test words (see helpers.ts).
 import request = require('supertest');
 import { describe, expect, it } from '@jest/globals';
@@ -45,5 +45,20 @@ describe('POST /api/auth/logout', () => {
       401,
       'NOT_LOGGED_IN',
     );
+  });
+
+  it('400 VALIDATION_FAILED for a body that is not JSON: nothing is revoked', async () => {
+    const { app, refresh } = await loggedIn();
+    // WB-126 R15: express.json() refuses a broken body before the route.
+    const res = await request(app)
+      .post('/api/auth/logout')
+      .set('Cookie', `refresh_token=${refresh}`)
+      .set('Content-Type', 'application/json')
+      .send('{');
+    expectError(res, 400, 'VALIDATION_FAILED');
+    const still = await request(app)
+      .post('/api/auth/refresh')
+      .set('Cookie', `refresh_token=${refresh}`);
+    expect(still.status).toBe(204);
   });
 });
