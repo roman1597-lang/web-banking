@@ -22,8 +22,10 @@ const routes = (
 );
 const DEMO_ACCOUNT: Answer = {
   status: 200,
-  body: { email: DEMO, phone: '+972500000000', balanceAgorot: 523000, transactions: [] },
+  body: { email: DEMO, phone: '+972500000000', balanceAgorot: 523000, transactions: [], demo: true },
 };
+// WB-126 R11: a demo has no password, so "Log in again." would mislead.
+const DEMO_ENDED = 'Your demo ended. Try the demo again for a new one.';
 const clickDemo = () => fireEvent.click(screen.getByRole('button', { name: 'Try the demo' }));
 
 describe('Try the demo', () => {
@@ -83,5 +85,20 @@ describe('Try the demo', () => {
       await screen.findByText(`A demo account can send only to ${RECEIVER}.`),
     ).toBeTruthy();
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('a demo whose 24 hours ended: Send goes to Login with the demo text', async () => {
+    fakeFetch([
+      DEMO_ACCOUNT,
+      { status: 401, body: { code: 'NOT_LOGGED_IN', message: 'x' } },
+      { status: 401, body: { code: 'INVALID_REFRESH', message: 'x' } },
+      { status: 401, body: { code: 'NOT_LOGGED_IN', message: 'x' } }, // the one retry
+    ]);
+    renderAt('/transfer', routes);
+    fireEvent.change(await screen.findByLabelText('Amount (₪)'), { target: { value: '1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    expect(await screen.findByText(DEMO_ENDED)).toBeTruthy();
+    expect(screen.queryByText('Log in again.')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Try the demo' })).toBeTruthy();
   });
 });

@@ -1,8 +1,9 @@
 // The login guard for Dashboard and Transfer. The login cookie is
 // httpOnly, so JavaScript cannot see it: the guard asks GET /api/account.
 // 200 shows the page; a failed refresh (SessionEnded) goes to Login with
-// "Log in again." (or to `whenOut`: the front door's plain Login); any
-// other error shows the 500 banner with Retry.
+// "Log in again.", or the demo text when the page held a demo (WB-126),
+// or to `whenOut` (the front door's plain Login); any other error shows
+// the 500 banner with Retry.
 import { Alert, Button, LinearProgress } from '@mui/material';
 import {
   createContext,
@@ -39,7 +40,7 @@ export function useSession(): Session {
 type State =
   | { kind: 'loading' }
   | { kind: 'ready'; account: Account }
-  | { kind: 'out' }
+  | { kind: 'out'; demo: boolean } // demo: the ended session was a demo
   | { kind: 'error' };
 
 export function RequireLogin(props: {
@@ -61,7 +62,7 @@ export function RequireLogin(props: {
         // works, such as a half-filled form; only a first load shows the error.
         setState((prev) =>
           err instanceof SessionEnded
-            ? { kind: 'out' }
+            ? { kind: 'out', demo: prev.kind === 'ready' && prev.account.demo }
             : prev.kind === 'ready'
               ? prev
               : { kind: 'error' },
@@ -88,7 +89,11 @@ export function RequireLogin(props: {
     return (
       <>
         {props.whenOut ?? (
-          <Navigate to="/login" replace state={{ notice: 'sessionEnded' }} />
+          <Navigate
+            to="/login"
+            replace
+            state={{ notice: state.demo ? 'demoEnded' : 'sessionEnded' }}
+          />
         )}
       </>
     );
