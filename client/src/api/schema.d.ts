@@ -137,7 +137,9 @@ export interface paths {
          *     transfers are deleted 24 hours later, and its refresh token ends
          *     then too. A demo account sends money only to demo accounts, such as
          *     `demo-receiver@example.com`. At most 20 calls per IP address per
-         *     hour; every call counts, success or not.
+         *     hour; every call counts, success or not. A refresh cookie sent with
+         *     the call (a click while logged in) is revoked, since the new
+         *     cookies replace it.
          */
         post: operations["startDemo"];
         delete?: never;
