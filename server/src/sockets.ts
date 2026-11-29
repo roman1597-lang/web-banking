@@ -15,7 +15,7 @@ import type { Server as HttpServer } from 'node:http';
 // Socket.IO's server class (package socket.io 4.8.4).
 import { Server } from 'socket.io';
 // The shared token check and the shared Origin rule.
-import { accessChecker } from './auth';
+import { accessChecker, type Login } from './auth';
 import type { Clock } from './clock';
 import type { Config } from './config';
 import { readCookie } from './cookies';
@@ -41,10 +41,9 @@ interface ServerToClient {
 // Client to server: none (`Record<string, never>` = an object with no
 // usable keys), so a handler for a client event cannot be written.
 type ClientToServer = Record<string, never>;
-// Per-socket data the middleware stores: the logged-in email.
-interface SocketData {
-  email: string;
-}
+// Per-socket data the middleware stores: the logged-in email and the
+// token's end (a `Login`, auth.ts).
+type SocketData = Login;
 
 /** How the app sends a notice; Deps carries it (app.ts). */
 export interface Notifier {
@@ -88,12 +87,12 @@ export function createSockets(deps: { config: Config; clock: Clock }): Sockets {
   // `io.use` = a middleware for each new socket, before it connects.
   // `socket.request` = the handshake's HTTP request, cookies included.
   io.use(async (socket, next) => {
-    const email = await check(readCookie(socket.request, 'access_token'));
+    const login = await check(readCookie(socket.request, 'access_token'));
     // `next(error)`: refused; the client gets `connect_error` with this
     // message. `return` stops here.
-    if (!email) return next(new Error('NOT_LOGGED_IN'));
-    // Keep the email on the socket for the connection handler.
-    socket.data.email = email;
+    if (!login) return next(new Error('NOT_LOGGED_IN'));
+    // Keep the login on the socket for the connection handler.
+    socket.data = login;
     // `next()` with no argument: let it connect.
     next();
   });
@@ -102,6 +101,16 @@ export function createSockets(deps: { config: Config; clock: Clock }): Sockets {
     // `void` = the returned value (nothing, with the in-memory adapter) is
     // ignored on purpose.
     void socket.join(roomOf(socket.data.email));
+    // D133: no socket outlives its token. At the token's end the server
+    // closes it; the client sees `io server disconnect`, refreshes, then
+    // reconnects with the new cookie. The wait is measured on the app's
+    // clock (D81), so a test can start a socket 300 ms before the end.
+    const left = socket.data.expiresAt.getTime() - deps.clock.now().getTime();
+    // `disconnect(true)` = close the whole connection, not one namespace.
+    const timer = setTimeout(() => socket.disconnect(true), left);
+    // A socket closed earlier (Log out, a closed tab) stops its timer, so
+    // no timer is left behind for each socket ever opened.
+    socket.on('disconnect', () => clearTimeout(timer));
   });
   return {
     notifier: {

@@ -1,68 +1,23 @@
 // The Socket.IO handshake (contract `docs/asyncapi.yaml`, D131): who may
-// connect, and where a notice goes. One success and three errors; the
-// fourth error, the socket closed at its token's `exp` (D133), comes with
-// the emit. Each test runs a real HTTP server on a free port, because
-// Socket.IO needs one (supertest alone opens no socket).
+// connect, where a notice goes, and when the server closes a socket. One
+// success and four errors (D99). Each test runs a real HTTP server on a
+// free port (socket-helpers.ts).
 
 import request = require('supertest');
 import { afterEach, describe, expect, it } from '@jest/globals';
-// `createServer` = Node's HTTP server; `AddressInfo` = its port, a type.
-import { createServer } from 'node:http';
-import type { AddressInfo } from 'node:net';
 import { SignJWT } from 'jose';
-// The client library, as the browser will use it (same version as server).
-import { io, type Socket } from 'socket.io-client';
+import type { Socket } from 'socket.io-client';
 import { ACCESS_LIFETIME_S } from '../src/services/tokens';
 import { SOCKET_PATH, type TransactionView } from '../src/sockets';
 import { TEST_APP_ORIGIN, validBody } from './helpers';
 import { addVerified, receiver } from './transfer-helpers';
 import { loggedIn } from './session';
+import { asBrowser, closeAll, connect, outcome, serve } from './socket-helpers';
 
-// Everything a test opened, closed after it (open sockets keep Jest alive).
-const toClose: Array<() => unknown> = [];
-afterEach(async () => {
-  // `.splice(0)` empties the list and returns what was in it.
-  for (const close of toClose.splice(0).reverse()) await close();
-});
+afterEach(closeAll);
 
 /** A logged-in account's app, served on a real port with its sockets. */
-async function served() {
-  const built = await loggedIn();
-  const server = createServer(built.app);
-  built.sockets.attach(server);
-  // Port 0 = any free port; wait until it listens.
-  await new Promise<void>((done) => server.listen(0, done));
-  // `io.close()` closes every socket and the HTTP server too.
-  toClose.push(() => built.sockets.close());
-  const { port } = server.address() as AddressInfo;
-  return { ...built, server, url: `http://localhost:${port}` };
-}
-
-/** A client socket with these handshake headers; no automatic retries. */
-function connect(url: string, headers: Record<string, string>, ws = false) {
-  const socket = io(url, {
-    path: SOCKET_PATH,
-    extraHeaders: headers, // Node only: a browser sets its own
-    reconnection: false,
-    // ws: WebSocket at once, skipping HTTP long-polling.
-    ...(ws && { transports: ['websocket'] }),
-  });
-  toClose.push(() => socket.close());
-  return socket;
-}
-
-/** Resolves on `connect`, or with the `connect_error` message. */
-function outcome(socket: Socket): Promise<string> {
-  return new Promise((done) => {
-    socket.on('connect', () => done('connected'));
-    socket.on('connect_error', (err) => done(err.message));
-  });
-}
-
-const asBrowser = (access: string) => ({
-  cookie: `access_token=${access}`,
-  origin: TEST_APP_ORIGIN, // what the site's page sends
-});
+const served = async () => serve(await loggedIn());
 
 const view = (amountAgorot: number): TransactionView => ({
   id: '6738a1f0c2e4b5d6a7f80912',
@@ -139,5 +94,21 @@ describe('Socket.IO handshake and rooms (D131)', () => {
     // A WebSocket upgrade passes no CORS check: allowRequest must refuse it.
     const ws = connect(s.url, { ...asBrowser(s.access), origin: evil }, true);
     expect(await outcome(ws)).not.toBe('connected');
+  });
+
+  it('an open socket is closed at its token\'s exp (D133)', async () => {
+    const s = await served();
+    // 300 ms of the token's 15 minutes left (the app's clock, D81).
+    s.clock.advance(ACCESS_LIFETIME_S * 1000 - 300);
+    const socket = connect(s.url, asBrowser(s.access));
+    expect(await outcome(socket)).toBe('connected');
+    const opened = Date.now();
+    // The server's own close: the reason the client refreshes on (D133).
+    const reason = await new Promise<string>((done) =>
+      socket.on('disconnect', done),
+    );
+    expect(reason).toBe('io server disconnect');
+    // Not before the token's end (a timer may run 1 ms early).
+    expect(Date.now() - opened).toBeGreaterThanOrEqual(150);
   });
 });

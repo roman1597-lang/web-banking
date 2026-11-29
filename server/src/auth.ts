@@ -27,16 +27,22 @@ import { readCookie } from './cookies';
 // ApiError = our error class; the error handler turns it into JSON.
 import { ApiError } from './errors';
 
-/** Checks an access token; gives its email, or undefined if it is bad. */
+/** A valid access token's owner and its end (`exp`). */
+export interface Login {
+  email: string;
+  expiresAt: Date; // the socket server closes the socket then (D133)
+}
+
+/** Checks an access token; gives its Login, or undefined if it is bad. */
 // The one token check, shared by requireLogin below and the Socket.IO
 // handshake (sockets.ts, D131), so a socket is let in exactly when a route
 // would be. `Pick<Deps, 'config' | 'clock'>` = only those two fields of
 // Deps: the socket server is built before the app and has no store.
 // The return type is a function: it takes the token text (or undefined)
-// and returns a Promise of the email (or undefined).
+// and returns a Promise of the Login (or undefined).
 export function accessChecker(
   deps: Pick<Deps, 'config' | 'clock'>,
-): (token: string | undefined) => Promise<string | undefined> {
+): (token: string | undefined) => Promise<Login | undefined> {
   // `const` = a variable that can never be reassigned (`let` can be).
   // The secret is a string; `jose` wants raw bytes. TextEncoder turns a
   // string into a Uint8Array (an array of bytes). `new` creates an object
@@ -67,10 +73,13 @@ export function accessChecker(
         currentDate: deps.clock.now(),
       });
       // `payload.sub` ("subject") is the standard JWT field for who the
-      // token is about; here it holds the user's email. `typeof` checks
-      // the runtime type; anything else counts as no login.
-      // `? :` is a ternary: condition ? if-true : if-false.
-      return typeof payload.sub === 'string' ? payload.sub : undefined;
+      // token is about; here it holds the user's email. `payload.exp` is
+      // its end in SECONDS since 1970; every token we issue has one. A
+      // token missing either counts as no login.
+      const { sub, exp } = payload;
+      if (typeof sub !== 'string' || typeof exp !== 'number') return undefined;
+      // `* 1000`: a JavaScript Date counts milliseconds.
+      return { email: sub, expiresAt: new Date(exp * 1000) };
     } catch {
       // `catch` with no (error) variable: we do not need the error.
       // A bad signature, an expired or malformed token: no login.
@@ -96,10 +105,10 @@ export function requireLogin(deps: Deps): RequestHandler {
   return async (req, res, next) => {
     // The token is stored in a cookie named access_token. If the cookie is
     // missing, `check` gets undefined and gives undefined back.
-    // `string | undefined` is a union: an email, or no valid login.
-    const email = await check(readCookie(req, 'access_token'));
-    // `!email` is true when email is undefined (or empty): no valid login.
-    if (!email) {
+    // `Login | undefined` is a union: a login, or no valid login.
+    const login = await check(readCookie(req, 'access_token'));
+    // `!login` is true when login is undefined: no valid login.
+    if (!login) {
       // `next(error)` hands the error to Express's one error handler,
       // which sends the 401 JSON reply. 401 = "Unauthorized" (not logged
       // in). 'NOT_LOGGED_IN' is the machine-readable code; the last string
@@ -112,7 +121,7 @@ export function requireLogin(deps: Deps): RequestHandler {
     }
     // `res.locals` is Express's scratch space for data that lives only for
     // this one request. Later handlers read the email from it.
-    res.locals.email = email;
+    res.locals.email = login.email;
     // Success: continue to the next middleware or the route handler.
     // `next()` with no argument means "no error, carry on".
     next();
