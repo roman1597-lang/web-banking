@@ -68,11 +68,21 @@ describe('api()', () => {
     expect(paths().filter((p) => p === 'POST /api/auth/refresh')).toHaveLength(1);
   });
 
-  it('401 after a failed refresh throws SessionEnded; no endless loop', async () => {
+  it('401 after a failed refresh and its one retry throws SessionEnded; no endless loop', async () => {
     queue.push({ status: 401, body: { code: 'NOT_LOGGED_IN', message: 'x' } });
     queue.push({ status: 401, body: { code: 'INVALID_REFRESH', message: 'Log in again.' } });
+    queue.push({ status: 401, body: { code: 'NOT_LOGGED_IN', message: 'x' } });
     await expect(api('/account')).rejects.toBeInstanceOf(SessionEnded);
-    expect(paths()).toEqual(['GET /api/account', 'POST /api/auth/refresh']);
+    expect(paths()).toEqual(['GET /api/account', 'POST /api/auth/refresh', 'GET /api/account']);
+  });
+
+  it('two tabs: this tab lost the refresh, the other won, so the retry succeeds (D32)', async () => {
+    // The refresh token works once: the other tab spent it, so this refresh
+    // fails, but the winner's new cookies are in the shared jar.
+    queue.push({ status: 401, body: { code: 'NOT_LOGGED_IN', message: 'x' } });
+    queue.push({ status: 401, body: { code: 'INVALID_REFRESH', message: 'Log in again.' } });
+    queue.push({ status: 200, body: { n: 1 } });
+    await expect(api('/account')).resolves.toEqual({ n: 1 });
   });
 
   it('a 401 from /auth/login is the answer, not a reason to refresh', async () => {
