@@ -1,16 +1,20 @@
 # Sequence diagrams
 
-The API's three flows in time order (D24, D25): sign up with the passcode,
-log in with refresh and log out, and the transfer. They follow
-`docs/openapi.yaml`; when the spec changes, update them in the same PR.
+The API's four flows in time order (D24, D25): sign up with the passcode,
+log in with refresh and log out, the demo, and the transfer with its
+notice. They follow `docs/openapi.yaml` and, for the notice,
+`docs/asyncapi.yaml`; when a spec changes, update them in the same PR.
 
 - A solid arrow (`->>`) is a request; a dashed one (`-->>`) a response.
 - An `alt` block holds one branch per outcome, checked top to bottom.
 - Any step can also fail with 500 `INTERNAL_ERROR`, the spec's `default`
   response; the diagrams leave it out.
-- Limits come from the D10 table in `PROGRESS.md`. Open decisions are
-  named where they apply: D32 (token lifetimes, cancel at log-out) and D15
-  (how transactions are stored).
+- Two answers come before any route, so the diagrams leave them out too:
+  a POST whose `Origin` names another site gets 403 `FOREIGN_ORIGIN` (D7),
+  and a body that is not JSON gets 400 `VALIDATION_FAILED` (`BodyNotJson`).
+- Limits come from the D10 table in `PROGRESS.md`. Decisions are named
+  where they apply, such as D32 (token lifetimes, cancel at log-out) and
+  D15 (how transactions are stored).
 
 ## 1. Sign up and verify the passcode
 
@@ -36,12 +40,22 @@ sequenceDiagram
         else unverified account (D10)
             A->>D: replace the passcode, tied to this sign-up's password and phone (D61)
             A->>E: email the new 6-digit passcode
-            A-->>B: 200 (body: email)
+            alt the mail provider refuses the address (D128)
+                A->>D: put back what was there (D93)
+                A-->>B: 422 EMAIL_UNDELIVERABLE, nothing saved
+            else sent
+                A-->>B: 200 (body: email)
+            end
         else new email (1a)
             A->>D: create an unverified user, random balance 1,000-10,000 ILS (3b)
             A->>D: store the passcode (hashed, 5 minutes, 5 tries), tied to this sign-up's password (D61)
             A->>E: email the 6-digit passcode (2a)
-            A-->>B: 201 (body: email)
+            alt the mail provider refuses the address (D128)
+                A->>D: delete the new user and passcode (D93)
+                A-->>B: 422 EMAIL_UNDELIVERABLE, nothing saved
+            else sent
+                A-->>B: 201 (body: email)
+            end
         end
     end
 
@@ -111,6 +125,9 @@ sequenceDiagram
             else right password, email not verified
                 A-->>B: 403 EMAIL_NOT_VERIFIED
             else right password, verified (4a)
+                opt a refresh cookie came too (logged in already)
+                    A->>D: delete that refresh token's record, so it cannot outlive the new cookies
+                end
                 A-->>B: 200 (body: email), Set-Cookie access_token and refresh_token
             end
         end
@@ -141,9 +158,37 @@ sequenceDiagram
     end
 ```
 
-## 3. Transfer
+## 3. Try the demo
 
-Rows 5a-5c, 3c. Two people: the sender and the receiver.
+D125: passcodes reach only one address, so a visitor logs in to a new demo
+account instead of signing up.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant B as Browser
+    participant A as API
+    participant D as Database
+
+    B->>A: POST /auth/demo, no body
+    A->>D: count this call for the caller's IP address (every call counts)
+    alt 20 calls already in the last hour (D125)
+        A-->>B: 429 TOO_MANY_DEMOS, Retry-After
+    else under 20
+        A->>D: make demo-receiver@example.com if it is missing (it never expires)
+        A->>D: create a verified demo account, demo- and 16 hex characters, random balance (D90), no password, deleted after 24 hours
+        opt a refresh cookie came too (logged in already)
+            A->>D: delete that refresh token's record
+        end
+        A-->>B: 200 (body: email), Set-Cookie access_token and refresh_token, which ends with the account
+        Note over B: To the dashboard. A demo sends only to demo accounts (diagram 4)
+    end
+```
+
+## 4. Transfer and its notice
+
+Rows 5a-5c, 3c. Two people: the sender and the receiver. The checks run in
+the server's order: the first three before the one unit, the rest inside it.
 
 ```mermaid
 sequenceDiagram
@@ -153,34 +198,43 @@ sequenceDiagram
     participant D as Database
     participant R as Receiver's browser
 
-    S->>A: POST /transfers (toEmail, amountAgorot), access_token cookie
+    Note over A,R: The receiver's open tab holds a socket in its account's room (D131)
+    S->>A: POST /transfers (toEmail, amountAgorot), access_token cookie, Idempotency-Key K1 (D64)
     alt no valid access cookie
         A-->>S: 401 NOT_LOGGED_IN, then refresh as in diagram 2
     else a field breaks the schema: amount not a whole number of 1 or more, bad email
         A-->>S: 400 VALIDATION_FAILED, details per field
-    else valid body
-        A->>D: load the sender (from the access token) and the verified receiver by toEmail
-        alt toEmail is the sender's own (D10)
-            A-->>S: 422 SELF_TRANSFER
-        else no verified account has toEmail
-            A-->>S: 422 RECEIVER_NOT_FOUND
-        else receiver found
-            Note over A,D: One unit: every write below happens, or none does
-            A->>D: subtract amountAgorot from the sender only if the balance covers it, in one step
-            alt balance too low (5b)
-                A->>D: cancel the unit, nothing changed
-                A-->>S: 422 INSUFFICIENT_FUNDS
-            else balance covers it (5a)
-                A->>D: add amountAgorot to the receiver
-                A->>D: store the transaction (storage: D15)
-                A-->>S: 201 Transaction, amountAgorot -1050 (the sender's view)
+    else toEmail is the sender's own (D10)
+        A-->>S: 422 SELF_TRANSFER
+    else a demo sender and toEmail is not a demo account (D125)
+        A-->>S: 422 DEMO_RECEIVER_ONLY
+    else checks passed
+        Note over A,D: One unit (a transaction): every write below happens, or none does
+        A->>D: look up K1 for this sender (kept 24 hours)
+        alt K1 seen with the same body
+            A-->>S: 201 the first transfer again: no money moved, no notice
+        else K1 seen with another body
+            A-->>S: 422 IDEMPOTENCY_KEY_REUSED
+        else a new key, or none
+            A->>D: load the verified receiver by toEmail
+            alt no verified account has toEmail
+                A-->>S: 422 RECEIVER_NOT_FOUND
+            else receiver found
+                A->>D: subtract amountAgorot from the sender only if the balance covers it, in one step
+                alt balance too low (5b)
+                    A->>D: cancel the unit, nothing changed
+                    A-->>S: 422 INSUFFICIENT_FUNDS
+                else balance covers it (5a)
+                    A->>D: add to the receiver, store the transaction and K1 (storage: D15)
+                    Note over A: Only after the commit: a rolled-back try never notifies (D132)
+                    A--)R: transfer:received, amountAgorot +1050 (each party gets its own view)
+                    A-->>S: 201 Transaction, -1050 (its tabs get it as transfer:received too)
+                    R->>A: GET /account (the tab reloads on each notice)
+                    A-->>R: 200 Account, the same transaction with +1050 (5c)
+                end
             end
         end
     end
-
-    R->>A: GET /account, the receiver's access_token cookie
-    A->>D: balance and last 10 transactions, newest first
-    A-->>R: 200 Account, the same transaction with amountAgorot +1050 (5c)
 ```
 
 **Why the balance check and the subtraction are one step:** if the API
