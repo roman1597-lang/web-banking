@@ -199,11 +199,12 @@ the site's `Origin`, all through `https://web-banking-app.onrender.com`.
   request, so an open, logged-in tab keeps it awake; with every tab
   closed it sleeps, and the next page load waits about a minute (D118).
 - **A deploy closes every socket:** the old server process stops, so each
-  tab sees `disconnect` with `transport close`; Socket.IO's own retry
-  reconnects it once the new process answers, and each connect reloads
-  `GET /account` (D134), so a transfer during the gap still shows. The
-  client side is tested (`client/src/api/notices.test.ts`); a live
-  deploy has not been watched with a tab open [UNVERIFIED].
+  tab sees `disconnect` (`transport error` on polling, `transport close`
+  on WebSocket); Socket.IO's own retry reconnects it once the new process
+  answers, and each connect reloads `GET /account` (D134), so a transfer
+  during the gap still shows. Watched live on #178's deploy (2026-11-29):
+  a Node socket held through the site dropped at 05:33:37 UTC with
+  `transport error` and reconnected on its own at 05:33:40.
 - **The token's end:** the server closes each socket at its access
   token's `exp` (D133); the tab refreshes the login and reconnects.
 - **Check it again:** from `client/`,
