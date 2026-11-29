@@ -55,7 +55,17 @@ export function RequireLogin(props: {
     api<Account>('/account')
       .then((account) => live && setState({ kind: 'ready', account }))
       .catch((err: unknown) => {
-        if (live) setState({ kind: err instanceof SessionEnded ? 'out' : 'error' });
+        if (!live) return;
+        // A session that ended always shows. Any other failure of a
+        // background reload (a notice, a reconnect) keeps the page that
+        // works, such as a half-filled form; only a first load shows the error.
+        setState((prev) =>
+          err instanceof SessionEnded
+            ? { kind: 'out' }
+            : prev.kind === 'ready'
+              ? prev
+              : { kind: 'error' },
+        );
       });
     return () => {
       live = false;
@@ -67,9 +77,9 @@ export function RequireLogin(props: {
   // stops when the session ends; each notice and connect reloads (D134).
   const notices = useNotices();
   useEffect(() => {
-    if (state.kind === 'ready') notices.online();
+    if (state.kind === 'ready') notices.online(state.account.email);
     if (state.kind === 'out') notices.offline();
-  }, [state.kind, notices]);
+  }, [state, notices]);
   // The returned unsubscribe is the cleanup: a page that left stops
   // reloading.
   useEffect(() => notices.onReload(reload), [notices, reload]);

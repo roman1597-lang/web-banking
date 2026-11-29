@@ -793,3 +793,10 @@ questions an interviewer would ask about it, with the answer.
 - **"What was the bug?"** MUI's Snackbar content computes a colour from the theme's background; our themes set it to `transparent`, MUI threw, and React unmounted the whole page. The unit tests used a fake socket and never rendered the toast; only the browser test did.
 - **"Why did the local E2E need CORS on the socket?"** There the page and the API are two origins (D7), so the browser hides the polling answers unless they carry `Access-Control-Allow-Origin`. CORS only lets the page read them; `allowRequest` still refuses a foreign `Origin`.
 - **"How do you prove B's page did not reload?"** A mark is set on B's `window` before the transfer; a reload would wipe it, and the test checks it is still there.
+
+## `fix/phase7-audit`: what the phase-end audit found (2026-11-29)
+
+- **What:** the read-only audit's 11 findings, fixed or recorded: a tab that lost the refresh race kept its socket closed; Log out and unmount had no test; a new login in the same tab kept the old account's socket; a failed logout closed the socket anyway; one failed push skipped the other party's; a failed background reload replaced a working page; two wrong comments; the contract's deployed protocol.
+- **"What was the worst one?"** Two tabs: both sockets close at the same `exp`, both refresh at once, and the refresh token works once (D32). The loser's refresh fails, so its socket never came back. Fix: connect anyway; the winner's new cookie is in the shared jar, and a real logout still ends in `NOT_LOGGED_IN` with no loop.
+- **"Why did the tests miss it?"** They had one tab and a fake socket. The audit read the code against the token rules, not against the tests.
+- **"Is 'no `Origin` = no browser' true?"** No: a same-origin GET carries none, and our own polling handshake is one. A missing `Origin` must pass for that reason; a foreign page's request is cross-origin, so it always carries one.
