@@ -1,6 +1,7 @@
 // E2E (D8, D108, D110): Playwright drives Chrome against the real API on
 // an in-memory MongoDB (e2e/start-api.mjs) and the production build served
-// by `vite preview`: two origins, one site, as deployed on Render (D7).
+// by `vite preview`: two origins, one site (D7). The deployed site is one
+// origin (D126), so this run is the stricter case: CORS must work.
 // Run from client/ (twice for the done-when):  npx playwright test
 // The deployed site (D113, D118):  E2E_DEPLOYED=1 npx playwright test
 // reads real accounts from e2e/deployed.env (git-ignored by `*.env`) and

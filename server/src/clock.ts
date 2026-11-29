@@ -1,4 +1,4 @@
-// The only source of time (D81): services and, later, the JWT check read
+// The only source of time (D81): services and the JWT check read
 // clock.now(), so a test can set and move the time.
 
 // The shape of a clock: one method, now(), that returns a `Date` (JavaScript's
