@@ -19,12 +19,14 @@ import { AuthCard } from '../components/AuthCard';
 import { ErrorBanner } from '../components/ErrorBanner';
 
 /** Why the user was sent here; set by Log out and the login guard. */
-export type Notice = 'loggedOut' | 'notLoggedIn' | 'sessionEnded';
+export type Notice = 'loggedOut' | 'notLoggedIn' | 'sessionEnded' | 'demoEnded';
 
 const NOTICES = {
   loggedOut: { severity: 'info', text: 'You are logged out.' },
   notLoggedIn: { severity: 'info', text: 'You are not logged in.' },
   sessionEnded: { severity: 'warning', text: 'Log in again.' },
+  // WB-126 R11: the button below makes a new demo.
+  demoEnded: { severity: 'info', text: 'Your demo ended. Try the demo again for a new one.' },
 } as const;
 
 /** The two ways in: the form's login, or the demo button (D125). */

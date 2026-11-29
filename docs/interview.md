@@ -869,3 +869,9 @@ questions an interviewer would ask about it, with the answer.
 - **What:** five page tests (`App.test.tsx`, `RequireLogin.test.tsx`, `Transfer.test.tsx`) script a fake server. #180 added one retry after a failed refresh, and their scripts had no answer for it, so the fake said 500 and the page showed the error banner instead of "Log in again.". Each script now answers the retry with 401; no assertion changed.
 - **"How did it get merged?"** I ran the unit tests for #180, not the page tests, and CI runs only the unit tests (page tests run by hand, D109). The next client task ran them and found it.
 - **"What does it teach?"** A change to a shared helper (`api()`) reaches every caller's tests. Run the whole suite a change can reach, not the suite next to the file.
+
+## `feat/client-demo-flag`: the client reads `Account.demo`; an ended demo says so (WB-126 R18, R11, his Q1 a and Q2 a, 2026-11-29)
+
+- **What:** the Transfer page fills in the demo receiver from `account.demo`, and `isDemoEmail` (a copy of the server's email format) is gone. When a demo's session ends, Login says "Your demo ended. Try the demo again for a new one." instead of "Log in again.", from both places a session can end: Send on Transfer, and the guard's reload (`RequireLogin`).
+- **"How does the guard know it was a demo once the session is gone?"** The `out` state remembers it: `demo: prev.kind === 'ready' && prev.account.demo`. A tab opened after the demo ended never loaded the account, so it still says "Log in again."; nothing on the client can know better.
+- **"How do you prove the page reads the field?"** A planted `const demo = false` fails both demo tests.

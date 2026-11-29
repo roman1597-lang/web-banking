@@ -6,7 +6,7 @@
 import { Button, CircularProgress, Stack, TextField } from '@mui/material';
 import { type SubmitEvent, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { DEMO_RECEIVER, isDemoEmail } from '../api/demo';
+import { DEMO_RECEIVER } from '../api/demo';
 import { fieldErrors } from '../api/errors';
 import { ApiError, SessionEnded, api } from '../api/http';
 import { overMaximum, toAgorot } from '../api/money';
@@ -28,8 +28,9 @@ export function Transfer() {
   const account = useAccount();
   const navigate = useNavigate();
   // D125: a demo account may send only to the demo receiver, so its form
-  // starts (and restarts) with that email filled in.
-  const demo = isDemoEmail(account.email);
+  // starts (and restarts) with that email filled in. The server says which
+  // account is a demo (WB-126); the page never guesses from the email.
+  const demo = account.demo;
   const firstTo = demo ? DEMO_RECEIVER : '';
   const [toEmail, setToEmail] = useState(firstTo);
   const [amount, setAmount] = useState('');
@@ -52,7 +53,9 @@ export function Transfer() {
     } catch (err) {
       // The refresh failed (D32): the session is over, nothing was sent.
       if (err instanceof SessionEnded) {
-        navigate('/login', { replace: true, state: { notice: 'sessionEnded' } });
+        // A demo has no password to log in with again (WB-126 R11).
+        const notice = demo ? 'demoEnded' : 'sessionEnded';
+        navigate('/login', { replace: true, state: { notice } });
         return;
       }
       const e = err instanceof ApiError ? err : new ApiError(0, 'INTERNAL_ERROR');
