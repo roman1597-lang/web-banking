@@ -831,3 +831,10 @@ questions an interviewer would ask about it, with the answer.
 - **What:** ten files still said the site has two origins, `app.` and `api.` (D126 made it one, through the `/api/*` rewrite), or that another sign-up gets 500 (D128 made it 422 `EMAIL_UNDELIVERABLE`).
 - **"Why fix comments?"** A comment is read as truth by the next reader and by an AI that edits the file. A stale "two origins" invites CORS work the deploy no longer needs.
 - **"How do you find them?"** Grep for a decision's old words when it changes (AGENTS.md step 5). These were found by audits, which is the slow way.
+
+## `fix/demo-revoke`: "Try the demo" while logged in ends the old session (WB-126 R17, 2026-11-29)
+
+- **What:** `POST /api/auth/demo` revokes a refresh cookie sent with the call, after the per-IP limit passed (`server/src/routes/auth.ts`).
+- **"What was the risk?"** The browser's cookies were replaced, but the real user's refresh token stayed valid in the database for 7 days (D32). A copy of it, stolen earlier, kept working; logout is the only other thing that revokes one.
+- **"Why after `startDemo`?"** A refused click (429) changes nothing, so it must not log the real user out either.
+- **"Why not login too?"** One endpoint per PR (AGENTS.md): login has the same shape and gets its own row.

@@ -1,6 +1,7 @@
 // POST /api/auth/demo (spec `startDemo`, D125): the "Try the demo" button.
-// One success (the whole visit: dashboard, a transfer, no password, the
-// refresh token's 24-hour end), then 429 at the limit's edge and 403.
+// One success (the whole visit: dashboard, a transfer, no password, a
+// click while logged in, the refresh token's 24-hour end), then 429 at
+// the limit's edge and 403.
 import request = require('supertest');
 import { describe, expect, it } from '@jest/globals';
 import type { Express } from 'express';
@@ -76,6 +77,11 @@ describe('POST /api/auth/demo', () => {
       // A second click is another account: visitors never share one.
       const second = await postDemo(app);
       expect((second.body as { email: string }).email).not.toBe(email);
+      // Clicked while logged in (WB-126 R17): the new cookies replace the
+      // old ones, so the old refresh token is revoked, not left 7 days.
+      const before = cookieValue(await postDemo(app), 'refresh_token');
+      await postDemo(app).set('Cookie', `refresh_token=${before}`);
+      expectError(await postRefresh(app, before), 401, 'INVALID_REFRESH');
       // Refresh tokens end with the account (D32 would give 7 days): one
       // minute before the end a refresh works, and the rotated token keeps
       // the old end; the second visit's first token ends then too.

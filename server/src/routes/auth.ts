@@ -139,6 +139,11 @@ export function authRoutes(deps: Deps): Router {
     // would share one req.ip, so the 20 per hour would be site-wide.
     warnIfUntrustedProxy(req.get('X-Forwarded-For'), req.ip);
     const email = await startDemo(deps, demoLimit, req.ip ?? 'unknown');
+    // Clicked while logged in (WB-126): the new cookies replace the old
+    // ones, so revoke the old refresh token instead of leaving it valid
+    // for 7 days. After startDemo, so a 429 leaves the session alone.
+    const old = readCookie(req, 'refresh_token');
+    if (old) await revokeRefreshToken(deps, old);
     setLoginCookies(
       res,
       await issueLoginTokens(deps, email),
