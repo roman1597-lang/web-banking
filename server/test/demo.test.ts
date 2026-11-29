@@ -50,7 +50,7 @@ describe('POST /api/auth/demo', () => {
       const dashboard = await request(app)
         .get('/api/account')
         .set('Cookie', `access_token=${access}`);
-      expect(dashboard.body).toMatchObject({ email, transactions: [] });
+      expect(dashboard.body).toMatchObject({ email, transactions: [], demo: true });
       const balance = dashboard.body.balanceAgorot as number;
       expect(balance % 100).toBe(0);
       expect(balance).toBeGreaterThanOrEqual(100_000);
