@@ -13,6 +13,7 @@ import {
   validBody,
   verifiedApp,
 } from './helpers';
+import { cookieValue } from './session';
 
 // 15 minutes in ms; the lockout lasts this long.
 const FIFTEEN_MIN_MS = 15 * 60 * 1000;
@@ -45,6 +46,17 @@ describe('POST /api/auth/login', () => {
       // `/HttpOnly/` = a regular expression: the text must contain HttpOnly.
       for (const c of cookies) expect(c).toMatch(/HttpOnly/);
       for (const c of cookies) expect(c).toMatch(/SameSite=Lax/);
+      // Logging in again with the old cookie (WB-135): the new cookies
+      // replace it, so the old refresh token is revoked, not left 7 days.
+      const old = cookieValue(res, 'refresh_token');
+      await postLogin(app, validBody.email, validBody.password).set(
+        'Cookie',
+        `refresh_token=${old}`,
+      );
+      const reuse = await request(app)
+        .post('/api/auth/refresh')
+        .set('Cookie', `refresh_token=${old}`);
+      expectError(reuse, 401, 'INVALID_REFRESH');
     },
   );
 
