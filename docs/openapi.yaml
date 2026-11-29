@@ -381,6 +381,8 @@ paths:
           headers:
             Set-Cookie:
               $ref: '#/components/headers/ClearLoginCookies'
+        '400':
+          $ref: '#/components/responses/BodyNotJson'
         '401':
           description: No refresh cookie came with the request; already logged out
           content:
