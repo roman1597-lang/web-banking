@@ -844,3 +844,10 @@ questions an interviewer would ask about it, with the answer.
 - **What:** `POST /api/auth/login` revokes a refresh cookie sent with the call, once the password is right (`server/src/routes/auth.ts`). The same fix as the demo route, one PR per endpoint.
 - **"Why only on success?"** A wrong password must change nothing: revoking first would let anyone who can make a request with your cookies end your session with a bad password.
 - **"How is the test kept in budget?"** Two assertions folded into existing tests (1 success + 4 errors per endpoint): in the success test, a login with the old cookie, then that token's refresh gets 401; in the 401 test, a wrong password with a live cookie, then its refresh still gets 204. A planted break (the revoke moved above `logIn`) fails the second.
+
+## `docs/demo-400`, `docs/refresh-400`, `docs/logout-400`: the 400 that routes with no body still give (WB-126 R15, his Q1 a, 2026-11-29)
+
+- **What:** the spec now lists 400 `VALIDATION_FAILED` for `POST /auth/demo`, `/auth/refresh` and `/auth/logout`, one PR each (one endpoint per PR).
+- **"They read no body; why a 400?"** `app.use(express.json())` runs before every route, so a broken JSON body is refused before the route runs. The spec described the route, not the middleware in front of it.
+- **"Why document it rather than skip the parser?"** It is what the server does, in the same shape as every other 400, and one global parser beats three exceptions.
+- **"The tests passed on `main`; what do they prove?"** That the contract holds. A planted break (the parse error answering 500) fails each one.
