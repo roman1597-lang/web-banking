@@ -2,8 +2,11 @@
 // between pages keeps it. RequireLogin starts it once the account loads
 // and registers its reload; Log out (AppLayout) and a session that ended
 // stop it. The logic is in api/notices.ts; this file adds React and the
-// toast (an MUI Snackbar: a small message at the bottom that hides itself).
-import { Snackbar } from '@mui/material';
+// toast (an MUI Snackbar: a small message at the bottom that hides itself;
+// its content is an Alert, because the Snackbar's own content computes a
+// colour from the theme's background, which the themes set to
+// `transparent`: MUI throws on that, and the whole page went blank).
+import { Alert, Snackbar } from '@mui/material';
 import {
   createContext,
   type ReactNode,
@@ -74,11 +77,15 @@ export function NoticesProvider(props: { children: ReactNode }) {
       {props.children}
       <Snackbar
         open={toast !== null}
-        message={toast}
         autoHideDuration={6000}
         onClose={() => setToast(null)}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-      />
+      >
+        {/* `variant="filled"`: a solid box, readable over any page. */}
+        <Alert severity="success" variant="filled" onClose={() => setToast(null)}>
+          {toast}
+        </Alert>
+      </Snackbar>
     </NoticesContext.Provider>
   );
 }

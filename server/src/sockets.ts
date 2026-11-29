@@ -74,6 +74,11 @@ export function createSockets(deps: { config: Config; clock: Clock }): Sockets {
     // Do not serve the client library at SOCKET_PATH/socket.io.js: the
     // client bundles it from npm.
     serveClient: false,
+    // CORS for exactly APP_ORIGIN, with cookies, as the routes (D7): a
+    // page on another origin of the site (the local E2E's) may then READ
+    // the polling answers. It guards nothing: allowRequest below refuses
+    // a foreign Origin before any answer, and WebSocket has no CORS.
+    cors: { origin: [deps.config.appOrigin], credentials: true },
     // Runs on every HTTP request and WebSocket upgrade of the handshake.
     // `callback(message, success)`: success false = HTTP 403 with `message`.
     allowRequest: (req, callback) =>
