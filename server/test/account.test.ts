@@ -30,7 +30,7 @@ describe('GET /api/account', () => {
   // `it(name, async () => {...})` = one test. `async` lets it `await`.
   it(
     '200: email, phone, a D10 starting balance in whole' +
-      ' shekels, no transactions yet',
+      ' shekels, no transactions yet, not a demo',
     async () => {
       // Destructure: take `app` and `access` out of the logged-in setup.
       const { app, access } = await loggedIn();
@@ -42,6 +42,7 @@ describe('GET /api/account', () => {
         phone: validBody.phone,
         balanceAgorot: expect.any(Number),
         transactions: [],
+        demo: false, // WB-126 R18: the server says it, the client never guesses
       });
       // `as number` = the body is untyped here, so we state the type.
       const balance = res.body.balanceAgorot as number;

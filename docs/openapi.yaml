@@ -632,7 +632,7 @@ components:
           enum: [ok]
     Account:
       type: object
-      required: [email, phone, balanceAgorot, transactions]
+      required: [email, phone, balanceAgorot, transactions, demo]
       properties:
         email:
           $ref: '#/components/schemas/Email'
@@ -649,6 +649,12 @@ components:
           description: The last 10, newest first (D10)
           items:
             $ref: '#/components/schemas/Transaction'
+        demo:
+          type: boolean
+          description: |
+            True for an account `POST /auth/demo` made (D125). The client
+            reads this, never the email's shape (WB-126).
+          example: false
     Error:
       type: object
       required: [code, message]
