@@ -17,6 +17,7 @@ import { bannerText } from '../api/errors';
 import { SessionEnded, api } from '../api/http';
 import type { components } from '../api/schema';
 import { AppLayout } from '../components/AppLayout';
+import { useNotices } from './Notices';
 
 export type Account = components['schemas']['Account'];
 
@@ -62,6 +63,16 @@ export function RequireLogin(props: {
   }, [attempt]);
 
   const reload = useCallback(() => setAttempt((n) => n + 1), []);
+  // D131: the tab's notices socket starts once the account loads, and
+  // stops when the session ends; each notice and connect reloads (D134).
+  const notices = useNotices();
+  useEffect(() => {
+    if (state.kind === 'ready') notices.online();
+    if (state.kind === 'out') notices.offline();
+  }, [state.kind, notices]);
+  // The returned unsubscribe is the cleanup: a page that left stops
+  // reloading.
+  useEffect(() => notices.onReload(reload), [notices, reload]);
 
   if (state.kind === 'out')
     return (

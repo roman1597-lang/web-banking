@@ -11,6 +11,7 @@ import { Y2kAds } from '../theme/Y2kAds';
 import { Y2kBottom, Y2kTop } from '../theme/Y2kChrome';
 import { PresentedBy } from '../theme/Y2kSponsored';
 import { ErrorBanner } from './ErrorBanner';
+import { useNotices } from '../auth/Notices';
 
 export function AppLayout(props: {
   email: string | null;
@@ -21,11 +22,14 @@ export function AppLayout(props: {
   // A failed logout (500, offline): the cookies may still be valid, so the
   // page stays and says so. Going to Login would look like a done logout.
   const [failed, setFailed] = useState<ApiError | null>(null);
+  const notices = useNotices();
 
   // Row 3d: logout clears both cookies (204). A 401 means they were gone
   // already; Login says so. Anything else: a banner with Retry.
   async function logOut() {
     setFailed(null);
+    // D131: close the tab's socket first; a logged-out tab hears nothing.
+    notices.offline();
     try {
       await api('/auth/logout', { method: 'POST' });
       navigate('/login', { replace: true, state: { notice: 'loggedOut' } });

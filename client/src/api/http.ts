@@ -7,7 +7,7 @@ import type { components } from './schema';
 
 /** The API's origin, or '' for relative URLs. Read per call, so a test can
  * stub it; in a build, Vite has already replaced it with the text. */
-function apiBase(): string {
+export function apiBase(): string {
   return import.meta.env.VITE_API_BASE_URL ?? '';
 }
 
@@ -56,6 +56,12 @@ function refreshOnce(): Promise<boolean> {
       refreshing = null;
     });
   return refreshing;
+}
+
+/** POST /auth/refresh, shared with any refresh already running; true
+ * when it worked. The notices socket (D133) calls it before reconnecting. */
+export function refreshSession(): Promise<boolean> {
+  return refreshOnce();
 }
 
 /** Tests only: forget a refresh left over from another test. */
