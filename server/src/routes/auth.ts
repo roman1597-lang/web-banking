@@ -124,6 +124,11 @@ export function authRoutes(deps: Deps): Router {
     // `req.ip` = the caller's IP address (for the per-IP limit); it may be
     // undefined in theory, so `?? 'unknown'` gives a fallback.
     await logIn(deps, loginLimits, email, password, req.ip ?? 'unknown');
+    // Logged in already (WB-135): the new cookies replace the old ones, so
+    // revoke the old refresh token instead of leaving it valid for 7 days.
+    // After logIn, so a wrong password leaves the session alone.
+    const old = readCookie(req, 'refresh_token');
+    if (old) await revokeRefreshToken(deps, old);
     setLoginCookies(
       res,
       await issueLoginTokens(deps, email),
