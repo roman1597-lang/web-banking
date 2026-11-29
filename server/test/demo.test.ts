@@ -1,7 +1,7 @@
 // POST /api/auth/demo (spec `startDemo`, D125): the "Try the demo" button.
 // One success (the whole visit: dashboard, a transfer, no password, a
 // click while logged in, the refresh token's 24-hour end), then 429 at
-// the limit's edge and 403.
+// the limit's edge, 403 and 400.
 import request = require('supertest');
 import { describe, expect, it } from '@jest/globals';
 import type { Express } from 'express';
@@ -124,6 +124,16 @@ describe('POST /api/auth/demo', () => {
     expectError(res, 403, 'FOREIGN_ORIGIN');
     expect(setCookieLines(res)).toEqual([]);
     // The handler never ran: not even the receiver was made.
+    expect(await store.getAccount(RECEIVER)).toBeUndefined();
+  });
+
+  it('400 VALIDATION_FAILED for a body that is not JSON: nothing is made', async () => {
+    // No body is read, but express.json() parses one before the route
+    // (WB-126 R15), so a broken one stops the call.
+    const { app, store } = await buildApp();
+    const res = await postDemo(app).set('Content-Type', 'application/json').send('{');
+    expectError(res, 400, 'VALIDATION_FAILED');
+    expect(setCookieLines(res)).toEqual([]);
     expect(await store.getAccount(RECEIVER)).toBeUndefined();
   });
 });
