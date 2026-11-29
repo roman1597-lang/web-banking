@@ -95,11 +95,17 @@ describe('startNotices', () => {
     await settle();
     expect(s.refresh).toHaveBeenCalledTimes(1);
     expect(s.socket.connects).toBe(2);
-    // The refresh fails (the session is over): stay closed.
-    const out = started(false);
-    out.socket.fire('disconnect', 'io server disconnect');
+    // The refresh fails (another tab spent the token first, D32): connect
+    // anyway, with the cookie that tab left in the shared jar.
+    const lost = started(false);
+    lost.socket.fire('disconnect', 'io server disconnect');
     await settle();
-    expect(out.socket.connects).toBe(1);
+    expect(lost.socket.connects).toBe(2);
+    // The session really is over: refused, and no second refresh (no loop).
+    lost.socket.fire('connect_error', new Error('NOT_LOGGED_IN'));
+    await settle();
+    expect(lost.refresh).toHaveBeenCalledTimes(1);
+    expect(lost.socket.connects).toBe(2);
   });
 
   it('NOT_LOGGED_IN at the handshake: one refresh and retry, no loop', async () => {
