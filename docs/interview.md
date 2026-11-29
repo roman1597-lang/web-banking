@@ -786,3 +786,10 @@ questions an interviewer would ask about it, with the answer.
 - **"Why reload on every connect?"** Notices are not kept (D134): one sent while the tab was offline is lost, so each connect reads `GET /account`, which has it.
 - **"How does it avoid a refresh loop?"** A `NOT_LOGGED_IN` refusal refreshes once; a second refusal before any connect stops there, and the next API call ends the session.
 - **"Why no toast on the sender's tabs?"** They get the event too (the room is per account); a toast shows only for money received, and every tab reloads.
+
+## `test/two-user-e2e` (#175) and `docs/phase7-deploy`: two browsers, one live bug (2026-11-29)
+
+- **What:** a Playwright test with two browser contexts on two demo accounts: A sends, B's open dashboard shows the toast, the row and the balance within 5 s, with no reload; local and deployed, twice each. Its first run found that the first notice blanked the receiver's page.
+- **"What was the bug?"** MUI's Snackbar content computes a colour from the theme's background; our themes set it to `transparent`, MUI threw, and React unmounted the whole page. The unit tests used a fake socket and never rendered the toast; only the browser test did.
+- **"Why did the local E2E need CORS on the socket?"** There the page and the API are two origins (D7), so the browser hides the polling answers unless they carry `Access-Control-Allow-Origin`. CORS only lets the page read them; `allowRequest` still refuses a foreign `Origin`.
+- **"How do you prove B's page did not reload?"** A mark is set on B's `window` before the transfer; a reload would wipe it, and the test checks it is still there.

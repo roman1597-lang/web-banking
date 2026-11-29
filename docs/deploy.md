@@ -186,12 +186,26 @@ the site's `Origin`, all through `https://web-banking-app.onrender.com`.
 - **What it means:** the static site's rewrite forwards HTTP but not
   WebSocket, so the deployed site uses HTTP long-polling; dev (Vite's
   proxy with `ws: true`) gets WebSocket. A notice is the answer to the
-  poll already waiting, so it should still arrive at once [UNVERIFIED]
-  until the emit lands: the two-user E2E times it.
+  poll already waiting, so it still arrives at once: the two-user E2E
+  on the deploy passed twice on `8981f0c` (2026-11-29), B's toast within
+  5 s of A's "Transfer done".
 - **Why not WebSocket on the API's own name:** the login cookies belong
   to the site's host only (`onrender.com` is a public suffix, so the API's
   name is another site), and a token readable by the page would break the
   httpOnly cookies (D5). So the client never names a transport: Socket.IO
   falls back by itself.
-- **Free-tier sleep:** each poll is an HTTP request, so an open tab keeps
-  the API awake (15 minutes with none puts it to sleep).
+- **Free-tier sleep:** Render Free puts the API to sleep after 15
+  minutes with no HTTP request or WebSocket message. Each poll is an HTTP
+  request, so an open, logged-in tab keeps it awake; with every tab
+  closed it sleeps, and the next page load waits about a minute (D118).
+- **A deploy closes every socket:** the old server process stops, so each
+  tab sees `disconnect` with `transport close`; Socket.IO's own retry
+  reconnects it once the new process answers, and each connect reloads
+  `GET /account` (D134), so a transfer during the gap still shows. The
+  client side is tested (`client/src/api/notices.test.ts`); a live
+  deploy has not been watched with a tab open [UNVERIFIED].
+- **The token's end:** the server closes each socket at its access
+  token's `exp` (D133); the tab refreshes the login and reconnects.
+- **Check it again:** from `client/`,
+  `E2E_DEPLOYED=1 npx playwright test e2e/notices.spec.ts` (two demo
+  accounts, D125; 2 of the 20 demo logins per IP per hour).
