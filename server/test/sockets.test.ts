@@ -91,6 +91,14 @@ describe('Socket.IO handshake and rooms (D131)', () => {
       .set('Origin', evil);
     expect(res.status).toBe(403);
     expect(JSON.parse(res.text)).toMatchObject({ message: 'FOREIGN_ORIGIN' });
+    // APP_ORIGIN's page may read the answer, with cookies (D7: the local
+    // E2E's page and API are two origins), and never with `*`.
+    const ours = await request(s.server)
+      .get(`${SOCKET_PATH}/?EIO=4&transport=polling`)
+      .set('Origin', TEST_APP_ORIGIN);
+    expect(ours.status).toBe(200);
+    expect(ours.headers['access-control-allow-origin']).toBe(TEST_APP_ORIGIN);
+    expect(ours.headers['access-control-allow-credentials']).toBe('true');
     // A WebSocket upgrade passes no CORS check: allowRequest must refuse it.
     const ws = connect(s.url, { ...asBrowser(s.access), origin: evil }, true);
     expect(await outcome(ws)).not.toBe('connected');
