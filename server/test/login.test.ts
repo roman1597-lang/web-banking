@@ -76,6 +76,17 @@ describe('POST /api/auth/login', () => {
       expect(unknown.body).toEqual(wrong.body);
       // A failed login sets no cookies.
       expect(setCookieLines(wrong)).toEqual([]);
+      // ...and leaves a live session alone (WB-135): its token still works.
+      const ok = await postLogin(app, validBody.email, validBody.password);
+      const live = cookieValue(ok, 'refresh_token');
+      await postLogin(app, validBody.email, wrongPassword).set(
+        'Cookie',
+        `refresh_token=${live}`,
+      );
+      const still = await request(app)
+        .post('/api/auth/refresh')
+        .set('Cookie', `refresh_token=${live}`);
+      expect(still.status).toBe(204);
     },
   );
 

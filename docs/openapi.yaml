@@ -224,7 +224,9 @@ paths:
       summary: Log in with email and password
       description: |
         Rows 4a, 4b. An unknown email and a wrong password get the same
-        401, so the answer does not reveal who has an account.
+        401, so the answer does not reveal who has an account. On success,
+        a refresh cookie sent with the call (logged in already) is revoked,
+        since the new cookies replace it.
       operationId: logIn
       security: []
       requestBody:
