@@ -363,6 +363,31 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
+        /**
+         * @description A body was sent and is not JSON. Routes that read no body still
+         *     refuse one: the server parses every JSON body before the route
+         *     (WB-126). Send none.
+         */
+        BodyNotJson: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "code": "VALIDATION_FAILED",
+                 *       "message": "Some fields are invalid.",
+                 *       "details": [
+                 *         {
+                 *           "field": "body",
+                 *           "message": "Send a JSON object."
+                 *         }
+                 *       ]
+                 *     }
+                 */
+                "application/json": components["schemas"]["Error"];
+            };
+        };
         /** @description The body breaks the schema; `details` names each bad field */
         ValidationFailed: {
             headers: {
@@ -739,6 +764,7 @@ export interface operations {
                     "application/json": components["schemas"]["EmailOnly"];
                 };
             };
+            400: components["responses"]["BodyNotJson"];
             403: components["responses"]["ForeignOrigin"];
             /** @description 20 demo logins from this IP address in the last hour (D125) */
             429: {

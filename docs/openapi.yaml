@@ -314,6 +314,8 @@ paths:
                 $ref: '#/components/schemas/EmailOnly'
               example:
                 email: demo-3f2b8c1e6d4a4f7e@example.com
+        '400':
+          $ref: '#/components/responses/BodyNotJson'
         '403':
           $ref: '#/components/responses/ForeignOrigin'
         '429':
@@ -700,6 +702,21 @@ components:
           example:
             code: FOREIGN_ORIGIN
             message: This request came from another origin.
+    BodyNotJson:
+      description: |
+        A body was sent and is not JSON. Routes that read no body still
+        refuse one: the server parses every JSON body before the route
+        (WB-126). Send none.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: VALIDATION_FAILED
+            message: Some fields are invalid.
+            details:
+              - field: body
+                message: Send a JSON object.
     ValidationFailed:
       description: The body breaks the schema; `details` names each bad field
       content:
