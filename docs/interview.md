@@ -778,3 +778,11 @@ questions an interviewer would ask about it, with the answer.
 - **"What if the push fails?"** The money already moved, and each connect reloads the account (D134), so the error is logged with no address and the 201 still goes out.
 - **"How do you test that nothing was sent?"** A marker: a second, real transfer. Per-connection order means that when the marker arrives, anything sent earlier would already have come.
 - **"Why a timer per socket?"** A token is checked once, at the handshake; without the close, a socket from a stolen or logged-out session would keep getting notices.
+
+## `feat/client-notices`: the tab's notices socket, the toast and the reload (D131, D133, D134, 2026-11-29)
+
+- **What:** `api/notices.ts`, the socket logic as plain functions; `auth/Notices.tsx`, one socket per tab above the routes with an MUI Snackbar; `RequireLogin` starts it and reloads on each notice and connect; Log out closes it; the Vite proxy forwards WebSocket. 6 Vitest tests with a fake socket.
+- **"Why above the routes, not in the page?"** Each page mounts its own `RequireLogin`; a socket there would reconnect on every page change and could double up. The provider keeps one per tab.
+- **"Why reload on every connect?"** Notices are not kept (D134): one sent while the tab was offline is lost, so each connect reads `GET /account`, which has it.
+- **"How does it avoid a refresh loop?"** A `NOT_LOGGED_IN` refusal refreshes once; a second refusal before any connect stops there, and the next API call ends the session.
+- **"Why no toast on the sender's tabs?"** They get the event too (the room is per account); a toast shows only for money received, and every tab reloads.

@@ -8,6 +8,7 @@ import { Login } from './pages/Login';
 import { Transfer } from './pages/Transfer';
 import { PasscodeStep } from './pages/Passcode';
 import { SignUpStep, SignupFlow } from './pages/Registration';
+import { NoticesProvider } from './auth/Notices';
 import { ThemeModeProvider } from './theme/ThemeMode';
 
 /** The route table; exported so a page test can render it. */
@@ -56,9 +57,12 @@ export function App() {
   return (
     <ThemeModeProvider>
       <BrowserRouter>
-        <Routes>
-          {appRoutes}
-        </Routes>
+        {/* One notices socket per tab, kept across pages (D131). */}
+        <NoticesProvider>
+          <Routes>
+            {appRoutes}
+          </Routes>
+        </NoticesProvider>
       </BrowserRouter>
     </ThemeModeProvider>
   );
