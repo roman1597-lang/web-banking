@@ -28,6 +28,9 @@ export async function getAccount(deps: Deps, email: string) {
     email,
     phone: account.phone,
     balanceAgorot: account.balanceAgorot,
+    // D125: true only for a demo account; `=== true` turns a missing flag
+    // (every real account) into false.
+    demo: account.demo === true,
     // `.map` turns each stored Transfer into the shape the client sees.
     transactions: transfers.map((t) => {
       // true if this user was the sender. `===` = exact equality.

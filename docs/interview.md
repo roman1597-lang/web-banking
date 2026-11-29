@@ -857,3 +857,9 @@ questions an interviewer would ask about it, with the answer.
 - **What:** `docs/sequence-diagrams.md` gains the demo (D125), sign-up's 422 `EMAIL_UNDELIVERABLE` (D128), the transfer's `Idempotency-Key` (D64), `DEMO_RECEIVER_ONLY` and the `transfer:received` notice (D131, D132), a login's revoke of an old refresh token, and a note on the two answers before any route (403 `FOREIGN_ORIGIN`, the 400 for a body that is not JSON). `.gitignore` now says the repo goes public at phase 11 (D23; his Q2 a).
 - **"What was wrong besides the missing parts?"** The transfer showed "receiver not found" before the transaction. The server checks self-transfer and the demo rule first, then, inside the one unit, the key, the receiver and the balance. The diagram now follows the code's order.
 - **"How do you keep diagrams true?"** The file says to update them in the PR that changes the spec. Six phases of PRs skipped it, so an audit found the lag. Every `alt` branch was checked against `services/transfer.ts`, `store/mongo/transfer.ts`, `services/signup.ts` and `services/demo.ts`, and all four diagrams render with mermaid-cli.
+
+## `feat/account-demo`: the server says which account is a demo (WB-126 R18, his Q1 a, 2026-11-29)
+
+- **What:** `GET /api/account` returns `demo: true | false` (spec `Account.demo`, `server/src/services/account.ts`). Next, the client reads it instead of matching the email's shape.
+- **"What was wrong with matching the email?"** The client copied the server's format (`demo-` + 16 hex). Two copies of one rule drift with no error: a format change on the server would quietly stop the Transfer page from filling in the demo receiver.
+- **"Why `account.demo === true`?"** Real accounts have no `demo` field in the database at all; `=== true` turns that absence into `false`, so the answer is always a boolean, as the spec requires.

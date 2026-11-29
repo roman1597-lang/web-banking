@@ -326,6 +326,12 @@ export interface components {
             balanceAgorot: number;
             /** @description The last 10, newest first (D10) */
             transactions: components["schemas"]["Transaction"][];
+            /**
+             * @description True for an account `POST /auth/demo` made (D125). The client
+             *     reads this, never the email's shape (WB-126).
+             * @example false
+             */
+            demo: boolean;
         };
         Error: {
             /**
