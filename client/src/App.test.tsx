@@ -46,10 +46,12 @@ it('Dashboard -> Transfer -> Dashboard: each page asks for the account again', a
   expect(accountCalls()).toHaveLength(3);
 });
 
-// No login cookie: the account call is 401, and so is the refresh.
+// No login cookie: the account call is 401, and so is the refresh, and so
+// is the one retry after it (another tab might have refreshed, WB-134).
 const signedOut = (): Answer[] => [
   { status: 401, body: { code: 'NOT_LOGGED_IN', message: 'x' } },
   { status: 401, body: { code: 'INVALID_REFRESH', message: 'x' } },
+  { status: 401, body: { code: 'NOT_LOGGED_IN', message: 'x' } },
 ];
 
 describe('the front door', () => {

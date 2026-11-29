@@ -863,3 +863,9 @@ questions an interviewer would ask about it, with the answer.
 - **What:** `GET /api/account` returns `demo: true | false` (spec `Account.demo`, `server/src/services/account.ts`). Next, the client reads it instead of matching the email's shape.
 - **"What was wrong with matching the email?"** The client copied the server's format (`demo-` + 16 hex). Two copies of one rule drift with no error: a format change on the server would quietly stop the Transfer page from filling in the demo receiver.
 - **"Why `account.demo === true`?"** Real accounts have no `demo` field in the database at all; `=== true` turns that absence into `false`, so the answer is always a boolean, as the spec requires.
+
+## `fix/page-tests-retry`: five page tests my #180 broke (2026-11-29)
+
+- **What:** five page tests (`App.test.tsx`, `RequireLogin.test.tsx`, `Transfer.test.tsx`) script a fake server. #180 added one retry after a failed refresh, and their scripts had no answer for it, so the fake said 500 and the page showed the error banner instead of "Log in again.". Each script now answers the retry with 401; no assertion changed.
+- **"How did it get merged?"** I ran the unit tests for #180, not the page tests, and CI runs only the unit tests (page tests run by hand, D109). The next client task ran them and found it.
+- **"What does it teach?"** A change to a shared helper (`api()`) reaches every caller's tests. Run the whole suite a change can reach, not the suite next to the file.

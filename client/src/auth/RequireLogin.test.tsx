@@ -43,6 +43,8 @@ describe('RequireLogin', () => {
     fakeFetch([
       { status: 401, body: { code: 'NOT_LOGGED_IN', message: 'x' } },
       { status: 401, body: { code: 'INVALID_REFRESH', message: 'x' } },
+      // The one retry after a failed refresh (WB-134): still 401.
+      { status: 401, body: { code: 'NOT_LOGGED_IN', message: 'x' } },
     ]);
     renderAt('/dashboard', routes);
     expect(await screen.findByText('Log in again.')).toBeTruthy();
