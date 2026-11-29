@@ -17,7 +17,7 @@ D7, D112-D128 (phases 5-6 kickoffs): `docs/archive/decisions-phase5-6.md`. One r
 | 4 | Figma: 5 pages | 2026-11-22 | low |
 | 5 | Frontend (React, TS, MUI) | 2026-11-24 | core |
 | 6 | Deploy BE/FE | 2026-11-28 | core |
-| 7 | Transfer notifications (Socket.IO) | | core |
+| 7 | Transfer notifications (Socket.IO) | 2026-11-29 | core |
 | 8 | Customer-service chatbot | | core |
 | 9 | AI banking assistant (LangGraph) | | core |
 | 10 | Backend in Docker | | core |
