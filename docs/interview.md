@@ -770,3 +770,11 @@ questions an interviewer would ask about it, with the answer.
 - **"What did you find?"** Render's static-site rewrite answers a WebSocket with 502, so the deployed client stays on HTTP long-polling, about 1 s to connect. On the API's own name, WebSocket works.
 - **"Why not connect to the API's name, then?"** The cookies belong to the site's host, and `onrender.com` is a public suffix, so the API's name is another site and gets no cookie. A token the page can read would undo the httpOnly cookies (D5).
 - **"Why test it before the client existed?"** The plan's one unverified fact was whether Render's rewrite carries WebSocket; a script answers that in minutes, before UI code depends on it.
+
+## `feat/transfer-emit`: `transfer:received` after the commit, and the close at `exp` (D132, D133, 2026-11-29)
+
+- **What:** the transfer service pushes each party its signed view once the store's transaction has committed; the socket server closes each socket at its token's `exp`. 6 tests.
+- **"Why emit after the commit, not inside the transaction?"** A transaction can still abort or retry on a write conflict; a notice sent inside it could announce money that never moved, or announce it twice.
+- **"What if the push fails?"** The money already moved, and each connect reloads the account (D134), so the error is logged with no address and the 201 still goes out.
+- **"How do you test that nothing was sent?"** A marker: a second, real transfer. Per-connection order means that when the marker arrives, anything sent earlier would already have come.
+- **"Why a timer per socket?"** A token is checked once, at the handshake; without the close, a socket from a stolen or logged-out session would keep getting notices.

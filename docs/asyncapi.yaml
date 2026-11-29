@@ -64,9 +64,11 @@ operations:
       Sent after the transfer's database transaction commits, only for a
       new transfer: an `Idempotency-Key` replay (D64) sends nothing, a
       refused or rolled-back transfer sends nothing. Each party gets its
-      own view (D132): the receiver `+amountAgorot` from the sender, the
-      sender's other tabs `-amountAgorot` to the receiver. Requirement
-      5c's signed amounts, as in `GET /account`.
+      own view (D132): the receiver `+amountAgorot` from the sender, and
+      every tab of the sender, the sending one too, `-amountAgorot` to the
+      receiver (the 201 body). Requirement 5c's signed amounts, as in
+      `GET /account`. A push that fails is logged; the 201 still goes out.
+      The server closes each socket at its access token's `exp` (D133).
     messages:
       - $ref: '#/channels/account/messages/transferReceived'
 components:

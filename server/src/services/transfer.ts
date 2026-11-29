@@ -15,6 +15,8 @@ import type { Deps } from '../app';
 import { ApiError } from '../errors';
 // `Transfer` = the shape of one transfer record, defined by the store.
 import type { Transfer } from '../store/store';
+// The spec's `Transaction` shape, the one the socket event carries.
+import type { TransactionView } from '../sockets';
 import { DEMO_RECEIVER } from './demo';
 
 // The input shape: the receiver and the amount.
@@ -119,11 +121,38 @@ export async function sendMoney(
   // `!==` = not equal: anything except 'done' is a refusal.
   // `refused[result]` = look up the message for that code.
   if (result !== 'done') throw new ApiError(422, result, refused[result]);
+  // Here the store's transaction has committed: the money moved for good.
+  // Only now, and only for a new transfer (a replay returned above, a
+  // refusal threw), each party's tabs hear of it (D131, D132).
+  notifyBoth(deps, transfer);
   return senderView(transfer);
 }
 
+/** Pushes `transfer:received` to both parties, each in its own view. */
+function notifyBoth(deps: Deps, transfer: Transfer): void {
+  // The notice is extra: the money already moved, and each connect
+  // reloads the account (D134). So a failed push is logged and the 201
+  // still goes out; the client never sees a 500 for a transfer that
+  // happened.
+  try {
+    // The receiver: +amount, from the sender.
+    deps.notifier.transferReceived(transfer.toEmail, {
+      ...senderView(transfer),
+      amountAgorot: transfer.amountAgorot,
+      counterpartyEmail: transfer.fromEmail,
+    });
+    // The sender's tabs: the 201 body itself, -amount to the receiver.
+    deps.notifier.transferReceived(transfer.fromEmail, senderView(transfer));
+  } catch (error) {
+    // The error's name only: no email or amount in a server log.
+    const name = error instanceof Error ? error.name : 'unknown error';
+    console.error(`transfer:received not sent: ${name}`);
+  }
+}
+
 /** The 201 body: the sender's view of `transfer`. */
-function senderView(transfer: Transfer) {
+// `: TransactionView` = the return shape is checked against the event's.
+function senderView(transfer: Transfer): TransactionView {
   // The reply is the SENDER's view: the amount is negative.
   // `-` in front of the number flips its sign.
   // `return` hands this object back to the caller (the route).
