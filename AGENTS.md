@@ -121,9 +121,11 @@ decisions.
    each finding. Then stop, show him what the phase built
    with `/phase-report` (what was built with each check's result,
    decisions, what you got wrong, how to see it himself), and hand him the
-   phase's done-when check, the explain-back (3 questions on your diff of the auth
-   middleware, the transfer or the LangGraph graph, D42) and the quiz on
-   the phase's worksheet questions (D44). Then wait: start the next phase,
+   phase's done-when check, the explain-back (questions on your diff of
+   the auth middleware, the transfer or the LangGraph graph, D42) and the
+   quiz on the phase's worksheet questions (D44). Quiz and explain-back
+   together get the fewest questions that cover every topic the phase
+   added; never a fixed count (his rule, 2026-11-29). Then wait: start the next phase,
    its kickoff questions included, only when he says so.
 
 ## Boundaries

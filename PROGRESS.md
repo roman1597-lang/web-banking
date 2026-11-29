@@ -33,7 +33,7 @@ Run order (D77): 1, 2, 3 (4 beside it), 5 + 13, 10 + 6, 7, 8, 9, 12 + 13's lefto
 counted, 2026-11-18); per endpoint 1 success + <=4 error tests (exception, his Q1 a 2026-11-26: `POST /transfers` + D125's 2 in `demo-transfers.test.ts`); CI + gitleaks,
 a 67-line pre-push hook (D130); no test-writer or reviewer agents; 1 endpoint per
 PR, <=300 added code lines; this file <=100 lines; a 10-line card per PR (`docs/interview.md`; none owed for PRs merged before 2026-11-22, his pick);
-a phase quiz in `exports/`, sized to the phase (his ask 2026-11-19: phase 3 has 6). Replaces D38/D46 and D58.
+a phase quiz in `exports/`, sized to the phase (his ask 2026-11-19: phase 3 has 6): the fewest questions, explain-back included, that cover the phase's new topics (his rule 2026-11-29). Replaces D38/D46 and D58.
 
 **D129, D130 (2026-11-26, fix wave 9, `exports/164`): auto-picked (on his delegation, 2026-11-26).** D129 each task in its
 own scratchpad worktree; this folder stays on `main`; merges drop `--delete-branch` (D59's shared tree only for reading). D130
