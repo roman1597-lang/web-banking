@@ -112,8 +112,10 @@ describe('transfer:received after POST /api/transfers (D131, D132)', () => {
     expect((await account(app, receiverAccess)).balanceAgorot).toBe(
       before + 500,
     );
-    // Logged once, with no address in it (no email in a server log).
-    expect(log).toHaveBeenCalledTimes(1);
+    // Each party's push has its own try: both tried, each failure logged,
+    // with no address in it (no email in a server log).
+    expect(sockets.notifier.transferReceived).toHaveBeenCalledTimes(2);
+    expect(log).toHaveBeenCalledTimes(2);
     expect(JSON.stringify(log.mock.calls)).not.toContain('@');
   });
 });

@@ -21,7 +21,9 @@ import { noticeText, openSocket, startNotices } from '../api/notices';
 
 /** What pages may do with the tab's socket. */
 export interface Notices {
-  online(): void; // start it (does nothing when already started)
+  /** Start it for `email`; a running socket of another account is
+   * closed first (a new login in the same tab). */
+  online(email: string): void;
   offline(): void; // close it (Log out, session over)
   /** Call `reload` on each notice and connect; returns the unsubscribe. */
   onReload(reload: () => void): () => void;
@@ -39,24 +41,30 @@ export function useNotices(): Notices {
 export function NoticesProvider(props: { children: ReactNode }) {
   const [toast, setToast] = useState<string | null>(null);
   // `useRef` = a box that survives re-renders without causing one.
-  const running = useRef<{ stop(): void } | null>(null);
+  const running = useRef<{ stop(): void; email: string } | null>(null);
   const reloads = useRef(new Set<() => void>());
   // `useMemo(..., [])` = one object for the tab's whole life, so effects
   // that depend on it run once.
   const notices = useMemo<Notices>(() => {
     const reloadAll = () => reloads.current.forEach((reload) => reload());
     return {
-      online() {
-        // `??=` = assign only when empty: one socket per tab.
-        running.current ??= startNotices({
-          socket: openSocket(apiBase()),
-          refresh: refreshSession,
-          onNotice: (t) => {
-            const text = noticeText(t);
-            if (text) setToast(text);
-          },
-          reload: reloadAll,
-        });
+      online(email) {
+        // One socket per tab, for the account logged in now: user B
+        // logging in where A never logged out must not get A's notices.
+        if (running.current?.email === email) return;
+        running.current?.stop();
+        running.current = {
+          email,
+          ...startNotices({
+            socket: openSocket(apiBase()),
+            refresh: refreshSession,
+            onNotice: (t) => {
+              const text = noticeText(t);
+              if (text) setToast(text);
+            },
+            reload: reloadAll,
+          }),
+        };
       },
       offline() {
         running.current?.stop();

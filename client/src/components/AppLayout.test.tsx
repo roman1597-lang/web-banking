@@ -2,12 +2,24 @@
 // finding 2: a failed logout must not look like a done one.
 // Run once (D109):  npx vitest run --config vitest.pages.config.ts
 import { cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Route, useLocation } from 'react-router';
 import { AppLayout } from './AppLayout';
 import { fakeFetch, renderAt } from '../test-utils';
 
-afterEach(cleanup);
+// D131: the tab's notices socket, as a spy (`vi.hoisted` runs before the
+// mock below, which Vitest moves to the top of the file).
+const notices = vi.hoisted(() => ({
+  online: vi.fn(),
+  offline: vi.fn(),
+  onReload: vi.fn(() => () => {}),
+}));
+vi.mock('../auth/Notices', () => ({ useNotices: () => notices }));
+
+afterEach(() => {
+  cleanup();
+  notices.offline.mockClear();
+});
 
 // Shows the notice Login would get in its navigation state.
 function LoginProbe() {
@@ -39,6 +51,7 @@ describe('Log out', () => {
     expect(await screen.findByText('LOGIN loggedOut')).toBeTruthy();
     expect(calls[0]?.url).toBe('/api/auth/logout');
     expect(calls[0]?.init.method).toBe('POST');
+    expect(notices.offline).toHaveBeenCalledTimes(1); // the socket closed
   });
 
   it('401 NOT_LOGGED_IN: Login with "You are not logged in."', async () => {
@@ -60,6 +73,8 @@ describe('Log out', () => {
     expect(await screen.findByText('Something went wrong on our side.')).toBeTruthy();
     expect(screen.getByText('PAGE')).toBeTruthy();
     expect(screen.queryByText(/^LOGIN/)).toBeNull();
+    // Still logged in: the socket stays open (WB audit 2026-11-29).
+    expect(notices.offline).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(await screen.findByText('LOGIN loggedOut')).toBeTruthy();
     expect(calls).toHaveLength(2);

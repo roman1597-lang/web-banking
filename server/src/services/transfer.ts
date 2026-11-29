@@ -130,19 +130,23 @@ export async function sendMoney(
 
 /** Pushes `transfer:received` to both parties, each in its own view. */
 function notifyBoth(deps: Deps, transfer: Transfer): void {
-  // The notice is extra: the money already moved, and each connect
-  // reloads the account (D134). So a failed push is logged and the 201
-  // still goes out; the client never sees a 500 for a transfer that
-  // happened.
+  // The receiver: +amount, from the sender.
+  push(deps, transfer.toEmail, {
+    ...senderView(transfer),
+    amountAgorot: transfer.amountAgorot,
+    counterpartyEmail: transfer.fromEmail,
+  });
+  // The sender's tabs: the 201 body itself, -amount to the receiver.
+  push(deps, transfer.fromEmail, senderView(transfer));
+}
+
+/** One push. The notice is extra: the money already moved, and the next
+ * connect reloads the account (D134). So a failed push is logged and the
+ * 201 still goes out; each push has its own try, so one party's failure
+ * never costs the other its notice. */
+function push(deps: Deps, email: string, view: TransactionView): void {
   try {
-    // The receiver: +amount, from the sender.
-    deps.notifier.transferReceived(transfer.toEmail, {
-      ...senderView(transfer),
-      amountAgorot: transfer.amountAgorot,
-      counterpartyEmail: transfer.fromEmail,
-    });
-    // The sender's tabs: the 201 body itself, -amount to the receiver.
-    deps.notifier.transferReceived(transfer.fromEmail, senderView(transfer));
+    deps.notifier.transferReceived(email, view);
   } catch (error) {
     // The error's name only: no email or amount in a server log.
     const name = error instanceof Error ? error.name : 'unknown error';

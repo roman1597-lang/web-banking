@@ -55,9 +55,14 @@ export function startNotices(deps: {
   let retried = false; // one refresh per refusal, until a connect works
 
   // Refresh the login, then connect again, unless stopped meanwhile.
+  // Connect even when the refresh failed: with two tabs, both sockets
+  // close at the same `exp` and both refresh at once; the refresh token
+  // works once (D32), so one tab loses, yet the winner's new cookie is
+  // already in the browser's shared jar. If the session really is over,
+  // the handshake answers NOT_LOGGED_IN and `retried` stops there.
   async function refreshAndConnect(): Promise<void> {
-    const ok = await deps.refresh();
-    if (ok && !stopped) socket.connect();
+    await deps.refresh();
+    if (!stopped) socket.connect();
   }
 
   socket.on('transfer:received', (t) => {
@@ -71,8 +76,11 @@ export function startNotices(deps: {
     deps.reload();
   });
   socket.on('disconnect', (reason) => {
-    // Only the server's own close (D133) needs a new token.
-    if (!stopped && reason === 'io server disconnect') void refreshAndConnect();
+    // Only the server's own close (D133) needs a new token. It counts as
+    // the one refresh: a refusal right after it does not refresh again.
+    if (stopped || reason !== 'io server disconnect') return;
+    retried = true;
+    void refreshAndConnect();
   });
   socket.on('connect_error', (err) => {
     // NOT_LOGGED_IN = an expired access cookie; refresh once, never loop.

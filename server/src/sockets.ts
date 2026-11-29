@@ -79,7 +79,9 @@ export function createSockets(deps: { config: Config; clock: Clock }): Sockets {
     // the polling answers. It guards nothing: allowRequest below refuses
     // a foreign Origin before any answer, and WebSocket has no CORS.
     cors: { origin: [deps.config.appOrigin], credentials: true },
-    // Runs on every HTTP request and WebSocket upgrade of the handshake.
+    // Runs on the handshake's first request, the one with no session id
+    // yet: a polling GET or a direct WebSocket. Later polls and the upgrade
+    // carry that id, which a foreign page never gets to read.
     // `callback(message, success)`: success false = HTTP 403 with `message`.
     allowRequest: (req, callback) =>
       callback(

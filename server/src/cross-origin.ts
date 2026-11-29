@@ -44,10 +44,13 @@ export function corsFor(appOrigin: string): RequestHandler {
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 /** True when a request's Origin header may pass: absent, or exactly
- * `appOrigin`. Browsers send Origin on every POST and on every WebSocket
- * and Socket.IO handshake, so a missing one means no browser (curl,
- * Postman, a Node script): no cookies to abuse. The routes below and the
- * Socket.IO handshake (sockets.ts, D131) share this one rule. */
+ * `appOrigin`. Browsers send Origin on every cross-origin request, every
+ * POST and every WebSocket handshake; they leave it out only on a
+ * same-origin GET or HEAD, such as our own page's Socket.IO polling. So a
+ * missing one is our own page or no browser at all (curl, Postman, a Node
+ * script, which hold no victim's cookies), and a foreign page is always
+ * caught. The routes below and the Socket.IO handshake (sockets.ts, D131)
+ * share this one rule. */
 // `origin: string | undefined` = the header's text, or undefined if absent.
 export function originAllowed(
   origin: string | undefined,

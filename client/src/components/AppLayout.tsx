@@ -28,13 +28,15 @@ export function AppLayout(props: {
   // already; Login says so. Anything else: a banner with Retry.
   async function logOut() {
     setFailed(null);
-    // D131: close the tab's socket first; a logged-out tab hears nothing.
-    notices.offline();
     try {
       await api('/auth/logout', { method: 'POST' });
+      // D131: logged out, so the tab's socket closes; a logout that failed
+      // keeps it, since the page stays up with its banner.
+      notices.offline();
       navigate('/login', { replace: true, state: { notice: 'loggedOut' } });
     } catch (err) {
       if (err instanceof ApiError && err.code === 'NOT_LOGGED_IN') {
+        notices.offline(); // already logged out: close it too
         navigate('/login', { replace: true, state: { notice: 'notLoggedIn' } });
         return;
       }

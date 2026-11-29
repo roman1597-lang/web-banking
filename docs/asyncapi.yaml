@@ -21,7 +21,10 @@ info:
       then `connect()`.
     - Origin: a handshake whose `Origin` names another origin is refused
       with HTTP 403 before any session starts (CORS does not cover
-      WebSocket).
+      WebSocket). The body is Engine.IO's own JSON,
+      `{"code":4,"message":"FOREIGN_ORIGIN"}`, not the REST `Error`
+      schema. A missing `Origin` passes: our own page's same-origin
+      polling GET carries none.
     - Token end (D133): the server closes the socket when its access
       token expires; the client sees `disconnect` with the reason
       `io server disconnect`, refreshes, then calls `connect()`.
@@ -40,8 +43,11 @@ servers:
   deployed:
     host: web-banking-app.onrender.com
     pathname: /api/socket.io
-    protocol: wss
-    description: Deployed API on Render, through the site's /api rewrite (D126)
+    protocol: https
+    description: >-
+      Deployed API on Render, through the site's /api rewrite (D126).
+      HTTP long-polling only: the rewrite answers WebSocket with 502
+      (docs/deploy.md step 7).
     security:
       - $ref: '#/components/securitySchemes/accessCookie'
 channels:
