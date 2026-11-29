@@ -13,7 +13,7 @@ build/
 coverage/
 *.log
 
-# Course material stays local: this repo turns public at phase 6 (D23)
+# Course material stays local: this repo turns public at phase 11 (D23)
 banks.docx.pdf
 
 # Editor and OS files
