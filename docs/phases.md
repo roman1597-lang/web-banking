@@ -9,8 +9,9 @@ Run order (D77): 7, 8, 9, 12 + 13's leftovers, 11 (10 ran inside 6).
 
 ## Phase 7 - Socket.IO notifications
 
-In progress since its kickoff (2026-11-28): the block is in
-`../PROGRESS.md`, decisions D131-D134. The plan with its reasons:
+Done 2026-11-29 (his "looks good"); its quiz and explain-back wait
+(WB-136). Its block stays in `../PROGRESS.md` until phase 8's decisions
+move in; decisions D131-D134. The plan with its reasons:
 `git show 50fc3da:docs/phases.md`.
 
 ## Phase 8 - Customer-service chatbot
@@ -67,15 +68,22 @@ from OpenAI's and Langfuse's docs):
   CLI like `admin/add-receiver-cli.ts`, scores sent to a Langfuse
   experiment / an LLM judge (a Langfuse evaluator): reads meaning, but
   costs a call per case and can be wrong / you grade each answer by hand.
+- **K7 what the bot knows (WB-137):** ★ the bank's rules in the server's
+  system prompt: D10's limits and a short FAQ, in one server file / a
+  search index the route queries per message (RAG, retrieval-augmented
+  generation): built for many documents, more parts for one short FAQ /
+  the model's general knowledge only: it invents the bank's limits.
 
-- [ ] D18-D20 and K1-K6 decided; K2's limits join D10 in `PROGRESS.md`
+- [ ] D18-D20 and K1-K7 decided; K2's limits join D10 in `PROGRESS.md`
 - [ ] OpenAI: a project for this app, its key, and a monthly hard limit
   you choose (Project settings, Limits, Spend, "Enforce a hard limit";
   enforcement lags, so spend can pass it slightly)
 - [ ] Keys only on the server: `OPENAI_API_KEY`, `LANGFUSE_PUBLIC_KEY`,
   `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL` set by hand in Render's
   environment (`deploy.md` step 4.2: never through the Render plugin),
-  their names in `server/env.example`, checked by `config.ts`; your
+  their names in `server/env.example`, checked by `config.ts` but
+  optional even in production under K5's ★ (not D112's rule, where
+  production needs the Resend key, WB-137); your
   copies in `~/.config/web-banking/` (mode 600), like the Resend key
 - [ ] Spec first (`openapi.yaml`, lint 0): the chat path, body, limits and
   errors. Then the route, tests first (D41), 1 success + at most 4 errors
@@ -84,6 +92,9 @@ from OpenAI's and Langfuse's docs):
   new POST by itself; a new header or method joins `cross-origin.ts`'s
   lists, or the local E2E (two origins) fails while the one-origin site
   works
+- [ ] You write the done-when's 10 banking questions and the facts each
+  answer must name, before the system prompt exists (WB-137): written
+  first, they test the bot instead of copying it
 - [ ] System prompt in server code limits it to banking help; the client
   never sends a `system` or `developer` message
 - [ ] Chat panel in both themes (D111). Auto-picked (low): no new Figma
@@ -98,10 +109,13 @@ from OpenAI's and Langfuse's docs):
 **Done when:** it answers the 10 banking questions you wrote in advance
 and declines the off-topic ones (the eval run's scores in Langfuse); the
 API key exists only on the server: Render's environment and
-`server/.env`, and a `grep` of `client/dist` for it finds nothing.
+`server/.env`, and a `grep` of `client/dist` for it and for
+`LANGFUSE_SECRET_KEY`'s value finds nothing.
 
 **Watch AI for:** the Assistants API (shut down 2026-08-26; replaced by
-the Responses and Conversations APIs) or old SDK syntax; OpenAI's Evals
+the Responses and Conversations APIs) or old SDK syntax; the legacy
+`langfuse` package (3.39.2) instead of `@langfuse/client`,
+`@langfuse/tracing` and `@langfuse/otel` (6.1.1); OpenAI's Evals
 API or graders (read-only from 2026-11-30); a model being shut down
 (`gpt-5-nano`, `gpt-5-mini` 2026-12-11; `gpt-4o-mini`, `gpt-4.1-mini`
 2027-01-14); the key shipped to the browser or put in a `VITE_` variable
