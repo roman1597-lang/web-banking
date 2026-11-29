@@ -839,6 +839,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            400: components["responses"]["BodyNotJson"];
             /** @description No refresh cookie came with the request; already logged out */
             401: {
                 headers: {
