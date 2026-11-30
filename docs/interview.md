@@ -886,3 +886,11 @@ questions an interviewer would ask about it, with the answer.
 - **"Why held-out cases and planted breaks?"** A prompt tuned on its own cases scores too well. An eval that never fails on a broken prompt proves nothing.
 - **"Why no RAG?"** One short FAQ fits in the prompt. The test MongoDB (8.2.6) also refuses `$vectorSearch` (error 31082), so Jest could not test real retrieval.
 - **"Why six error tests here?"** Three caps can each refuse (D136). Testing them only in the limiter would miss a cap the route forgot to use.
+
+## `docs/later-phases`: phases 9-13 follow D135-D138 (WB-139, 2026-11-30)
+
+- **What:** phase 9 gains K5 (what a trace may hold of the account), phase 8's answer contract, a time budget that never cuts a transfer, and D138's eval rules. The public-repo step, phases 11, 12 and 13 follow the public repo, Anthropic in the eval and the 6 error tests. Phase 8 gains two SDK facts; phase 10 needs nothing.
+- **"Why is phase 8's mask not enough in phase 9?"** It hides emails and 6-digit codes. Phase 9's traces hold balances: most stay readable, and `412050` agorot would become `[code]`.
+- **"Why must a timeout never stop `sendMoney`?"** If the answer says "failed" while the commit goes through, the user may send again. A started transfer is awaited and its real result reported.
+- **"What did the mask's test find?"** The mask sees JSON text, where a new line is the characters `\n`. `\b\d{6}\b` misses a code after it, since `n` and a digit are both word characters; `(?<!\d)\d{6}(?!\d)` catches it.
+- **"Why does the public repo change phase 13?"** Its CI option keeps a password as a GitHub secret. With strangers able to open PRs, what may read that secret matters more.
