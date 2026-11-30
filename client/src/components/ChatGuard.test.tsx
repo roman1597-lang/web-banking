@@ -28,13 +28,17 @@ it.each<[string, Reply]>([
   ['is loading', new Promise(() => {})],
   ['failed to load', [500]],
 ])("after a login, while the account %s, the visitor's chat is hidden", async (_name, reply) => {
-  const { replies } = await draftOn('/login', { 'POST /auth/demo': [200, {}] });
+  const { calls, replies } = await draftOn('/login', { 'POST /auth/demo': [200, {}] });
+  const input = await box();
   replies['GET /account'] = reply;
   await click('Try the demo');
   if (Array.isArray(reply)) await screen.findByText(/Something went wrong/);
   await expect.poll(() => screen.queryByText('New here? Create an account')).toBeNull();
   expect(panelButton()).toBeNull();
   expect(screen.queryByRole('button', { name: 'Send' })).toBeNull();
+  // Chrome can leave the focus in the box for a moment as it hides.
+  fireEvent.keyDown(input, { key: 'Enter' });
+  expect(calls).not.toContain('POST /chat/visitor');
   if (!Array.isArray(reply)) return;
   // The account loads after all: its own new panel, with no visitor draft.
   replies['GET /account'] = account('a@example.com');
