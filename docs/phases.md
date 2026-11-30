@@ -112,8 +112,9 @@ from OpenAI's and Langfuse's docs):
   returns `{ kind: 'answered' | 'off_topic' | 'unknown', answer }`. The
   adapter's own unit tests: a cut-off answer gives `output_parsed: null`
   with no error -> 503; a refusal gives `null` too -> a fixed decline
-  (`off_topic`); complete but bad JSON throws a `SyntaxError`, not an
-  `APIError` -> 503
+  (`off_topic`); complete but bad
+  JSON throws a `SyntaxError`, and valid JSON in the wrong shape a
+  `ZodError`, neither an `APIError` -> 503
 - [ ] One time budget (D138) around the whole call, such as
   `AbortSignal.timeout(20_000)` with a shorter `timeout` per try and
   `maxRetries: 1`; its `APIUserAbortError` is an `APIError` -> 503. The
@@ -142,8 +143,10 @@ from OpenAI's and Langfuse's docs):
   empty and error states
 - [ ] Traces set up in `server.ts` only (auto-picked (no viable
   alternative): D81 keeps tests off the network). `LangfuseSpanProcessor`'s
-  `mask` replaces emails and 6-digit codes users type, with a unit test of
-  the mask; OpenAI still gets the text as typed (D138). The eval set (S3,
+  `mask` replaces emails and 6-digit codes users type.
+  It sees JSON text, where a line break is `\n`, so the code's pattern is
+  `(?<!\d)\d{6}(?!\d)`: `\b` misses a code on a new line. A unit test
+  covers that case; OpenAI still gets the text as typed (D138). The eval set (S3,
   auto-picked (low) 2026-11-26) runs as a Langfuse experiment
   (`langfuse.experiment.run`, SDK 6.1.1); phase 9 adds to it. Count one
   run's Langfuse units against the 50k
@@ -226,9 +229,17 @@ with `useResponsesApi: true`. Langfuse traces LangChain through
   ran with which arguments, and no transfer before the confirmation;
   plus phase 8's cases, injection ones included (D138), and new attacks
   aimed at the tools / an LLM judge on the answers (held back from
-  phase 8, D138): it misses a wrong tool call that reads well / you, by hand.
+  phase 8, D138): it misses a wrong tool call that reads well / you, by
+  hand.
+- **K5 what a trace may hold of the account** (its first account data):
+  ★ tool names and the result's shape, with amounts, balances and emails
+  replaced: a bad run can still be followed / full data for Langfuse's 30
+  days: easiest to debug, a second copy of bank data / no input or
+  output: only names, times and tokens. Phase 8's mask is not enough: it
+  leaves most amounts readable and turns a 6-digit one (`412050` agorot)
+  into `[code]`.
 
-- [ ] K1-K4 decided
+- [ ] K1-K5 decided
 - [ ] Checkpointer `MongoDBSaver`
   (`@langchain/langgraph-checkpoint-mongodb` 1.5.2) on the app's MongoDB.
   Auto-picked (no viable alternative): the spec names MongoDB; Render
@@ -247,8 +258,19 @@ with `useResponsesApi: true`. Langfuse traces LangChain through
 - [ ] The confirm step spec first in `openapi.yaml`, 1 endpoint per PR;
   graph, nodes and tools in files of at most 150 code lines (D99)
 - [ ] Conversation memory (checkpointer) survives a server restart
-- [ ] Every run traced in Langfuse (D19); the eval set grows from phase
-  8's (S3)
+- [ ] If D18 keeps one panel, the graph keeps phase 8's contract: the
+  `{ kind, answer }` shape, the caps (counted per user message; one
+  message may make several model calls, so cap those too), 503 and the
+  vote's trace id; the confirm step adds its own state to the spec
+- [ ] The time budget again: it covers several model calls now, with
+  `ChatOpenAI`'s own timeout and retries set explicitly (read its
+  defaults at the kickoff). It stops model calls, never `sendMoney`: a
+  transfer that started is awaited and its real result reported
+- [ ] Every run traced in Langfuse (D19), under K5. The eval set grows
+  from phase 8's (S3) by D138's rules: repeats (20 for a safety case, the
+  money ones included), new cases held out, planted breaks (the
+  confirmation removed; the user's id read from the chat), results added
+  to `docs/evals.md`
 - [ ] All new server code under `server/src/`: the `.dockerignore`
   allowlist and Render's build filter (`deploy.md` step 4.3) pass nothing
   else, so code elsewhere never deploys
@@ -270,7 +292,8 @@ checks; money moved before `interrupt` (that code runs again on resume);
 `interrupt` inside a bare try/catch, which swallows the pause (vendor
 docs); a `thread_id` the client sends; OpenAI's hosted remote-MCP tool
 aimed at our API (OpenAI would call the bank from outside, without the
-user's login); `MemorySaver` in production.
+user's login); `MemorySaver` in production; a timeout that reports a
+finished transfer as failed; account data in a trace beyond K5.
 
 ## Public repo, right after phase 9 (D137)
 
@@ -284,6 +307,8 @@ Its own step, moved from phase 11 (his pick, 2026-11-30).
   (`+refs/*:refs/mirror/*`), as `docs/deploy.md` step 6.5 says: the clean
   scans of 2026-11-25 and 2026-11-26 miss every later commit, phases 8-9's
   OpenAI, Anthropic and Langfuse keys included. Rotate any key it flags
+- [ ] Read the eval cases, held-out ones included, and `docs/evals.md`:
+  no user's words, no real email or name (D138)
 - [ ] Your name and LinkedIn link in the README (WB-130); the phase named
   in `.gitignore`'s first comment on this (it says phase 11; that file
   asks first, D55)
@@ -329,7 +354,9 @@ joined with a JWT, so no one can guess the room.
 - [ ] D21, K1, K2 decided
 - [ ] JaaS: an account and an API key; the private key only in Render's
   environment and a mode-600 file in `~/.config/web-banking/`, never in
-  the repo or the client (the JWT is signed on the server)
+  the repo or the client (the JWT is signed on the server). If the repo
+  is public by then (D137, WB-107), a key pushed by mistake must be
+  rotated at once
 - [ ] Sender and receiver can start a call from a transaction.
   Auto-picked (no viable alternative): only its two parties (the sheet:
   "between a person who sends the money to the person who receives")
@@ -354,16 +381,18 @@ by hand through `scripts/heavy.sh`, under the memory cap (`AGENTS.md`:
 never a bare `npx jest`); a `scripts` entry for it in
 `server/package.json` is a guarded change (D84).
 
-The suite started in phase 2 (D41) has 87 tests over every endpoint, and
+The suite started in phase 2 (D41) covers every endpoint, and
 phases 8, 9 and 11 bring their own, tests first. What is left is the
 2026-11-22 audit's list (WB-65), each at its edge (`AGENTS.md` step 3);
-where an endpoint is at D99's test cap, the assertion joins one of its
-tests:
+where an endpoint is at its test cap (D99; `POST /chat` 6, D136), the
+assertion joins one of its tests:
 
 - [ ] (3) `GET /account` returns only the last 10, newest first: row
   3b-c is ticked without a test of it (D10)
 - [ ] (4) a second sign-up of an unverified email answers 200 and resends
   the code (D10)
+- [ ] The mutation run covers phase 8's caps, adapter and mask, and phase
+  9's confirmation: each cap check removed must fail a route test (D136)
 - [ ] (21) the passcode is stored hashed (D89); both cookies are set
   `Secure` when `COOKIE_SECURE` is on (D32, D120), the refresh cookie
   with `Path=/api/auth` (only logout's clear checks it now)
@@ -375,7 +404,7 @@ a test fail.
 
 **Watch AI for:** tests that only check the status code; tests written to
 match the code's current (buggy) output; a test that calls the real
-OpenAI, Langfuse or JaaS (CI has no key, and each run costs); `npx jest`
+OpenAI, Anthropic, Langfuse or JaaS (CI has no key, and each run costs); `npx jest`
 or `npx stryker` outside `heavy.sh`, which skips the memory cap.
 
 ## Phase 13 - Frontend tests
@@ -396,7 +425,9 @@ What is left runs beside phase 12, the other test phase (auto-picked
   nothing secret, each run slower; a `.github/` change, so guarded (D84)
   / also the deployed run after each deploy: your password becomes a
   GitHub secret (D113 keeps it in a git-ignored file), and a cold start
-  (D118) adds about a minute / neither: by hand, as now.
+  (D118) adds about a minute. The repo may be public by then (D137), so
+  only on a push to `main`, never on `pull_request_target`; re-read
+  GitHub's rules on secrets and forks at the kickoff / neither: by hand, as now.
 - **K2 how the E2E's API gets fakes** (the passcode, so rows 2a, 2b-c, 6a
   and 6b leave your hand check, WB-87; phase 8's fake LLM; `start-api.mjs`
   now runs `server.ts`, so mail goes to Ethereal): ★ `start-api.mjs`
@@ -416,12 +447,15 @@ What is left runs beside phase 12, the other test phase (auto-picked
 - [ ] `errors.ts` keys `BANNER_TEXT` by the spec's error-code union, so
   a new spec code is a compile error (WB-77)
 - [ ] E2E for what phases 7-11 add to the pages, on fakes only (K2),
-  never the real OpenAI or JaaS
+  never the real OpenAI, Anthropic, Langfuse or JaaS. The fake LLM
+  returns each `kind` and a 503, so the panel's states are covered
+  (D138), and a vote's failure leaves the answer on screen
 
 **Done when:** the suite passes headless twice in a row (in CI too, if K1
 says so).
 
 **Watch AI for:** fixed waits (`page.waitForTimeout(5000)`, or the old
 plan's `cy.wait(5000)`); selectors tied to styling classes (MUI's
-`.Mui*`); an E2E that reaches the real OpenAI, Langfuse or JaaS.
+`.Mui*`); an E2E that reaches the real OpenAI, Anthropic,
+Langfuse or JaaS; a deployed-run secret that a fork's PR can read.
 
