@@ -1027,3 +1027,11 @@ questions an interviewer would ask about it, with the answer.
 - **"What did the review find?"** `LANGFUSE_TIMEOUT=5s` stopped the whole bank from starting: the library throws on it, and every test replaced the part that reads it. Emails with a backslash (`dana\@example.com`) reached Langfuse, because the pattern was written for raw JSON and this text is already parsed. Both now have tests, red first.
 - **"Which test could not fail?"** The debug-log test. It set the variable after Langfuse had read it, on import, so it passed even without the fix. One of 16 planted bugs showed it. Now the test sets the debug level itself, and all 16 are caught.
 - **"Why downgrade `@opentelemetry/api` to 1.9.1?"** OpenTelemetry core 2.x, which Langfuse needs, refuses 1.10. Forcing the install would have hidden the conflict.
+
+## `fix/mask-typed-emails`: saved chats hide emails typed with a backslash (D142, WB-143, 2026-11-30)
+
+- **What:** `maskPrivate` now hides `dana\@example.com`, all of `dana\_levi@example.com` and `CORP\dana@example.com`. Before, all or part of each could be saved. Traces already hid them (#208); now both use one pattern.
+- **"Why did it miss them?"** The old pattern stopped at a backslash, so that masking raw JSON would not break escapes such as `\n`. Nothing masks raw JSON any more: `maskJson` parses it first. In parsed text, a backslash is one that someone typed.
+- **"Why delete tests?"** They checked the JSON behaviour that was removed, and the developer approved it. Their texts stay as plain-text tests: an email in quotes, and an email or a code beside a line break.
+- **"Are old chats fixed?"** No. The mask runs when a chat is saved. No real chat is stored yet: chat answers 503 until Claude is connected.
+- **"What does it still miss?"** An email with its name in quotes, and a code typed with a space. It also hides any other 6-digit number.
