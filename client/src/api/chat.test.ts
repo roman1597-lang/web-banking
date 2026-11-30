@@ -1,7 +1,7 @@
 // The chat's pure parts: which route each asker uses, and what the panel
 // promises about a saved chat (D140, D142, D10).
 import { describe, expect, it } from 'vitest';
-import { chatNotice, chatPath } from './chat';
+import { chatNotice, chatPath, messageLength } from './chat';
 import { bannerText } from './errors';
 
 describe('chat', () => {
@@ -21,6 +21,16 @@ describe('chat', () => {
     expect(text).toContain('Claude');
     expect(text).toContain('Langfuse');
     expect(text).toContain("Don't type personal details");
+  });
+
+  it('only the visitor notice warns about a shared browser', () => {
+    expect(chatNotice('visitor')).toContain('Anyone who uses this browser');
+    expect(chatNotice('account')).not.toContain('Anyone');
+  });
+
+  it('counts a message as the server does: trimmed, an emoji as 1', () => {
+    expect(messageLength('  hi \n')).toBe(2);
+    expect(messageLength('😀'.repeat(1000))).toBe(1000);
   });
 
   it('its two errors have their own text', () => {
