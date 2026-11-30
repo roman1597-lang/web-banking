@@ -961,3 +961,12 @@ questions an interviewer would ask about it, with the answer.
 - **"Why mask inside the store?"** It is the only place that writes chats, so no future caller can forget.
 - **"What was wrong with the planned email pattern?"** In JSON text, a quoted email ends in `\"`. The pattern took the backslash too, so the JSON no longer parsed. The new one never lets a backslash join a match.
 - **"Why an `owner` key, not the thread id?"** The server works out the owner from the login or the cookie. An id sent by the browser could name someone else's chat.
+
+## `feat/post-chat-route`: POST /chat answers from the saved chat (D135, D140, D142, D143, WB-138, 2026-11-30)
+
+- **What:** a logged-in question gets one answer. The service sends the rules, the last 4 saved turns and the question to the model, then saves the question and answer. The caps are the next PR.
+- **"A chat route with no cap?"** For one PR only, and it cannot spend anything: `server.ts` passes no model, so it answers 503.
+- **"Why pass the model and its rules as one value?"** `Deps.chat` holds both or is absent, so a model can never answer without its rules, even if the key reaches Render before the prompt exists.
+- **"How do you prove no account data is sent?"** A real user with a transfer asks about their balance. The test searches everything the fake model received for the email, phone, password hash, balance, transfer amount and more, and checks first that each value exists. Planting the account, the email or the transfers makes it fail.
+- **"What does a failed call save?"** Nothing: the chat is saved only after an answer. The user gets a 503, our log gets the error's class, and neither gets the question.
+- **"Why can a valid login get a 401 here?"** The access token lasts 15 minutes and can outlive a demo account, which may still be on disk because cleanup runs late. So the code checks the account's end too.
