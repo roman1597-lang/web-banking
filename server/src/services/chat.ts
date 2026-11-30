@@ -6,56 +6,13 @@ import { createHash } from 'node:crypto';
 import type { Deps } from '../app';
 import { ApiError } from '../errors';
 import {
-  CHAT_ACCOUNT_WINDOW_MS,
-  CHAT_DAY_MS,
-  CHAT_IP_WINDOW_MS,
   CHAT_LIFETIME_MS,
   CHAT_TURNS_SENT,
-  CHATS_PER_ACCOUNT,
-  CHATS_PER_VISITOR_IP,
-  CHATS_SHARED,
-  CHATS_SITE,
   VISITOR_CHAT_LIFETIME_MS,
 } from '../limits';
 import { LlmCutOffError, type LlmReply, LlmUnavailableError } from '../llm';
-import type { Store } from '../store/store';
-import { AttemptLimiter, type Taken } from './limiter';
-
-/** The chat caps (D141). Like the login limits, they live in MongoDB
- * (D101), so a restart keeps the counts. */
-export function createChatLimits(store: Store) {
-  return {
-    account: new AttemptLimiter(
-      store,
-      'chat:account:',
-      CHATS_PER_ACCOUNT,
-      CHAT_ACCOUNT_WINDOW_MS,
-    ),
-    ip: new AttemptLimiter(
-      store,
-      'chat:ip:',
-      CHATS_PER_VISITOR_IP,
-      CHAT_IP_WINDOW_MS,
-    ),
-    shared: new AttemptLimiter(
-      store,
-      'chat:shared:',
-      CHATS_SHARED,
-      CHAT_DAY_MS,
-    ),
-    site: new AttemptLimiter(store, 'chat:site:', CHATS_SITE, CHAT_DAY_MS),
-  };
-}
-// `ReturnType<typeof f>` = the type of what f returns.
-export type ChatLimits = ReturnType<typeof createChatLimits>;
-
-/** One cap a message counts in: its limiter, its key, and what a user whose
- * message it refuses is told. */
-export interface Cap {
-  limit: AttemptLimiter;
-  key: string;
-  refusal: string;
-}
+import { type Cap, type ChatLimits, sharedCap, siteCap } from './chat-caps';
+import type { AttemptLimiter, Taken } from './limiter';
 
 /** Who asks, in the only terms the service needs. */
 export interface Asker {
@@ -119,20 +76,6 @@ export function visitorAsker(
     expiresAt: new Date(now.getTime() + VISITOR_CHAT_LIFETIME_MS),
   };
 }
-
-// `all` = one count for everyone, so the key never changes.
-const sharedCap = (limits: ChatLimits): Cap => ({
-  limit: limits.shared,
-  key: 'all',
-  refusal:
-    'The chat has reached its daily limit for demo accounts and visitors. ' +
-    'Try again later.',
-});
-const siteCap = (limits: ChatLimits): Cap => ({
-  limit: limits.site,
-  key: 'all',
-  refusal: 'The chat has reached its daily limit. Try again later.',
-});
 
 /** Counts one message in every cap, in order. A refusal or a database error
  * gives the earlier counts back, since nothing reached the model. (The count

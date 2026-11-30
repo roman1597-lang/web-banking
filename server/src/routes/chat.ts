@@ -7,12 +7,8 @@ import type { Deps } from '../app';
 import { requireLogin, viewerEmail } from '../auth';
 import { readCookie } from '../cookies';
 import { VISITOR_CHAT_LIFETIME_MS } from '../limits';
-import {
-  accountAsker,
-  answerChat,
-  createChatLimits,
-  visitorAsker,
-} from '../services/chat';
+import { accountAsker, answerChat, visitorAsker } from '../services/chat';
+import { createChatLimits } from '../services/chat-caps';
 import { warnIfUntrustedProxy } from '../trusted-proxies';
 import { ChatRequest, parseBody } from '../validation';
 

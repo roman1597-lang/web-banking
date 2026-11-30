@@ -3,7 +3,8 @@
 // service directly; the caps themselves are tested in chat.test.ts.
 import { afterEach, describe, expect, it, jest } from '@jest/globals';
 import type { Deps } from '../src/app';
-import { answerChat, type Cap, countMessage } from '../src/services/chat';
+import { answerChat, countMessage } from '../src/services/chat';
+import type { Cap } from '../src/services/chat-caps';
 import type { Taken } from '../src/services/limiter';
 import { FakeLlm } from './chat-helpers';
 
