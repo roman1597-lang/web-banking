@@ -6,6 +6,7 @@
 // `Connection` = the open link to the database.
 // `Model<T>` = Mongoose's handle for one collection of T documents.
 import { type ClientSession, type Connection, type Model, Types } from 'mongoose';
+import { MIN_TRANSFER_AGOROT } from '../../limits'; // D10
 // `newVersion` = makes a new version stamp; `Account` and `Transfer` are
 // the record shapes; `TransferOutcome` = what a transfer call can answer.
 import {
@@ -47,9 +48,15 @@ export function mongoTransfer(
       throw new Error('transfer: the sender is the receiver');
     // D4 again at the last line of defence: whole agorot, more than 0.
     // `Number.isSafeInteger` = true for whole numbers that a float holds
-    // exactly. `||` = "or". `!` = "not". `<=` = less than or equal.
-    if (!Number.isSafeInteger(t.amountAgorot) || t.amountAgorot <= 0)
-      throw new Error('transfer: the amount is not whole agorot above 0');
+    // exactly. `||` = "or". `!` = "not". `<` = less than.
+    if (
+      !Number.isSafeInteger(t.amountAgorot) ||
+      t.amountAgorot < MIN_TRANSFER_AGOROT
+    )
+      throw new Error(
+        'transfer: the amount is not whole agorot above ' +
+          `${MIN_TRANSFER_AGOROT - 1}`,
+      );
     // `connection.transaction` runs the function inside a transaction
     // and commits at its end. On a write conflict with another transfer
     // it runs the whole function again (MongoDB's `withTransaction`).

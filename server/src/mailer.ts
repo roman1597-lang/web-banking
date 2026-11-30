@@ -2,6 +2,8 @@
 // records each code; dev sends through Nodemailer's Ethereal
 // (mailer-ethereal.ts), the deployed API through Resend (mailer-resend.ts).
 
+import { PASSCODE_LIFETIME_MINUTES } from './limits';
+
 // An `interface` describes a SHAPE: which methods an object must have. It
 // has no code and vanishes at runtime. Any object with this method counts as
 // a Mailer: the real one, or a fake in tests. That is what "inject" means:
@@ -27,11 +29,13 @@ export class MailRefusedError extends Error {
 }
 
 /** The passcode mail's subject and text, shared by both real mailers
- * (Ethereal in dev, Resend deployed, D112). 5 minutes = D10's lifetime. */
+ * (Ethereal in dev, Resend deployed, D112). */
 export function passcodeMail(code: string): { subject: string; text: string } {
   return {
     subject: 'Your web banking passcode',
     // Backticks = template literal: `${code}` is replaced by its value.
-    text: `Your passcode is ${code}. It expires in 5 minutes.`,
+    text:
+      `Your passcode is ${code}. ` +
+      `It expires in ${PASSCODE_LIFETIME_MINUTES} minutes.`,
   };
 }

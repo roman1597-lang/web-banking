@@ -10,6 +10,7 @@
 import { z } from 'zod';
 // `type FieldError` inside the braces imports only the type, not runtime code.
 import { ApiError, type FieldError } from './errors';
+import { MIN_TRANSFER_AGOROT } from './limits';
 
 // Counts characters. `[...s]` spreads the string into an array of code
 // points, so an emoji counts 1 (`s.length` would count 2). `.length` of that
@@ -92,8 +93,12 @@ export const TransferRequest = z.object({
   // number, whole (no decimals: money is integer agorot), 1 or more, at most
   // the spec's 2^53 - 1 (D65): `Number.MAX_SAFE_INTEGER`, the largest whole
   // number JavaScript holds exactly.
-  // `.int()` = whole number; `.min(1)` / `.max(...)` = the range limits.
-  amountAgorot: z.number().int().min(1).max(Number.MAX_SAFE_INTEGER),
+  // `.int()` = whole number; `.min(...)` / `.max(...)` = the range limits.
+  amountAgorot: z
+    .number()
+    .int()
+    .min(MIN_TRANSFER_AGOROT)
+    .max(Number.MAX_SAFE_INTEGER),
 });
 
 /** The optional `Idempotency-Key` header of POST /transfers (D64): 1 to 255

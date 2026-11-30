@@ -5,6 +5,7 @@
 // put back the earlier one, keeping the lower try count so no try is given
 // back; once it is anything else, a newer write owns the record and stays.
 // ("Roll back" = undo a change that turned out not to be needed.)
+import { RESEND_AFTER_MS } from '../limits';
 // `type Account`, `type Store` = shapes only; `newVersion` = real function.
 import { type Account, type Store, newVersion } from '../store/store';
 import { samePending } from './passcode';
@@ -43,7 +44,7 @@ export async function rollBackUnsentCode(
   // the email stays out, since a log is no place for personal data.
   console.warn(
     `D93: the undo lost ${ROLLBACK_TRIES} races in a row; ` +
-      'the unsent code stays and a resend waits 60 s',
+      `the unsent code stays and a resend waits ${RESEND_AFTER_MS / 1000} s`,
   );
 }
 

@@ -1,0 +1,43 @@
+// The numbers of the D10 table in PROGRESS.md, in one place: the services,
+// models, validation and mailer read them here, and the chatbot's prompt
+// will be built from them, so the two state the same numbers. Not here:
+// - the chat and vote limits (D141, D142, D146): their own tasks add them;
+// - rules with no number: at most the balance, no transfer to yourself;
+// - numbers outside D10: token lifetimes (D32), password length (D52),
+//   Idempotency-Key lifetime (D64), the largest amount (D65).
+// This file imports nothing, so any file can import it.
+
+// `export const` = other files can import these named numbers.
+// Milliseconds: 1,000 in a second.
+const MINUTE_MS = 60 * 1000;
+const HOUR_MS = 60 * MINUTE_MS;
+
+// Passcode
+export const PASSCODE_LIFETIME_MINUTES = 5; // the email states it too
+export const PASSCODE_LIFETIME_MS = PASSCODE_LIFETIME_MINUTES * MINUTE_MS;
+// Also the most tries a stored sign-up may have (account-model.ts): lower
+// it, and a sign-up stored with more may fail that check on its next write.
+export const PASSCODE_TRIES = 5;
+// The same wait as a number and in words: change both together.
+export const RESEND_AFTER_MS = MINUTE_MS;
+export const RESEND_AFTER_TEXT = 'a minute';
+
+// Login: failed tries inside the sliding window, then 429
+export const LOGIN_FAILURES_PER_EMAIL = 5;
+export const LOGIN_FAILURES_PER_IP = 20;
+export const LOGIN_WINDOW_MS = 15 * MINUTE_MS;
+
+// Transfers: "more than 0, whole agorot" makes 1 agora the smallest (D4)
+export const MIN_TRANSFER_AGOROT = 1;
+
+// Starting balance: random, in whole shekels, both ends included (D90)
+export const MIN_STARTING_BALANCE_SHEKELS = 1_000;
+export const MAX_STARTING_BALANCE_SHEKELS = 10_000;
+
+// Dashboard: how many of the newest transactions it shows
+export const RECENT_TRANSACTIONS = 10;
+
+// Demo (D125): logins per IP inside the sliding window, and its lifetime
+export const DEMOS_PER_IP = 20;
+export const DEMO_WINDOW_MS = HOUR_MS;
+export const DEMO_LIFETIME_MS = 24 * HOUR_MS;

@@ -5,6 +5,7 @@
 // `mongo` = the MongoDB driver that Mongoose wraps; its error class tells
 // a duplicate-key refusal apart from a real failure.
 import { type Connection, type Model, mongo, Schema, Types } from 'mongoose';
+import { MIN_TRANSFER_AGOROT } from '../../limits';
 import type { Transfer } from '../store';
 
 /** 11000 = MongoDB's "duplicate key" error code: a unique index refused
@@ -45,7 +46,7 @@ const transferSchema = new Schema<TransferDoc>(
     amountAgorot: {
       type: Number,
       required: true,
-      min: 1,
+      min: MIN_TRANSFER_AGOROT,
       validate: { validator: Number.isSafeInteger },
     },
     createdAt: { type: Date, required: true },
