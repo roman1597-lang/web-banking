@@ -17,6 +17,7 @@ const turnSchema = new Schema<ChatTurn>(
     content: { type: String, required: true },
     kind: { type: String, enum: REPLY_KINDS },
     traceId: { type: String },
+    refused: { type: Boolean },
     at: { type: Date, required: true },
   },
   { _id: false, strict: 'throw' },
@@ -72,13 +73,16 @@ export async function mongoChats(
       if (!owner || !(expiresAt > now)) {
         throw new Error('addToChat: needs an owner and an end after now');
       }
-      const { question, answer, kind, traceId } = exchange;
+      const { question, answer, kind, traceId, refused } = exchange;
+      // On both turns or on neither, so a pair is never sent in half.
+      const mark = refused ? { refused } : {};
       // Masked here, the one place that writes a chat, so no caller can
       // save the text as it was typed.
       const asked: ChatTurn = {
         id: randomUUID(),
         role: 'user',
         content: maskPrivate(question),
+        ...mark,
         at: now,
       };
       const answered: ChatTurn = {
@@ -88,6 +92,7 @@ export async function mongoChats(
         kind,
         // The spread leaves the field out when there is no trace.
         ...(traceId ? { traceId } : {}),
+        ...mark,
         at: now,
       };
       for (let tries = 1; ; tries += 1) {

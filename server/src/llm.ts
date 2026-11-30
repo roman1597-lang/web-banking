@@ -19,7 +19,11 @@ export interface Turn {
 export interface LlmReply {
   kind: ReplyKind;
   answer: string;
-  /** Tokens billed: the eval sets its limits and the cost from these. */
+  /** The model refused the question, and `answer` is our own decline. Never
+   * send either again: the refusals would go on (D147). Absent otherwise. */
+  refused?: true;
+  /** Tokens used: the eval sets its limits and the cost from these. Those
+   * of a refusal may not be billed. */
   usage: { inputTokens: number; outputTokens: number };
   /** The call's trace (D145), set by traceLlm; absent when tracing is off.
    * Its send can still fail, so Langfuse may not have this trace. */

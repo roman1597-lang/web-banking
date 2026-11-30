@@ -86,9 +86,10 @@ export function traceLlm(llm: Llm, model: string): Llm {
       );
       try {
         const reply = await llm.answer(request);
-        const { kind, answer, usage } = reply;
+        const { kind, answer, usage, refused } = reply;
         generation.update({
-          output: { kind, answer },
+          // A refusal is a success to the API: only this shows it (D147).
+          output: { kind, answer, ...(refused ? { refused } : {}) },
           usageDetails: {
             input: usage.inputTokens,
             output: usage.outputTokens,

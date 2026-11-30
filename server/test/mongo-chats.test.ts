@@ -144,6 +144,20 @@ describe('mongo store: chats', () => {
     expect((await store.getChat(owner, T0))?.expiresAt).toEqual(later(2));
   });
 
+  it('marks a refused question and its answer, and no other (D147)', async () => {
+    const owner = 'account:refused@example.com';
+    const refused = { ...exchange(1), refused: true as const };
+    await store.addToChat(owner, refused, T0, later(1));
+    await store.addToChat(owner, exchange(2), T0, later(1));
+    const turns = (await store.getChat(owner, T0))?.turns ?? [];
+    expect(turns.map((t) => [t.content, t.refused])).toEqual([
+      ['question 1', true],
+      ['answer 1', true],
+      ['question 2', undefined],
+      ['answer 2', undefined],
+    ]);
+  });
+
   it('saves the question and the answer masked', async () => {
     const owner = 'account:mask@example.com';
     const saved = await store.addToChat(

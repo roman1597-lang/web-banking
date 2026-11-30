@@ -85,8 +85,10 @@ Langfuse traces LangChain through
   pool; Atlas's free tier allows 500 connections). Its tests use the
   in-memory replica set (D100), never Atlas
 - [ ] The first time the graph opens a thread with no checkpoint, it starts
-  from phase 8's saved turns under the same `thread_id`; then the
-  checkpointer is its memory (D142). Run offline 2026-11-30 on
+  from phase 8's saved turns, the refused ones left out (D147), under the
+  same `thread_id`; then the checkpointer is its memory (D142), and a
+  question Claude refuses there must not stay in it either, though
+  `GET /chat` still shows it (K3). Run offline 2026-11-30 on
   `MemorySaver` (nothing doubled), not on `MongoDBSaver`: a test runs it
   there, twice
 - [ ] Explains balance and recent transactions from the user's own data,
