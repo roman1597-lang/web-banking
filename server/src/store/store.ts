@@ -11,6 +11,7 @@
 // says "built in, not from npm"). randomUUID makes a random unique id.
 // `{ randomUUID }` picks one function out of the module.
 import { randomUUID } from 'node:crypto';
+import type { ReplyKind } from '../llm';
 
 /** A version token no other write has used (see Account.version). */
 // `export function` = usable from other files. `: string` = it returns text.
@@ -85,6 +86,35 @@ export interface Transfer {
   expiresAt?: Date;
 }
 
+/** One saved turn (D142), its text masked (mask.ts). */
+export interface ChatTurn {
+  id: string; // made by the server; a vote names an answer by it (D145)
+  role: 'user' | 'assistant';
+  content: string;
+  /** Answers only: what kind of answer it is (D138). */
+  kind?: ReplyKind;
+  /** Answers only: the Langfuse trace (D145), absent when tracing was off. */
+  traceId?: string;
+  at: Date;
+}
+
+/** One owner's chat (D142): turns oldest first, question then answer. */
+export interface Chat {
+  threadId: string; // made by the server
+  /** `account:<email>`, or `visitor:<SHA-256 of the cookie>`. */
+  owner: string;
+  turns: ChatTurn[];
+  expiresAt: Date;
+}
+
+/** A question and its answer, as they come in: the store masks both. */
+export interface Exchange {
+  question: string;
+  answer: string;
+  kind: ReplyKind;
+  traceId?: string;
+}
+
 // The contract the store must follow. Every
 // method returns a Promise because a real database call takes time.
 // `interface` lists method signatures only; the code lives in mongo/store.ts.
@@ -139,4 +169,17 @@ export interface Store {
     transfer: Transfer,
     idempotencyKey?: string,
   ): Promise<TransferOutcome>;
+  /** `owner`'s chat, or undefined when there is none or it has expired. */
+  getChat(owner: string, now: Date): Promise<Chat | undefined>;
+  /** In one update: adds a question and its answer, masked, to `owner`'s
+   * chat (a new one when there is none, or it has expired), keeps the
+   * newest 20 turns, and moves its end to `expiresAt` if that is later
+   * (it must be after `now`, or this throws).
+   * Returns the saved answer. */
+  addToChat(
+    owner: string,
+    exchange: Exchange,
+    now: Date,
+    expiresAt: Date,
+  ): Promise<ChatTurn>;
 }

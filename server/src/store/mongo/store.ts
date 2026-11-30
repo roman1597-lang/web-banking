@@ -4,6 +4,7 @@
 import type { Connection } from 'mongoose';
 import type { Account, Store } from '../store';
 import { accountModel } from './account-model';
+import { mongoChats } from './chat';
 import {
   isDuplicateKey,
   otherModels,
@@ -18,6 +19,7 @@ export async function createMongoStore(connection: Connection): Promise<Store> {
   const accounts = await accountModel(connection);
   const { transfers, refreshTokens, loginAttempts, idempotencyKeys } =
     await otherModels(connection);
+  const chats = await mongoChats(connection);
 
   return {
     async getAccount(email) {
@@ -117,5 +119,7 @@ export async function createMongoStore(connection: Connection): Promise<Store> {
     },
 
     transfer: mongoTransfer(connection, accounts, transfers, idempotencyKeys),
+
+    ...chats, // getChat and addToChat (chat.ts)
   };
 }
