@@ -1,9 +1,10 @@
-// Shared by the chat route tests: a fake model and the app with chat
-// switched on.
+// Shared by the chat route tests: a fake model, the app with chat switched
+// on, and a way to fill a cap without sending hundreds of messages.
 import request = require('supertest');
 import type { Express } from 'express';
 import type { Llm, LlmReply } from '../src/llm';
 import { buildApp } from './helpers';
+import { fileStore } from './mongo';
 
 export const RULES = 'Test rules: banking help only.';
 
@@ -46,4 +47,19 @@ export async function demoLogin(app: Express) {
 export function postChat(app: Express, cookie: string, message: unknown) {
   const post = request(app).post('/api/chat').send({ message });
   return cookie ? post.set('Cookie', cookie) : post;
+}
+
+/** Records `n` messages for a cap's key at `at`, as the limiter does. */
+export async function fillCap(key: string, n: number, at: Date) {
+  const { connection } = await fileStore();
+  const doc = { key, at, expiresAt: new Date(at.getTime() + 86_400_000) };
+  await connection
+    .collection('loginattempts')
+    .insertMany(Array.from({ length: n }, () => ({ ...doc })));
+}
+
+/** How many messages count for a cap's key. */
+export async function counted(key: string): Promise<number> {
+  const { connection } = await fileStore();
+  return connection.collection('loginattempts').countDocuments({ key });
 }
