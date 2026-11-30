@@ -2,16 +2,20 @@
 // its asker only as an owner key and some caps, so no account data can reach
 // the model (D135); the routes work those out.
 
+import { createHash } from 'node:crypto';
 import type { Deps } from '../app';
 import { ApiError } from '../errors';
 import {
   CHAT_ACCOUNT_WINDOW_MS,
   CHAT_DAY_MS,
+  CHAT_IP_WINDOW_MS,
   CHAT_LIFETIME_MS,
   CHAT_TURNS_SENT,
   CHATS_PER_ACCOUNT,
+  CHATS_PER_VISITOR_IP,
   CHATS_SHARED,
   CHATS_SITE,
+  VISITOR_CHAT_LIFETIME_MS,
 } from '../limits';
 import { LlmCutOffError, type LlmReply, LlmUnavailableError } from '../llm';
 import type { Store } from '../store/store';
@@ -26,6 +30,12 @@ export function createChatLimits(store: Store) {
       'chat:account:',
       CHATS_PER_ACCOUNT,
       CHAT_ACCOUNT_WINDOW_MS,
+    ),
+    ip: new AttemptLimiter(
+      store,
+      'chat:ip:',
+      CHATS_PER_VISITOR_IP,
+      CHAT_IP_WINDOW_MS,
     ),
     shared: new AttemptLimiter(
       store,
@@ -87,6 +97,29 @@ export async function accountAsker(
   };
 }
 
+/** A logged-out asker. The chat is the cookie's, stored by its SHA-256
+ * only; the cap is the IP address's, so a new cookie never resets it. */
+export function visitorAsker(
+  deps: Deps,
+  limits: ChatLimits,
+  cookie: string,
+  ip: string,
+): Asker {
+  const now = deps.clock.now();
+  const hash = createHash('sha256').update(cookie).digest('hex');
+  const own: Cap = {
+    limit: limits.ip,
+    key: ip,
+    refusal: 'Too many messages from this network. Try again later.',
+  };
+  return {
+    owner: `visitor:${hash}`,
+    now,
+    caps: [own, sharedCap(limits), siteCap(limits)],
+    expiresAt: new Date(now.getTime() + VISITOR_CHAT_LIFETIME_MS),
+  };
+}
+
 // `all` = one count for everyone, so the key never changes.
 const sharedCap = (limits: ChatLimits): Cap => ({
   limit: limits.shared,
@@ -134,7 +167,7 @@ const unavailable = () =>
   new ApiError(
     503,
     'CHAT_UNAVAILABLE',
-    'Chat is unavailable right now. Your account still works.',
+    'Chat is unavailable right now. The rest of the bank still works.',
   );
 
 /** Answers `message` and saves both. 503 when chat is off (nothing counted)
