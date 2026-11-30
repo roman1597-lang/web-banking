@@ -18,6 +18,7 @@ import { bannerText } from '../api/errors';
 import { SessionEnded, api } from '../api/http';
 import type { components } from '../api/schema';
 import { AppLayout } from '../components/AppLayout';
+import { useChatAsker } from '../components/ChatDock';
 import { useNotices } from './Notices';
 
 export type Account = components['schemas']['Account'];
@@ -74,6 +75,10 @@ export function RequireLogin(props: {
   }, [attempt]);
 
   const reload = useCallback(() => setAttempt((n) => n + 1), []);
+  // The tab's chat panel: whose chat it shows (D140). Until the account is
+  // known it is hidden: after a login, it would still be the visitor's.
+  const account = state.kind === 'ready' ? state.account : null;
+  useChatAsker(account && (account.demo ? 'demo' : 'account'), account?.email);
   // D131: the tab's notices socket starts once the account loads, and
   // stops when the session ends; each notice and connect reloads (D134).
   const notices = useNotices();
