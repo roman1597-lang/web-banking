@@ -1,22 +1,64 @@
 // The chat service (D140): one question in, one saved answer out. It knows
-// its asker only as an owner key, so no account data can reach the model
-// (D135); the routes work the owner out.
+// its asker only as an owner key and some caps, so no account data can reach
+// the model (D135); the routes work those out.
 
 import type { Deps } from '../app';
 import { ApiError } from '../errors';
-import { CHAT_LIFETIME_MS, CHAT_TURNS_SENT } from '../limits';
+import {
+  CHAT_ACCOUNT_WINDOW_MS,
+  CHAT_DAY_MS,
+  CHAT_LIFETIME_MS,
+  CHAT_TURNS_SENT,
+  CHATS_PER_ACCOUNT,
+  CHATS_SHARED,
+  CHATS_SITE,
+} from '../limits';
 import { LlmCutOffError, type LlmReply, LlmUnavailableError } from '../llm';
+import type { Store } from '../store/store';
+import { AttemptLimiter, type Taken } from './limiter';
+
+/** The chat caps (D141). Like the login limits, they live in MongoDB
+ * (D101), so a restart keeps the counts. */
+export function createChatLimits(store: Store) {
+  return {
+    account: new AttemptLimiter(
+      store,
+      'chat:account:',
+      CHATS_PER_ACCOUNT,
+      CHAT_ACCOUNT_WINDOW_MS,
+    ),
+    shared: new AttemptLimiter(
+      store,
+      'chat:shared:',
+      CHATS_SHARED,
+      CHAT_DAY_MS,
+    ),
+    site: new AttemptLimiter(store, 'chat:site:', CHATS_SITE, CHAT_DAY_MS),
+  };
+}
+// `ReturnType<typeof f>` = the type of what f returns.
+export type ChatLimits = ReturnType<typeof createChatLimits>;
+
+/** One cap a message counts in: its limiter, its key, and what a user whose
+ * message it refuses is told. */
+export interface Cap {
+  limit: AttemptLimiter;
+  key: string;
+  refusal: string;
+}
 
 /** Who asks, in the only terms the service needs. */
 export interface Asker {
   owner: string; // whose chat it is: `account:<email>`, for example
+  caps: Cap[]; // checked in this order
   expiresAt: Date; // the chat's end after this message
 }
 
 /** A logged-in asker: 401 if the account is gone or has ended. Reads the account for its
- * end only. */
+ * demo flag and its end only. */
 export async function accountAsker(
   deps: Deps,
+  limits: ChatLimits,
   email: string,
 ): Promise<Asker> {
   const account = await deps.store.getAccount(email);
@@ -27,14 +69,50 @@ export async function accountAsker(
   if (!account?.verified || ended) {
     throw new ApiError(401, 'NOT_LOGGED_IN', 'You are not logged in.');
   }
+  const own: Cap = {
+    limit: limits.account,
+    key: email,
+    refusal: 'You have sent too many messages. Try again later.',
+  };
   return {
     owner: `account:${email}`,
+    caps: [own, ...(account.demo ? [sharedCap(limits)] : []), siteCap(limits)],
     // A demo's chat ends with its account (D142). The demo receiver never
     // expires, so it gets the 7 days, as a real account does.
     expiresAt:
       account.expiresAt ??
       new Date(now.getTime() + CHAT_LIFETIME_MS),
   };
+}
+
+// `all` = one count for everyone, so the key never changes.
+const sharedCap = (limits: ChatLimits): Cap => ({
+  limit: limits.shared,
+  key: 'all',
+  refusal:
+    'The chat has reached its daily limit for demo accounts and visitors. ' +
+    'Try again later.',
+});
+const siteCap = (limits: ChatLimits): Cap => ({
+  limit: limits.site,
+  key: 'all',
+  refusal: 'The chat has reached its daily limit. Try again later.',
+});
+
+/** Counts one message in every cap, in order. A cap that refuses gives the
+ * earlier counts back, so a refused message uses up nothing. */
+async function countMessage(caps: Cap[], nowMs: number): Promise<void> {
+  const counted: { limit: AttemptLimiter; taken: Taken }[] = [];
+  for (const { limit, key, refusal } of caps) {
+    const taken = await limit.take(key, nowMs);
+    if (taken.wait > 0) {
+      for (const c of counted) await c.limit.giveBack(c.taken);
+      throw new ApiError(429, 'TOO_MANY_MESSAGES', refusal, undefined, {
+        'Retry-After': String(taken.wait),
+      });
+    }
+    counted.push({ limit, taken });
+  }
 }
 
 const unavailable = () =>
@@ -44,12 +122,13 @@ const unavailable = () =>
     'Chat is unavailable right now. Your account still works.',
   );
 
-/** Answers `message` and saves both. 503 when chat is off or the
- * model fails (nothing saved). The caps (D141) come in the next PR. */
+/** Answers `message` and saves both. 503 when chat is off (nothing counted)
+ * or the model fails (counted, nothing saved). 429 past a cap. */
 export async function answerChat(deps: Deps, asker: Asker, message: string) {
   if (!deps.chat) throw unavailable();
   const { llm, rules } = deps.chat;
   const now = deps.clock.now();
+  await countMessage(asker.caps, now.getTime());
   const chat = await deps.store.getChat(asker.owner, now);
   // Only `role` and `content`: ids, times and traces stay here. An even
   // number of turns, so the first one sent is a question.
