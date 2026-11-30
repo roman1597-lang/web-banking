@@ -179,3 +179,61 @@ components:
           type: string
           format: date-time
           description: the transfer's time; the TTL counts from it
+    DbChat:
+      type: object
+      description: |
+        One owner's chat with the bot (D142): at most one per account and one
+        per visitor. Always looked up by `owner`, never by an id from the
+        browser. A question and its answer are added in one update, after the
+        answer succeeded; a failed call saves nothing. Emails and 6-digit
+        codes are masked before they are saved.
+      x-collection: chats
+      x-indexes:
+        - '{ owner: 1 }, unique: one chat per owner'
+        - '{ expiresAt: 1 }, expireAfterSeconds 0: TTL cleanup only; reads check expiresAt too, since the cleanup runs late'
+      required: [threadId, owner, turns, expiresAt]
+      properties:
+        threadId:
+          type: string
+          format: uuid
+          description: Made by the server; a chat started after the last one expired gets a new one. Phase 9's graph continues under it
+        owner:
+          type: string
+          description: '`account:<email>`, or `visitor:<SHA-256 of the chat_visitor cookie>`, never the cookie'
+          example: 'account:dana@example.com'
+        turns:
+          type: array
+          maxItems: 20
+          description: Oldest first, question then answer; the newest 20 are kept (D142)
+          items:
+            $ref: '#/components/schemas/DbChatTurn'
+        expiresAt:
+          type: string
+          format: date-time
+          description: 7 days after the last message; 24 hours for a visitor; the account's own expiresAt for a demo account (D142)
+    DbChatTurn:
+      type: object
+      description: One question or one answer, nested in its chat.
+      required: [id, role, content, at]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Made by the server; a vote names an answer by it (D145)
+        role:
+          type: string
+          enum: [user, assistant]
+        content:
+          type: string
+          description: The text, with emails and 6-digit codes masked
+          example: 'My code is [code], is it still valid?'
+        kind:
+          type: string
+          enum: [answered, off_topic, unknown]
+          description: What kind of answer it is (D138); answers only
+        traceId:
+          type: string
+          description: The answer's Langfuse trace (D145); answers only, absent when tracing was off
+        at:
+          type: string
+          format: date-time
