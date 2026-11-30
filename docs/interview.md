@@ -183,6 +183,7 @@ questions an interviewer would ask about it, with the answer.
 - **What:** the session-log row for 2026-11-22 and a D99 note: PRs merged before today need no interview card.
 - **"What did the AI get wrong?"** Earlier phases left a too-low amount cap, an unbuilt decision (D64), a restart-breaking seed and an untested High finding (D61); this session gave a Figma step too vague to follow.
 - **"What caught them?"** Two subagents that compared the repo against its own decisions and spec, and your question.
+
 ## `chore/audit-lessons`: rules from the phase 1-4 audit; `.env` deny at any depth (2026-11-22)
 
 - **What:** five rules in AGENTS.md (edge tests per spec limit, keep coverage when cutting tests, a tick names its proof, a decision gets its task the day it is made, a phase-end audit) and `.claude/settings.json` denying `**/.env`.
@@ -218,6 +219,7 @@ questions an interviewer would ask about it, with the answer.
 - **"Why send index.html for /dashboard?"** The page doesn't exist as a file: React Router reads the URL in the browser and shows the right page. Without this fallback a reload on /dashboard is a 404.
 - **"Why keep /api out of the fallback?"** A typo in an API call must still get the JSON error the client can read, not an HTML page that fails to parse.
 - **"And with no build?"** `clientDir` stays unset and the server is API-only, as before.
+
 ## `chore/client-scaffold`: the React client's skeleton (2026-11-22)
 
 - **What:** `client/` (Vite 8, React 19, TypeScript 7, MUI 9, React Router 8), a dev proxy for `/api`, types generated from the spec (`src/api/schema.d.ts`), and CI building the client.
