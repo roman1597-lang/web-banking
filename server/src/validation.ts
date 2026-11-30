@@ -118,6 +118,9 @@ export const ChatRequest = z.object({
     .string()
     .trim()
     .min(1, 'Write a message.')
+    // `\p{Cs}` with the `u` flag = half of a surrogate pair (half an emoji)
+    // on its own: it cannot be sent as UTF-8. A whole emoji never matches.
+    .refine((s) => !/\p{Cs}/u.test(s), 'Use valid Unicode text.')
     .refine(
       (s) => chars(s) <= CHAT_MESSAGE_CHARS,
       `Use at most ${CHAT_MESSAGE_CHARS} characters.`,

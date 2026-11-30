@@ -51,11 +51,12 @@ export interface Cap {
 export interface Asker {
   owner: string; // whose chat it is: `account:<email>`, for example
   caps: Cap[]; // checked in this order
+  now: Date; // read once, before the model call: the service never rereads it
   expiresAt: Date; // the chat's end after this message
 }
 
-/** A logged-in asker: 401 if the account is gone or has ended. Reads the account for its
- * demo flag and its end only. */
+/** A logged-in asker: 401 if the account is gone or has ended. Reads the
+ * account only for its verified and demo flags and its end. */
 export async function accountAsker(
   deps: Deps,
   limits: ChatLimits,
@@ -76,6 +77,7 @@ export async function accountAsker(
   };
   return {
     owner: `account:${email}`,
+    now,
     caps: [own, ...(account.demo ? [sharedCap(limits)] : []), siteCap(limits)],
     // A demo's chat ends with its account (D142). The demo receiver never
     // expires, so it gets the 7 days, as a real account does.
@@ -99,19 +101,32 @@ const siteCap = (limits: ChatLimits): Cap => ({
   refusal: 'The chat has reached its daily limit. Try again later.',
 });
 
-/** Counts one message in every cap, in order. A cap that refuses gives the
- * earlier counts back, so a refused message uses up nothing. */
-async function countMessage(caps: Cap[], nowMs: number): Promise<void> {
+/** Counts one message in every cap, in order. A refusal or a database error
+ * gives the earlier counts back, since nothing reached the model. (The count
+ * `take` itself was adding when the database failed may stay.) */
+export async function countMessage(caps: Cap[], nowMs: number): Promise<void> {
   const counted: { limit: AttemptLimiter; taken: Taken }[] = [];
-  for (const { limit, key, refusal } of caps) {
-    const taken = await limit.take(key, nowMs);
-    if (taken.wait > 0) {
-      for (const c of counted) await c.limit.giveBack(c.taken);
-      throw new ApiError(429, 'TOO_MANY_MESSAGES', refusal, undefined, {
-        'Retry-After': String(taken.wait),
-      });
+  try {
+    for (const { limit, key, refusal } of caps) {
+      const taken = await limit.take(key, nowMs);
+      if (taken.wait > 0) {
+        throw new ApiError(429, 'TOO_MANY_MESSAGES', refusal, undefined, {
+          'Retry-After': String(taken.wait),
+        });
+      }
+      counted.push({ limit, taken });
     }
-    counted.push({ limit, taken });
+  } catch (err) {
+    // `allSettled` waits for every one, so a failed give-back stops neither
+    // the others nor the answer. Its message could name a user's key, so
+    // the log says only that it failed.
+    const results = await Promise.allSettled(
+      counted.map((c) => c.limit.giveBack(c.taken)),
+    );
+    if (results.some((r) => r.status === 'rejected')) {
+      console.error('Chat: a count could not be given back');
+    }
+    throw err;
   }
 }
 
@@ -127,9 +142,9 @@ const unavailable = () =>
 export async function answerChat(deps: Deps, asker: Asker, message: string) {
   if (!deps.chat) throw unavailable();
   const { llm, rules } = deps.chat;
-  const now = deps.clock.now();
-  await countMessage(asker.caps, now.getTime());
-  const chat = await deps.store.getChat(asker.owner, now);
+  // Read before counting: if the database fails here, nothing is counted.
+  const chat = await deps.store.getChat(asker.owner, asker.now);
+  await countMessage(asker.caps, asker.now.getTime());
   // Only `role` and `content`: ids, times and traces stay here. An even
   // number of turns, so the first one sent is a question.
   const saved = (chat?.turns ?? [])
@@ -155,7 +170,7 @@ export async function answerChat(deps: Deps, asker: Asker, message: string) {
   const turn = await deps.store.addToChat(
     asker.owner,
     { question: message, answer, kind },
-    now,
+    asker.now,
     asker.expiresAt,
   );
   return { id: turn.id, kind, answer };

@@ -113,7 +113,9 @@ export async function mongoChats(
           );
           return answered;
         } catch (error) {
-          if (!isDuplicateKey(error) || tries === TRIES) throw error;
+          if (!isDuplicateKey(error)) throw error;
+          // MongoDB's own message would put the owner's email in the log.
+          if (tries === TRIES) throw new Error('addToChat: E11000 every try');
           // Remove the chat if it has expired, then try again. The date
           // filter protects one that another request has just started.
           await chats.deleteOne({ owner, expiresAt: { $lte: now } });

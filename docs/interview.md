@@ -968,7 +968,7 @@ questions an interviewer would ask about it, with the answer.
 - **"A chat route with no cap?"** For one PR only, and it cannot spend anything: `server.ts` passes no model, so it answers 503.
 - **"Why pass the model and its rules as one value?"** `Deps.chat` holds both or is absent, so a model can never answer without its rules, even if the key reaches Render before the prompt exists.
 - **"How do you prove no account data is sent?"** A real user with a transfer asks about their balance. The test searches everything the fake model received for the email, phone, password hash, balance, transfer amount and more, and checks first that each value exists. Planting the account, the email or the transfers makes it fail.
-- **"What does a failed call save?"** Nothing: the chat is saved only after an answer. The user gets a 503, our log gets the error's class, and neither gets the question.
+- **"What does a failed call save?"** Nothing: the chat is saved only after an answer. The user gets a 503, our log gets the error's class and its safe message (an HTTP status or stop reason), and neither gets the question.
 - **"Why can a valid login get a 401 here?"** The access token lasts 15 minutes and can outlive a demo account, which may still be on disk because cleanup runs late. So the code checks the account's end too.
 
 ## `feat/chat-caps`: POST /chat's three caps (D136, D141, WB-138, 2026-11-30)
@@ -977,5 +977,5 @@ questions an interviewer would ask about it, with the answer.
 - **"Why count before the call?"** The call costs money as soon as it is sent. Counting afterwards would let many messages at once all reach the model before any count existed.
 - **"Why give earlier counts back?"** A message refused by the site's cap sent nothing, so it must not use up the user's hour. A message sent to the model always counts, even if it ends in a 503, since it may be billed.
 - **"Why check the off switch first?"** With chat off nothing is sent, so nothing is counted.
-- **"Two limits on one action: what can go wrong?"** Each cap inserts, then counts, so two messages at once can't both slip past it. At the last free place both may be refused: the safe side.
+- **"Two limits on one action: what can go wrong?"** Each cap inserts, then counts, so two messages at once can't both slip past it. So a burst bigger than the places left can have most of its messages refused: no cap is passed, but some that would fit are turned away. And a message the site's cap refuses briefly holds a place in the earlier caps.
 - **"How do you test the 500th message?"** The test writes 499 counts into the database, then sends two real messages: one answered, one refused.
