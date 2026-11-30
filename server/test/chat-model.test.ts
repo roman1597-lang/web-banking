@@ -5,6 +5,7 @@ import { LlmCutOffError, LlmUnavailableError } from '../src/llm';
 import {
   chatApp,
   counted,
+  demoCounts,
   demoLogin,
   FakeLlm,
   postChat,
@@ -20,33 +21,30 @@ afterEach(() => {
 });
 
 describe('POST /api/chat and its model', () => {
-  it('503 CHAT_UNAVAILABLE when chat is off: nothing is counted', async () => {
-    const { app } = await buildApp(); // no model and rules
-    const { cookie } = await demoLogin(app);
-    const res = await postChat(app, cookie, 'Hi');
-    expectError(res, 503, 'CHAT_UNAVAILABLE');
+  it('503 CHAT_UNAVAILABLE: off counts nothing; a failure counts', async () => {
+    const off = await buildApp(); // no model and rules
+    const { cookie } = await demoLogin(off.app);
+    const refused = await postChat(off.app, cookie, 'Hi');
+    expectError(refused, 503, 'CHAT_UNAVAILABLE');
     expect(await counted(SITE)).toBe(0);
-    // The rest of the bank works.
-    expect((await demoLogin(app)).cookie).toMatch(/^access_token=./);
-  });
-
-  it.each([
-    new LlmUnavailableError('Claude: RateLimitError 429'),
-    new LlmCutOffError('Claude: cut off at max_tokens'),
-  ])('503 when the model fails (%s): counted, not saved', async (error) => {
     const log = jest.spyOn(console, 'error').mockImplementation(() => {});
-    const { app, store, clock } = await chatApp(new FakeLlm([error]));
-    const { email, cookie } = await demoLogin(app);
-    const res = await postChat(app, cookie, 'My secret question');
-    expectError(res, 503, 'CHAT_UNAVAILABLE');
-    // The cause goes to our log, not to the user; the question to neither.
-    expect(res.text).not.toContain('Claude');
-    expect(JSON.stringify(log.mock.calls)).toContain(error.message);
-    expect(JSON.stringify(log.mock.calls)).not.toContain('secret');
-    expect(await counted(SITE)).toBe(1);
-    expect(
-      await store.getChat(`account:${email}`, clock.now()),
-    ).toBeUndefined();
+    for (const error of [
+      new LlmUnavailableError('Claude: RateLimitError 429'),
+      new LlmCutOffError('Claude: cut off at max_tokens'),
+    ]) {
+      const { app, store, clock } = await chatApp(new FakeLlm([error]));
+      const demo = await demoLogin(app);
+      const res = await postChat(app, demo.cookie, 'My secret question');
+      expectError(res, 503, 'CHAT_UNAVAILABLE');
+      // The cause goes to our log, not to the user; the question to neither.
+      expect(res.text).not.toContain('Claude');
+      expect(JSON.stringify(log.mock.calls)).toContain(error.message);
+      expect(JSON.stringify(log.mock.calls)).not.toContain('secret');
+      // It was sent, so it counts in every cap; nothing is saved.
+      expect(await demoCounts(demo.email)).toEqual([1, 1, 1]);
+      const owner = `account:${demo.email}`;
+      expect(await store.getChat(owner, clock.now())).toBeUndefined();
+    }
   });
 
   it('never sends the model account data (D135)', async () => {

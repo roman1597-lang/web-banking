@@ -43,9 +43,15 @@ export async function demoLogin(app: Express) {
   };
 }
 
-/** POST /api/chat with a login cookie ('' = logged out). */
-export function postChat(app: Express, cookie: string, message: unknown) {
-  const post = request(app).post('/api/chat').send({ message });
+/** POST /api/chat with a login cookie ('' = logged out); `extra` = more
+ * body fields, which the server must ignore. */
+export function postChat(
+  app: Express,
+  cookie: string,
+  message: unknown,
+  extra: object = {},
+) {
+  const post = request(app).post('/api/chat').send({ message, ...extra });
   return cookie ? post.set('Cookie', cookie) : post;
 }
 
@@ -56,6 +62,12 @@ export async function fillCap(key: string, n: number, at: Date) {
   await connection
     .collection('loginattempts')
     .insertMany(Array.from({ length: n }, () => ({ ...doc })));
+}
+
+/** How many messages count for a demo: its account, shared, the site. */
+export async function demoCounts(email: string): Promise<number[]> {
+  const keys = [`chat:account:${email}`, 'chat:shared:all', 'chat:site:all'];
+  return Promise.all(keys.map(counted));
 }
 
 /** How many messages count for a cap's key. */
