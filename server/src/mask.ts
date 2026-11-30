@@ -1,35 +1,30 @@
-// Hides emails and passcodes in plain chat text: in saved chats (D142), and
-// in Langfuse traces (D146), which hold JSON. maskJson parses that and masks
-// only its text values: in raw JSON, a plain number such as 105000 would
-// become `[code]`, and an escape such as `\u001b` before an email would
-// break.
+// Hides emails and passcodes in plain text: in saved chats (D142), and in
+// Langfuse traces (D146). Traces are JSON, so maskJson parses them and masks
+// only their text values: in raw JSON, a plain number such as 105000 would
+// become `[code]`, and the `\"` after an email in quotes would lose its
+// backslash, which breaks the JSON. Never give maskPrivate raw JSON.
 //
 // Known limits: it hides every run of exactly 6 digits, so `₪100000` too;
 // it misses a code typed with a space (`482 913`), since hiding that would
-// also hide amounts such as `100 000`.
+// also hide amounts such as `100 000`; it misses an email whose name is in
+// quotes (`"dana"@example.com`); and a code at the start of about 250
+// characters with no space, then an email, can keep a few of its digits.
 
-// An email. A backslash never joins a match, so the simple JSON escapes
-// `\n` and `\"` stay whole even when JSON text does come in:
-// - `(?<!\\)` = not right after a backslash, so the `n` of `\n` stays out;
-// - `[^\s"@\\]` = any character but a space, `"`, `@` or a backslash.
+// An email. `[^\s"@]` = any character but a space, `"` or `@`, so a typed
+// backslash is hidden too, as in `dana\@example.com` (Markdown).
 // `{1,254}` (an email's longest) keeps long text with no spaces fast.
 // The last part allows `@`, so in `a@b.co,c@d.org` both emails go.
-const EMAIL = /(?<!\\)[^\s"@\\]{1,254}@[^\s"@\\]{1,254}\.[^\s"\\]+/g;
+const EMAIL = /[^\s"@]{1,254}@[^\s"@]{1,254}\.[^\s"]+/g;
 
 // Exactly 6 digits, as a passcode is. `(?<!\d)` and `(?!\d)` = no digit
-// before or after. Not `\b`: in JSON text the `n` of `\n` is a letter
-// touching the code, so `\b` would miss it.
+// before or after. Not `\b`: it would miss a code that touches a letter,
+// as in `code482913`.
 const CODE = /(?<!\d)\d{6}(?!\d)/g;
 
 /** `text` with each email as `[email]` and each 6-digit code as `[code]`. */
 export function maskPrivate(text: string): string {
   return text.replace(EMAIL, '[email]').replace(CODE, '[code]');
 }
-
-// An email in text that is not JSON, where a backslash was really typed, as
-// in `dana\@example.com` (Markdown). EMAIL, above, stops at a backslash.
-// Known limit: a name in quotes (`"dana"@example.com`) is missed.
-const TYPED_EMAIL = /[^\s"@]{1,254}@[^\s"@]{1,254}\.[^\s"]+/g;
 
 /** What replaces a value maskJson cannot read. */
 const HIDDEN = '[hidden]';
@@ -42,9 +37,7 @@ export function maskJson(data: unknown): string {
   try {
     // JSON.parse calls this for each value, the innermost first.
     const parsed: unknown = JSON.parse(data, (_key, value: unknown) =>
-      typeof value === 'string'
-        ? maskPrivate(value.replace(TYPED_EMAIL, '[email]'))
-        : value,
+      typeof value === 'string' ? maskPrivate(value) : value,
     );
     // `typeof null` is 'object' too, hence the second check.
     return typeof parsed === 'object' && parsed !== null

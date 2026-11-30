@@ -18,6 +18,8 @@ describe('maskJson', () => {
     ['a Markdown email', ['dana\\@example.com'], ['[email]']],
     ['a Markdown name', ['dana\\_levi@example.com'], ['[email]']],
     ['a Windows login', ['CORP\\d@example.com'], ['[email]']],
+    // Masked as raw JSON, this would lose a backslash and no longer parse.
+    ['an email in quotes', ['say "dana@example.com"'], ['say "[email]"']],
     ['nested text', { a: [{ b: 'is 482913' }] }, { a: [{ b: 'is [code]' }] }],
   ])('%s', (_name, value, masked) => {
     expect(JSON.parse(maskJson(JSON.stringify(value)))).toEqual(masked);
