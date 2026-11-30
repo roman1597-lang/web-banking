@@ -269,6 +269,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/chat/visitor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask the bank's bot a question, logged out
+         * @description D140-D143. Like `POST /chat`, with no login: the visitor is the
+         *     `chat_visitor` cookie, which the server makes (32 random bytes)
+         *     and stores only as a SHA-256. Each answered message renews it for
+         *     24 hours; no cookie, or a value the server could not have made,
+         *     starts a new chat. A message counts (D10) for the caller's IP
+         *     address, so a new cookie never resets that cap, then in the cap
+         *     visitors and demo accounts share, then for the whole site. Login
+         *     cookies are ignored, and a visitor's chat never joins an account.
+         */
+        post: operations["sendVisitorChatMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -524,7 +551,7 @@ export interface components {
                 /**
                  * @example {
                  *       "code": "CHAT_UNAVAILABLE",
-                 *       "message": "Chat is unavailable right now. Your account still works."
+                 *       "message": "Chat is unavailable right now. The rest of the bank still works."
                  *     }
                  */
                 "application/json": components["schemas"]["Error"];
@@ -549,6 +576,8 @@ export interface components {
     parameters: never;
     requestBodies: never;
     headers: {
+        /** @description Sets or renews `chat_visitor` for 24 hours (httpOnly, SameSite=Lax, path `/api/chat/visitor`) */
+        SetVisitorCookie: string;
         /** @description Sets `access_token` and `refresh_token` (httpOnly, SameSite=Lax; lifetimes per D32) */
         SetLoginCookies: string;
         /** @description Sets a new `access_token`; also a new `refresh_token` if D32 rotates it */
@@ -1048,6 +1077,36 @@ export interface operations {
             };
             400: components["responses"]["ValidationFailed"];
             401: components["responses"]["NotLoggedIn"];
+            403: components["responses"]["ForeignOrigin"];
+            429: components["responses"]["TooManyMessages"];
+            503: components["responses"]["ChatUnavailable"];
+            default: components["responses"]["Unexpected"];
+        };
+    };
+    sendVisitorChatMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatRequest"];
+            };
+        };
+        responses: {
+            /** @description The whole answer; `kind` says what kind it is */
+            200: {
+                headers: {
+                    "Set-Cookie": components["headers"]["SetVisitorCookie"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatAnswer"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
             403: components["responses"]["ForeignOrigin"];
             429: components["responses"]["TooManyMessages"];
             503: components["responses"]["ChatUnavailable"];

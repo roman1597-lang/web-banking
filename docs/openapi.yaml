@@ -539,6 +539,49 @@ paths:
           $ref: '#/components/responses/ChatUnavailable'
         default:
           $ref: '#/components/responses/Unexpected'
+  /chat/visitor:
+    post:
+      tags: [Chat]
+      summary: Ask the bank's bot a question, logged out
+      description: |
+        D140-D143. Like `POST /chat`, with no login: the visitor is the
+        `chat_visitor` cookie, which the server makes (32 random bytes)
+        and stores only as a SHA-256. Each answered message renews it for
+        24 hours; no cookie, or a value the server could not have made,
+        starts a new chat. A message counts (D10) for the caller's IP
+        address, so a new cookie never resets that cap, then in the cap
+        visitors and demo accounts share, then for the whole site. Login
+        cookies are ignored, and a visitor's chat never joins an account.
+      operationId: sendVisitorChatMessage
+      security:
+        - {}
+        - visitorCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatRequest'
+      responses:
+        '200':
+          description: The whole answer; `kind` says what kind it is
+          headers:
+            Set-Cookie:
+              $ref: '#/components/headers/SetVisitorCookie'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatAnswer'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '403':
+          $ref: '#/components/responses/ForeignOrigin'
+        '429':
+          $ref: '#/components/responses/TooManyMessages'
+        '503':
+          $ref: '#/components/responses/ChatUnavailable'
+        default:
+          $ref: '#/components/responses/Unexpected'
 components:
   securitySchemes:
     accessCookie:
@@ -551,7 +594,16 @@ components:
       in: cookie
       name: refresh_token
       description: Longer-lived refresh token in an httpOnly, SameSite=Lax cookie (D5)
+    visitorCookie:
+      type: apiKey
+      in: cookie
+      name: chat_visitor
+      description: A logged-out visitor's chat, in an httpOnly, SameSite=Lax cookie sent only to `/api/chat/visitor` (D142)
   headers:
+    SetVisitorCookie:
+      description: Sets or renews `chat_visitor` for 24 hours (httpOnly, SameSite=Lax, path `/api/chat/visitor`)
+      schema:
+        type: string
     SetLoginCookies:
       description: Sets `access_token` and `refresh_token` (httpOnly, SameSite=Lax; lifetimes per D32)
       schema:
@@ -851,7 +903,7 @@ components:
             $ref: '#/components/schemas/Error'
           example:
             code: CHAT_UNAVAILABLE
-            message: Chat is unavailable right now. Your account still works.
+            message: Chat is unavailable right now. The rest of the bank still works.
     Unexpected:
       description: A server bug (500); the body never shows internals
       content:

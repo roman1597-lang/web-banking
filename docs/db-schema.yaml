@@ -145,7 +145,7 @@ components:
       properties:
         key:
           type: string
-          description: '`email:<address>`, `ip:<address>`, `demo:<address>`, `chat:account:<email>`, `chat:shared:all` or `chat:site:all`'
+          description: '`email:<address>`, `ip:<address>`, `demo:<address>`, `chat:account:<email>`, `chat:ip:<address>`, `chat:shared:all` or `chat:site:all`'
           example: 'email:dana@example.com'
         at:
           type: string
@@ -153,7 +153,7 @@ components:
         expiresAt:
           type: string
           format: date-time
-          description: 'at + the window (15 minutes; 1 hour for `demo:` and `chat:account:`; 24 hours for `chat:shared:` and `chat:site:`)'
+          description: 'at + the window (15 minutes; 1 hour for `demo:`, `chat:account:` and `chat:ip:`; 24 hours for `chat:shared:` and `chat:site:`)'
     DbIdempotencyKey:
       type: object
       description: |
