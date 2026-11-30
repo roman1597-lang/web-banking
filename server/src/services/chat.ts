@@ -138,9 +138,9 @@ export async function answerChat(deps: Deps, asker: Asker, message: string) {
   // Read before counting: if the database fails here, nothing is counted.
   const chat = await deps.store.getChat(asker.owner, asker.now);
   await countMessage(asker.caps, asker.now.getTime());
-  // Only `role` and `content`: ids, times and traces stay here. Refused
-  // turns go first (D147), so they take none of the places. An even number
-  // of turns, so the first one sent is a question.
+  // Only `role` and `content`: ids, times and traces stay here. The
+  // refused turns are dropped before the slice (D147), so they take none of
+  // its places. An even number of turns, so the first one sent is a question.
   const saved = (chat?.turns ?? [])
     .filter((turn) => !turn.refused)
     .slice(-CHAT_TURNS_SENT)

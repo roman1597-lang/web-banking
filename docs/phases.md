@@ -87,9 +87,9 @@ Langfuse traces LangChain through
 - [ ] The first time the graph opens a thread with no checkpoint, it starts
   from phase 8's saved turns, the refused ones left out (D147), under the
   same `thread_id`; then the checkpointer is its memory (D142), and a
-  question Claude refuses there must not stay in it either. Run offline 2026-11-30 on
-  `MemorySaver` (nothing doubled), not on `MongoDBSaver`: a test runs it
-  there, twice
+  question Claude refuses there must not stay in it either. Run offline
+  2026-11-30 on `MemorySaver` (nothing doubled), not on `MongoDBSaver`: a
+  test runs it there, twice
 - [ ] Explains balance and recent transactions from the user's own data,
   the first account data Claude gets (D135 ends with phase 8): other
   people's emails masked, with a test of what the fake model received,
