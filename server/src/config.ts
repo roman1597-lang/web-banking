@@ -6,6 +6,8 @@
 // is the file path, relative to this file (`./` = same folder).
 // `Email` is a Zod schema (see validation.ts); here it checks the seed emails.
 import { Email } from './validation';
+// The chatbot's settings: all optional, so they live apart (D143).
+import { loadChat, type ChatSettings } from './config-chat';
 // `import type` = only the type, erased when compiled.
 import type { PasswordCost } from './services/password';
 
@@ -52,9 +54,9 @@ export interface SeedUsers {
   password: string;
 }
 
-// `extends Config` = "everything in Config, plus these". Only server.ts needs
-// the port and the seed, so they are not in Config.
-export interface ServerSettings extends Config {
+// `extends A, B` = "everything in both, plus these". Only server.ts needs
+// the port, the seed and the chat settings, so they are not in Config.
+export interface ServerSettings extends Config, ChatSettings {
   // `number` is a JavaScript number; the port is one.
   port: number;
   /** The Atlas connection string (D16): a secret, never logged. */
@@ -237,5 +239,6 @@ export function loadSettings(env: NodeJS.ProcessEnv): ServerSettings {
     mongoUri,
     ...(seed ? { seed } : {}),
     ...(mail ? { mail } : {}),
+    ...loadChat(env), // chatKey, tracing and the list of what is off
   };
 }

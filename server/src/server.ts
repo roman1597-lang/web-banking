@@ -25,6 +25,8 @@ async function main(): Promise<void> {
   // from server/.env by `node --env-file`. loadSettings checks them and
   // throws if one is missing or weak.
   const settings = loadSettings(process.env);
+  // D143: chat and tracing are optional; say which one is off, and why.
+  for (const line of settings.off) console.warn(line);
   // Connect before listening (D16): no database, no server. 10 s, then
   // the error below ends the process with exit code 1.
   const connection = await createConnection(settings.mongoUri, {
