@@ -159,10 +159,10 @@ export async function answerChat(deps: Deps, asker: Asker, message: string) {
     }
     throw err;
   }
-  const { kind, answer } = reply;
+  const { kind, answer, traceId } = reply;
   const turn = await deps.store.addToChat(
     asker.owner,
-    { question: message, answer, kind },
+    { question: message, answer, kind, traceId },
     asker.now,
     asker.expiresAt,
   );
