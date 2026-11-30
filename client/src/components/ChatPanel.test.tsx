@@ -46,10 +46,13 @@ describe('ChatPanel', () => {
     expect(screen.getByText(kept)).toBeTruthy();
     await type('  Is it?  ');
     fireEvent.click(button('Send'));
-    expect(screen.getByText('Is it?')).toBeTruthy(); // shown at once
+    const question = screen.getByText('Is it?'); // shown at once
+    expect(screen.queryByText(/No messages yet/)).toBeNull();
     expect(screen.getByText(/The bot is answering/)).toBeTruthy();
     expect(await screen.findByText('It is.')).toBeTruthy();
     expect(screen.queryByText(/The bot is answering/)).toBeNull();
+    // The same element, so a screen reader does not read it twice.
+    expect(screen.getByText('Is it?')).toBe(question);
     expect((await box()).value).toBe('');
     expect(calls.map((c) => [c.init.method ?? 'GET', c.url])).toEqual([['GET', url], ['POST', url]]);
     expect(JSON.parse(String(calls[1]!.init.body))).toEqual({ message: 'Is it?' });
@@ -70,8 +73,11 @@ describe('ChatPanel', () => {
     expect(await screen.findByText(html)).toBeTruthy(); // the tag, as text
     expect(document.querySelector('img')).toBeNull();
     await type('Hey');
+    // jsdom has no layout, so the list gets a pretend height of 500.
+    vi.spyOn(screen.getByRole('log'), 'scrollHeight', 'get').mockReturnValue(500);
     fireEvent.click(button('Send'));
     await screen.findByText('No.');
+    expect(screen.getByRole('log').scrollTop).toBe(500); // the newest shows
     const parts = ['You', 'Hi', 'Bot', html, "Not covered by the bank's rules", 'You', 'Hey', 'Bot', 'No.', 'Not about banking'];
     expect(screen.getByRole('log').textContent).toBe(parts.join(''));
   });
@@ -101,6 +107,7 @@ describe('ChatPanel', () => {
     const { calls } = open('visitor', [saved(), answer]);
     await type('😀'.repeat(1001));
     expect(screen.getByText('Use up to 1,000 characters.')).toBeTruthy();
+    expect(button('Send').getAttribute('aria-disabled')).toBe('true');
     button('Send').focus();
     fireEvent.click(button('Send'));
     expect(calls).toHaveLength(1);

@@ -3,9 +3,9 @@
 // hides it: the chat and the draft stay. A new asker gets a new panel; a
 // full page reload shows the chat the server saved (D142).
 //
-// Known limit (WB-145): its calls use the browser's current login. If
+// Known limit (D148, WB-145): its calls use the browser's current login. If
 // another account logs in from another tab, this one uses that account's
-// chat until the page next reloads its account.
+// chat until a reload of the page's account succeeds.
 import { Box, Button, CircularProgress, Paper, Typography } from '@mui/material';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -124,6 +124,9 @@ export function ChatPanel(props: {
         sx={{
           position: 'fixed', right: 16, bottom: 16, zIndex: LAYER,
           display: 'flex', flexDirection: 'column-reverse', alignItems: 'flex-end',
+          // This box is as wide as the panel: clicks beside the button must
+          // reach the page under it.
+          pointerEvents: 'none', '& > *': { pointerEvents: 'auto' },
         }}
       >
         {/* One button for both, so keyboard focus stays on it. */}
