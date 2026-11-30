@@ -30,8 +30,9 @@ const LAYER = 1250;
 export function ChatPanel(props: {
   asker: Asker;
   onSessionEnded?: () => void; // logged in only: a visitor has no session
+  hidden?: boolean; // hidden by CSS, which does not stop every key press
 }) {
-  const { asker, onSessionEnded } = props;
+  const { asker, onSessionEnded, hidden } = props;
   const [open, setOpen] = useState(false);
   const [turns, setTurns] = useState<ShownTurn[] | null>(null); // null = not loaded
   const [attempt, setAttempt] = useState(0); // bumped by Retry
@@ -83,7 +84,9 @@ export function ChatPanel(props: {
   async function send() {
     const message = draft.trim(); // as the server does, before it counts
     const length = messageLength(message);
-    if (length === 0 || length > MAX_MESSAGE || sending) return;
+    // As the panel hides, Chrome can leave the focus in its box for a
+    // moment, and Enter there would still get here.
+    if (hidden || length === 0 || length > MAX_MESSAGE || sending) return;
     // Its key here only; GET gives the saved question its real id.
     const question: ShownTurn = { id: crypto.randomUUID(), role: 'user', content: message };
     setSending(question);
