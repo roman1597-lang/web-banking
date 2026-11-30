@@ -1077,11 +1077,13 @@ questions an interviewer would ask about it, with the answer.
 - **"Why is it above the Y2K pop-ups?"** They use both bottom corners. The panel's layer (1250) is above theirs (1200), so none covers the message box, and below MUI's toasts (1400).
 - **"Why name Langfuse and warn about shared browsers in the notice?"** Langfuse's masked copy does not follow our 7 days or 24 hours. A visitor's chat belongs to the browser's cookie, so the next person at that browser can open it for 24 hours after its last answer.
 
-## `fix/worker-forwarded-ip`: a Cloudflare Worker can't choose its per-IP key (D10, WB-112, WB-141, 2026-11-30)
+## `fix/worker-forwarded-ip`: the Workers' address is no longer trusted as a proxy (D10, WB-112, WB-141, 2026-11-30)
 
-- **What:** the server no longer trusts `2a06:98c0:3600::103` as a proxy. Cloudflare gives this address to any customer's Worker that calls another customer's site.
-- **"What was the risk?"** It is in Cloudflare's published range, which we trust. The app would believe the address before it in `X-Forwarded-For`. If a Worker can write that header, each request could claim a new caller and get past the per-IP limits on logins, demos and visitor chats. The account, shared and site limits still held.
-- **"Was it a real attack?"** Not shown. In the app, the test failed before the fix. Cloudflare's docs name the address for `CF-Connecting-IP`, but don't say whether a Worker can set `X-Forwarded-For` on such a call. Only a live test would show it. The fix is right in both cases.
-- **"What does it cost?"** All Workers share one per-IP key, and the server logs its proxy warning for them. No proxy chain measured on the live site has this address, so normal callers keep their own key.
-- **"Why one address, not the whole range?"** The range is in Cloudflare's published list, so real proxies may use it. If we didn't trust one of those, all its callers would share one key. Cloudflare's docs name only this address for Workers.
-- **"What is the lesson?"** A vendor's address range is not a list of its proxies: its customers can send from some of it.
+- **What:** the server no longer trusts `2a06:98c0:3600::103`. When a Cloudflare customer's Worker calls another customer's site, Cloudflare sets `CF-Connecting-IP` to this address.
+- **"What was the risk?"** It is in Cloudflare's published range, which we trust, so the app believes the address before it in `X-Forwarded-For`. If a Worker can choose that one, each request can claim a new caller. Logins would still have the per-account limit, and visitor chats the shared and site caps. Demo logins have no other limit.
+- **"Was it a real attack?"** Not shown. The app's half is: the test failed before the fix. Two things are not known: whether a Worker can write `X-Forwarded-For` on such a call, and whether Cloudflare adds this address to it. The docs name it only for `CF-Connecting-IP`. If Cloudflare adds another trusted address or none, this fix does nothing. Only a live test can tell.
+- **"Then why fix it?"** It costs almost nothing: no chain measured on the live site has this address. And a trusted address must be a proxy, while any customer can send from this one.
+- **"What does it cost?"** Calls that arrive with this address in the header share one per-IP key. The server logs its proxy warning only when another address comes first.
+- **"Why one address, not the whole range?"** Real proxies may use the rest, and if we didn't trust one of those, all its callers would share one key. The review's two planted bugs that left out more than this address passed the proxy tests, so a test now checks the next address too.
+- **"What did the review find?"** My first title and card said a Worker "can't choose its key". The docs don't say that. It also asked the same question about `74.220.48.0/24`, Render's range, which we also trust: can other Render customers send from it? That is open.
+- **"What is the lesson?"** A vendor's address range is not a list of its proxies: its customers may send from some of it.

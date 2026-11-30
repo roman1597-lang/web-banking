@@ -57,10 +57,12 @@ for (const range of RANGES) {
 }
 
 // Inside Cloudflare's 2a06:98c0::/29, but not a proxy: when any customer's
-// Worker calls another customer's site, Cloudflare names this as its address
+// Worker calls another customer's site, CF-Connecting-IP is this address
 // (developers.cloudflare.com/fundamentals/reference/http-headers, read
-// 2026-11-30). Trusted, it could let a Worker write a new fake caller for
-// each try. Untrusted, all Workers share one per-IP key (WB-141).
+// 2026-11-30). If Cloudflare also adds it to X-Forwarded-For (not stated,
+// not measured), trusting it would let the address before it, which the
+// Worker may write, become the key. Untrusted, all such calls share one
+// per-IP key (WB-141).
 const anyWorker = new BlockList();
 anyWorker.addAddress('2a06:98c0:3600::103', 'ipv6');
 
