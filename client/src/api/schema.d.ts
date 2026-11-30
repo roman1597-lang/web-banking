@@ -247,7 +247,15 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * The viewer's saved chat
+         * @description D142: shown again after a reload. The saved turns, oldest first, as
+         *     saved (emails and 6-digit codes masked); none when there is no chat
+         *     or it has expired. It is found by the login, never by an id from
+         *     the browser, and it works while chat is off (D143). The answer is
+         *     never cached (`Cache-Control: no-store`).
+         */
+        get: operations["getChat"];
         put?: never;
         /**
          * Ask the bank's bot a question, logged in
@@ -391,6 +399,28 @@ export interface components {
              * @example A passcode is valid for 5 minutes.
              */
             answer: string;
+        };
+        Chat: {
+            /** @description Oldest first, question then answer; empty when nothing is saved */
+            turns: components["schemas"]["ChatTurn"][];
+        };
+        ChatTurn: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            role: "user" | "assistant";
+            /**
+             * @description Plain text, masked; show it as text, never as HTML
+             * @example My code is [code], is it still valid?
+             */
+            content: string;
+            /**
+             * @description What kind of answer it is (D138); on answers only
+             * @enum {string}
+             */
+            kind?: "answered" | "off_topic" | "unknown";
+            /** Format: date-time */
+            createdAt: string;
         };
         Health: {
             /** @enum {string} */
@@ -576,6 +606,8 @@ export interface components {
     parameters: never;
     requestBodies: never;
     headers: {
+        /** @description Always `no-store`; no browser or CDN may keep the answer */
+        NoStore: "no-store";
         /** @description Sets or renews `chat_visitor` for 24 hours (httpOnly, SameSite=Lax, path `/api/chat/visitor`) */
         SetVisitorCookie: string;
         /** @description Sets `access_token` and `refresh_token` (httpOnly, SameSite=Lax; lifetimes per D32) */
@@ -1050,6 +1082,29 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            default: components["responses"]["Unexpected"];
+        };
+    };
+    getChat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The saved turns, at most 20 */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["NoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Chat"];
+                };
+            };
+            401: components["responses"]["NotLoggedIn"];
             default: components["responses"]["Unexpected"];
         };
     };
