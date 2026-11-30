@@ -930,3 +930,13 @@ questions an interviewer would ask about it, with the answer.
 - **"Why not name it `ANTHROPIC_API_KEY`?"** That is the name Anthropic's tools look for. Exported in a shell, Claude Code would spend the app's credits. A test proves the app ignores it.
 - **"What do the log lines never hold?"** A value. They name the setting and the rule it broke; the tests look for the bad value in the log.
 - **"Why https only for Langfuse's address?"** Each trace carries chat text and each call the keys; over http both travel unencrypted.
+
+## `feat/claude-adapter`: Claude behind an `llm` port (D139, D140, D143, WB-138, 2026-11-30)
+
+- **What:** `server/src/llm.ts` says what the chat needs from any model; `llm-claude.ts` does it with Claude. Nothing calls it yet.
+- **"Why a port?"** Tests pass a fake, so no test calls the real API; only the adapter knows the SDK, so a new SDK version touches one file.
+- **"Why two error classes?"** Users get the same 503 for both. The eval needs the difference: a cut-off counts as a miss, an API error is rerun.
+- **"Why check `stop_reason` before the text?"** A cut-off or refused answer can still be valid JSON. A test sends whole JSON with `max_tokens` and expects an error.
+- **"Why parse with Zod when the API returns our shape?"** The SDK moves some rules, such as "not blank", into a description the API doesn't enforce, and the API doesn't promise an enum word's capital letters. Parsing again turns both into a 503.
+- **"What stops a slow Claude from holding a request?"** The SDK's timeout is per try and stops at the response headers, so one 20 s signal covers both tries, the wait between them and the body.
+- **"What may an error message hold?"** The error's class and HTTP status, or the stop reason. Never the SDK's own message, which can repeat what was sent.
