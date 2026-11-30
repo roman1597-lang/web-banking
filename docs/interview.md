@@ -979,3 +979,5 @@ questions an interviewer would ask about it, with the answer.
 - **"Why check the off switch first?"** With chat off nothing is sent, so nothing is counted.
 - **"Two limits on one action: what can go wrong?"** Each cap inserts, then counts, so two messages at once can't both slip past it. So a burst bigger than the places left can have most of its messages refused: no cap is passed, but some that would fit are turned away. And a message the site's cap refuses briefly holds a place in the earlier caps.
 - **"How do you test the 500th message?"** The test writes 499 counts into the database, then sends two real messages: one answered, one refused.
+- **"Which tests could not fail?"** A review broke four rules and all 10 tests still passed: a refused message reached the model, the caps changed order, a failed call gave counts back, and the body's `history` was used. Each break now fails a test.
+- **"What if the database fails halfway through counting?"** The earlier counts go back, since nothing was sent. One failed give-back stops neither the others nor the 429. The count `take` was adding at that moment may stay until its window ends.
