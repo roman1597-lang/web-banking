@@ -239,7 +239,7 @@ components:
         refused:
           type: boolean
           enum: [true]
-          description: Claude refused this question (D147). On the question and its answer, absent on all others. Both are shown, but never sent to the model
+          description: Claude refused this question (D147). On the question and its answer, absent on all others. Both are shown, but neither is sent in a later request to the model
         at:
           type: string
           format: date-time
