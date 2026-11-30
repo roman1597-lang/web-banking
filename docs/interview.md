@@ -1040,6 +1040,21 @@ questions an interviewer would ask about it, with the answer.
 - **"Why check for key code 229?"** In Japanese, for example, Enter first accepts a word. Browsers mark that Enter with `isComposing` or, in some, only with 229. Without both checks it could send half a message.
 - **"How does a screen reader know who wrote what?"** Each message starts with "You" or "Bot" in words. Colour and side can't be heard.
 
+## `fix/mask-typed-emails`: saved chats hide emails typed with a backslash (D142, WB-143, 2026-11-30)
+
+- **What:** `maskPrivate` now hides `dana\@example.com`, all of `dana\_levi@example.com` and `CORP\dana@example.com`. Before, all or part of each could be saved. Traces already hid them (#208); now both use one pattern.
+- **"Why did it miss them?"** The old pattern stopped at a backslash, so that masking raw JSON would not break escapes such as `\n`. Nothing masks raw JSON any more: `maskJson` parses it first. In parsed text, a backslash is one that someone typed.
+- **"Why delete tests?"** They checked the JSON behaviour that was removed, and the developer approved it. Their texts stay as plain-text tests: an email in quotes, and an email or a code beside a line break.
+- **"Are old chats fixed?"** No. The mask runs when a chat is saved. No real chat is stored yet: chat answers 503 until Claude is connected.
+- **"What does it still miss?"** An email with its name in quotes, and a code typed with a space. It also hides any other 6-digit number.
+
+## `test/e2e-logout-timeout`: room for a test that waits 26 s (WB-144, 2026-11-30)
+
+- **What:** the E2E test "Log out closes the tab's socket" gets 60 s instead of Playwright's default 30 s. No assertion changed.
+- **"Why does it wait 26 s?"** To show that a socket stopped polling, it must watch a whole 25 s ping cycle. A shorter wait could pass with the socket still open.
+- **"Was it failing?"** Once, in a full local run, at that wait; alone it passed in 28.2 s. A timeout is likely, not proven: the first line of the error was not kept. With the new limit, a full run passed and this test took 30.3 s, more than the old 30 s.
+- **"Doesn't a longer limit hide a bug?"** Not a socket bug: the 5 s limit for a socket to close, the 26 s wait and the request count are unchanged. A slow setup may now pass, and a hang takes longer to fail.
+
 ## `feat/chat-panel-core`: the chat panel (D18, D103, D140-D143, WB-138, 2026-11-30)
 
 - **What:** a Chat button that opens a panel. It loads the saved chat the first time it opens, sends only the new message, and shows loading, empty and error states. Nothing draws it yet: the next PR adds it to the pages, with its error tests.
