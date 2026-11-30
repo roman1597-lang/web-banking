@@ -183,6 +183,7 @@ questions an interviewer would ask about it, with the answer.
 - **What:** the session-log row for 2026-11-22 and a D99 note: PRs merged before today need no interview card.
 - **"What did the AI get wrong?"** Earlier phases left a too-low amount cap, an unbuilt decision (D64), a restart-breaking seed and an untested High finding (D61); this session gave a Figma step too vague to follow.
 - **"What caught them?"** Two subagents that compared the repo against its own decisions and spec, and your question.
+
 ## `chore/audit-lessons`: rules from the phase 1-4 audit; `.env` deny at any depth (2026-11-22)
 
 - **What:** five rules in AGENTS.md (edge tests per spec limit, keep coverage when cutting tests, a tick names its proof, a decision gets its task the day it is made, a phase-end audit) and `.claude/settings.json` denying `**/.env`.
@@ -218,6 +219,7 @@ questions an interviewer would ask about it, with the answer.
 - **"Why send index.html for /dashboard?"** The page doesn't exist as a file: React Router reads the URL in the browser and shows the right page. Without this fallback a reload on /dashboard is a 404.
 - **"Why keep /api out of the fallback?"** A typo in an API call must still get the JSON error the client can read, not an HTML page that fails to parse.
 - **"And with no build?"** `clientDir` stays unset and the server is API-only, as before.
+
 ## `chore/client-scaffold`: the React client's skeleton (2026-11-22)
 
 - **What:** `client/` (Vite 8, React 19, TypeScript 7, MUI 9, React Router 8), a dev proxy for `/api`, types generated from the spec (`src/api/schema.d.ts`), and CI building the client.
@@ -1037,3 +1039,11 @@ questions an interviewer would ask about it, with the answer.
 - **"Why not `maxLength`?"** It counts an emoji as 2, while the server counts it as 1, and it cuts a long paste without saying so. The client counts as the server does and shows the limit.
 - **"Why check for key code 229?"** In Japanese, for example, Enter first accepts a word. Browsers mark that Enter with `isComposing` or, in some, only with 229. Without both checks it could send half a message.
 - **"How does a screen reader know who wrote what?"** Each message starts with "You" or "Bot" in words. Colour and side can't be heard.
+
+## `fix/mask-typed-emails`: saved chats hide emails typed with a backslash (D142, WB-143, 2026-11-30)
+
+- **What:** `maskPrivate` now hides `dana\@example.com`, all of `dana\_levi@example.com` and `CORP\dana@example.com`. Before, all or part of each could be saved. Traces already hid them (#208); now both use one pattern.
+- **"Why did it miss them?"** The old pattern stopped at a backslash, so that masking raw JSON would not break escapes such as `\n`. Nothing masks raw JSON any more: `maskJson` parses it first. In parsed text, a backslash is one that someone typed.
+- **"Why delete tests?"** They checked the JSON behaviour that was removed, and the developer approved it. Their texts stay as plain-text tests: an email in quotes, and an email or a code beside a line break.
+- **"Are old chats fixed?"** No. The mask runs when a chat is saved. No real chat is stored yet: chat answers 503 until Claude is connected.
+- **"What does it still miss?"** An email with its name in quotes, and a code typed with a space. It also hides any other 6-digit number.
