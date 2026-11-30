@@ -875,3 +875,14 @@ questions an interviewer would ask about it, with the answer.
 - **What:** the Transfer page fills in the demo receiver from `account.demo`, and `isDemoEmail` (a copy of the server's email format) is gone. When a demo's session ends, Login says "Your demo ended. Try the demo again for a new one." instead of "Log in again.", from both places a session can end: Send on Transfer, and the guard's reload (`RequireLogin`).
 - **"How does the guard know it was a demo once the session is gone?"** The `out` state remembers it: `demo: prev.kind === 'ready' && prev.account.demo`. A tab opened after the demo ended never loaded the account, so it still says "Log in again."; nothing on the client can know better.
 - **"How do you prove the page reads the field?"** A planted `const demo = false` fails both demo tests.
+
+## `docs/phase8-evals`: phase 8 must prove the bot works; no account data (D135-D138, WB-139, 2026-11-30)
+
+- **What:** phase 8's plan gains a typed answer (`kind` + `answer`), one time budget, eval cases for "I don't know", injection and conversations, held-out cases, planted breaks, published results, Anthropic in the eval only, and thumbs up/down last. Going public becomes its own step after phase 9.
+- **"Why no account data yet?"** The spec gives account-data answers to phase 9. Phase 8's answers need only the bank's rules, and data that is never sent cannot leak (D135).
+- **"Why `kind`, not a `declined` flag?"** Off-topic and "I don't know" are different results; a flag merges them, so the eval could not count made-up answers. `kind` is the model's claim, so the text is checked too.
+- **"What does a failed answer look like in the SDK?"** Run offline on `openai` 7.65.0: cut off or refused gives `output_parsed: null` with no error; complete but bad JSON throws a `SyntaxError`, not an `APIError`. Catching `APIError` alone misses all three.
+- **"Why 20 runs for a safety case?"** With independent runs, 0 failures in 3 still allows a 63% failure rate at 95% confidence (1 - 0.05^(1/3)); 0 in 20 allows 14%.
+- **"Why held-out cases and planted breaks?"** A prompt tuned on its own cases scores too well. An eval that never fails on a broken prompt proves nothing.
+- **"Why no RAG?"** One short FAQ fits in the prompt. The test MongoDB (8.2.6) also refuses `$vectorSearch` (error 31082), so Jest could not test real retrieval.
+- **"Why six error tests here?"** Three caps can each refuse (D136). Testing them only in the limiter would miss a cap the route forgot to use.
