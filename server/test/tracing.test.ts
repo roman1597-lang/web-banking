@@ -1,0 +1,144 @@
+// Traces (D146): one generation per call to the model, masked before it is
+// sent. The real Langfuse processor runs; its exporter only keeps the spans
+// in memory, so nothing reaches the network.
+import { afterEach, describe, expect, it, jest } from '@jest/globals';
+import {
+  getLangfuseTracerProvider,
+  setLangfuseTracerProvider,
+} from '@langfuse/tracing';
+import { trace } from '@opentelemetry/api';
+import { InMemorySpanExporter } from '@opentelemetry/sdk-trace-base';
+import { type Llm, LlmUnavailableError } from '../src/llm';
+import { createClaudeLlm } from '../src/llm-claude';
+import { startTracing, traceLlm } from '../src/tracing';
+import { chatApp, demoLogin, FakeLlm, postChat } from './chat-helpers';
+import { claudeMessage, fakeClaude } from './claude-helpers';
+
+const settings = {
+  publicKey: 'pk-test',
+  secretKey: 'sk-test',
+  baseUrl: 'https://langfuse.invalid', // `.invalid` = never a real host
+};
+const PRIVATE = 'I am dana@example.com, code 482913';
+const ask = (llm: Llm, content = PRIVATE) =>
+  llm.answer({ system: 'Rules.', turns: [{ role: 'user', content }] });
+
+/** Tracing on; `sent()` = the spans that would have gone to Langfuse. */
+function tracingOn() {
+  const exporter = new InMemorySpanExporter();
+  const processor = startTracing(settings, exporter);
+  const sent = async () => {
+    await processor.forceFlush();
+    return exporter.getFinishedSpans();
+  };
+  return { sent };
+}
+
+afterEach(() => {
+  setLangfuseTracerProvider(null); // tracing off again
+  delete process.env.OTEL_TRACES_SAMPLER;
+  delete process.env.LANGFUSE_DEBUG;
+  jest.restoreAllMocks();
+});
+
+describe('traceLlm', () => {
+  it('one masked generation per call; the model gets the text as typed', async () => {
+    const { sent } = tracingOn();
+    const fake = new FakeLlm([
+      { answer: `Hi ${PRIVATE}`, usage: { inputTokens: 12, outputTokens: 3 } },
+    ]);
+    const reply = await ask(traceLlm(fake, 'claude-test'));
+    // Masked for Langfuse only: neither the model nor the user.
+    expect(fake.requests[0]!.turns[0]!.content).toBe(PRIVATE);
+    expect(reply.answer).toBe(`Hi ${PRIVATE}`);
+
+    const spans = await sent();
+    expect(spans).toHaveLength(1);
+    const { attributes, parentSpanContext } = spans[0]!;
+    // The id a vote will name (D145) is this span's own trace.
+    expect(reply.traceId).toBe(spans[0]!.spanContext().traceId);
+    expect(parentSpanContext).toBeUndefined(); // each call is its own trace
+    const json = (name: string) =>
+      JSON.parse(String(attributes[`langfuse.observation.${name}`])) as unknown;
+    expect(attributes['langfuse.observation.type']).toBe('generation');
+    expect(attributes['langfuse.observation.model.name']).toBe('claude-test');
+    expect(json('usage_details')).toEqual({ input: 12, output: 3 });
+    expect(json('input')).toEqual([
+      { role: 'system', content: 'Rules.' },
+      { role: 'user', content: 'I am [email] code [code]' },
+    ]);
+    expect(json('output')).toEqual({
+      kind: 'answered',
+      answer: 'Hi I am [email] code [code]',
+    });
+  });
+
+  it('a failed call: one ERROR span, only safe words, the same error', async () => {
+    const { sent } = tracingOn();
+    const known = new LlmUnavailableError('Claude: RateLimitError 429');
+    const bug = new TypeError(`bad ${PRIVATE}`); // its message is not safe
+    for (const error of [known, bug]) {
+      const call = ask(traceLlm(new FakeLlm([error]), 'claude-test'));
+      await expect(call).rejects.toBe(error);
+    }
+    const spans = await sent();
+    const said = spans.map(({ attributes }) => [
+      attributes['langfuse.observation.level'],
+      attributes['langfuse.observation.status_message'],
+    ]);
+    expect(said).toEqual([
+      ['ERROR', 'LlmUnavailableError: Claude: RateLimitError 429'],
+      ['ERROR', 'TypeError'],
+    ]);
+    expect(JSON.stringify(spans.map((s) => [s.attributes, s.events, s.status])))
+      .not.toContain('dana');
+  });
+
+  it('tracing off: the answer comes back with no trace id', async () => {
+    const reply = await ask(traceLlm(new FakeLlm(), 'claude-test'));
+    expect(reply.answer).toBeTruthy();
+    expect(reply).not.toHaveProperty('traceId');
+  });
+});
+
+describe('startTracing', () => {
+  it("sends only our spans: not another scope's, not the SDK's", async () => {
+    const { sent } = tracingOn();
+    // A GenAI span, which Langfuse's own default filter would send.
+    const other = getLangfuseTracerProvider().getTracer('other');
+    other.startSpan('x', { attributes: { 'gen_ai.system': 'x' } }).end();
+    const { fetch } = fakeClaude(
+      claudeMessage('{"kind":"answered","answer":"Yes."}'),
+    );
+    const key = ['sk', 'ant', 'test-only'].join('-');
+    await ask(traceLlm(createClaudeLlm(key, { fetch })!, 'claude-test'));
+    const scopes = (await sent()).map((s) => s.instrumentationScope.name);
+    expect(scopes).toEqual(['langfuse-sdk']);
+    // Never the global provider, which any library's spans would use.
+    const span = trace.getTracer('any-library').startSpan('x');
+    expect(span.isRecording()).toBe(false);
+  });
+
+  it('no variable or typed file drops a trace, logs or uploads text', async () => {
+    process.env.OTEL_TRACES_SAMPLER = 'always_off';
+    process.env.LANGFUSE_DEBUG = 'true'; // would log each whole span
+    const log = jest.spyOn(console, 'debug').mockImplementation(() => {});
+    const upload = jest.spyOn(globalThis, 'fetch').mockRejectedValue('off');
+    const { sent } = tracingOn();
+    const file = 'data:text/plain;base64,ZGFuYUBleGFtcGxlLmNvbQ==';
+    await ask(traceLlm(new FakeLlm(), 'claude-test'), file);
+    expect(await sent()).toHaveLength(1);
+    expect(log).not.toHaveBeenCalled();
+    expect(upload).not.toHaveBeenCalled();
+  });
+});
+
+it('the trace id is saved with the answer and never sent to the browser', async () => {
+  const { app, store, clock } = await chatApp(new FakeLlm([{ traceId: 't1' }]));
+  const { email, cookie } = await demoLogin(app);
+  const res = await postChat(app, cookie, 'Hi');
+  expect(res.status).toBe(200);
+  expect(res.text).not.toContain('t1');
+  const chat = await store.getChat(`account:${email}`, clock.now());
+  expect(chat!.turns.map((t) => t.traceId)).toEqual([undefined, 't1']);
+});
