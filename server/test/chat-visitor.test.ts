@@ -1,7 +1,7 @@
 // POST /api/chat/visitor (D140-D142): logged out; the visitor is a cookie
 // the server makes. 1 success and 5 errors (D140).
 import request = require('supertest');
-import { describe, expect, it } from '@jest/globals';
+import { afterEach, describe, expect, it, jest } from '@jest/globals';
 import { createHash } from 'node:crypto';
 import type { Express } from 'express';
 import { LlmUnavailableError } from '../src/llm';
@@ -27,6 +27,10 @@ function ask(app: Express, message: unknown, cookie = '', ip = '203.0.113.7') {
 const visitor = (res: request.Response) =>
   `chat_visitor=${cookieValue(res, 'chat_visitor')}`;
 
+afterEach(() => {
+  jest.restoreAllMocks();
+});
+
 describe('POST /api/chat/visitor', () => {
   it('200: the cookie alone finds the chat; each answer renews it', async () => {
     const llm = new FakeLlm();
@@ -43,7 +47,7 @@ describe('POST /api/chat/visitor', () => {
     });
     const [line] = setCookieLines(first);
     for (const part of [
-      /^chat_visitor=[\w-]{43};/, // 32 bytes in base64url
+      /^chat_visitor=[\w-]{43};/, // as long as 32 bytes in base64url
       /; HttpOnly/,
       /; Secure/,
       /; SameSite=Lax/,
@@ -52,6 +56,7 @@ describe('POST /api/chat/visitor', () => {
     ]) {
       expect(line).toMatch(part);
     }
+    expect(line).not.toMatch(/; Domain=/i); // only for the host that set it
     // Only the hash is stored.
     const value = cookieValue(first, 'chat_visitor');
     const { connection } = await fileStore();
@@ -75,8 +80,12 @@ describe('POST /api/chat/visitor', () => {
     expect(chat?.expiresAt.getTime()).toBe(clock.now().getTime() + DAY_MS);
     expect(await store.getChat(`account:${email}`, clock.now())).toBe(undefined);
     expect(await counted(`chat:account:${email}`)).toBe(0);
-    // No cookie, or one the server could not have made: a new chat.
-    for (const other of ['', 'chat_visitor=mine']) {
+    // No cookie, or one not in the server's format (one character short or
+    // long): a new chat.
+    const wrong = ['', value.slice(1), `${value}A`].map(
+      (v) => v && `chat_visitor=${v}`,
+    );
+    for (const other of wrong) {
       const fresh = await ask(app, 'Hi', other);
       expect(visitor(fresh)).toMatch(/^chat_visitor=[\w-]{43}$/);
       expect(visitor(fresh)).not.toBe(visitor(first));
@@ -99,12 +108,21 @@ describe('POST /api/chat/visitor', () => {
     await fillCap(IP, 9, then);
     const tenth = await ask(app, 'The 10th');
     expect(tenth.status).toBe(200);
-    for (const cookie of [visitor(tenth), '']) {
-      const refused = await ask(app, 'The 11th', cookie);
+    // Not Secure where the config says so (a laptop's http).
+    expect(setCookieLines(tenth)[0]).not.toMatch(/; Secure/);
+    // Neither a new cookie nor a forged address on the left helps; the
+    // forged one is logged.
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    for (const [cookie, ip] of [
+      [visitor(tenth), '203.0.113.7'],
+      ['', '192.0.2.9, 203.0.113.7'],
+    ] as const) {
+      const refused = await ask(app, 'The 11th', cookie, ip);
       expectError(refused, 429, 'TOO_MANY_MESSAGES');
       expect(refused.headers['retry-after']).toBe('60');
       expect(setCookieLines(refused)).toEqual([]);
     }
+    expect(warn).toHaveBeenCalledTimes(1);
     expect(llm.requests).toHaveLength(1);
     expect([await counted(SHARED), await counted(SITE)]).toEqual([1, 1]);
     // Another address has its own count.
@@ -126,6 +144,10 @@ describe('POST /api/chat/visitor', () => {
     expect((refused.body as { message: string }).message).toMatch(cap.text);
     expect(await counted(IP)).toBe(0);
     expect([await counted(SHARED), await counted(SITE)]).toEqual(before);
+    // With the IP's own cap full too, that one refuses first.
+    await fillCap(IP, 10, clock.now());
+    const own = (await ask(app, 'Hi')).body as { message: string };
+    expect(own.message).toMatch(/^Too many messages from this network/);
     expect(llm.requests).toHaveLength(0);
   });
 

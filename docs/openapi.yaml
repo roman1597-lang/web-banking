@@ -547,7 +547,7 @@ paths:
         D140-D143. Like `POST /chat`, with no login: the visitor is the
         `chat_visitor` cookie, which the server makes (32 random bytes)
         and stores only as a SHA-256. Each answered message renews it for
-        24 hours; no cookie, or a value the server could not have made,
+        24 hours; no cookie, or a value not in the server's format,
         starts a new chat. A message counts (D10) for the caller's IP
         address, so a new cookie never resets that cap, then in the cap
         visitors and demo accounts share, then for the whole site. Login

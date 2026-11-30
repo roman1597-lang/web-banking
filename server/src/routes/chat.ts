@@ -40,7 +40,7 @@ export function chatRoutes(deps: Deps): Router {
     const id = visitorId(readCookie(req, VISITOR_COOKIE));
     const asker = visitorAsker(deps, limits, id, req.ip ?? 'unknown');
     const answer = await answerChat(deps, asker, message);
-    // Only after an answer: a refused or failed message saved no chat.
+    // Only after an answer: a refused or failed message saved nothing new.
     res.cookie(VISITOR_COOKIE, id, {
       httpOnly: true,
       sameSite: 'lax',

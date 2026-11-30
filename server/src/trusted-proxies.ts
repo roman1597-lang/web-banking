@@ -1,7 +1,7 @@
 // Which proxies to believe in X-Forwarded-For on Render (WB-112).
 // Express walks the header from the right, starting at the socket's own
 // address, and stops at the first address it does not trust: that one is
-// `req.ip`, the key of the per-IP login limit (D10). Every proxy between
+// `req.ip`, the key of the per-IP limits (D10). Every proxy between
 // the caller and the app must be trusted, and nothing the caller controls.
 // Measured on the live API, 2026-11-25:
 //   straight to the API:  caller, Cloudflare, Render load balancer (10.x)
@@ -44,7 +44,7 @@ const RANGES = [
   '2a06:98c0::/29',
   '2c0f:f248::/32',
   // Render's static-site egress, as measured (no published list). If
-  // Render moves it, the login route warns: see `warnIfUntrustedProxy`.
+  // Render moves it, the routes that use it warn: see `warnIfUntrustedProxy`.
   '74.220.48.0/24',
 ] as const;
 
