@@ -6,6 +6,7 @@
 import type { Deps } from '../app';
 // ApiError = our error class with an HTTP status and a code.
 import { ApiError } from '../errors';
+import { RECENT_TRANSACTIONS } from '../limits';
 
 // No return type is written: TypeScript infers it from the `return` below
 // (an object with email, phone, balance and transactions).
@@ -21,8 +22,11 @@ export async function getAccount(deps: Deps, email: string) {
     // `throw` stops this function and sends the error to the error handler.
     throw new ApiError(401, 'NOT_LOGGED_IN', 'You are not logged in.');
   }
-  // The 10 newest transfers involving this user.
-  const transfers = await deps.store.recentTransfers(email, 10);
+  // The newest transfers involving this user.
+  const transfers = await deps.store.recentTransfers(
+    email,
+    RECENT_TRANSACTIONS,
+  );
   // `return` sends the dashboard object back to the route.
   return {
     email,

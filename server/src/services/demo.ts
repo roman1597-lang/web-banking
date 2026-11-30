@@ -8,6 +8,7 @@
 import { randomBytes } from 'node:crypto';
 import type { Deps } from '../app';
 import { ApiError } from '../errors';
+import { DEMO_LIFETIME_MS, DEMO_WINDOW_MS, DEMOS_PER_IP } from '../limits';
 import { type Account, newVersion, type Store } from '../store/store';
 import { AttemptLimiter } from './limiter';
 import { startingBalanceAgorot } from './signup';
@@ -15,15 +16,13 @@ import { startingBalanceAgorot } from './signup';
 /** The one demo account that never expires: demo accounts send to it. */
 export const DEMO_RECEIVER = 'demo-receiver@example.com';
 
-const HOUR_MS = 60 * 60 * 1000;
-const DEMO_LIFETIME_MS = 24 * HOUR_MS; // D125: deleted after 24 hours
 // A fixed placeholder phone, as the admin receiver script uses (D123).
 const DEMO_PHONE = '+972500000000';
 
 /** D125: at most 20 demo logins per IP address per hour. Kept in MongoDB
  * like the login limits (D101), so a restart does not reset it. */
 export function createDemoLimit(store: Store): AttemptLimiter {
-  return new AttemptLimiter(store, 'demo:', 20, HOUR_MS);
+  return new AttemptLimiter(store, 'demo:', DEMOS_PER_IP, DEMO_WINDOW_MS);
 }
 
 /** Makes a new demo account (and the receiver, the first time) and returns

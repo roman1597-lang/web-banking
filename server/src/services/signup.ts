@@ -11,6 +11,10 @@
 import { randomInt } from 'node:crypto';
 import type { Deps } from '../app';
 import { ApiError } from '../errors';
+import {
+  MAX_STARTING_BALANCE_SHEKELS,
+  MIN_STARTING_BALANCE_SHEKELS,
+} from '../limits';
 import { MailRefusedError } from '../mailer';
 import { type Account, newVersion } from '../store/store';
 import {
@@ -43,9 +47,12 @@ const SWAP_TRIES = 3;
 /** D10 and D90: 1,000-10,000 whole shekels, in agorot (D4). */
 // `export function` = other files can call it (seed.ts does).
 export function startingBalanceAgorot(): number {
-  // randomInt's upper bound is exclusive, so 10_001 allows 10,000. Times 100
-  // converts shekels to agorot (1 shekel = 100 agorot): always an integer.
-  return randomInt(1_000, 10_001) * 100;
+  // randomInt's upper bound is exclusive, so `+ 1` allows the maximum itself.
+  const shekels = randomInt(
+    MIN_STARTING_BALANCE_SHEKELS,
+    MAX_STARTING_BALANCE_SHEKELS + 1,
+  );
+  return shekels * 100; // 1 shekel = 100 agorot: always an integer
 }
 
 // The main sign-up function. Returns the status and email, or throws.

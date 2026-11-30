@@ -7,13 +7,14 @@
 // are in this folder.
 import type { Deps } from '../app';
 import { ApiError } from '../errors';
+import {
+  LOGIN_FAILURES_PER_EMAIL,
+  LOGIN_FAILURES_PER_IP,
+  LOGIN_WINDOW_MS,
+} from '../limits';
 import type { Store } from '../store/store';
 import { AttemptLimiter } from './limiter';
 import { verifyNothing, verifyPassword } from './password';
-
-// 15 minutes in milliseconds: 15 min * 60 s * 1000 ms.
-// `const` at file level = a fixed value, private to this file.
-const WINDOW_MS = 15 * 60 * 1000;
 
 // The two counters used together.
 // `export interface` = the shape of a pair of limiters.
@@ -22,13 +23,23 @@ export interface LoginLimits {
   perIp: AttemptLimiter; // stops one machine trying many accounts
 }
 
-// `new AttemptLimiter(5, WINDOW_MS)` = at most 5 tries per email per 15 min;
-// 20 per IP address.
-// `new` builds an object from a class; the two numbers go to its constructor.
+// `new AttemptLimiter(...)` = at most that many failures per email, or per
+// IP address, inside the window (D10, limits.ts).
+// `new` builds an object from a class; the values go to its constructor.
 export function createLoginLimits(store: Store): LoginLimits {
   return {
-    perEmail: new AttemptLimiter(store, 'email:', 5, WINDOW_MS),
-    perIp: new AttemptLimiter(store, 'ip:', 20, WINDOW_MS),
+    perEmail: new AttemptLimiter(
+      store,
+      'email:',
+      LOGIN_FAILURES_PER_EMAIL,
+      LOGIN_WINDOW_MS,
+    ),
+    perIp: new AttemptLimiter(
+      store,
+      'ip:',
+      LOGIN_FAILURES_PER_IP,
+      LOGIN_WINDOW_MS,
+    ),
   };
 }
 

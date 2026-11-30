@@ -5,6 +5,7 @@
 // `Schema` describes a document; `Connection` is one link to one database;
 // `Model<T>` is the typed class that reads and writes the collection.
 import { type Connection, type Model, Schema } from 'mongoose';
+import { PASSCODE_TRIES } from '../../limits';
 import type { Account } from '../store';
 
 // D4: money is whole agorot. A plain `Number` field would accept 10.5 or
@@ -29,7 +30,7 @@ const pendingSchema = new Schema(
       type: Number,
       required: true,
       min: 0,
-      max: 5,
+      max: PASSCODE_TRIES,
       validate: wholeNumber,
     },
   },

@@ -8,13 +8,13 @@
 // `timingSafeEqual` = compare two byte arrays in constant time.
 import { createHmac, randomInt, timingSafeEqual } from 'node:crypto';
 import { ApiError } from '../errors';
+import {
+  PASSCODE_LIFETIME_MS,
+  PASSCODE_TRIES,
+  RESEND_AFTER_MS,
+  RESEND_AFTER_TEXT,
+} from '../limits';
 import type { PendingSignUp } from '../store/store';
-
-// Limits from the decision table (D10). Milliseconds: minutes * 60 * 1000.
-// `export const` = other files can import these named numbers.
-export const PASSCODE_LIFETIME_MS = 5 * 60 * 1000; // D10: expires in 5 minutes
-export const PASSCODE_TRIES = 5; // D10: 5 tries
-export const RESEND_AFTER_MS = 60 * 1000; // D10: resend after 60 seconds
 
 // Makes a new 6-digit code as text.
 export function newPasscode(): string {
@@ -76,7 +76,7 @@ export function freshPending(
     // `new Date(ms)` builds a Date from milliseconds since 1970.
     // `now.getTime()` is "now" as ms; adding the lifetime gives the expiry.
     expiresAt: new Date(now.getTime() + PASSCODE_LIFETIME_MS),
-    triesLeft: PASSCODE_TRIES, // all 5 tries again
+    triesLeft: PASSCODE_TRIES, // all the tries again
   };
 }
 
@@ -93,7 +93,7 @@ export function refuseIfTooSoon(pending: PendingSignUp, now: Date): void {
     throw new ApiError(
       429,
       'RESEND_TOO_SOON',
-      'Wait a minute before asking for a new passcode.',
+      `Wait ${RESEND_AFTER_TEXT} before asking for a new passcode.`,
       undefined,
       {
         'Retry-After': String(Math.max(1, Math.ceil(waitMs / 1000))),

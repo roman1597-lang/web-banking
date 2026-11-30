@@ -905,3 +905,13 @@ questions an interviewer would ask about it, with the answer.
 - **"How does phase 9 continue a chat?"** Its first run on a thread with no checkpoint starts from our saved turns; after that the checkpointer is its memory. Run offline on LangGraph 1.7.5 with `MemorySaver`; `MongoDBSaver` is still to test (D142).
 - **"Why no signed vote token?"** `accessChecker` takes any HS256 JWT signed with `JWT_SECRET` that has a `sub` and an `exp`, so a careless vote token would also log its owner in. The server looks the answer up in the caller's own thread instead (D145).
 - **"Is 20 of 20 a fair pass mark?"** It is strict: with 6 attack cases at 20 of 20 and 4 unanswerable ones at 19 of 20, a bot that is right 99% of the time passes all ten about 28% of the time. An unchanged prompt and model is never rerun to get a pass (D144).
+
+## `chore/limits`: every D10 limit in one file (WB-138, 2026-11-30)
+
+- **What:** `server/src/limits.ts` holds every limit of the D10 table except the chat's; the services, the Zod checks, the Mongoose rules, the passcode mail and three messages (one 429, two for us) read it. Nothing the app does changes.
+- **"Why before the chatbot?"** Its prompt will be built from these constants, so the bot and the app use the same numbers. Importing the file does not stop someone typing a number into the prompt: the eval's planted break (one limit changed) checks that.
+- **"How do you know nothing changed?"** The same 101 server and 76 client tests pass before and after with no test edited, and a script compared all 15 constants with the old numbers. The tests alone would miss the 10 newest transactions (WB-65).
+- **"Where do limits hide?"** In Mongoose rules (`max: 5`), in the mail ("5 minutes") and in a log line ("60 s"). TypeScript's parser listed every number and time word outside comments; `grep` drowns in this repo's comments.
+- **"Why not every constant?"** Token lifetimes (D32), the password length (D52) and the `Idempotency-Key` lifetime (D64) are other decisions. That key's 24 hours equals the demo's 24 by chance; one shared constant would tie them together.
+- **"What gets riskier?"** Lowering `PASSCODE_TRIES` now also lowers the Mongoose maximum, so a stored sign-up with more tries could fail its next write (read by a reviewer, not run).
+- **"Why is the minimum 1, not 0?"** Amounts are whole agorot, so "more than 0" and "at least 1" are the same rule (D4).
