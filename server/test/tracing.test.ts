@@ -95,6 +95,14 @@ describe('traceLlm', () => {
       .not.toContain('dana');
   });
 
+  it('a refusal is marked in its trace, not only off_topic (D147)', async () => {
+    const { sent } = tracingOn();
+    const fake = new FakeLlm([{ kind: 'off_topic', refused: true }]);
+    expect((await ask(traceLlm(fake, 'claude-test'))).refused).toBe(true);
+    const output = (await sent())[0]!.attributes['langfuse.observation.output'];
+    expect(JSON.parse(String(output))).toMatchObject({ refused: true });
+  });
+
   it('tracing off: the answer comes back with no trace id', async () => {
     const reply = await ask(traceLlm(new FakeLlm(), 'claude-test'));
     expect(reply.answer).toBeTruthy();
