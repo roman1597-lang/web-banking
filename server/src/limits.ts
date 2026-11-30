@@ -1,8 +1,8 @@
 // The numbers of the D10 table in PROGRESS.md, in one place: the services,
 // models, validation and mailer read them here, and the chatbot's prompt
 // will be built from them, so the two state the same numbers. Not here:
-// - the other chat and vote limits (D141, D142, D146): their own tasks add
-//   them;
+// - the visitors' chat limits and the vote limit (D141, D142, D146): their
+//   own tasks add them;
 // - rules with no number: at most the balance, no transfer to yourself;
 // - numbers outside D10: token lifetimes (D32), password length (D52),
 //   Idempotency-Key lifetime (D64), the largest amount (D65).
@@ -46,3 +46,14 @@ export const DEMO_LIFETIME_MS = 24 * HOUR_MS;
 // Chat (D142): the newest turns a chat keeps; a question and its answer
 // are two, so keep it even, or a chat could start with an answer.
 export const CHAT_TURNS_KEPT = 20;
+export const CHAT_TURNS_SENT = 4; // the newest saved turns the model gets
+export const CHAT_MESSAGE_CHARS = 1_000;
+export const CHAT_LIFETIME_MS = 7 * 24 * HOUR_MS; // after the last message
+
+// Chat messages (D141), inside sliding windows: per account, demo or real;
+// for all demo accounts and visitors together; for the whole site
+export const CHATS_PER_ACCOUNT = 30;
+export const CHAT_ACCOUNT_WINDOW_MS = HOUR_MS;
+export const CHATS_SHARED = 400;
+export const CHATS_SITE = 500;
+export const CHAT_DAY_MS = 24 * HOUR_MS; // the window of those two

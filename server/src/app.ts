@@ -17,12 +17,14 @@ import type { Config } from './config';
 import { corsFor, rejectForeignOrigin } from './cross-origin';
 // `{ ApiError, errorHandler }` = two real things from errors.ts.
 import { ApiError, errorHandler } from './errors';
+import type { Llm } from './llm';
 import type { Mailer } from './mailer';
 // The notice sender (D131); a type only, so no import cycle at run time.
 import type { Notifier } from './sockets';
 // Each router function is a real value (code) imported from its file.
 import { accountRoutes } from './routes/account';
 import { authRoutes } from './routes/auth';
+import { chatRoutes } from './routes/chat';
 import { healthRoutes } from './routes/health';
 import { transferRoutes } from './routes/transfers';
 import type { Store } from './store/store';
@@ -37,6 +39,14 @@ export interface Deps {
   clock: Clock; // what time it is
   config: Config; // secrets and flags
   notifier: Notifier; // pushes transfer notices over Socket.IO (D131)
+  chat?: ChatModel; // absent = chat is off and answers 503 (D143)
+}
+
+/** The chatbot's model and the rules it answers by (its system prompt).
+ * One value, so a model can never answer without its rules. */
+export interface ChatModel {
+  llm: Llm;
+  rules: string;
 }
 
 // Builds a configured Express app and returns it WITHOUT starting a server.
@@ -66,6 +76,7 @@ export function createApp(deps: Deps): Express {
   app.use('/api', authRoutes(deps));
   app.use('/api', accountRoutes(deps));
   app.use('/api', transferRoutes(deps));
+  app.use('/api', chatRoutes(deps));
   app.use('/api', healthRoutes()); // D121: needs no deps
   // Anything no route answered (D96): JSON, like every other error.
   // Express runs middleware in order; a request reaches this one only if no
