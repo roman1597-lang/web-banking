@@ -915,3 +915,10 @@ questions an interviewer would ask about it, with the answer.
 - **"Why not every constant?"** Token lifetimes (D32), the password length (D52) and the `Idempotency-Key` lifetime (D64) are other decisions. That key's 24 hours equals the demo's 24 by chance; one shared constant would tie them together.
 - **"What gets riskier?"** Lowering `PASSCODE_TRIES` now also lowers the Mongoose maximum, so a stored sign-up with more tries could fail its next write (read by a reviewer, not run).
 - **"Why is the minimum 1, not 0?"** Amounts are whole agorot, so "more than 0" and "at least 1" are the same rule (D4).
+
+## `docs/phase8-setup`: the chatbot's setup steps, and five gaps closed in its tasks (WB-138, 2026-11-30)
+
+- **What:** `docs/deploy.md` step 8 lists the developer's account steps (credits, workspace, spend limit, key, Langfuse, Render) with when each is needed. Phase 8's tasks now say how many cases of each type are held out, what happens after a second failed held-out score, that no key answers 503 before any count, and that each message renews the visitor cookie.
+- **"Why a workspace of its own for the key?"** Every key in the organization spends the same credits. A workspace's spend limit caps this one app, and Anthropic's docs say the default workspace's limit may not count all usage.
+- **"Why 503 before the counts when there is no key?"** A count records a message sent to Claude. With no key nothing is sent, so a count would use up the user's hour for an outage of ours.
+- **"Why fix the held-out numbers before the cases exist?"** Chosen later, the split could be picked to flatter the score. The draw is random within each type, so every type is still tested on unseen cases.

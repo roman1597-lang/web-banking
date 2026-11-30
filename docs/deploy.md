@@ -211,3 +211,50 @@ the site's `Origin`, all through `https://web-banking-app.onrender.com`.
 - **Check it again:** from `client/`,
   `E2E_DEPLOYED=1 npx playwright test e2e/notices.spec.ts` (two demo
   accounts, D125; 2 of the 20 demo logins per IP per hour).
+
+## 8. The chatbot's accounts and keys (phase 8, D139, D143): yours
+
+Checked against the vendors' docs on 2026-11-30. Without these keys the
+server starts and only chat is off (503). Never paste a key into a chat
+with an AI tool, a file in this repo or a `VITE_` variable.
+
+| Steps | Needed before |
+|---|---|
+| 1-4: credits, workspace, limit, key | the first eval run (after the prompt exists) |
+| 5: Langfuse | the same; it can wait until then |
+| 6: `server/.env` | the same |
+| 7: two questions to ask | step 8; ask early, answers take time |
+| 8: Render | the deployed chat check (the done-when) |
+
+1. **Credits** ($100 a month on Max, after 7 days on the plan, no
+   rollover). On claude.ai: Settings > Billing > API credits, select the
+   Console organization, accept the terms. Choose carefully: only support
+   can change the link. In the Console they show under Promotional credits
+   on `platform.claude.com/settings/billing`. Leave auto-reload off there:
+   it looks only at purchased credits, so it can buy more while included
+   ones remain. You need no payment method.
+2. **Workspace:** `platform.claude.com/settings/workspaces`, Create
+   workspace, for example `web-banking-chat`. Not the default workspace:
+   its limit may not count all usage.
+3. **Spend limit:** `platform.claude.com/settings/spend-limits`, under
+   Workspace limits pick the workspace, then Set limit next to Monthly
+   spend limit. Suggested: $10 while Haiku is tried, about $75 if the eval
+   needs Sonnet (your choice). It resets on the 1st. At the limit Claude
+   answers 400 and chat answers 503.
+4. **Key:** `platform.claude.com/settings/keys`, scoped to that workspace.
+   It is shown once: save it in `~/.config/web-banking/` (mode 600). Its
+   name here is `CHAT_ANTHROPIC_API_KEY`. Never export
+   `ANTHROPIC_API_KEY`: Claude Code would pick it up.
+5. **Langfuse:** an account and a project on the EU region,
+   `https://cloud.langfuse.com` (accounts are separate per region). Project
+   Settings > API Keys > Create new API keys. The secret is shown once:
+   save both keys as in item 4. Set both or neither.
+6. **Your machine:** type the values into `server/.env` yourself; the
+   names are in `server/env.example`.
+7. **Ask, before step 8:** Anthropic support, whether the subscriber API
+   credits may serve an app with public visitors (the terms don't say:
+   [UNVERIFIED]); your course, whether Claude may replace the OpenAI that
+   the spec names (D139).
+8. **Render:** only after both answers, add the same names by hand to
+   `web-banking-api` (step 4.2; never through the plugin). Then send one
+   real chat message on the site: a missing key stops no deploy (D143).
