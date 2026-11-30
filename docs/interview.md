@@ -1076,3 +1076,14 @@ questions an interviewer would ask about it, with the answer.
 - **"What happens when the session ends during a chat?"** The user goes to Login, which says so; a demo user gets the demo's text. The notices socket closes too.
 - **"Why is it above the Y2K pop-ups?"** They use both bottom corners. The panel's layer (1250) is above theirs (1200), so none covers the message box, and below MUI's toasts (1400).
 - **"Why name Langfuse and warn about shared browsers in the notice?"** Langfuse's masked copy does not follow our 7 days or 24 hours. A visitor's chat belongs to the browser's cookie, so the next person at that browser can open it for 24 hours after its last answer.
+
+## `feat/refused-question`: a question Claude refused is never sent again (D147, WB-138, 2026-11-30)
+
+- **What:** when Claude's safety check refuses a question, the adapter says so, and the store marks the question and its answer. Both stay in the user's chat. Neither goes to the model again.
+- **"Why not send them?"** Anthropic's docs: after `stop_reason: refusal`, remove the turn that caused it or clear the chat. Otherwise the refusals go on.
+- **"Why a new field, not `off_topic`?"** `off_topic` is also Claude's own answer to a poem request, and that one is safe to send. Only `stop_reason` tells them apart, and only the adapter sees it.
+- **"Why filter first, then take the last 4?"** The other way round, a refused pair would take two of the four places, and the model would get less of the chat. The test has an order where the two differ.
+- **"Why mark both turns?"** With one mark, the model would get a question with no answer, or an answer with no question. One value sets both, in one update.
+- **"Does the browser see the mark?"** No. `GET /chat` copies its fields one by one, so a new stored field stays on the server. A test checks the exact body.
+- **"How would you notice many refusals?"** In Langfuse. To the API a refusal is a success (HTTP 200), so no error rate shows it. The trace's output has the mark.
+- **"What can still go wrong?"** Anthropic's docs don't say which turns the check uses. If an earlier, unmarked turn helps cause the refusals, it stays among the last 4, because refused questions don't push it out. It leaves when newer turns fill the 20 we keep, or when the chat expires. Clearing the chat would fix it; the developer chose to keep the chat (D147).

@@ -83,7 +83,7 @@ export async function readChat(deps: Deps, { owner, now }: Asker) {
   const chat = await deps.store.getChat(owner, now);
   return {
     // Field by field, so a new stored field, such as today's trace id
-    // (D145), never reaches the browser by itself.
+    // (D145) or refused mark (D147), never reaches the browser by itself.
     turns: (chat?.turns ?? []).map(({ id, role, content, kind, at }) => ({
       id,
       role,
@@ -138,9 +138,11 @@ export async function answerChat(deps: Deps, asker: Asker, message: string) {
   // Read before counting: if the database fails here, nothing is counted.
   const chat = await deps.store.getChat(asker.owner, asker.now);
   await countMessage(asker.caps, asker.now.getTime());
-  // Only `role` and `content`: ids, times and traces stay here. An even
-  // number of turns, so the first one sent is a question.
+  // Only `role` and `content`: ids, times and traces stay here. Refused
+  // turns go first (D147), so they take none of the places. An even number
+  // of turns, so the first one sent is a question.
   const saved = (chat?.turns ?? [])
+    .filter((turn) => !turn.refused)
     .slice(-CHAT_TURNS_SENT)
     .map(({ role, content }) => ({ role, content }));
   let reply: LlmReply;
@@ -159,10 +161,10 @@ export async function answerChat(deps: Deps, asker: Asker, message: string) {
     }
     throw err;
   }
-  const { kind, answer, traceId } = reply;
+  const { kind, answer, traceId, refused } = reply;
   const turn = await deps.store.addToChat(
     asker.owner,
-    { question: message, answer, kind, traceId },
+    { question: message, answer, kind, traceId, refused },
     asker.now,
     asker.expiresAt,
   );

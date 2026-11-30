@@ -95,6 +95,8 @@ export interface ChatTurn {
   kind?: ReplyKind;
   /** Answers only: the Langfuse trace (D145), absent when tracing was off. */
   traceId?: string;
+  /** On a refused question and its answer: never sent to the model (D147). */
+  refused?: true;
   at: Date;
 }
 
@@ -113,6 +115,7 @@ export interface Exchange {
   answer: string;
   kind: ReplyKind;
   traceId?: string;
+  refused?: true; // marks both turns (D147)
 }
 
 // The contract the store must follow. Every

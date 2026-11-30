@@ -19,6 +19,9 @@ export interface Turn {
 export interface LlmReply {
   kind: ReplyKind;
   answer: string;
+  /** The model refused the question, and `answer` is our own decline. Never
+   * send either again: the refusals would go on (D147). Absent otherwise. */
+  refused?: true;
   /** Tokens billed: the eval sets its limits and the cost from these. */
   usage: { inputTokens: number; outputTokens: number };
   /** The call's trace (D145), set by traceLlm; absent when tracing is off.

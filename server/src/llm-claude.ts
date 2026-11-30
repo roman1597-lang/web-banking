@@ -62,7 +62,7 @@ function read(message: Anthropic.Message): LlmReply {
   };
   // stop_reason first: a refused or cut-off text can still be valid JSON.
   if (message.stop_reason === 'refusal') {
-    return { kind: 'off_topic', answer: DECLINE, usage };
+    return { kind: 'off_topic', answer: DECLINE, refused: true, usage };
   }
   if (message.stop_reason === 'max_tokens') {
     throw new LlmCutOffError('Claude: cut off at max_tokens');
