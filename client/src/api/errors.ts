@@ -10,6 +10,7 @@ const FIELD_TEXT: Record<string, string> = {
   phone: 'Use the international format, such as +972501234567.',
   passcode: 'Use the 6-digit passcode from the email.',
   amountAgorot: 'Enter an amount of at least ₪0.01.',
+  message: 'Type a message of up to 1,000 characters.',
   body: 'Some fields are invalid.',
 };
 
@@ -39,6 +40,8 @@ const BANNER_TEXT: Record<string, string> = {
   RECEIVER_NOT_FOUND: 'No verified account has that email.',
   SELF_TRANSFER: 'You cannot send money to yourself.',
   DEMO_RECEIVER_ONLY: `A demo account can send only to ${DEMO_RECEIVER}.`,
+  TOO_MANY_MESSAGES: 'Too many messages were sent. Try again later.',
+  CHAT_UNAVAILABLE: 'Chat is unavailable right now. The rest of the bank still works.',
   INTERNAL_ERROR: OOPS,
 };
 

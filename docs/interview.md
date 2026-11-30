@@ -1027,3 +1027,11 @@ questions an interviewer would ask about it, with the answer.
 - **"What did the review find?"** `LANGFUSE_TIMEOUT=5s` stopped the whole bank from starting: the library throws on it, and every test replaced the part that reads it. Emails with a backslash (`dana\@example.com`) reached Langfuse, because the pattern was written for raw JSON and this text is already parsed. Both now have tests, red first.
 - **"Which test could not fail?"** The debug-log test. It set the variable after Langfuse had read it, on import, so it passed even without the fix. One of 16 planted bugs showed it. Now the test sets the debug level itself, and all 16 are caught.
 - **"Why downgrade `@opentelemetry/api` to 1.9.1?"** OpenTelemetry core 2.x, which Langfuse needs, refuses 1.10. Forcing the install would have hidden the conflict.
+
+## `feat/chat-parts`: the chat panel's parts (D138, D140, D142, WB-138, 2026-11-30)
+
+- **What:** the route each asker uses, the notice (who answers, how long a chat is kept, what not to type), the texts for a full cap and for chat being off, the message list and the message box. No page shows them yet: the next PR draws the panel, which keeps each under 300 code lines (D99).
+- **"Why does the client write its own error text?"** It goes by the error's code. The server's message is for developers, so it can change without changing what users see (D105).
+- **"Why not disable the box while the bot answers?"** A disabled box loses keyboard focus. A read-only one keeps it, so the user can type the next question at once.
+- **"What is `isComposing`?"** In Japanese, for example, Enter first accepts a word from the input method. Without this check, that Enter would send half a message.
+- **"How is Hebrew shown?"** `dir="auto"` lets the browser set each message's direction from its text.
