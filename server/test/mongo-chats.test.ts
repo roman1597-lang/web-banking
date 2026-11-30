@@ -114,6 +114,14 @@ describe('mongo store: chats', () => {
     expect(chat?.threadId).not.toBe(old?.threadId);
   });
 
+  it('an earlier end never shortens the chat', async () => {
+    // Two messages at once: the older one, with the earlier end, saves last.
+    const owner = 'account:ends@example.com';
+    await store.addToChat(owner, exchange(2), later(0.1), later(2));
+    await store.addToChat(owner, exchange(1), T0, later(1));
+    expect((await store.getChat(owner, T0))?.expiresAt).toEqual(later(2));
+  });
+
   it('saves the question and the answer masked', async () => {
     const owner = 'account:mask@example.com';
     const saved = await store.addToChat(

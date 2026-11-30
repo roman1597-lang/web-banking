@@ -23,11 +23,16 @@ describe('maskPrivate', () => {
     expect(maskPrivate(json)).toBe('{"content":"my code:\\n[code]"}');
   });
 
-  it('masked JSON text still parses', () => {
-    const json = JSON.stringify([{ content: 'dana@example.com 482913' }]);
-    expect(JSON.parse(maskPrivate(json))).toEqual([
-      { content: '[email] [code]' },
-    ]);
+  it.each([
+    ['a space between', 'dana@example.com 482913', '[email] [code]'],
+    // In JSON text the quote is \" and the line break \n: eating either
+    // backslash would break the JSON or swallow the next word.
+    ['an email in quotes', 'say "dana@example.com"', 'say "[email]"'],
+    ['an email, then a line', 'dana@example.com\n482913 ok', '[email]\n[code] ok'],
+    ['a line, then an email', 'hi\ndana@example.com', 'hi\n[email]'],
+  ])('masked JSON text still parses: %s', (_name, content, masked) => {
+    const json = JSON.stringify([{ content }]);
+    expect(JSON.parse(maskPrivate(json))).toEqual([{ content: masked }]);
   });
 
   it('keeps other numbers and text', () => {

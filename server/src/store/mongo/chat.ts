@@ -1,0 +1,114 @@
+// The `chats` collection (docs/db-schema.yaml, DbChat; D142): its Mongoose
+// model and the store's two chat methods.
+
+import { randomUUID } from 'node:crypto';
+import { type Connection, type Model, Schema } from 'mongoose';
+import { CHAT_TURNS_KEPT } from '../../limits';
+import { maskPrivate } from '../../mask';
+import type { Chat, ChatTurn, Store } from '../store';
+import { isDuplicateKey } from './models';
+
+// `_id: false` = Mongoose adds no id of its own to each nested turn.
+const turnSchema = new Schema<ChatTurn>(
+  {
+    id: { type: String, required: true },
+    role: { type: String, required: true, enum: ['user', 'assistant'] },
+    content: { type: String, required: true },
+    kind: { type: String, enum: ['answered', 'off_topic', 'unknown'] },
+    traceId: { type: String },
+    at: { type: Date, required: true },
+  },
+  { _id: false, strict: 'throw' },
+);
+
+const chatSchema = new Schema<Chat>(
+  {
+    threadId: { type: String, required: true },
+    // One chat per owner: the index refuses a second one, even in a race.
+    owner: { type: String, required: true, unique: true },
+    turns: { type: [turnSchema], required: true },
+    expiresAt: { type: Date, required: true },
+  },
+  { versionKey: false, strict: 'throw' },
+);
+// TTL cleanup only: it can run late, so every read checks the date too.
+chatSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+
+/** The chats model on `connection`; its indexes exist once it resolves. */
+async function chatModel(connection: Connection): Promise<Model<Chat>> {
+  const model = connection.model<Chat>('Chat', chatSchema, 'chats');
+  await model.init();
+  return model;
+}
+
+// The unique index can refuse a save twice over: an expired chat is still on
+// disk, or another first message created the chat a moment earlier. Each
+// needs one more try, so 3 cover both in one save.
+const TRIES = 3;
+
+/** The store's chat methods. `Pick` = only these two of Store's methods. */
+export async function mongoChats(
+  connection: Connection,
+): Promise<Pick<Store, 'getChat' | 'addToChat'>> {
+  const chats = await chatModel(connection);
+
+  return {
+    async getChat(owner, now) {
+      // `$gt` = strictly after: at its end exactly, a chat is over.
+      const found = await chats
+        .findOne({ owner, expiresAt: { $gt: now } }, { _id: 0 })
+        .lean<Chat>();
+      return found ?? undefined;
+    },
+
+    async addToChat(owner, exchange, now, expiresAt) {
+      const { question, answer, kind, traceId } = exchange;
+      // Masked here, the one place that writes a chat, so no caller can
+      // save the text as it was typed.
+      const asked: ChatTurn = {
+        id: randomUUID(),
+        role: 'user',
+        content: maskPrivate(question),
+        at: now,
+      };
+      const answered: ChatTurn = {
+        id: randomUUID(),
+        role: 'assistant',
+        content: maskPrivate(answer),
+        kind,
+        // The spread leaves the field out when there is no trace.
+        ...(traceId ? { traceId } : {}),
+        at: now,
+      };
+      for (let tries = 1; ; tries += 1) {
+        try {
+          // One atomic update, so two messages at once never mix: each adds
+          // its pair whole. `upsert` = create the chat when none matches.
+          // An expired one still on disk never matches, so the upsert tries
+          // to create a second and the unique index refuses (caught below).
+          await chats.updateOne(
+            { owner, expiresAt: { $gt: now } },
+            {
+              // `$slice: -n` = keep only the newest n turns.
+              $push: {
+                turns: { $each: [asked, answered], $slice: -CHAT_TURNS_KEPT },
+              },
+              // `$max` = only ever later: of two messages at once, the
+              // earlier one cannot shorten the chat.
+              $max: { expiresAt },
+              // Only when the upsert creates the chat.
+              $setOnInsert: { threadId: randomUUID() },
+            },
+            { upsert: true, runValidators: true },
+          );
+          return answered;
+        } catch (error) {
+          if (!isDuplicateKey(error) || tries === TRIES) throw error;
+          // Remove the chat if it has expired, then try again. The date
+          // filter protects one that another request has just started.
+          await chats.deleteOne({ owner, expiresAt: { $lte: now } });
+        }
+      }
+    },
+  };
+}
