@@ -2,6 +2,7 @@
 // on, and a way to fill a cap without sending hundreds of messages.
 import request = require('supertest');
 import type { Express } from 'express';
+import type { Config } from '../src/config';
 import type { Llm, LlmReply } from '../src/llm';
 import { buildApp } from './helpers';
 import { fileStore } from './mongo';
@@ -27,9 +28,12 @@ export class FakeLlm implements Llm {
   }
 }
 
-/** The app with chat on, answered by `llm`. */
-export function chatApp(llm: Llm = new FakeLlm()) {
-  return buildApp({}, { llm, rules: RULES });
+/** The app with chat on, answered by `llm`; `config` = changed settings. */
+export function chatApp(
+  llm: Llm = new FakeLlm(),
+  config: Partial<Config> = {},
+) {
+  return buildApp(config, { llm, rules: RULES });
 }
 
 /** Logs in to a new demo account; returns its email and access cookie. */
