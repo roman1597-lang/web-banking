@@ -25,12 +25,12 @@ D7, D112-D128 (phases 5-6 kickoffs): `docs/archive/decisions-phase5-6.md`. One r
 | 12 | Backend tests | | core |
 | 13 | Frontend tests (Playwright, D8) | | core |
 
-Run order (D77): 1, 2, 3 (4 beside it), 5 + 13, 10 + 6, 7, 8, 9, 12 + 13's leftovers, 11.
+Run order (D77): 1, 2, 3 (4 beside it), 5 + 13, 10 + 6, 7, 8, 9, public repo (D137), 12 + 13's leftovers, 11.
 
 ## Decisions
 
 **D99 (2026-11-17, WB-45):** files <=150 lines of code (comments not
-counted, 2026-11-18); per endpoint 1 success + <=4 error tests (exception, his Q1 a 2026-11-26: `POST /transfers` + D125's 2 in `demo-transfers.test.ts`); CI + gitleaks,
+counted, 2026-11-18); per endpoint 1 success + <=4 error tests (exception, his Q1 a 2026-11-26: `POST /transfers` + D125's 2 in `demo-transfers.test.ts`; `POST /chat` 6, D136); CI + gitleaks,
 a 67-line pre-push hook (D130); no test-writer or reviewer agents; 1 endpoint per
 PR, <=300 added code lines; this file <=100 lines; a 10-line card per PR (`docs/interview.md`; none owed for PRs merged before 2026-11-22, his pick);
 a phase quiz in `exports/`, sized to the phase (his ask 2026-11-19: phase 3 has 6): the fewest questions, explain-back included, that cover the phase's new topics (his rule 2026-11-29). Replaces D38/D46 and D58.
@@ -47,12 +47,18 @@ D133 the server closes a socket at its token's `exp`; the client refreshes
 and reconnects. D134 no notice kept: each connect and reconnect reloads
 `GET /account`. Auto-picks and reasons: `git show 50fc3da:docs/phases.md`.
 
+**2026-11-30, before phase 8's kickoff (his picks, WB-139; tasks in `docs/phases.md`):** D135 phase 8 sends
+OpenAI no account data; phase 9 starts it (narrows D19). D136 `POST /chat` may have 6 error tests (a D99
+exception); the LLM adapter is tested on its own. D137 the repo goes public in its own step after phase 9
+(was phase 11, D23). D138 the bot says what kind of answer it gave; the eval has repeats, held-out cases and
+planted breaks; results are published; Anthropic only in the eval; no RAG, and no LLM judge in phase 8.
+
 Open, each decided at its kickoff; options refreshed 2026-11-26 in `docs/phases.md` (★ = recommended):
 
 | # | Decision | Before |
 |---|---|---|
 | D18 | One chat or two: ★ one, phase 9 replaces 8 / two | 8 |
-| D19 | LLM data and traces: ★ own data, Langfuse Cloud / self-hosted | 8 |
+| D19 | Traces (data: D135): ★ Langfuse Cloud / self-hosted | 8 |
 | D20 | OpenAI model: ★ cheapest that passes the evals / strongest | 8 |
 | D21 | Video: ★ JaaS / self-hosted Jitsi | 11 |
 

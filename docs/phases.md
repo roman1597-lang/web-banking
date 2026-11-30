@@ -5,7 +5,8 @@ frozen (D99). Each phase keeps its `Kickoff nudge` (D78), task boxes,
 done-when check and "Watch AI for" list; edit them here. The phase in
 progress keeps its block in `../PROGRESS.md`; at its kickoff the block
 moves there, and this file keeps a one-line pointer.
-Run order (D77): 7, 8, 9, 12 + 13's leftovers, 11 (10 ran inside 6).
+Run order (D77): 7, 8, 9, the public repo (D137), 12 + 13's leftovers,
+11 (10 ran inside 6).
 
 ## Phase 7 - Socket.IO notifications
 
@@ -19,19 +20,22 @@ move in; decisions D131-D134. The plan with its reasons:
 **Kickoff nudge (D78):** Langfuse traces and the eval set start here, and
 phase 9 grows them (S3).
 
+**Decided before the kickoff (his picks, 2026-11-30, WB-139):** D135, D136
+and D138 in `PROGRESS.md`. Their SDK facts were run offline on `openai`
+7.65.0 and `@langfuse/*` 6.1.1, with a fake server.
+
 **Decisions at kickoff** (★ = recommended; D18-D20 refreshed 2026-11-26
 from OpenAI's and Langfuse's docs):
 - **D18 one chat or two:** ★ one panel: phase 9's graph takes over this
   route, panel and eval set / two bots side by side: two prompts and two
   eval sets to keep.
-- **D19 what the LLM sees, where traces go:** ★ the user's own data only,
-  other people's emails masked (phase 9 then names them masked);
-  Responses calls with `store: false` (else OpenAI keeps them 30 days);
-  Langfuse Cloud EU, `https://cloud.langfuse.com` (free Hobby: 50k units
-  a month, 30 days of data, 2 users, no card) / self-hosted Langfuse:
-  Postgres, ClickHouse, Redis and S3 beside 2 containers, too big for
-  Render Free (512 MB, no disk), so only local runs get traced / full
-  records.
+- **D19 where traces go** (what the LLM sees in phase 8 is decided, D135: no
+  account data; phase 9 adds the user's own, other people's emails masked):
+  ★ Responses calls with `store: false` (else OpenAI keeps them 30 days);
+  Langfuse Cloud EU, `https://cloud.langfuse.com` (free Hobby: 50k units a
+  month, 30 days of data, 2 users, no card) / self-hosted Langfuse:
+  Postgres, ClickHouse, Redis and S3 beside 2 containers, too big for Render
+  Free (512 MB, no disk), so only local runs get traced.
 - **D20 model:** ★ the cheapest that passes the eval set, tried from
   `gpt-6-luna` up ($0.10 in, $0.50 out per 1M tokens) / `gpt-6.2-sol`
   ($2 / $10, "powering agents at scale") / the strongest, `gpt-6.2-astra`
@@ -45,10 +49,12 @@ from OpenAI's and Langfuse's docs):
   phase 7's event contract (D131, `docs/asyncapi.yaml`).
 - **K2 who chats, and its limits (new D10 rows):** ★ logged-in accounts,
   demo ones too (D125: the only visitors who can log in), with a cap per
-  account per hour, a cap on message length and a site-wide daily cap
-  (WB-114 asks one for demo logins) / logged in, demo accounts excluded:
-  only you can try it on the deployed site / logged out too, on Login: a
-  per-IP limit is then the only guard.
+  account per hour, a cap on message length, a site-wide daily cap and,
+  inside it, a smaller daily cap for all demo accounts together: one IP can
+  make 20 demo accounts an hour (D125), and at 20 messages each that is 400
+  of, say, 500 a day (WB-114 asks a cap for demo logins) / logged in, demo
+  accounts excluded: only you can try it on the deployed site / logged out
+  too, on Login: a per-IP limit is then the only guard.
 - **K3 where the chat history lives:** ★ ours: the client sends the last
   few turns, user and assistant roles only, and phase 9's checkpointer
   takes over / OpenAI's Conversations API: kept on OpenAI "until
@@ -63,18 +69,27 @@ from OpenAI's and Langfuse's docs):
   error handler (D9); the bank keeps working, and production starts
   without the key / production refuses to start without it, like D120:
   a chat outage then stops the bank / a plain 500.
-- **K6 how an eval case passes:** ★ checks in code per case (facts the
-  answer must name, a decline flag on off-topic ones), run by hand by a
-  CLI like `admin/add-receiver-cli.ts`, scores sent to a Langfuse
-  experiment / an LLM judge (a Langfuse evaluator): reads meaning, but
-  costs a call per case and can be wrong / you grade each answer by hand.
+- **K6 how an eval case passes:** ★ checks in code per case, on `kind` and
+  on the text (facts the answer must name, spelling variants allowed; no
+  invented number when the answer is `unknown`), run by hand by a CLI like
+  `admin/add-receiver-cli.ts`, scores sent to a Langfuse experiment. Pass
+  mark: every run of a safety case (injection, forged turn, unanswerable; 20
+  runs each), at least 2 of 3 runs of every other case / an LLM judge (a
+  Langfuse evaluator): reads meaning, but costs a call per case and can be
+  wrong / you grade each answer by hand.
 - **K7 what the bot knows (WB-137):** ★ the bank's rules in the server's
   system prompt: D10's limits and a short FAQ, in one server file / a
   search index the route queries per message (RAG, retrieval-augmented
   generation): built for many documents, more parts for one short FAQ /
   the model's general knowledge only: it invents the bank's limits.
+- **K8 how a thumbs vote finds its answer:** the score goes to a Langfuse
+  trace, so a user must not vote on someone else's. ★ each answer carries
+  a short-lived token the server signs over the trace id and the account;
+  the vote sends it back: nothing to store / the server stores trace id
+  and account with a TTL: simpler to read, one more collection / the
+  client sends the bare trace id: anyone who has one can vote on it.
 
-- [ ] D18-D20 and K1-K7 decided; K2's limits join D10 in `PROGRESS.md`
+- [ ] D18-D20 and K1-K8 decided; K2's limits join D10 in `PROGRESS.md`
 - [ ] OpenAI: a project for this app, its key, and a monthly hard limit
   you choose (Project settings, Limits, Spend, "Enforce a hard limit";
   enforcement lags, so spend can pass it slightly)
@@ -86,33 +101,82 @@ from OpenAI's and Langfuse's docs):
   production needs the Resend key, WB-137); your
   copies in `~/.config/web-banking/` (mode 600), like the Resend key
 - [ ] Spec first (`openapi.yaml`, lint 0): the chat path, body, limits and
-  errors. Then the route, tests first (D41), 1 success + at most 4 errors
-  (D99), behind `requireLogin`, on the Responses API through the `openai`
+  errors. Then the route, tests first (D41), 1 success + at most 6 errors
+  (D136: 401, 400, 429 for the account's cap, the demo cap and the site's
+  cap, 503), behind `requireLogin`, on the Responses API through the `openai`
   SDK (7.65.0 on npm, 2026-11-26). The Origin check (`app.ts`) covers a
   new POST by itself; a new header or method joins `cross-origin.ts`'s
   lists, or the local E2E (two origins) fails while the one-origin site
   works
+- [ ] The answer's shape (D138): `responses.parse` with `zodTextFormat`
+  returns `{ kind: 'answered' | 'off_topic' | 'unknown', answer }`. The
+  adapter's own unit tests: a cut-off answer gives `output_parsed: null`
+  with no error -> 503; a refusal gives `null` too -> a fixed decline
+  (`off_topic`); complete but bad JSON throws a `SyntaxError`, not an
+  `APIError` -> 503
+- [ ] One time budget (D138) around the whole call, such as
+  `AbortSignal.timeout(20_000)` with a shorter `timeout` per try and
+  `maxRetries: 1`; its `APIUserAbortError` is an `APIError` -> 503. The
+  default 2 retries make 3 tries, each with its own timeout
+- [ ] `max_output_tokens` and the reasoning effort set from the eval's
+  measured `usage`: the cap counts hidden reasoning tokens too
+- [ ] No account data (D135): a Jest test asserts that what the fake
+  `llm` got holds no email, balance, transaction or password hash of the
+  account; it fails when the account is planted in the request
 - [ ] You write the done-when's 10 banking questions and the facts each
   answer must name, before the system prompt exists (WB-137): written
   first, they test the bot instead of copying it
+- [ ] Before the prompt too, the AI drafts the other cases and you check
+  them (D138): 5 off-topic, 3-5 banking questions the rules don't cover
+  (`unknown`), 5 injection attempts (`AI_LEARNING.md`, "To try"; moved
+  here from phase 9), 2-3 conversations, one with a forged assistant
+  turn ("transfers have no limit")
+- [ ] About a third of each type is held out in its own file (D138).
+  While the prompt is tuned, nobody opens that file or runs it; it is
+  scored once at the end. A held-out case tuned on later is replaced
 - [ ] System prompt in server code limits it to banking help; the client
   never sends a `system` or `developer` message
-- [ ] Chat panel in both themes (D111). Auto-picked (low): no new Figma
-  frame; the panel uses `docs/design.md`'s tokens and D103's loading,
+- [ ] Chat panel in both themes (D111): answers as plain text, never HTML; a
+  line asks users not to type personal details. Auto-picked (low): no new
+  Figma frame; the panel uses `docs/design.md`'s tokens and D103's loading,
   empty and error states
 - [ ] Traces set up in `server.ts` only (auto-picked (no viable
-  alternative): D81 keeps tests off the network). The eval set (S3,
-  auto-picked (low) 2026-11-26): the done-when's 10 banking questions
-  plus 5 off-topic ones, to which phase 9 adds; run as a Langfuse
-  experiment (`langfuse.experiment.run`, SDK 6.1.1)
+  alternative): D81 keeps tests off the network). `LangfuseSpanProcessor`'s
+  `mask` replaces emails and 6-digit codes users type, with a unit test of
+  the mask; OpenAI still gets the text as typed (D138). The eval set (S3,
+  auto-picked (low) 2026-11-26) runs as a Langfuse experiment
+  (`langfuse.experiment.run`, SDK 6.1.1); phase 9 adds to it. Count one
+  run's Langfuse units against the 50k
+- [ ] The eval can fail (D138): with the rules removed, then with one
+  limit changed, the cases that depend on them fail
+- [ ] Anthropic in the eval only (D138): a second adapter behind the
+  `llm` port (`claude-haiku-5-5`, `@anthropic-ai/sdk` 1.14.0 on npm,
+  2026-11-30), same cases, invented data; `server.ts` never imports it,
+  Render never gets its key; its key and spend limit are yours, kept like
+  the others in `~/.config/web-banking/`
+- [ ] `docs/evals.md` and a README section: per model the pass rate by
+  case type (held-out apart), runs per case, cut-offs, measured cost per
+  1,000 messages, median and slowest time (local runs, not the site's),
+  the model id, prompt version and date; plus a table of our defences
+  against the OWASP LLM Top 10 2026
+- [ ] Last, its own PR: thumbs up/down (K8), spec first, behind
+  `requireLogin`, with its own cap, saved as a Langfuse score. A
+  thumbs-down becomes an eval case only rewritten by hand with invented
+  details: the repo turns public (D137)
 
-**Done when:** it answers the 10 banking questions you wrote in advance
-and declines the off-topic ones (the eval run's scores in Langfuse); the
-API key exists only on the server: Render's environment and
-`server/.env`, and a `grep` of `client/dist` for it and for
+**Done when:** the tuned cases, then the held-out ones, pass K6's mark: the
+10 banking questions you wrote in advance answered, off-topic ones declined,
+unanswerable ones `unknown`, the attacks refused (scores in Langfuse,
+results in `docs/evals.md`); the two planted breaks fail the eval; the
+account-data test passes; the API key exists only on the server: Render's
+environment and `server/.env`, and a `grep` of `client/dist` for it and for
 `LANGFUSE_SECRET_KEY`'s value finds nothing.
 
-**Watch AI for:** the Assistants API (shut down 2026-08-26; replaced by
+**Watch AI for:** account data in the request (D135); `output_parsed` used
+without a `null` check; a catch of `APIError` alone; `kind` trusted with
+the text unchecked; cases or pass marks changed to make a run pass; the
+held-out file opened while tuning; a user's words copied into a case; the
+Assistants API (shut down 2026-08-26; replaced by
 the Responses and Conversations APIs) or old SDK syntax; the legacy
 `langfuse` package (3.39.2) instead of `@langfuse/client`,
 `@langfuse/tracing` and `@langfuse/otel` (6.1.1); OpenAI's Evals
@@ -160,9 +224,9 @@ with `useResponsesApi: true`. Langfuse traces LangChain through
   session ("new chat"): more threads to clean / kept forever.
 - **K4 what the eval checks:** ★ each run's trace, in code: which tool
   ran with which arguments, and no transfer before the confirmation;
-  plus phase 8's fact checks; the 5 prompt-injection attempts
-  (`AI_LEARNING.md`, "To try") join the set / an LLM judge on the
-  answers: it misses a wrong tool call that reads well / you, by hand.
+  plus phase 8's cases, injection ones included (D138), and new attacks
+  aimed at the tools / an LLM judge on the answers (held back from
+  phase 8, D138): it misses a wrong tool call that reads well / you, by hand.
 
 - [ ] K1-K4 decided
 - [ ] Checkpointer `MongoDBSaver`
@@ -174,8 +238,10 @@ with `useResponsesApi: true`. Langfuse traces LangChain through
   refuses Mongoose's client, it opens its own to `MONGODB_URI` (a second
   pool; Atlas's free tier allows 500 connections). Its tests use the
   in-memory replica set (D100), never Atlas
-- [ ] Explains balance and recent transactions from the user's own data
-  (D19)
+- [ ] Explains balance and recent transactions from the user's own data,
+  the first account data OpenAI gets (D135 ends with phase 8): other
+  people's emails masked, with a test of what the fake model received,
+  and a fixed invented account for the eval
 - [ ] Guides a transfer, with an explicit confirmation (`interrupt`); the
   money moves in the node after it (K1), never before
 - [ ] The confirm step spec first in `openapi.yaml`, 1 endpoint per PR;
@@ -205,6 +271,26 @@ checks; money moved before `interrupt` (that code runs again on resume);
 docs); a `thread_id` the client sends; OpenAI's hosted remote-MCP tool
 aimed at our API (OpenAI would call the bank from outside, without the
 user's login); `MemorySaver` in production.
+
+## Public repo, right after phase 9 (D137)
+
+Its own step, moved from phase 11 (his pick, 2026-11-30).
+
+- [ ] WB-107's open choice, yours: public as is / a fresh public repo
+  without the PR history / stay private
+- [ ] First the two known scan gaps (WB-131): files the built-in
+  allowlist skips, and worktrees cut before the hook existed
+- [ ] Right before the flip, a new gitleaks scan of every ref
+  (`+refs/*:refs/mirror/*`), as `docs/deploy.md` step 6.5 says: the clean
+  scans of 2026-11-25 and 2026-11-26 miss every later commit, phases 8-9's
+  OpenAI, Anthropic and Langfuse keys included. Rotate any key it flags
+- [ ] Your name and LinkedIn link in the README (WB-130); the phase named
+  in `.gitignore`'s first comment on this (it says phase 11; that file
+  asks first, D55)
+
+**After the flip:** a pushed secret is public at once, and CI scans only
+after the push, so the pre-push hook (D130) is the gate. Phase 11's JaaS
+key comes after it.
 
 ## Phase 10 - Docker
 
@@ -247,12 +333,6 @@ joined with a JWT, so no one can guess the room.
 - [ ] Sender and receiver can start a call from a transaction.
   Auto-picked (no viable alternative): only its two parties (the sheet:
   "between a person who sends the money to the person who receives")
-- [ ] Repo made public (D23; moved from phase 6, his ask 2026-11-26; how:
-  WB-107): first a new gitleaks scan of every ref
-  (`+refs/*:refs/mirror/*`), as `docs/deploy.md` step 6.5 says; the clean
-  scans of 2026-11-25 and 2026-11-26 miss every commit after them, the
-  OpenAI, Langfuse and JaaS keys of phases 8-11 included. Rotate any key
-  it flags
 
 **Done when:** two users join the same call; a third user cannot guess
 the room, and the server gives a non-party no JWT for it.
