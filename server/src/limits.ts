@@ -45,7 +45,8 @@ export const DEMO_LIFETIME_MS = 24 * HOUR_MS;
 // Chat (D142): the newest turns a chat keeps; a question and its answer
 // are two, so keep it even, or a chat could start with an answer.
 export const CHAT_TURNS_KEPT = 20;
-export const CHAT_TURNS_SENT = 4; // the newest saved turns the model gets
+// The newest saved turns the model gets, refused ones not counted (D147).
+export const CHAT_TURNS_SENT = 4;
 export const CHAT_MESSAGE_CHARS = 1_000;
 export const CHAT_LIFETIME_MS = 7 * 24 * HOUR_MS; // after the last message
 export const VISITOR_CHAT_LIFETIME_MS = 24 * HOUR_MS; // the cookie's too

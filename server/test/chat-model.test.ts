@@ -1,5 +1,7 @@
 // POST /api/chat and its model: what happens when the model is off or fails
-// (D143), and what it is never sent (D135).
+// (D143), and what it is never sent: account data (D135) and refused
+// questions (D147).
+import request = require('supertest');
 import { afterEach, describe, expect, it, jest } from '@jest/globals';
 import { LlmCutOffError, LlmUnavailableError } from '../src/llm';
 import {
@@ -45,6 +47,46 @@ describe('POST /api/chat and its model', () => {
       const owner = `account:${demo.email}`;
       expect(await store.getChat(owner, clock.now())).toBeUndefined();
     }
+  });
+
+  it('never sends a refused question again, but shows it (D147)', async () => {
+    const no = { kind: 'off_topic', answer: 'No.', refused: true } as const;
+    const llm = new FakeLlm([
+      no,
+      { answer: 'A2' },
+      { answer: 'A3' },
+      no,
+      { kind: 'off_topic', answer: 'A5' }, // Claude's own answer: it is sent
+      {},
+    ]);
+    const { app } = await chatApp(llm);
+    const { email, cookie } = await demoLogin(app);
+    const replies = [];
+    for (const question of ['Q1', 'Q2', 'Q3', 'Q4', 'Q5', 'Q6']) {
+      replies.push(await postChat(app, cookie, question));
+    }
+    const sent = llm.requests.map((r) => r.turns.map((t) => t.content));
+    // Nothing of Q1. Of Q4, nothing either, and it takes no place: Q5 still
+    // gets 4 turns from before it.
+    expect(sent.slice(1)).toEqual([
+      ['Q2'],
+      ['Q2', 'A2', 'Q3'],
+      ['Q2', 'A2', 'Q3', 'A3', 'Q4'],
+      ['Q2', 'A2', 'Q3', 'A3', 'Q5'],
+      ['Q3', 'A3', 'Q5', 'A5', 'Q6'],
+    ]);
+    // A refused question went to Claude once, so it counts in every cap.
+    expect(await demoCounts(email)).toEqual([6, 6, 6]);
+    // The user sees both refused turns, and never the mark.
+    const id = expect.any(String);
+    expect(replies[3]?.body).toEqual({ id, kind: 'off_topic', answer: 'No.' });
+    const saved = await request(app).get('/api/chat').set('Cookie', cookie);
+    const createdAt = expect.any(String);
+    expect(saved.body.turns).toHaveLength(12);
+    expect(saved.body.turns.slice(6, 8)).toEqual([
+      { id, role: 'user', content: 'Q4', createdAt },
+      { id, role: 'assistant', content: 'No.', kind: 'off_topic', createdAt },
+    ]);
   });
 
   it('never sends the model account data (D135)', async () => {

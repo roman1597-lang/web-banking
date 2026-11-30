@@ -81,7 +81,14 @@ describe('an answer that is not an answer', () => {
     expect(await reply).toMatchObject({
       kind: 'off_topic',
       answer: expect.stringMatching(/only help with banking/),
+      refused: true,
     });
+  });
+
+  it("Claude's own off_topic answer is not marked as refused", async () => {
+    const declined = { kind: 'off_topic', answer: 'Only banking, please.' };
+    const { reply } = ask([claudeMessage(JSON.stringify(declined))]);
+    expect(await reply).not.toHaveProperty('refused');
   });
 
   it.each([
