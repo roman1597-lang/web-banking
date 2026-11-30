@@ -1076,3 +1076,12 @@ questions an interviewer would ask about it, with the answer.
 - **"What happens when the session ends during a chat?"** The user goes to Login, which says so; a demo user gets the demo's text. The notices socket closes too.
 - **"Why is it above the Y2K pop-ups?"** They use both bottom corners. The panel's layer (1250) is above theirs (1200), so none covers the message box, and below MUI's toasts (1400).
 - **"Why name Langfuse and warn about shared browsers in the notice?"** Langfuse's masked copy does not follow our 7 days or 24 hours. A visitor's chat belongs to the browser's cookie, so the next person at that browser can open it for 24 hours after its last answer.
+
+## `fix/worker-forwarded-ip`: a Cloudflare Worker can't choose its per-IP key (D10, WB-112, WB-141, 2026-11-30)
+
+- **What:** the server no longer trusts `2a06:98c0:3600::103` as a proxy. Cloudflare gives this address to any customer's Worker that calls another customer's site.
+- **"What was the risk?"** It is in Cloudflare's published range, which we trust. The app would believe the address before it in `X-Forwarded-For`. If a Worker can write that header, each request could claim a new caller and get past the per-IP limits on logins, demos and visitor chats. The account, shared and site limits still held.
+- **"Was it a real attack?"** Not shown. In the app, the test failed before the fix. Cloudflare's docs name the address for `CF-Connecting-IP`, but don't say whether a Worker can set `X-Forwarded-For` on such a call. Only a live test would show it. The fix is right in both cases.
+- **"What does it cost?"** All Workers share one per-IP key, and the server logs its proxy warning for them. No proxy chain measured on the live site has this address, so normal callers keep their own key.
+- **"Why one address, not the whole range?"** The range is in Cloudflare's published list, so real proxies may use it. If we didn't trust one of those, all its callers would share one key. Cloudflare's docs name only this address for Workers.
+- **"What is the lesson?"** A vendor's address range is not a list of its proxies: its customers can send from some of it.

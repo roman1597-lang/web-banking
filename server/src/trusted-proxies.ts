@@ -56,11 +56,21 @@ for (const range of RANGES) {
   trusted.addSubnet(net, Number(bits), isIPv6(net) ? 'ipv6' : 'ipv4');
 }
 
+// Inside Cloudflare's 2a06:98c0::/29, but not a proxy: when any customer's
+// Worker calls another customer's site, Cloudflare names this as its address
+// (developers.cloudflare.com/fundamentals/reference/http-headers, read
+// 2026-11-30). Trusted, it could let a Worker write a new fake caller for
+// each try. Untrusted, all Workers share one per-IP key (WB-141).
+const anyWorker = new BlockList();
+anyWorker.addAddress('2a06:98c0:3600::103', 'ipv6');
+
 /** Express's custom trust rule: `hop` 0 is the socket's peer, Render's own
- * proxy (the only way in), so always trusted; further hops by range. */
+ * proxy (the only way in), so always trusted; further hops by range, the
+ * Workers' address left out. */
 export function trustRender(address: string, hop: number): boolean {
   if (hop === 0) return true;
-  return trusted.check(address, isIPv6(address) ? 'ipv6' : 'ipv4');
+  const family = isIPv6(address) ? 'ipv6' : 'ipv4';
+  return trusted.check(address, family) && !anyWorker.check(address, family);
 }
 
 /** What `app.set('trust proxy', ...)` gets: a hop count, or the rule. */
