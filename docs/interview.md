@@ -948,3 +948,14 @@ questions an interviewer would ask about it, with the answer.
 - **"Why turn the SDK's spans off?"** They are on by default, and one variable puts the chat's text in them. Any exporter we add later could send that text unmasked. Our own Langfuse generation is separate and masked.
 - **"What does this teach?"** A library's inputs are not only its arguments. Read its source for environment variables before giving it a secret.
 - **"Why test the exact 12 s and 20 s?"** The timing tests pass their own short values, so a wrong real limit would pass them. The new test reads the limits the SDK was given.
+
+## `feat/chat-store`: saved chats in MongoDB, masked (D142, WB-138, 2026-11-30)
+
+- **What:** a `chats` collection with one chat per owner, the store's `getChat` and `addToChat`, and `maskPrivate`. No route uses them yet.
+- **"How do two messages at once never mix?"** One `$push` adds the question and its answer together, and MongoDB changes one document atomically, so pairs can be in either order but never split. `$slice: -20` trims in the same update.
+- **"Why not read the chat, change it and write it back?"** Two requests would read the same old chat, and the second write would erase the first pair (a lost update).
+- **"What happens when a chat has expired but is still on disk?"** TTL cleanup runs late. Reads filter on `expiresAt`. A save does too, so its upsert tries to make a second chat for the owner and the unique index refuses; the code then removes the expired chat and tries again, with a new thread id.
+- **"How do you know the retry is needed?"** Planting "no retry" breaks two tests. In my first version no test could tell; saving first and cleaning up only after a refusal made the retry testable, and saves a database call per message.
+- **"Why mask inside the store?"** It is the only place that writes chats, so no future caller can forget.
+- **"What was wrong with the planned email pattern?"** In JSON text, a quoted email ends in `\"`. The pattern took the backslash too, so the JSON no longer parsed. The new one never lets a backslash join a match.
+- **"Why an `owner` key, not the thread id?"** The server works out the owner from the login or the cookie. An id sent by the browser could name someone else's chat.
