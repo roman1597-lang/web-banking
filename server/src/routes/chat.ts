@@ -7,7 +7,12 @@ import type { Deps } from '../app';
 import { requireLogin, viewerEmail } from '../auth';
 import { readCookie } from '../cookies';
 import { VISITOR_CHAT_LIFETIME_MS } from '../limits';
-import { accountAsker, answerChat, visitorAsker } from '../services/chat';
+import {
+  accountAsker,
+  answerChat,
+  readChat,
+  visitorAsker,
+} from '../services/chat';
 import { createChatLimits } from '../services/chat-caps';
 import { warnIfUntrustedProxy } from '../trusted-proxies';
 import { ChatRequest, parseBody } from '../validation';
@@ -25,6 +30,13 @@ function visitorId(sent: string | undefined): string {
 export function chatRoutes(deps: Deps): Router {
   const router = Router();
   const limits = createChatLimits(deps.store);
+  // After a reload. The asker is POST /chat's, so both always mean the
+  // same chat.
+  router.get('/chat', requireLogin(deps), async (_req, res) => {
+    const asker = await accountAsker(deps, limits, viewerEmail(res));
+    // A private chat: no browser or CDN may keep it.
+    res.set('Cache-Control', 'no-store').json(await readChat(deps, asker));
+  });
   // A login is required, never optional: once the 15-minute cookie is gone,
   // an optional one would take a user for a visitor (D140).
   router.post('/chat', requireLogin(deps), async (req, res) => {
