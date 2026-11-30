@@ -54,6 +54,9 @@ test('A sends; B sees it within 5 s, no reload (D131-D134)', async ({ browser })
 });
 
 test("Log out closes the tab's socket (D131)", async ({ browser }) => {
+  // It always waits 26 s (below) and took 28 to 30 s in local runs:
+  // too close to Playwright's default of 30 s (WB-144).
+  test.setTimeout(60_000);
   const b = await demoUser(browser);
   // The socket's requests and frames go through this page; after Log out,
   // a polling socket stops polling and a WebSocket closes.

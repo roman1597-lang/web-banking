@@ -1047,3 +1047,10 @@ questions an interviewer would ask about it, with the answer.
 - **"Why delete tests?"** They checked the JSON behaviour that was removed, and the developer approved it. Their texts stay as plain-text tests: an email in quotes, and an email or a code beside a line break.
 - **"Are old chats fixed?"** No. The mask runs when a chat is saved. No real chat is stored yet: chat answers 503 until Claude is connected.
 - **"What does it still miss?"** An email with its name in quotes, and a code typed with a space. It also hides any other 6-digit number.
+
+## `test/e2e-logout-timeout`: room for a test that waits 26 s (WB-144, 2026-11-30)
+
+- **What:** the E2E test "Log out closes the tab's socket" gets 60 s instead of Playwright's default 30 s. No assertion changed.
+- **"Why does it wait 26 s?"** To show that a socket stopped polling, it must watch a whole 25 s ping cycle. A shorter wait could pass with the socket still open.
+- **"Was it failing?"** Once, in a full local run, at that wait; alone it passed in 28.2 s. A timeout is likely, not proven: the first line of the error was not kept. With the new limit, a full run passed and this test took 30.3 s, more than the old 30 s.
+- **"Doesn't a longer limit hide a bug?"** Not a socket bug: the 5 s limit for a socket to close, the 26 s wait and the request count are unchanged. A slow setup may now pass, and a hang takes longer to fail.
