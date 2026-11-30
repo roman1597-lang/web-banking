@@ -1,0 +1,106 @@
+// Traces in Langfuse (D146): what each call to the model was sent, what it
+// answered, its tokens and its time. Only server.ts (D81), the eval and the
+// tests start them. Not started = every call below still works, untraced.
+
+import { configureGlobalLogger, LogLevel } from '@langfuse/core';
+import { isLangfuseSpan, LangfuseSpanProcessor } from '@langfuse/otel';
+import { setLangfuseTracerProvider, startObservation } from '@langfuse/tracing';
+import { setGlobalErrorHandler } from '@opentelemetry/core';
+import {
+  AlwaysOnSampler,
+  BasicTracerProvider,
+  type SpanExporter,
+} from '@opentelemetry/sdk-trace-base';
+import type { TracingSettings } from './config-chat';
+import { type Llm, LlmCutOffError, LlmUnavailableError } from './llm';
+import { maskJson } from './mask';
+
+/** Switches tracing on. The returned processor's `forceFlush()` waits until
+ * all is sent. `exporter` = where the tests keep the spans instead. */
+export function startTracing(
+  settings: TracingSettings,
+  exporter?: SpanExporter,
+): LangfuseSpanProcessor {
+  // LANGFUSE_DEBUG=true would log each whole span, the chat's text included.
+  configureGlobalLogger({ level: LogLevel.WARN });
+  // A failed send must not break a chat. OpenTelemetry would hide it, so log
+  // it by name only: its message could repeat Langfuse's answer.
+  setGlobalErrorHandler((err) => {
+    const name = err instanceof Error ? err.name : 'unknown error';
+    console.error(`Tracing: a trace was not sent: ${name}`);
+  });
+  const processor = new LangfuseSpanProcessor({
+    ...settings,
+    ...(exporter ? { exporter } : {}),
+    mask: ({ data }: { data: unknown }) => maskJson(data),
+    shouldExportSpan: ({ otelSpan }) => isLangfuseSpan(otelSpan),
+    // On by default: it would upload a file typed as a `data:` address, and
+    // the mask cannot see inside one.
+    mediaUploadEnabled: false,
+    // One trace per request, so a restart loses at most the one being sent.
+    exportMode: 'immediate',
+  });
+  // Langfuse's own provider, never the global one, so no library's spans
+  // (the Anthropic SDK's, for example) can reach it.
+  setLangfuseTracerProvider(
+    new BasicTracerProvider({
+      // Set here, so OTEL_TRACES_SAMPLER cannot drop a trace whose id is
+      // already saved with its answer.
+      sampler: new AlwaysOnSampler(),
+      spanProcessors: [processor],
+    }),
+  );
+  return processor;
+}
+
+/** What failed, in words safe to send: only the port's own two errors have
+ * a message that never holds chat text. */
+function safeReason(err: unknown): string {
+  if (err instanceof LlmCutOffError || err instanceof LlmUnavailableError) {
+    return `${err.name}: ${err.message}`;
+  }
+  return err instanceof Error ? err.name : 'unknown error';
+}
+
+/** `llm` with each call traced as one generation. `model` = its model's id,
+ * which Langfuse needs to work out the cost. */
+export function traceLlm(llm: Llm, model: string): Llm {
+  return {
+    async answer(request) {
+      const generation = startObservation(
+        'chat',
+        {
+          model,
+          // Arrays and objects, never plain text: maskJson hides all of a
+          // value that is not JSON.
+          input: [
+            { role: 'system', content: request.system },
+            ...request.turns,
+          ],
+        },
+        { asType: 'generation' },
+      );
+      try {
+        const reply = await llm.answer(request);
+        const { kind, answer, usage } = reply;
+        generation.update({
+          output: { kind, answer },
+          usageDetails: {
+            input: usage.inputTokens,
+            output: usage.outputTokens,
+          },
+        });
+        // Not recording = tracing is off, and the id is all zeros.
+        return generation.otelSpan.isRecording()
+          ? { ...reply, traceId: generation.traceId }
+          : reply;
+      } catch (err) {
+        generation.update({ level: 'ERROR', statusMessage: safeReason(err) });
+        throw err;
+      } finally {
+        // Runs after either `return` or `throw`; ending the span sends it.
+        generation.end();
+      }
+    },
+  };
+}

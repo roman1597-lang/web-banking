@@ -2,6 +2,7 @@
 // sent. The real Langfuse processor runs; its exporter only keeps the spans
 // in memory, so nothing reaches the network.
 import { afterEach, describe, expect, it, jest } from '@jest/globals';
+import { configureGlobalLogger, LogLevel } from '@langfuse/core';
 import {
   getLangfuseTracerProvider,
   setLangfuseTracerProvider,
@@ -37,7 +38,6 @@ function tracingOn() {
 afterEach(() => {
   setLangfuseTracerProvider(null); // tracing off again
   delete process.env.OTEL_TRACES_SAMPLER;
-  delete process.env.LANGFUSE_DEBUG;
   jest.restoreAllMocks();
 });
 
@@ -119,9 +119,26 @@ describe('startTracing', () => {
     expect(span.isRecording()).toBe(false);
   });
 
+  it('a failed send never breaks the chat; the log names it only', async () => {
+    const log = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const exporter = new InMemorySpanExporter();
+    jest.spyOn(exporter, 'export').mockImplementation((_spans, done) =>
+      done({ code: 1, error: new RangeError(PRIVATE) }), // 1 = failed
+    );
+    const processor = startTracing(settings, exporter);
+    const reply = await ask(traceLlm(new FakeLlm(), 'claude-test'));
+    expect(reply.answer).toBeTruthy();
+    await processor.forceFlush().catch(() => {}); // it rejects too
+    expect(log.mock.calls).toEqual([
+      ['Tracing: a trace was not sent: RangeError'],
+    ]);
+  });
+
   it('no variable or typed file drops a trace, logs or uploads text', async () => {
     process.env.OTEL_TRACES_SAMPLER = 'always_off';
-    process.env.LANGFUSE_DEBUG = 'true'; // would log each whole span
+    // What LANGFUSE_DEBUG=true does: each whole span is logged. The package
+    // reads it when imported, so setting it here would change nothing.
+    configureGlobalLogger({ level: LogLevel.DEBUG });
     const log = jest.spyOn(console, 'debug').mockImplementation(() => {});
     const upload = jest.spyOn(globalThis, 'fetch').mockRejectedValue('off');
     const { sent } = tracingOn();

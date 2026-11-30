@@ -1,7 +1,8 @@
 // Hides emails and passcodes in plain chat text: in saved chats (D142), and
-// in Langfuse traces (D146), which hold JSON. Parse JSON first and mask only
-// its text values: in raw JSON, a plain number such as 105000 would become
-// `[code]`, and an escape such as `\u001b` before an email would break.
+// in Langfuse traces (D146), which hold JSON. maskJson parses that and masks
+// only its text values: in raw JSON, a plain number such as 105000 would
+// become `[code]`, and an escape such as `\u001b` before an email would
+// break.
 //
 // Known limits: it hides every run of exactly 6 digits, so `₪100000` too;
 // it misses a code typed with a space (`482 913`), since hiding that would
@@ -23,4 +24,28 @@ const CODE = /(?<!\d)\d{6}(?!\d)/g;
 /** `text` with each email as `[email]` and each 6-digit code as `[code]`. */
 export function maskPrivate(text: string): string {
   return text.replace(EMAIL, '[email]').replace(CODE, '[code]');
+}
+
+/** What replaces a value maskJson cannot read. */
+const HIDDEN = '[hidden]';
+
+/** Langfuse's mask: JSON text with only its text values masked, so numbers
+ * and escapes stay whole. Anything but an object or array is hidden whole:
+ * plain text, cut-off JSON, or a lone code, which parses as a number. */
+export function maskJson(data: unknown): string {
+  if (typeof data !== 'string') return HIDDEN;
+  try {
+    // JSON.parse calls this for each value, the innermost first.
+    const parsed: unknown = JSON.parse(data, (_key, value: unknown) =>
+      typeof value === 'string' ? maskPrivate(value) : value,
+    );
+    // `typeof null` is 'object' too, hence the second check.
+    return typeof parsed === 'object' && parsed !== null
+      ? JSON.stringify(parsed)
+      : HIDDEN;
+  } catch {
+    // Caught here: Langfuse would log the error, and Node's message quotes
+    // the text it could not parse.
+    return HIDDEN;
+  }
 }

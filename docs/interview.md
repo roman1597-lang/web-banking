@@ -1006,3 +1006,15 @@ questions an interviewer would ask about it, with the answer.
 - **"Why doesn't reading renew the cookie?"** The 24 hours run from the last message. If every page load renewed it, an open tab would keep a chat the user had stopped using.
 - **"Why does a GET list a 400?"** The server parses a JSON body before any route runs, on a GET too, so a broken one gets a 400. The lint asks every operation for a 4XX; this one is real, and a test sends it.
 - **"Why an empty list and not a 404?"** Most visitors have no chat yet, so it is normal, not an error. The panel handles one shape.
+
+## `feat/chat-traces`: one masked Langfuse trace per call to the model (D81, D145, D146, WB-138, 2026-11-30)
+
+- **What:** `traceLlm` takes a model and returns one that also records each call: the rules, the turns, the answer, the tokens, the time. `server.ts` starts Langfuse when its keys are set. The answer is saved with its trace id, so a vote can name that trace later. Nothing is traced yet: the prompt's PR puts Claude inside `traceLlm`.
+- **"Why a wrapper?"** It has the same interface as the model, so neither the chat service nor the Claude adapter knows Langfuse. The eval can use it too.
+- **"Why parse the JSON before masking?"** In raw JSON the number 105000 looks like a passcode, and an escape such as `\u001b` touches the email after it. Parsed, only real text is masked. The model and the user still get the text as typed.
+- **"What if the mask can't read a value?"** It hides all of it. It also catches the error itself: Langfuse would log it, and Node's JSON error quotes the text. A lone `482913` is valid JSON (a number), so anything but an object or array is hidden too.
+- **"Whose spans can reach Langfuse?"** Only ours. It has its own OpenTelemetry provider, never the global one, and a filter. The Anthropic SDK's spans would repeat the tokens, so the adapter also switches them off.
+- **"What else did you switch off?"** Media upload: it would send a file typed as a `data:` address, which the mask can't read. Debug logging: `LANGFUSE_DEBUG=true` logs whole spans. `OTEL_TRACES_SAMPLER` can't drop a trace either.
+- **"What if Langfuse is down?"** The chat still answers. The log gets the error's name only.
+- **"Which test could not fail?"** The debug-log test. It set the variable after Langfuse had read it, on import, so it passed even without the fix. One of 16 planted bugs showed it. Now the test sets the debug level itself, and all 16 are caught.
+- **"Why downgrade `@opentelemetry/api` to 1.9.1?"** OpenTelemetry core 2.x, which Langfuse needs, refuses 1.10. Forcing the install would have hidden the conflict.
