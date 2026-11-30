@@ -51,13 +51,15 @@ export function ChatDock() {
     <ChatContext value={show}>
       <Outlet />
       {who && (
-        // `visibility: hidden` = not seen, clicked, focused or typed into.
-        // Unlike `display: none`, it keeps how far the messages scrolled.
+        // `visibility: hidden` = not seen or clicked, and not focused, except
+        // for a moment as it hides; `hidden` stops a send then too. Unlike
+        // `display: none`, it keeps how far the messages scrolled.
         <Box sx={{ visibility: known ? 'visible' : 'hidden' }}>
           {/* A new key makes React start a new panel with empty state. */}
           <ChatPanel
             key={`${who.asker} ${who.email}`}
             asker={who.asker}
+            hidden={!known}
             onSessionEnded={onSessionEnded}
           />
         </Box>
