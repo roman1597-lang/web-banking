@@ -1,0 +1,124 @@
+// Claude behind the `llm` port (D139). One call: rules and turns in, one
+// JSON answer out. It uses `messages.create`, not `messages.parse`, which
+// throws on a refusal that has text, so a refusal would look like a crash.
+
+import Anthropic from '@anthropic-ai/sdk';
+import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
+import { z } from 'zod';
+import {
+  LlmCutOffError,
+  LlmUnavailableError,
+  REPLY_KINDS,
+  type Llm,
+  type LlmReply,
+} from './llm';
+
+// The cheapest model, tried first (D139); the eval decides if it stays.
+const MODEL = 'claude-haiku-5-5';
+// Starting values: the eval sets both from the measured `usage`. Thinking
+// counts toward max_tokens, so a low cap can cut off a short answer.
+const MAX_TOKENS = 2_000;
+const EFFORT = 'low';
+// D143: 12 s a try and 20 s for all of them. The SDK's timeout is per try,
+// so without the second limit two slow tries could take 24 s and more.
+const TRY_MS = 12_000;
+const TOTAL_MS = 20_000;
+
+/** The decline a user gets when Claude refuses (stop_reason `refusal`). */
+const DECLINE = 'I can only help with banking here.';
+
+// The shape we ask for. The API promises valid JSON, not every rule: it may
+// return `Answered` or a blank text, so Reply.parse checks again below.
+const Reply = z.object({
+  kind: z.enum(REPLY_KINDS),
+  // `/\S/` = at least one character that is not a space.
+  answer: z.string().regex(/\S/),
+});
+
+/** For the eval (other models) and the tests (a fake fetch, short waits). */
+export interface ClaudeOptions {
+  model?: string;
+  fetch?: typeof fetch;
+  tryMs?: number;
+  totalMs?: number;
+}
+
+/** What went wrong, in words safe to log: the SDK's own message can repeat
+ * what we sent, so only the error's class and HTTP status are used. */
+function reason(err: unknown): string {
+  if (err instanceof Anthropic.APIError) {
+    return `Claude: ${err.constructor.name} ${err.status ?? '(no status)'}`;
+  }
+  return `Claude: ${err instanceof Error ? err.name : 'unknown error'}`;
+}
+
+/** Turns Claude's message into our reply, or throws. */
+function read(message: Anthropic.Message): LlmReply {
+  const usage = {
+    inputTokens: message.usage.input_tokens,
+    outputTokens: message.usage.output_tokens,
+  };
+  // stop_reason first: a refused or cut-off text can still be valid JSON.
+  if (message.stop_reason === 'refusal') {
+    return { kind: 'off_topic', answer: DECLINE, usage };
+  }
+  if (message.stop_reason === 'max_tokens') {
+    throw new LlmCutOffError('Claude: cut off at max_tokens');
+  }
+  if (message.stop_reason !== 'end_turn') {
+    throw new LlmUnavailableError(
+      `Claude: stop_reason ${message.stop_reason}`,
+    );
+  }
+  // By type, never `content[0]`: a thinking block can come first. With no
+  // text block, JSON.parse('') throws like any other bad JSON.
+  const block = message.content.find((b) => b.type === 'text');
+  return { ...Reply.parse(JSON.parse(block?.text ?? '')), usage };
+}
+
+/** The Claude adapter, or undefined when there is no key: chat is off and
+ * its routes answer 503 (D143). */
+export function createClaudeLlm(
+  apiKey: string | undefined,
+  options: ClaudeOptions = {},
+): Llm | undefined {
+  if (!apiKey) return undefined;
+  const client = new Anthropic({
+    // Passing the key also stops the SDK from reading any other login.
+    apiKey,
+    // Without these two, ANTHROPIC_BASE_URL could send the key and the
+    // chats to another server, and ANTHROPIC_LOG=debug could log them.
+    baseURL: 'https://api.anthropic.com',
+    logLevel: 'warn',
+    maxRetries: 1,
+    timeout: options.tryMs ?? TRY_MS,
+    // Only when given: an explicit undefined is not "left out" to every
+    // reader of these options.
+    ...(options.fetch ? { fetch: options.fetch } : {}),
+  });
+  return {
+    async answer({ system, turns }) {
+      try {
+        const message = await client.messages.create(
+          {
+            model: options.model ?? MODEL,
+            max_tokens: MAX_TOKENS,
+            system,
+            messages: turns,
+            output_config: { effort: EFFORT, format: zodOutputFormat(Reply) },
+          },
+          // One signal for every try and the waits between them.
+          { signal: AbortSignal.timeout(options.totalMs ?? TOTAL_MS) },
+        );
+        return read(message);
+      } catch (err) {
+        // read()'s own two errors are already the right kind.
+        if (err instanceof LlmCutOffError) throw err;
+        if (err instanceof LlmUnavailableError) throw err;
+        // Everything else, not only APIError: bad JSON is a SyntaxError
+        // and a wrong shape a ZodError.
+        throw new LlmUnavailableError(reason(err));
+      }
+    },
+  };
+}
