@@ -2,6 +2,7 @@
 // Run once (D109):
 //   npx vitest run --config vitest.pages.config.ts src/components/ChatErrors.test.tsx
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { StrictMode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type Answer, fakeFetch } from '../test-utils';
 import { ChatPanel } from './ChatPanel';
@@ -16,7 +17,9 @@ const click = (name: string) => fireEvent.click(screen.getByRole('button', { nam
 /** Opens a visitor's panel; `answers` = what fetch returns, in order. */
 function open(answers: Answer[]) {
   const calls = fakeFetch(answers);
-  render(<ChatPanel asker="visitor" />);
+  // Strict Mode, as in main.tsx: it runs each effect, its cleanup, then the
+  // effect again, which must not make the panel ignore its errors.
+  render(<StrictMode><ChatPanel asker="visitor" /></StrictMode>);
   click('Chat');
   return calls;
 }

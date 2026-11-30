@@ -1,7 +1,9 @@
 // One chat panel per tab, above the pages (App.tsx), so a page change keeps
 // an open chat, its draft and an answer on its way. Each page says whose
-// chat it is; a different asker gets a new panel, with nothing of the last
-// one's in it.
+// chat it is, or that it doesn't know yet: then the panel is hidden, so
+// nobody reads or sends anything in the wrong chat (D140). A different
+// asker gets a new panel, with nothing of the last one's in it.
+import { Box } from '@mui/material';
 import { createContext, useCallback, useContext, useLayoutEffect, useState } from 'react';
 import { Outlet, useNavigate } from 'react-router';
 import type { Asker } from '../api/chat';
@@ -14,23 +16,29 @@ interface Who {
 }
 
 // Outside ChatDock (a page test renders pages alone): do nothing.
-const ChatContext = createContext<(who: Who) => void>(() => {});
+const ChatContext = createContext<(who: Who | null) => void>(() => {});
 
-/** Says whose chat the panel shows; `null` = not known yet, no change. */
+/** Says whose chat the panel shows; `null` = not known yet: hide it. */
 export function useChatAsker(asker: Asker | null, email = ''): void {
   const show = useContext(ChatContext);
   // `useLayoutEffect` runs before the browser draws, so after Log out the
   // account's chat is not seen on Login, not even for one frame.
   useLayoutEffect(() => {
-    if (asker) show({ asker, email });
+    show(asker && { asker, email });
   }, [show, asker, email]);
 }
 
 export function ChatDock() {
+  // The last known asker stays while a page doesn't know it, so the same
+  // account finds its draft again.
   const [who, setWho] = useState<Who | null>(null); // null = no panel yet
+  const [known, setKnown] = useState(false);
   const navigate = useNavigate();
   const notices = useNotices();
-  const show = useCallback((next: Who) => setWho(next), []);
+  const show = useCallback((next: Who | null) => {
+    setKnown(next !== null);
+    if (next) setWho(next);
+  }, []);
 
   // As Transfer does when its refresh fails; a demo gets its own text.
   function onSessionEnded() {
@@ -43,12 +51,16 @@ export function ChatDock() {
     <ChatContext value={show}>
       <Outlet />
       {who && (
-        // A new key makes React start a new panel with empty state.
-        <ChatPanel
-          key={`${who.asker} ${who.email}`}
-          asker={who.asker}
-          onSessionEnded={onSessionEnded}
-        />
+        // `visibility: hidden` = not seen, clicked, focused or typed into.
+        // Unlike `display: none`, it keeps how far the messages scrolled.
+        <Box sx={{ visibility: known ? 'visible' : 'hidden' }}>
+          {/* A new key makes React start a new panel with empty state. */}
+          <ChatPanel
+            key={`${who.asker} ${who.email}`}
+            asker={who.asker}
+            onSessionEnded={onSessionEnded}
+          />
+        </Box>
       )}
     </ChatContext>
   );

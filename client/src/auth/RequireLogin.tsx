@@ -76,7 +76,7 @@ export function RequireLogin(props: {
 
   const reload = useCallback(() => setAttempt((n) => n + 1), []);
   // The tab's chat panel: whose chat it shows (D140). Until the account is
-  // known, it stays as it was.
+  // known it is hidden: after a login, it would still be the visitor's.
   const account = state.kind === 'ready' ? state.account : null;
   useChatAsker(account && (account.demo ? 'demo' : 'account'), account?.email);
   // D131: the tab's notices socket starts once the account loads, and

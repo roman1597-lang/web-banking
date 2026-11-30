@@ -1053,10 +1053,11 @@ questions an interviewer would ask about it, with the answer.
 
 ## `feat/chat-dock`: one chat panel above the pages (D18, D111, D140, D142, WB-138, 2026-11-30)
 
-- **What:** `ChatDock` draws one panel around all the routes, in both themes. Each page says whose chat it is: the signed-out pages the visitor's, `RequireLogin` the account's once it has loaded. Until the prompt exists, sending shows "Chat is unavailable".
+- **What:** `ChatDock` draws one panel around all the routes, in both themes. The signed-out pages name the visitor, and `RequireLogin` the account once it has loaded. Until then the panel is hidden. Until the prompt exists, sending shows "Chat is unavailable".
 - **"Why above the pages?"** A page change keeps the open chat, the draft and an answer on its way. My first version drew a panel per page, and the review showed that leaving a page lost its answer or its question.
-- **"How is one user's chat kept from the next?"** The panel's React key is the kind of asker and the email. Another asker means a new, empty panel: after Log out, or when a reload finds another account. `useLayoutEffect` makes the change before the browser draws, so the old chat is not seen for even one frame. The gap that remains is in the `feat/chat-panel-core` card (WB-145).
-- **"How does it know which route to call?"** The page tells it. It never guesses from a cookie, which JavaScript can't read anyway (D140).
+- **"How is one user's chat kept from the next?"** The panel's React key is the kind of asker and the email. Once a page names another asker, React starts a new, empty panel: after Log out, or when a reload finds another account. `useLayoutEffect` makes the change before the browser draws, so the old chat is not seen for even one frame. The gap that remains is in the `feat/chat-panel-core` card (D148, WB-145).
+- **"Why hide the panel while the account loads?"** Right after a login it is still the visitor's. My first version left it open, and the review showed a logged-in user's question going to the visitor chat, which the next person at that browser can open. Hidden, not removed: the same account gets its draft and answers back.
+- **"How does it know which route to call?"** From the asker the page names. It never guesses from a cookie, which JavaScript can't read anyway (D140).
 - **"What happens when the session ends during a chat?"** The user goes to Login, which says so; a demo user gets the demo's text. The notices socket closes too.
 - **"Why is it above the Y2K pop-ups?"** They use both bottom corners. The panel's layer (1250) is above theirs (1200), so none covers the message box, and below MUI's toasts (1400).
 - **"Why name Langfuse and warn about shared browsers in the notice?"** Langfuse's masked copy does not follow our 7 days or 24 hours. A visitor's chat belongs to the browser's cookie, so the next person at that browser can open it for 24 hours after its last answer.

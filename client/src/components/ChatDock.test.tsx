@@ -7,34 +7,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Route } from 'react-router';
 import { appRoutes } from '../App';
 import { RequireLogin, useSession } from '../auth/RequireLogin';
-import { renderAt } from '../test-utils';
+import { account, chatOf, fakeApi, out, renderAt } from '../test-utils';
 import { ChatDock } from './ChatDock';
 
 afterEach(cleanup);
 
-type Reply = [status: number, body?: unknown] | Promise<[number, unknown]>;
-const account = (email: string, demo = false): Reply => [
-  200,
-  { email, phone: '+972501234567', balanceAgorot: 0, transactions: [], demo },
-];
-const chatOf = (...texts: string[]): Reply => [
-  200,
-  { turns: texts.map((content, i) => ({ id: String(i), role: 'user', content, createdAt: '' })) },
-];
-const out: Reply = [401, { code: 'NOT_LOGGED_IN', message: 'x' }];
-
-/** Answers by request ("POST /chat"), whatever the order; anything else is
- * a 500. `replies` can be changed during a test. */
-function fakeApi(replies: Record<string, Reply>) {
-  const calls: string[] = [];
-  vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
-    const call = `${init.method ?? 'GET'} ${url.replace('/api', '')}`;
-    calls.push(call);
-    const [status, body] = await (replies[call] ?? [500]);
-    return new Response(status === 204 ? null : JSON.stringify(body ?? {}), { status });
-  });
-  return { calls, replies };
-}
+// A spy, so a test can see the notices socket being closed.
+const notices = vi.hoisted(() => ({ online() {}, offline: vi.fn(), onReload: () => () => {} }));
+vi.mock('../auth/Notices', () => ({ useNotices: () => notices, NoticesProvider: () => null }));
 
 const click = async (name: string) =>
   fireEvent.click(await screen.findByRole('button', { name }));
@@ -129,7 +109,9 @@ describe('ChatDock', () => {
     renderAt('/dashboard', appRoutes);
     await click('Chat');
     await type('Is it?');
+    notices.offline.mockClear();
     await click('Send');
     expect(await screen.findByText(text)).toBeTruthy();
+    expect(notices.offline).toHaveBeenCalled(); // D131: no session, no socket
   });
 });
