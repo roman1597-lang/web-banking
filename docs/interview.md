@@ -940,3 +940,11 @@ questions an interviewer would ask about it, with the answer.
 - **"Why parse with Zod when the API returns our shape?"** The SDK moves some rules, such as "not blank", into a description the API doesn't enforce, and the API doesn't promise an enum word's capital letters. Parsing again turns both into a 503.
 - **"What stops a slow Claude from holding a request?"** The SDK's timeout is per try and stops at the response headers, so one 20 s signal covers both tries, the wait between them and the body.
 - **"What may an error message hold?"** The error's class and HTTP status, or the stop reason. Never the SDK's own message, which can repeat what was sent.
+
+## `fix/claude-env-vars`: the environment cannot change or log a call to Claude (WB-138, 2026-11-30)
+
+- **What:** the adapter now sets its own login headers on each call and turns off the SDK's OpenTelemetry spans. Its log says when the time budget ran out. A review found the first two.
+- **"You pass the key in code. How could another login be sent?"** The SDK also reads `ANTHROPIC_CUSTOM_HEADERS` and applies those headers after its own. A run with that variable set sent another login. Headers set on the call itself are applied last, so ours win. Other custom headers can still be added: that needs control of the server's environment, where the key already is.
+- **"Why turn the SDK's spans off?"** They are on by default, and one variable puts the chat's text in them. Any exporter we add later could send that text unmasked. Our own Langfuse generation is separate and masked.
+- **"What does this teach?"** A library's inputs are not only its arguments. Read its source for environment variables before giving it a secret.
+- **"Why test the exact 12 s and 20 s?"** The timing tests pass their own short values, so a wrong real limit would pass them. The new test reads the limits the SDK was given.

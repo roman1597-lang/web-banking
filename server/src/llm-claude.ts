@@ -19,8 +19,10 @@ const MODEL = 'claude-haiku-5-5';
 // counts toward max_tokens, so a low cap can cut off a short answer.
 const MAX_TOKENS = 2_000;
 const EFFORT = 'low';
-// D143: 12 s a try and 20 s for all of them. The SDK's timeout is per try,
-// so without the second limit two slow tries could take 24 s and more.
+// One time budget (PROGRESS.md's `llm` port task): 12 s a try, up to its
+// response headers, and 20 s for everything: both tries, the wait between
+// them and reading the answer. Without the second limit, two slow tries
+// could take 24 s and more.
 const TRY_MS = 12_000;
 const TOTAL_MS = 20_000;
 
@@ -84,20 +86,24 @@ export function createClaudeLlm(
 ): Llm | undefined {
   if (!apiKey) return undefined;
   const client = new Anthropic({
-    // Passing the key also stops the SDK from reading any other login.
+    // Passing the key stops the SDK's search for another login, but not
+    // ANTHROPIC_CUSTOM_HEADERS: the call's own headers, below, beat those.
     apiKey,
-    // Without these two, ANTHROPIC_BASE_URL could send the key and the
-    // chats to another server, and ANTHROPIC_LOG=debug could log them.
+    // The SDK reads more variables by itself. Without these three,
+    // ANTHROPIC_BASE_URL could send the key and the chats to another
+    // server, ANTHROPIC_LOG=debug could log them, and the SDK's own
+    // OpenTelemetry spans could hold their text. Our traces are separate.
     baseURL: 'https://api.anthropic.com',
     logLevel: 'warn',
+    openTelemetry: false,
     maxRetries: 1,
     timeout: options.tryMs ?? TRY_MS,
-    // Only when given: an explicit undefined is not "left out" to every
-    // reader of these options.
-    ...(options.fetch ? { fetch: options.fetch } : {}),
+    fetch: options.fetch, // undefined = the SDK uses the global fetch
   });
   return {
     async answer({ system, turns }) {
+      // One signal for every try and the waits between them.
+      const signal = AbortSignal.timeout(options.totalMs ?? TOTAL_MS);
       try {
         const message = await client.messages.create(
           {
@@ -107,14 +113,21 @@ export function createClaudeLlm(
             messages: turns,
             output_config: { effort: EFFORT, format: zodOutputFormat(Reply) },
           },
-          // One signal for every try and the waits between them.
-          { signal: AbortSignal.timeout(options.totalMs ?? TOTAL_MS) },
+          {
+            signal,
+            // Applied last, so they win. `null` removes a header.
+            headers: { Authorization: `Bearer ${apiKey}`, 'X-Api-Key': null },
+          },
         );
         return read(message);
       } catch (err) {
         // read()'s own two errors are already the right kind.
         if (err instanceof LlmCutOffError) throw err;
         if (err instanceof LlmUnavailableError) throw err;
+        // The SDK calls this a "user abort", but only our budget aborts.
+        if (signal.aborted) {
+          throw new LlmUnavailableError('Claude: time budget used up');
+        }
         // Everything else, not only APIError: bad JSON is a SyntaxError
         // and a wrong shape a ZodError.
         throw new LlmUnavailableError(reason(err));
