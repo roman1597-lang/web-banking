@@ -1,13 +1,14 @@
 // Hides emails and passcodes in plain text: in saved chats (D142), and in
 // Langfuse traces (D146). Traces are JSON, so maskJson parses them and masks
 // only their text values: in raw JSON, a plain number such as 105000 would
-// become `[code]`, and an escape such as `\u001b` before an email would
-// break. Never give maskPrivate raw JSON.
+// become `[code]`, and the `\"` after an email in quotes would lose its
+// backslash, which breaks the JSON. Never give maskPrivate raw JSON.
 //
 // Known limits: it hides every run of exactly 6 digits, so `₪100000` too;
 // it misses a code typed with a space (`482 913`), since hiding that would
-// also hide amounts such as `100 000`; and it misses an email whose name is
-// in quotes (`"dana"@example.com`).
+// also hide amounts such as `100 000`; it misses an email whose name is in
+// quotes (`"dana"@example.com`); and a code at the start of about 250
+// characters with no space, then an email, can keep a few of its digits.
 
 // An email. `[^\s"@]` = any character but a space, `"` or `@`, so a typed
 // backslash is hidden too, as in `dana\@example.com` (Markdown).
