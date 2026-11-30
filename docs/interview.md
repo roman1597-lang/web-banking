@@ -894,3 +894,14 @@ questions an interviewer would ask about it, with the answer.
 - **"Why must a timeout never stop `sendMoney`?"** If the answer says "failed" while the commit goes through, the user may send again. A started transfer is awaited and its real result reported.
 - **"What did the mask's test find?"** The mask sees JSON text, where a new line is the characters `\n`. `\b\d{6}\b` misses a code after it, since `n` and a digit are both word characters; `(?<!\d)\d{6}(?!\d)` catches it.
 - **"Why does the public repo change phase 13?"** Its CI option keeps a password as a GitHub secret. With strangers able to open PRs, what may read that secret matters more.
+
+## `docs/phase8-kickoff`: the phase 8 kickoff: Claude only, two chat routes, saved chats (D139-D146, WB-138, 2026-11-30)
+
+- **What:** his picks for the chatbot. Claude answers (no OpenAI), logged-in users and visitors have separate routes, chats are saved in our MongoDB, and `PROGRESS.md` holds phase 8's tasks.
+- **"Why Claude, when the spec says OpenAI?"** The Max plan's monthly API credits pay for it, and the eval still picks the cheapest Claude model that passes. It is a known departure from the spec (D139).
+- **"Why two routes?"** The access cookie is gone after 15 minutes. One login-optional route would then give a logged-in user the visitor's limits without saying so; `requireLogin` answers 401 and the client refreshes (D140).
+- **"What can one IP still do?"** Make 20 demo accounts an hour and send 600 messages, which uses up the 400 a day that demos and visitors share. Real accounts always keep 100 of the site's 500 (D141).
+- **"Why not the SDK's `messages.parse`?"** Run offline on `@anthropic-ai/sdk` 1.14.0: a refusal that has text throws the same error as bad JSON, so it looks like a failure. `messages.create` lets us check `stop_reason` first.
+- **"How does phase 9 continue a chat?"** Its first run on a thread with no checkpoint starts from our saved turns; after that the checkpointer is its memory. Run offline on LangGraph 1.7.5 with `MemorySaver`; `MongoDBSaver` is still to test (D142).
+- **"Why no signed vote token?"** `accessChecker` takes any HS256 JWT signed with `JWT_SECRET` that has a `sub` and an `exp`, so a careless vote token would also log its owner in. The server looks the answer up in the caller's own thread instead (D145).
+- **"Is 20 of 20 a fair pass mark?"** It is strict: with 6 attack cases at 20 of 20 and 4 unanswerable ones at 19 of 20, a bot that is right 99% of the time passes all ten about 28% of the time. An unchanged prompt and model is never rerun to get a pass (D144).
