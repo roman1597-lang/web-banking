@@ -4,6 +4,7 @@
 import { randomUUID } from 'node:crypto';
 import { type Connection, type Model, Schema } from 'mongoose';
 import { CHAT_TURNS_KEPT } from '../../limits';
+import { REPLY_KINDS } from '../../llm';
 import { maskPrivate } from '../../mask';
 import type { Chat, ChatTurn, Store } from '../store';
 import { isDuplicateKey } from './models';
@@ -14,7 +15,7 @@ const turnSchema = new Schema<ChatTurn>(
     id: { type: String, required: true },
     role: { type: String, required: true, enum: ['user', 'assistant'] },
     content: { type: String, required: true },
-    kind: { type: String, enum: ['answered', 'off_topic', 'unknown'] },
+    kind: { type: String, enum: REPLY_KINDS },
     traceId: { type: String },
     at: { type: Date, required: true },
   },
@@ -43,7 +44,8 @@ async function chatModel(connection: Connection): Promise<Model<Chat>> {
 
 // The unique index can refuse a save twice over: an expired chat is still on
 // disk, or another first message created the chat a moment earlier. Each
-// needs one more try, so 3 cover both in one save.
+// needs one more try, so 3 cover both in one save, as long as every end is
+// after its caller's `now` (checked below).
 const TRIES = 3;
 
 /** The store's chat methods. `Pick` = only these two of Store's methods. */
@@ -62,6 +64,14 @@ export async function mongoChats(
     },
 
     async addToChat(owner, exchange, now, expiresAt) {
+      // Mongoose checks neither the filter's fields nor `$max`. A chat saved
+      // with no end would match no later save and never be cleaned up; one
+      // that has already ended would fail parallel saves.
+      // `!(a > b)` and not `a <= b`: it is also true for undefined and for
+      // an invalid date.
+      if (!owner || !(expiresAt > now)) {
+        throw new Error('addToChat: needs an owner and an end after now');
+      }
       const { question, answer, kind, traceId } = exchange;
       // Masked here, the one place that writes a chat, so no caller can
       // save the text as it was typed.

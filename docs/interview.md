@@ -956,6 +956,8 @@ questions an interviewer would ask about it, with the answer.
 - **"Why not read the chat, change it and write it back?"** Two requests would read the same old chat, and the second write would erase the first pair (a lost update).
 - **"What happens when a chat has expired but is still on disk?"** TTL cleanup runs late. Reads filter on `expiresAt`. A save does too, so its upsert tries to make a second chat for the owner and the unique index refuses; the code then removes the expired chat and tries again, with a new thread id.
 - **"How do you know the retry is needed?"** Planting "no retry" breaks two tests. In my first version no test could tell; saving first and cleaning up only after a refusal made the retry testable, and saves a database call per message.
+- **"How do you test a race?"** One round of ten parallel saves missed a planted bug (the retry deleting a live chat) in 2 of 3 runs. The test now runs 20 rounds, half from an expired chat, and checks that every returned answer was saved.
+- **"What does Mongoose not check?"** `runValidators` skips `$max` and the filter. A missing end would save a chat that nothing can read, add to or clean up, so `addToChat` checks it first.
 - **"Why mask inside the store?"** It is the only place that writes chats, so no future caller can forget.
 - **"What was wrong with the planned email pattern?"** In JSON text, a quoted email ends in `\"`. The pattern took the backslash too, so the JSON no longer parsed. The new one never lets a backslash join a match.
 - **"Why an `owner` key, not the thread id?"** The server works out the owner from the login or the cookie. An id sent by the browser could name someone else's chat.

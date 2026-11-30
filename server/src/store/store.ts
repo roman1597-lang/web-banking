@@ -11,6 +11,7 @@
 // says "built in, not from npm"). randomUUID makes a random unique id.
 // `{ randomUUID }` picks one function out of the module.
 import { randomUUID } from 'node:crypto';
+import type { ReplyKind } from '../llm';
 
 /** A version token no other write has used (see Account.version). */
 // `export function` = usable from other files. `: string` = it returns text.
@@ -91,7 +92,7 @@ export interface ChatTurn {
   role: 'user' | 'assistant';
   content: string;
   /** Answers only: what kind of answer it is (D138). */
-  kind?: 'answered' | 'off_topic' | 'unknown';
+  kind?: ReplyKind;
   /** Answers only: the Langfuse trace (D145), absent when tracing was off. */
   traceId?: string;
   at: Date;
@@ -110,7 +111,7 @@ export interface Chat {
 export interface Exchange {
   question: string;
   answer: string;
-  kind: NonNullable<ChatTurn['kind']>; // the same three words, never absent
+  kind: ReplyKind;
   traceId?: string;
 }
 
@@ -172,7 +173,8 @@ export interface Store {
   getChat(owner: string, now: Date): Promise<Chat | undefined>;
   /** In one update: adds a question and its answer, masked, to `owner`'s
    * chat (a new one when there is none, or it has expired), keeps the
-   * newest 20 turns, and moves its end to `expiresAt` if that is later.
+   * newest 20 turns, and moves its end to `expiresAt` if that is later
+   * (it must be after `now`, or this throws).
    * Returns the saved answer. */
   addToChat(
     owner: string,
