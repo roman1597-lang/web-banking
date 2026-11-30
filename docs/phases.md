@@ -293,8 +293,9 @@ What is left runs beside phase 12, the other test phase (auto-picked
   `kind` and a 503, so the panel's states are covered (D138), logged in
   and logged out; a reload shows the chat again (D142), and a vote's failure leaves the answer on screen
 
-**Done when:** the suite passes headless twice in a row (in CI too, if K1
-says so).
+**Done when:** the local suite passes headless (in CI too, if K1 says
+so); one local run is enough, since each starts on a fresh database. A
+test that fails once is a flake to fix, even if a later run passes.
 
 **Watch AI for:** fixed waits (`page.waitForTimeout(5000)`, or the old
 plan's `cy.wait(5000)`); selectors tied to styling classes (MUI's
