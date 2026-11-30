@@ -1027,3 +1027,10 @@ questions an interviewer would ask about it, with the answer.
 - **"What did the review find?"** `LANGFUSE_TIMEOUT=5s` stopped the whole bank from starting: the library throws on it, and every test replaced the part that reads it. Emails with a backslash (`dana\@example.com`) reached Langfuse, because the pattern was written for raw JSON and this text is already parsed. Both now have tests, red first.
 - **"Which test could not fail?"** The debug-log test. It set the variable after Langfuse had read it, on import, so it passed even without the fix. One of 16 planted bugs showed it. Now the test sets the debug level itself, and all 16 are caught.
 - **"Why downgrade `@opentelemetry/api` to 1.9.1?"** OpenTelemetry core 2.x, which Langfuse needs, refuses 1.10. Forcing the install would have hidden the conflict.
+
+## `test/e2e-logout-timeout`: room for a test that waits 26 s (WB-144, 2026-11-30)
+
+- **What:** the E2E test "Log out closes the tab's socket" gets 60 s instead of Playwright's default 30 s. No assertion changed.
+- **"Why does it wait 26 s?"** To show that a socket stopped polling, it must watch a whole 25 s ping cycle. A shorter wait could pass with the socket still open.
+- **"Was it failing?"** Once, in a full local run, at that wait; alone it passed in 28.2 s. A timeout is likely, not proven: the first line of the error was not kept. With the new limit, a full run passed and this test took 30.3 s, more than the old 30 s.
+- **"Doesn't a longer limit hide a bug?"** Not here: the request count is still compared right after the same 26 s wait. Only a real hang takes longer to fail.
