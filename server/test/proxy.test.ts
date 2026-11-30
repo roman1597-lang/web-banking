@@ -89,4 +89,18 @@ describe("trust proxy = Render's ranges (WB-112)", () => {
     const forged = proxied(`192.0.2.9, ${CALLER_A}`);
     expectError(await failFrom(app, forged, 20), 429, 'TOO_MANY_ATTEMPTS');
   });
+
+  it('a Cloudflare Worker cannot choose its address (WB-141)', async () => {
+    const { app } = await buildApp({ trustProxy: 'render' });
+    // Every customer's Worker calls other sites from this one address,
+    // which is inside Cloudflare's own range.
+    const worker = (fake: string) =>
+      direct(`${fake}, 2a06:98c0:3600::103`);
+    await spendTwenty(app, worker(CALLER_A));
+    // A new fake address is still the same Worker address.
+    const next = worker(CALLER_B);
+    expectError(await failFrom(app, next, 20), 429, 'TOO_MANY_ATTEMPTS');
+    // Nor did the Worker use up the tries of the address it named.
+    expect((await failFrom(app, direct(CALLER_A), 21)).status).toBe(401);
+  });
 });
