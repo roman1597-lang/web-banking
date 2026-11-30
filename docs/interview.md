@@ -1087,3 +1087,14 @@ questions an interviewer would ask about it, with the answer.
 - **"Does the browser see the mark?"** No. `GET /chat` copies its fields one by one, so a new stored field stays on the server. A test checks the exact body.
 - **"How would you notice many refusals?"** In Langfuse. To the API a refusal is a success (HTTP 200), so no error rate shows it. The trace's output has the mark.
 - **"What can still go wrong?"** Anthropic's docs don't say which turns the check uses. If an earlier, unmarked turn helps cause the refusals, it leaves the last 4 only after two newer questions get real answers: refused ones don't push it out. If every question is refused, it leaves after at most ten refusals fill the 20 turns we keep, or when the chat expires. Clearing the chat would fix it; the developer chose to keep the chat (D147).
+
+## `fix/worker-forwarded-ip`: the Workers' address is no longer trusted as a proxy (D10, WB-112, WB-141, 2026-11-30)
+
+- **What:** the server no longer trusts `2a06:98c0:3600::103`. When a Cloudflare customer's Worker calls another customer's site, Cloudflare sets `CF-Connecting-IP` to this address.
+- **"What was the risk?"** It is in Cloudflare's published range, which we trust, so the app believes the address before it in `X-Forwarded-For`. If a Worker can choose that one, each request can claim a new caller. Logins would still have the per-account limit, and visitor chats the shared and site caps. Demo logins have no other limit.
+- **"Was it a real attack?"** Not shown. The app's half is: the test failed before the fix. Two things are not known: whether a Worker can write `X-Forwarded-For` on such a call, and whether Cloudflare adds this address to it. The docs name it only for `CF-Connecting-IP`. If Cloudflare adds another trusted address or none, this fix does nothing. Only a live test can tell.
+- **"Then why fix it?"** It costs almost nothing: no chain measured on the live site has this address. And a trusted address must be a proxy, while any customer can send from this one.
+- **"What does it cost?"** Calls that arrive with this address in the header share one per-IP key. The server logs its proxy warning only when another address comes first.
+- **"Why one address, not the whole range?"** Real proxies may use the rest, and if we didn't trust one of those, all its callers would share one key. The review's two planted bugs that left out more than this address passed the proxy tests, so a test now checks the next address too.
+- **"What did the review find?"** My first title and card said a Worker "can't choose its key". The docs don't say that. It also asked the same question about `74.220.48.0/24`, Render's range, which we also trust: can other Render customers send from it? That is open.
+- **"What is the lesson?"** A vendor's address range is not a list of its proxies: its customers may send from some of it.

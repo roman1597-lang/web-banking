@@ -8,6 +8,7 @@
 import request = require('supertest');
 import { describe, expect, it } from '@jest/globals';
 import type { Express } from 'express';
+import { trustRender } from '../src/trusted-proxies';
 import { buildApp, expectError } from './helpers';
 
 // Documentation addresses (RFC 5737): never real machines.
@@ -88,5 +89,25 @@ describe("trust proxy = Render's ranges (WB-112)", () => {
     // first; the walk from the right stops at A, the first untrusted one.
     const forged = proxied(`192.0.2.9, ${CALLER_A}`);
     expectError(await failFrom(app, forged, 20), 429, 'TOO_MANY_ATTEMPTS');
+  });
+
+  it("an address before the Workers' own is never reached (WB-141)", async () => {
+    const { app } = await buildApp({ trustProxy: 'render' });
+    // Cloudflare's docs give this address for any customer's Worker. That
+    // it also lands in this header is assumed, not measured.
+    const worker = (fake: string) =>
+      direct(`${fake}, 2a06:98c0:3600::103`);
+    await spendTwenty(app, worker(CALLER_A));
+    // A new fake address is still the same Worker address.
+    const next = worker(CALLER_B);
+    expectError(await failFrom(app, next, 20), 429, 'TOO_MANY_ATTEMPTS');
+    // Nor did the Worker use up the tries of the address it named.
+    expect((await failFrom(app, direct(CALLER_A), 21)).status).toBe(401);
+  });
+
+  it("leaves out only the Workers' address, not its range (WB-141)", () => {
+    expect(trustRender('2a06:98c0:3600::103', 1)).toBe(false);
+    // The next address: an edge case for the test, not a known proxy.
+    expect(trustRender('2a06:98c0:3600::104', 1)).toBe(true);
   });
 });
