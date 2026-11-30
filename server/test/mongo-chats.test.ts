@@ -68,22 +68,44 @@ describe('mongo store: chats', () => {
     ]);
   });
 
-  it('ten first messages at once: one chat, no pair split', async () => {
-    const owner = 'account:race@example.com';
-    const all = Array.from({ length: 10 }, (_, n) => n);
-    await Promise.all(
-      all.map((n) => store.addToChat(owner, exchange(n), T0, later(1))),
-    );
-    expect(await connection.collection('chats').countDocuments({ owner })).toBe(
-      1,
-    );
-    const turns = (await store.getChat(owner, T0))?.turns ?? [];
-    expect(turns).toHaveLength(20);
-    // Every even place is a question; its own answer comes right after it.
-    for (let i = 0; i < turns.length; i += 2) {
-      expect(turns[i + 1]?.content).toBe(
-        turns[i]?.content.replace('question', 'answer'),
+  it('ten messages at once: one chat, no pair split or lost', async () => {
+    // 20 rounds: one round can miss a race. Half start from an expired chat,
+    // so its removal must never take a chat that was just started.
+    for (let round = 0; round < 20; round += 1) {
+      const owner = `account:race${round}@example.com`;
+      if (round % 2) await store.addToChat(owner, exchange('old'), T0, later(1));
+      const saved = await Promise.all(
+        Array.from({ length: 10 }, (_, n) =>
+          store.addToChat(owner, exchange(n), later(1), later(2)),
+        ),
       );
+      const turns = (await store.getChat(owner, later(1)))?.turns ?? [];
+      // Ten pairs fill the 20 turns exactly: a lost one would show.
+      expect(turns.filter((t) => t.role === 'assistant')).toEqual(
+        expect.arrayContaining(saved),
+      );
+      expect(turns).toHaveLength(20);
+      // Every even place is a question; its own answer comes right after it.
+      for (let i = 0; i < turns.length; i += 2) {
+        expect(turns[i + 1]?.content).toBe(
+          turns[i]?.content.replace('question', 'answer'),
+        );
+      }
+    }
+  });
+
+  it('refuses no owner, or an end that is missing or not after now', async () => {
+    // Saved, a chat with no end would never match again, nor be cleaned up.
+    const noEnd = undefined as unknown as Date;
+    const owner = 'account:end@example.com';
+    for (const [who, end] of [
+      ['', later(1)],
+      [owner, T0],
+      [owner, noEnd],
+      [owner, new Date(NaN)],
+    ] as const) {
+      const save = store.addToChat(who, exchange(1), T0, end);
+      await expect(save).rejects.toThrow(/addToChat/);
     }
   });
 
