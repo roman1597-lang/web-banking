@@ -77,6 +77,23 @@ export function visitorAsker(
   };
 }
 
+/** The asker's saved turns in the API's shape. It needs no model, so it
+ * works while chat is off (D143). */
+export async function readChat(deps: Deps, { owner, now }: Asker) {
+  const chat = await deps.store.getChat(owner, now);
+  return {
+    // Field by field, so a new stored field, such as today's trace id
+    // (D145), never reaches the browser by itself.
+    turns: (chat?.turns ?? []).map(({ id, role, content, kind, at }) => ({
+      id,
+      role,
+      content,
+      ...(kind ? { kind } : {}), // answers only
+      createdAt: at.toISOString(),
+    })),
+  };
+}
+
 /** Counts one message in every cap, in order. A refusal or a database error
  * gives the earlier counts back, since nothing reached the model. (The count
  * `take` itself was adding when the database failed may stay.) */

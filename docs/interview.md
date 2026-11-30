@@ -991,3 +991,11 @@ questions an interviewer would ask about it, with the answer.
 - **"What does the cookie's path do?"** The browser sends `chat_visitor` only to this route, so no other request carries it. The access cookie (path `/api`) does arrive here; the refresh cookie (path `/api/auth`) does not. The route reads neither.
 - **"When is the cookie set?"** Only with an answer. A 400, 429 or 503 saves nothing new, so neither the chat nor the cookie is renewed.
 - **"Could someone plant a cookie they know?"** Only someone who can write cookies in the victim's browser: a shared computer, or a script injected into our page. Then they could continue the victim's chat. Accepting only cookies with a chat, or signing them, would not help: they can get a real cookie first. Another `onrender.com` site can't plant one, since that is a public suffix. The chat holds no account data unless the user types it.
+
+## `feat/get-chat`: GET /chat shows the saved chat after a reload (D142, WB-138, 2026-11-30)
+
+- **What:** a logged-in user gets their saved turns, masked as saved and oldest first. The client can show them again after a reload.
+- **"How can nobody read another user's chat?"** The route takes no id. It works out the owner from the login with the function `POST /chat` uses, so reading and writing always mean the same chat. A test adds another user's email to the query and gets the same answer.
+- **"Why list the fields one by one?"** Returning the stored turn would send the Langfuse trace id too, and any field added later. A field has to be chosen to leave the server.
+- **"Why `Cache-Control: no-store`?"** The answer is private. Without it a browser may keep a copy, and the next person at that computer could see it; a CDN set up wrongly could too.
+- **"Why does it work while chat is off?"** It only reads the database, so an outage at Claude hides no saved chat.

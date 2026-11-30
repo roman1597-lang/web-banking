@@ -499,6 +499,30 @@ paths:
         default:
           $ref: '#/components/responses/Unexpected'
   /chat:
+    get:
+      tags: [Chat]
+      summary: The viewer's saved chat
+      description: |
+        D142: shown again after a reload. The saved turns, oldest first, as
+        saved (emails and 6-digit codes masked); none when there is no chat
+        or it has expired. It is found by the login, never by an id from
+        the browser, and it works while chat is off (D143). The answer is
+        never cached (`Cache-Control: no-store`).
+      operationId: getChat
+      responses:
+        '200':
+          description: The saved turns, at most 20
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Chat'
+        '401':
+          $ref: '#/components/responses/NotLoggedIn'
+        default:
+          $ref: '#/components/responses/Unexpected'
     post:
       tags: [Chat]
       summary: Ask the bank's bot a question, logged in
@@ -600,6 +624,11 @@ components:
       name: chat_visitor
       description: A logged-out visitor's chat, in an httpOnly, SameSite=Lax cookie sent only to `/api/chat/visitor` (D142)
   headers:
+    NoStore:
+      description: Always `no-store`; no browser or CDN may keep the answer
+      schema:
+        type: string
+        enum: [no-store]
     SetVisitorCookie:
       description: Sets or renews `chat_visitor` for 24 hours (httpOnly, SameSite=Lax, path `/api/chat/visitor`)
       schema:
@@ -744,6 +773,37 @@ components:
           type: string
           description: Plain text from a model; show it as text, never as HTML
           example: A passcode is valid for 5 minutes.
+    Chat:
+      type: object
+      required: [turns]
+      properties:
+        turns:
+          type: array
+          maxItems: 20
+          description: Oldest first, question then answer; empty when nothing is saved
+          items:
+            $ref: '#/components/schemas/ChatTurn'
+    ChatTurn:
+      type: object
+      required: [id, role, content, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        role:
+          type: string
+          enum: [user, assistant]
+        content:
+          type: string
+          description: Plain text, masked; show it as text, never as HTML
+          example: My code is [code], is it still valid?
+        kind:
+          type: string
+          enum: [answered, off_topic, unknown]
+          description: What kind of answer it is (D138); on answers only
+        createdAt:
+          type: string
+          format: date-time
     Health:
       type: object
       required: [status]
