@@ -21,7 +21,7 @@ export class AttemptLimiter {
   // constructor declares the field AND stores the argument in it.
   constructor(
     private readonly store: Store,
-    private readonly prefix: string, // 'email:' or 'ip:' (db-schema.yaml)
+    private readonly prefix: string, // 'email:', 'demo:'... (db-schema.yaml)
     private readonly limit: number, // max attempts inside the window
     private readonly windowMs: number, // window length in milliseconds
   ) {}
