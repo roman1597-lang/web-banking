@@ -126,4 +126,13 @@ describe('GET /api/chat/visitor', () => {
     clock.advance(24 * 60 * 60 * 1000);
     expect((await get(`chat_visitor=${mine}`)).body).toEqual({ turns: [] });
   });
+
+  it('400 VALIDATION_FAILED for a body that is not JSON', async () => {
+    const { app } = await chatApp();
+    const res = await request(app)
+      .get('/api/chat/visitor')
+      .set('Content-Type', 'application/json')
+      .send('{');
+    expectError(res, 400, 'VALIDATION_FAILED');
+  });
 });

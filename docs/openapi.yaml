@@ -586,6 +586,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Chat'
+        '400':
+          $ref: '#/components/responses/BodyNotJson'
         default:
           $ref: '#/components/responses/Unexpected'
     post:

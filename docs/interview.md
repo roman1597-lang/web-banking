@@ -999,3 +999,10 @@ questions an interviewer would ask about it, with the answer.
 - **"Why list the fields one by one?"** Returning the stored turn would send the Langfuse trace id too, and any field added later. A field has to be chosen to leave the server.
 - **"Why `Cache-Control: no-store`?"** The answer is private. Without it a browser may keep a copy, and the next person at that computer could see it; a CDN set up wrongly could too.
 - **"Why does it work while chat is off?"** It only reads the database, so an outage at Claude hides no saved chat.
+
+## `feat/get-visitor-chat`: GET /chat/visitor shows a visitor's saved chat (D142, WB-138, 2026-11-30)
+
+- **What:** the panel can show a logged-out visitor's turns after a reload, found by their cookie. No cookie, or one in the wrong form, gives an empty list.
+- **"Why doesn't reading renew the cookie?"** The 24 hours run from the last message. If every page load renewed it, an open tab would keep a chat the user had stopped using.
+- **"Why does a GET list a 400?"** The server parses a JSON body before any route runs, on a GET too, so a broken one gets a 400. The lint asks every operation for a 4XX; this one is real, and a test sends it.
+- **"Why an empty list and not a 404?"** Most visitors have no chat yet, so it is normal, not an error. The panel handles one shape.

@@ -1164,6 +1164,7 @@ export interface operations {
                     "application/json": components["schemas"]["Chat"];
                 };
             };
+            400: components["responses"]["BodyNotJson"];
             default: components["responses"]["Unexpected"];
         };
     };
