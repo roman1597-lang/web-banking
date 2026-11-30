@@ -49,9 +49,9 @@ masked in the saved copy, a visitor is a random httpOnly cookie; phase 9's graph
 without the key and logs that chat is off; chat answers 503 `CHAT_UNAVAILABLE`. D144 (K6) code checks; each attack case passes 20 of 20 runs, each unanswerable one
 19 of 20, every other case 2 of 3; an unchanged prompt and model is never rerun to get a pass. D145 (K8) each saved answer keeps its trace id; a vote names the
 answer, looked up only in the caller's own thread. D146 auto-picked (no viable alternative): D19 Langfuse Cloud EU, K4 the `llm` port, K7 the rules in the system
-prompt; auto-picked (low): D18 one panel (phase 9 takes over the logged-in route, visitors keep the FAQ bot), the vote cap, and the build details in the tasks below.
+prompt; auto-picked (low): D18 one panel (phase 9 takes over the logged-in route, visitors keep the FAQ bot), the vote cap, and the build details in the tasks below. D147 (2026-11-30, his Q2 a, WB-138): a question Claude refused (`stop_reason: refusal`) is saved and shown, but marked and left out of what the model gets (not: unsaved, or a new chat); Anthropic's docs say to reset the context after a refusal, or the refusals continue.
 
-Open, decided at its kickoff (options in `docs/phases.md`; ★ = recommended): D21 video, before 11: ★ JaaS / self-hosted Jitsi. D147 (2026-11-30, his Q2 a, WB-138): a question Claude refused (`stop_reason: refusal`) is saved and shown, but marked and left out of what the model gets (not: unsaved, or a new chat); Anthropic's docs say to reset the context after a refusal, or the refusals continue.
+Open, decided at its kickoff (options in `docs/phases.md`; ★ = recommended): D21 video, before 11: ★ JaaS / self-hosted Jitsi.
 
 **D10 limits** (read them; never guess one): passcode expires in 5 minutes, 5 tries, resend after 60 s, stored hashed (D89). Login: 5 failures per email and 20 per
 IP per 15 minutes, then 429. Amount: more than 0, whole agorot, at most the balance; no transfer to yourself. Starting balance: random, ₪1,000-10,000 in whole
