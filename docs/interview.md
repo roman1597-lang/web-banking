@@ -922,3 +922,11 @@ questions an interviewer would ask about it, with the answer.
 - **"Why a workspace of its own for the key?"** Every key in the organization spends the same credits. A workspace's spend limit caps this one app, and Anthropic's docs say the default workspace's limit may not count all usage.
 - **"Why 503 before the counts when there is no key?"** A count records a message sent to Claude. With no key nothing is sent, so a count would use up the user's hour for an outage of ours.
 - **"Why fix the held-out numbers before the cases exist?"** Chosen later, the split could be picked to flatter the score. The draw is random within each type, so every type is still tested on unseen cases.
+
+## `feat/chat-config`: the chatbot's settings never stop the bank (D143, WB-138, 2026-11-30)
+
+- **What:** `server/src/config-chat.ts` reads `CHAT_ANTHROPIC_API_KEY` and the Langfuse settings. A missing or malformed one turns off its own feature, and the start-up log says which and why. Nothing uses them yet: the Claude adapter is next.
+- **"Why not refuse to start, like the other settings?"** Without a database or a JWT key the bank cannot work or is unsafe. Without Claude only the chat is missing, so a wrong key must not take down logins and transfers (D143). The cost: a forgotten key stops no deploy, so each deploy check sends one real chat message.
+- **"Why not name it `ANTHROPIC_API_KEY`?"** That is the name Anthropic's tools look for. Exported in a shell, Claude Code would spend the app's credits. A test proves the app ignores it.
+- **"What do the log lines never hold?"** A value. They name the setting and the rule it broke; the tests look for the bad value in the log.
+- **"Why https only for Langfuse's address?"** Each trace carries chat text and each call the keys; over http both travel unencrypted.
