@@ -981,3 +981,13 @@ questions an interviewer would ask about it, with the answer.
 - **"How do you test the 500th message?"** The test writes 499 counts into the database, then sends two real messages: one answered, one refused.
 - **"Which tests could not fail?"** A review broke four rules and all 10 tests still passed: a refused message reached the model, the caps changed order, a failed call gave counts back, and the body's `history` was used. Each break now fails a test.
 - **"What if the database fails halfway through counting?"** The earlier counts go back, since nothing was sent. One failed give-back stops neither the others nor the 429. The count `take` was adding at that moment may stay until its window ends.
+
+## `feat/chat-visitor`: POST /chat/visitor, the chat with no login (D140-D142, WB-138, 2026-11-30)
+
+- **What:** a logged-out visitor can ask too. The server makes a `chat_visitor` cookie (32 random bytes) and finds the chat by its SHA-256. It checks a returned cookie's format, not that it made it. Each answered message renews the cookie and the chat for 24 hours. The service is the one `POST /chat` uses.
+- **"Why store only the hash?"** Whoever holds the cookie can continue the chat. A leaked database then holds no usable cookie. A fast hash is enough because 32 random bytes can't be guessed; a password needs a slow one such as Argon2.
+- **"Why count per IP and not per cookie?"** The visitor controls the cookie. Deleting it starts a new chat, but the IP's 10 messages an hour stay used. People who share one address share those 10.
+- **"Why ignore a login sent with it?"** One route that took either would treat a user as a visitor once the 15-minute cookie was gone, without saying so (D140). Two routes make the client choose.
+- **"What does the cookie's path do?"** The browser sends `chat_visitor` only to this route, so no other request carries it. The access cookie (path `/api`) does arrive here; the refresh cookie (path `/api/auth`) does not. The route reads neither.
+- **"When is the cookie set?"** Only with an answer. A 400, 429 or 503 saves nothing new, so neither the chat nor the cookie is renewed.
+- **"Could someone plant a cookie they know?"** Only someone who can write cookies in the victim's browser: a shared computer, or a script injected into our page. Then they could continue the victim's chat. Accepting only cookies with a chat, or signing them, would not help: they can get a real cookie first. Another `onrender.com` site can't plant one, since that is a public suffix. The chat holds no account data unless the user types it.

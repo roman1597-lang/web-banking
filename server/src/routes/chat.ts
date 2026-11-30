@@ -1,11 +1,26 @@
 // The chat routes (D140). A route works out who asks; the chat service
 // does the rest.
 
+import { randomBytes } from 'node:crypto';
 import { Router } from 'express';
 import type { Deps } from '../app';
 import { requireLogin, viewerEmail } from '../auth';
-import { accountAsker, answerChat, createChatLimits } from '../services/chat';
+import { readCookie } from '../cookies';
+import { VISITOR_CHAT_LIFETIME_MS } from '../limits';
+import { accountAsker, answerChat, visitorAsker } from '../services/chat';
+import { createChatLimits } from '../services/chat-caps';
+import { warnIfUntrustedProxy } from '../trusted-proxies';
 import { ChatRequest, parseBody } from '../validation';
+
+const VISITOR_COOKIE = 'chat_visitor';
+
+/** The visitor's cookie value, or a new one (32 random bytes) when there is
+ * none or it is not in the form we make. */
+function visitorId(sent: string | undefined): string {
+  // `[\w-]{43}` = 32 bytes in base64url: letters, digits, `_` and `-`.
+  if (sent && /^[\w-]{43}$/.test(sent)) return sent;
+  return randomBytes(32).toString('base64url');
+}
 
 export function chatRoutes(deps: Deps): Router {
   const router = Router();
@@ -16,6 +31,24 @@ export function chatRoutes(deps: Deps): Router {
     const { message } = parseBody(ChatRequest, req.body);
     const asker = await accountAsker(deps, limits, viewerEmail(res));
     res.status(200).json(await answerChat(deps, asker, message));
+  });
+  // Logged out: it reads only the visitor's own cookie, never a login.
+  router.post('/chat/visitor', async (req, res) => {
+    const { message } = parseBody(ChatRequest, req.body);
+    // The cap is per IP, so the log says when a proxy hides the real one.
+    warnIfUntrustedProxy(req.get('X-Forwarded-For'), req.ip);
+    const id = visitorId(readCookie(req, VISITOR_COOKIE));
+    const asker = visitorAsker(deps, limits, id, req.ip ?? 'unknown');
+    const answer = await answerChat(deps, asker, message);
+    // Only after an answer: a refused or failed message saved nothing new.
+    res.cookie(VISITOR_COOKIE, id, {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: deps.config.secureCookies,
+      path: '/api/chat/visitor',
+      maxAge: VISITOR_CHAT_LIFETIME_MS, // Express takes milliseconds
+    });
+    res.status(200).json(answer);
   });
   return router;
 }
