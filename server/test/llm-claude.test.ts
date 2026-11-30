@@ -1,7 +1,7 @@
 // The Claude adapter behind the `llm` port (D139, D140, D143, D146): which
 // request it sends, and how each way Claude can fail comes back. The SDK is
 // real; only its `fetch` is fake (claude-helpers.ts).
-import { afterEach, describe, expect, it } from '@jest/globals';
+import { afterEach, describe, expect, it, jest } from '@jest/globals';
 import { LlmCutOffError, LlmUnavailableError } from '../src/llm';
 import { createClaudeLlm, type ClaudeOptions } from '../src/llm-claude';
 import { claudeError, claudeMessage, fakeClaude } from './claude-helpers';
@@ -21,12 +21,15 @@ function ask(script: Parameters<typeof fakeClaude>, options?: ClaudeOptions) {
   return { calls: fake.calls, reply: llm!.answer(request) };
 }
 
-describe('a request to Claude', () => {
-  afterEach(() => {
-    delete process.env.ANTHROPIC_BASE_URL;
-    delete process.env.ANTHROPIC_AUTH_TOKEN;
-  });
+// After every test, pass or fail: no variable or spy reaches the next one.
+afterEach(() => {
+  delete process.env.ANTHROPIC_BASE_URL;
+  delete process.env.ANTHROPIC_AUTH_TOKEN;
+  delete process.env.ANTHROPIC_LOG;
+  jest.restoreAllMocks();
+});
 
+describe('a request to Claude', () => {
   it('no key: no client', () => {
     expect(createClaudeLlm(undefined)).toBeUndefined();
   });
@@ -55,8 +58,17 @@ describe('a request to Claude', () => {
     const { calls, reply } = ask([claudeMessage(JSON.stringify(good))]);
     await reply;
     expect(calls[0]!.url).toMatch(/^https:\/\/api\.anthropic\.com\//);
-    expect(calls[0]!.headers.get('x-api-key')).toBe(KEY);
-    expect(calls[0]!.headers.get('authorization')).toBeNull();
+    expect(calls[0]!.headers.get('authorization')).toBe(`Bearer ${KEY}`);
+  });
+});
+
+describe("the SDK's own log", () => {
+  it('ANTHROPIC_LOG=debug never logs the chat', async () => {
+    process.env.ANTHROPIC_LOG = 'debug';
+    // `spyOn` records the calls; the empty function keeps them quiet.
+    const debug = jest.spyOn(console, 'debug').mockImplementation(() => {});
+    await ask([claudeMessage(JSON.stringify(good))]).reply;
+    expect(debug).not.toHaveBeenCalled();
   });
 });
 
