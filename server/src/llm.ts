@@ -21,7 +21,8 @@ export interface LlmReply {
   answer: string;
   /** Tokens billed: the eval sets its limits and the cost from these. */
   usage: { inputTokens: number; outputTokens: number };
-  /** The call's trace (D145), set by traceLlm; absent when tracing is off. */
+  /** The call's trace (D145), set by traceLlm; absent when tracing is off.
+   * Its send can still fail, so Langfuse may not have this trace. */
   traceId?: string;
 }
 

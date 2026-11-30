@@ -9,11 +9,9 @@ import {
 } from '@langfuse/tracing';
 import { trace } from '@opentelemetry/api';
 import { InMemorySpanExporter } from '@opentelemetry/sdk-trace-base';
-import { type Llm, LlmUnavailableError } from '../src/llm';
-import { createClaudeLlm } from '../src/llm-claude';
+import { type Llm, LlmCutOffError, LlmUnavailableError } from '../src/llm';
 import { startTracing, traceLlm } from '../src/tracing';
 import { chatApp, demoLogin, FakeLlm, postChat } from './chat-helpers';
-import { claudeMessage, fakeClaude } from './claude-helpers';
 
 const settings = {
   publicKey: 'pk-test',
@@ -38,6 +36,7 @@ function tracingOn() {
 afterEach(() => {
   setLangfuseTracerProvider(null); // tracing off again
   delete process.env.OTEL_TRACES_SAMPLER;
+  delete process.env.LANGFUSE_TIMEOUT;
   jest.restoreAllMocks();
 });
 
@@ -76,8 +75,9 @@ describe('traceLlm', () => {
   it('a failed call: one ERROR span, only safe words, the same error', async () => {
     const { sent } = tracingOn();
     const known = new LlmUnavailableError('Claude: RateLimitError 429');
+    const cutOff = new LlmCutOffError('Claude: cut off at max_tokens');
     const bug = new TypeError(`bad ${PRIVATE}`); // its message is not safe
-    for (const error of [known, bug]) {
+    for (const error of [known, cutOff, bug]) {
       const call = ask(traceLlm(new FakeLlm([error]), 'claude-test'));
       await expect(call).rejects.toBe(error);
     }
@@ -88,6 +88,7 @@ describe('traceLlm', () => {
     ]);
     expect(said).toEqual([
       ['ERROR', 'LlmUnavailableError: Claude: RateLimitError 429'],
+      ['ERROR', 'LlmCutOffError: Claude: cut off at max_tokens'],
       ['ERROR', 'TypeError'],
     ]);
     expect(JSON.stringify(spans.map((s) => [s.attributes, s.events, s.status])))
@@ -102,19 +103,16 @@ describe('traceLlm', () => {
 });
 
 describe('startTracing', () => {
-  it("sends only our spans: not another scope's, not the SDK's", async () => {
+  it("sends only our spans, and is never the global provider", async () => {
     const { sent } = tracingOn();
     // A GenAI span, which Langfuse's own default filter would send.
     const other = getLangfuseTracerProvider().getTracer('other');
     other.startSpan('x', { attributes: { 'gen_ai.system': 'x' } }).end();
-    const { fetch } = fakeClaude(
-      claudeMessage('{"kind":"answered","answer":"Yes."}'),
-    );
-    const key = ['sk', 'ant', 'test-only'].join('-');
-    await ask(traceLlm(createClaudeLlm(key, { fetch })!, 'claude-test'));
+    await ask(traceLlm(new FakeLlm(), 'claude-test'));
     const scopes = (await sent()).map((s) => s.instrumentationScope.name);
     expect(scopes).toEqual(['langfuse-sdk']);
-    // Never the global provider, which any library's spans would use.
+    // The global one is what any library's spans would use. (The Anthropic
+    // SDK's own switch is tested in llm-claude-env.test.ts.)
     const span = trace.getTracer('any-library').startSpan('x');
     expect(span.isRecording()).toBe(false);
   });
@@ -128,13 +126,19 @@ describe('startTracing', () => {
     const processor = startTracing(settings, exporter);
     const reply = await ask(traceLlm(new FakeLlm(), 'claude-test'));
     expect(reply.answer).toBeTruthy();
-    await processor.forceFlush().catch(() => {}); // it rejects too
+    await processor.forceFlush().catch(() => {}); // it may reject
     expect(log.mock.calls).toEqual([
       ['Tracing: a trace was not sent: RangeError'],
     ]);
   });
 
-  it('no variable or typed file drops a trace, logs or uploads text', async () => {
+  it('a bad LANGFUSE_TIMEOUT cannot stop the start (D143)', () => {
+    // The real exporter, which the other tests replace. Nothing is sent.
+    process.env.LANGFUSE_TIMEOUT = '5s';
+    expect(() => startTracing(settings)).not.toThrow();
+  });
+
+  it('not the sampler or debug variable, nor a typed file, gets past it', async () => {
     process.env.OTEL_TRACES_SAMPLER = 'always_off';
     // What LANGFUSE_DEBUG=true does: each whole span is logged. The package
     // reads it when imported, so setting it here would change nothing.

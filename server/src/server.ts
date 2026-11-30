@@ -29,7 +29,14 @@ async function main(): Promise<void> {
   // D143: chat and tracing are optional; say which one is off, and why.
   for (const line of settings.off) console.warn(line);
   // Nothing is traced until the prompt's task wraps the model in traceLlm.
-  if (settings.tracing) startTracing(settings.tracing);
+  // D143: tracing that cannot start never stops the bank. Only the error's
+  // name is logged: its message could hold a setting.
+  try {
+    if (settings.tracing) startTracing(settings.tracing);
+  } catch (err) {
+    const name = err instanceof Error ? err.name : 'unknown error';
+    console.warn(`Tracing is off: it could not start: ${name}`);
+  }
   // Until the system prompt exists, createApp gets no `chat` below: a model
   // must never answer without its rules. The prompt's task wires both.
   if (settings.chatKey) {

@@ -15,8 +15,9 @@ import type { TracingSettings } from './config-chat';
 import { type Llm, LlmCutOffError, LlmUnavailableError } from './llm';
 import { maskJson } from './mask';
 
-/** Switches tracing on. The returned processor's `forceFlush()` waits until
- * all is sent. `exporter` = where the tests keep the spans instead. */
+/** Switches tracing on. The returned processor's `forceFlush()` waits for
+ * the sends under way, failed ones included, so it doesn't prove that all
+ * arrived. `exporter` = where the tests keep the spans instead. */
 export function startTracing(
   settings: TracingSettings,
   exporter?: SpanExporter,
@@ -32,20 +33,23 @@ export function startTracing(
   const processor = new LangfuseSpanProcessor({
     ...settings,
     ...(exporter ? { exporter } : {}),
+    // Seconds. Set here: a LANGFUSE_TIMEOUT that is not a number would make
+    // the exporter throw, and stop the server's start (D143).
+    timeout: 5,
     mask: ({ data }: { data: unknown }) => maskJson(data),
     shouldExportSpan: ({ otelSpan }) => isLangfuseSpan(otelSpan),
     // On by default: it would upload a file typed as a `data:` address, and
     // the mask cannot see inside one.
     mediaUploadEnabled: false,
-    // One trace per request, so a restart loses at most the one being sent.
+    // Each trace is sent as its call ends, with no batch waiting in memory;
+    // a restart loses only the sends under way.
     exportMode: 'immediate',
   });
   // Langfuse's own provider, never the global one, so no library's spans
   // (the Anthropic SDK's, for example) can reach it.
   setLangfuseTracerProvider(
     new BasicTracerProvider({
-      // Set here, so OTEL_TRACES_SAMPLER cannot drop a trace whose id is
-      // already saved with its answer.
+      // Set here, so OTEL_TRACES_SAMPLER cannot switch traces off.
       sampler: new AlwaysOnSampler(),
       spanProcessors: [processor],
     }),
@@ -90,7 +94,8 @@ export function traceLlm(llm: Llm, model: string): Llm {
             output: usage.outputTokens,
           },
         });
-        // Not recording = tracing is off, and the id is all zeros.
+        // Not recording = tracing is off, and the id is all zeros. Recording
+        // = the trace will be sent, not that Langfuse stored it.
         return generation.otelSpan.isRecording()
           ? { ...reply, traceId: generation.traceId }
           : reply;

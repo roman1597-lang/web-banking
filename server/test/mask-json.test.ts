@@ -14,6 +14,10 @@ describe('maskJson', () => {
     // In JSON text these two characters are \u001b and \u0001.
     ['an escape, then an email', ['\u001bdana@example.com'], ['[email]']],
     ['an escape, then a code', ['\u0001482913'], ['\u0001[code]']],
+    // Parsed text has no escapes left: each backslash was really typed.
+    ['a Markdown email', ['dana\\@example.com'], ['[email]']],
+    ['a Markdown name', ['dana\\_levi@example.com'], ['[email]']],
+    ['a Windows login', ['CORP\\d@example.com'], ['[email]']],
     ['nested text', { a: [{ b: 'is 482913' }] }, { a: [{ b: 'is [code]' }] }],
   ])('%s', (_name, value, masked) => {
     expect(JSON.parse(maskJson(JSON.stringify(value)))).toEqual(masked);

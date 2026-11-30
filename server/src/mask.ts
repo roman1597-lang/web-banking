@@ -26,6 +26,11 @@ export function maskPrivate(text: string): string {
   return text.replace(EMAIL, '[email]').replace(CODE, '[code]');
 }
 
+// An email in text that is not JSON, where a backslash was really typed, as
+// in `dana\@example.com` (Markdown). EMAIL, above, stops at a backslash.
+// Known limit: a name in quotes (`"dana"@example.com`) is missed.
+const TYPED_EMAIL = /[^\s"@]{1,254}@[^\s"@]{1,254}\.[^\s"]+/g;
+
 /** What replaces a value maskJson cannot read. */
 const HIDDEN = '[hidden]';
 
@@ -37,7 +42,9 @@ export function maskJson(data: unknown): string {
   try {
     // JSON.parse calls this for each value, the innermost first.
     const parsed: unknown = JSON.parse(data, (_key, value: unknown) =>
-      typeof value === 'string' ? maskPrivate(value) : value,
+      typeof value === 'string'
+        ? maskPrivate(value.replace(TYPED_EMAIL, '[email]'))
+        : value,
     );
     // `typeof null` is 'object' too, hence the second check.
     return typeof parsed === 'object' && parsed !== null
