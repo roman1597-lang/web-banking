@@ -2,22 +2,28 @@
 // starts a new line.
 import { Box, Button, TextField } from '@mui/material';
 import type { KeyboardEvent, SubmitEvent } from 'react';
-import { MAX_MESSAGE } from '../api/chat';
+import { MAX_MESSAGE, messageLength } from '../api/chat';
 
 export function ChatForm(props: {
   draft: string;
   onDraft: (text: string) => void;
   busy: boolean; // an answer is on its way
-  onSend: () => void; // ignores a blank message, and one sent while busy
+  onSend: () => void; // ignores one that is blank, too long, or sent while busy
 }) {
+  const length = messageLength(props.draft);
+  const tooLong = length > MAX_MESSAGE;
+  const blocked = props.busy || length === 0 || tooLong;
+
   function onSubmit(event: SubmitEvent) {
     event.preventDefault(); // the page stays
     props.onSend();
   }
 
   function onKeyDown(event: KeyboardEvent) {
-    // `isComposing` = Enter only accepts a word in an input method.
-    if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return;
+    if (event.key !== 'Enter' || event.shiftKey) return;
+    // Enter that only accepts a word in an input method. Some browsers mark
+    // it with the key code 229 instead of `isComposing`.
+    if (event.nativeEvent.isComposing || event.keyCode === 229) return;
     event.preventDefault(); // no new line
     props.onSend();
   }
@@ -30,14 +36,21 @@ export function ChatForm(props: {
         multiline
         maxRows={4}
         fullWidth
-        autoFocus
+        // Never `autoFocus`: this box appears when the chat has loaded, and
+        // would take over a password being typed elsewhere on the page.
         value={props.draft}
         onChange={(e) => props.onDraft(e.target.value)}
         onKeyDown={onKeyDown}
         // Read-only, not disabled, while busy: a disabled box loses focus.
-        slotProps={{ htmlInput: { maxLength: MAX_MESSAGE, readOnly: props.busy, dir: 'auto' } }}
+        // No maxLength: it counts an emoji as 2, and cuts a long paste
+        // without a word.
+        slotProps={{ htmlInput: { readOnly: props.busy, dir: 'auto' } }}
+        error={tooLong}
+        helperText={tooLong ? 'Use up to 1,000 characters.' : undefined}
       />
-      <Button type="submit" variant="contained" disabled={props.busy || props.draft.trim() === ''}>
+      {/* Looks disabled but is not: `disabled` would drop the focus of a
+          keyboard user who has just pressed it. */}
+      <Button type="submit" variant="contained" aria-disabled={blocked} sx={{ opacity: blocked ? 0.5 : 1 }}>
         Send
       </Button>
     </Box>

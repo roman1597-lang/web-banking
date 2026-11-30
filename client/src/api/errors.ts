@@ -10,7 +10,6 @@ const FIELD_TEXT: Record<string, string> = {
   phone: 'Use the international format, such as +972501234567.',
   passcode: 'Use the 6-digit passcode from the email.',
   amountAgorot: 'Enter an amount of at least ₪0.01.',
-  message: 'Type a message of up to 1,000 characters.',
   body: 'Some fields are invalid.',
 };
 

@@ -15,6 +15,10 @@ function Message(props: { turn: ShownTurn }) {
         bgcolor: mine ? '#e0e7ff' : '#f1f5f9',
       }}
     >
+      {/* In words too: colour and side alone say nothing to a screen reader. */}
+      <Typography variant="caption" component="p">
+        {mine ? 'You' : 'Bot'}
+      </Typography>
       {/* Keeps line breaks, and breaks a long word; `dir="auto"` = Hebrew
           runs right to left. */}
       <Typography variant="body2" dir="auto" sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
@@ -31,9 +35,12 @@ function Message(props: { turn: ShownTurn }) {
 
 export function ChatTurns(props: {
   turns: ShownTurn[];
-  sending: string | null; // a question still being answered
+  sending: ShownTurn | null; // a question still being answered
 }) {
   const { turns, sending } = props;
+  // One list, so an answered question keeps its key and place: drawn anew, a
+  // screen reader could read it twice.
+  const shown = sending ? [...turns, sending] : turns;
   const list = useRef<HTMLDivElement>(null);
   // Show the newest message after each change.
   useEffect(() => {
@@ -47,20 +54,15 @@ export function ChatTurns(props: {
       role="log"
       aria-label="Messages"
       tabIndex={0}
-      sx={{ flexGrow: 1, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 1, mb: 1 }}
+      sx={{ flexGrow: 1, minHeight: 120, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 1, mb: 1 }}
     >
-      {turns.length === 0 && sending === null && (
+      {shown.length === 0 && (
         <Typography variant="body2">No messages yet. Ask how the bank works.</Typography>
       )}
-      {turns.map((turn) => (
+      {shown.map((turn) => (
         <Message key={turn.id} turn={turn} />
       ))}
-      {sending !== null && (
-        <>
-          <Message turn={{ id: 'sending', role: 'user', content: sending }} />
-          <Typography variant="body2">The bot is answering…</Typography>
-        </>
-      )}
+      {sending && <Typography variant="body2">The bot is answering…</Typography>}
     </Box>
   );
 }

@@ -12,6 +12,12 @@ export type Asker = 'account' | 'demo' | 'visitor';
 /** The longest message the API takes (D10). */
 export const MAX_MESSAGE = 1000;
 
+/** A message's length as the server counts it: trimmed, in characters.
+ * `[...text]` splits by character, so an emoji counts 1 (`.length`: 2). */
+export function messageLength(text: string): number {
+  return [...text.trim()].length;
+}
+
 /** A visitor has their own route, never one with an optional login (D140). */
 export function chatPath(asker: Asker): string {
   return asker === 'visitor' ? '/chat/visitor' : '/chat';
@@ -31,7 +37,9 @@ export function chatNotice(asker: Asker): string {
     "Claude, Anthropic's AI, answers here and can be wrong. " +
     "Don't type personal details. " +
     `Your chat is saved ${KEPT[asker]}. ` +
-    'A copy may also be kept in Langfuse, our tool for checking answers.'
+    'A copy may also be kept in Langfuse, our tool for checking answers.' +
+    // A visitor's chat belongs to the browser's cookie, not to a person.
+    (asker === 'visitor' ? ' Anyone who uses this browser can see it.' : '')
   );
 }
 
