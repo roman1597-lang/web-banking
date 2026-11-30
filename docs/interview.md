@@ -1006,3 +1006,11 @@ questions an interviewer would ask about it, with the answer.
 - **"Why doesn't reading renew the cookie?"** The 24 hours run from the last message. If every page load renewed it, an open tab would keep a chat the user had stopped using.
 - **"Why does a GET list a 400?"** The server parses a JSON body before any route runs, on a GET too, so a broken one gets a 400. The lint asks every operation for a 4XX; this one is real, and a test sends it.
 - **"Why an empty list and not a 404?"** Most visitors have no chat yet, so it is normal, not an error. The panel handles one shape.
+
+## `test/socket-connect-race`: a socket test that could miss its own event (WB-142, 2026-11-30)
+
+- **What:** a test helper, `outcome()`, waits until a socket connects or is refused. Now it first checks whether the socket has already connected. No app code changed.
+- **"What was the race?"** The test opened three sockets, then waited for each in turn. The helper started listening only when its turn came. `connect` fires once, so a socket that connected while the test waited for another was missed, and the test timed out after 20 s.
+- **"How did you prove it?"** A planted 500 ms pause before each wait made the old helper time out every run. The new one passed with the same pause, which was then removed. That this race caused the one failure seen earlier is likely, not proven: its output was not kept.
+- **"Does the check get weaker?"** No. `connected` is true only once the server has accepted the socket, which is also when `connect` fires. A refused socket never sets it.
+- **"Why not a longer timeout or a retry?"** A missed event never comes again, so waiting longer can't help, and a retry would hide the bug.

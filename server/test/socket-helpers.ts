@@ -66,8 +66,11 @@ export function connect(
   return socket;
 }
 
-/** Resolves on `connect`, or with the `connect_error` message. */
+/** Resolves once connected, or with the `connect_error` message. */
 export function outcome(socket: Socket): Promise<string> {
+  // `connect` fires once. A test that opens several sockets and waits for
+  // each in turn would miss one that connected earlier, and time out.
+  if (socket.connected) return Promise.resolve('connected');
   return new Promise((done) => {
     socket.on('connect', () => done('connected'));
     socket.on('connect_error', (err) => done(err.message));
