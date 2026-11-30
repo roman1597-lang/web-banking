@@ -10,7 +10,7 @@ import request = require('supertest');
 import { expect } from '@jest/globals';
 // Types only (`import type`): they describe shapes, nothing is loaded.
 import type { Express } from 'express';
-import { createApp } from '../src/app';
+import { createApp, type ChatModel } from '../src/app';
 import type { Clock } from '../src/clock';
 import type { Config } from '../src/config';
 import type { Mailer } from '../src/mailer';
@@ -99,7 +99,11 @@ function testConfig(): Config {
 // Builds one complete test setup: the app plus the fakes the test can inspect.
 // No return type: TypeScript infers it from the object returned below.
 // `overrides` = config fields a test changes (e.g. `appOrigin`).
-export async function buildApp(overrides: Partial<Config> = {}) {
+// `chat` = a fake model and its rules; absent = chat is off (D143).
+export async function buildApp(
+  overrides: Partial<Config> = {},
+  chat?: ChatModel,
+) {
   // Fresh fakes for every call, so tests do not share state.
   const mailer = new FakeMailer();
   const clock = new FakeClock();
@@ -120,6 +124,7 @@ export async function buildApp(overrides: Partial<Config> = {}) {
     clock,
     config,
     notifier: sockets.notifier,
+    chat,
   });
   // Return the app and the fakes, so the test can check them.
   return { app, mailer, clock, store, sockets };
@@ -186,8 +191,8 @@ export function wrongCode(code: string, offset = 1): string {
  * code.
  */
 // Builds an app and signs up one user. `expect(...)` checks the 201 status.
-export async function signedUpApp() {
-  const built = await buildApp();
+export async function signedUpApp(chat?: ChatModel) {
+  const built = await buildApp({}, chat);
   expect((await postSignUp(built.app, validBody)).status).toBe(201);
   // `as SentMail` = tell TypeScript the first sent mail has that shape.
   // `...built` copies the fields; `code` is the passcode from that mail.
@@ -196,8 +201,8 @@ export async function signedUpApp() {
 
 /** A fresh app with `validBody` signed up and verified (a verified account). */
 // Signs up, then verifies the code from the mail; returns the same parts.
-export async function verifiedApp() {
-  const built = await signedUpApp();
+export async function verifiedApp(chat?: ChatModel) {
+  const built = await signedUpApp(chat);
   expect((await postVerify(built.app, verifyBody(built.code))).status).toBe(
     200,
   );

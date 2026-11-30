@@ -4,6 +4,7 @@ import request = require('supertest');
 // `expect` = Jest's check function.
 import { expect } from '@jest/globals';
 // Two helpers from helpers.ts, reused here.
+import type { ChatModel } from '../src/app';
 import { setCookieLines, validBody, verifiedApp } from './helpers';
 
 /**
@@ -22,9 +23,9 @@ export function cookieValue(res: request.Response, name: string): string {
 
 /** A verified account, logged in: the app, its fakes and both cookie values. */
 // Builds a verified account, logs in, and returns the app plus both tokens.
-export async function loggedIn() {
+export async function loggedIn(chat?: ChatModel) {
   // Start from a verified account.
-  const built = await verifiedApp();
+  const built = await verifiedApp(chat);
   // Send the login request with the sample email and password.
   const login = await request(built.app)
     .post('/api/auth/login')

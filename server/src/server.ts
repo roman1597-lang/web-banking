@@ -27,6 +27,11 @@ async function main(): Promise<void> {
   const settings = loadSettings(process.env);
   // D143: chat and tracing are optional; say which one is off, and why.
   for (const line of settings.off) console.warn(line);
+  // Until the system prompt exists, createApp gets no `chat` below: a model
+  // must never answer without its rules. The prompt's task wires both.
+  if (settings.chatKey) {
+    console.warn('Chat is off (503): its rules are not written yet');
+  }
   // Connect before listening (D16): no database, no server. 10 s, then
   // the error below ends the process with exit code 1.
   const connection = await createConnection(settings.mongoUri, {

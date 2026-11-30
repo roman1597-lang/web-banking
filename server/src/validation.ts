@@ -10,7 +10,7 @@
 import { z } from 'zod';
 // `type FieldError` inside the braces imports only the type, not runtime code.
 import { ApiError, type FieldError } from './errors';
-import { MIN_TRANSFER_AGOROT } from './limits';
+import { CHAT_MESSAGE_CHARS, MIN_TRANSFER_AGOROT } from './limits';
 
 // Counts characters. `[...s]` spreads the string into an array of code
 // points, so an emoji counts 1 (`s.length` would count 2). `.length` of that
@@ -108,6 +108,20 @@ export const TransferHeaders = z.object({
     .string()
     .regex(/^[!-~]{1,255}$/)
     .optional(),
+});
+
+/** Spec `ChatRequest` (D141): 1-1,000 characters after a trim, so it cannot
+ * be blank. Any other field, such as a role or a history, is dropped: the
+ * server writes those (D142). */
+export const ChatRequest = z.object({
+  message: z
+    .string()
+    .trim()
+    .min(1, 'Write a message.')
+    .refine(
+      (s) => chars(s) <= CHAT_MESSAGE_CHARS,
+      `Use at most ${CHAT_MESSAGE_CHARS} characters.`,
+    ),
 });
 
 /** Spec `EmailOnly`. */

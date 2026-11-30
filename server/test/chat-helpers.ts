@@ -1,0 +1,49 @@
+// Shared by the chat route tests: a fake model and the app with chat
+// switched on.
+import request = require('supertest');
+import type { Express } from 'express';
+import type { Llm, LlmReply } from '../src/llm';
+import { buildApp } from './helpers';
+
+export const RULES = 'Test rules: banking help only.';
+
+/** A model that records what it was sent and plays its replies back in
+ * order; an Error is thrown, the last entry repeats. */
+export class FakeLlm implements Llm {
+  readonly requests: Parameters<Llm['answer']>[0][] = [];
+  constructor(private readonly replies: (Partial<LlmReply> | Error)[] = [{}]) {}
+
+  async answer(req: Parameters<Llm['answer']>[0]): Promise<LlmReply> {
+    const next = this.replies[this.requests.length] ?? this.replies.at(-1);
+    this.requests.push(req);
+    if (next instanceof Error) throw next;
+    return {
+      kind: 'answered',
+      answer: 'A passcode is valid for 5 minutes.',
+      usage: { inputTokens: 1, outputTokens: 1 },
+      ...next,
+    };
+  }
+}
+
+/** The app with chat on, answered by `llm`. */
+export function chatApp(llm: Llm = new FakeLlm()) {
+  return buildApp({}, { llm, rules: RULES });
+}
+
+/** Logs in to a new demo account; returns its email and access cookie. */
+export async function demoLogin(app: Express) {
+  const res = await request(app).post('/api/auth/demo');
+  const cookies = res.headers['set-cookie'] as unknown as string[];
+  const access = cookies.find((c) => c.startsWith('access_token=')) ?? '';
+  return {
+    email: (res.body as { email: string }).email,
+    cookie: access.split(';')[0] ?? '',
+  };
+}
+
+/** POST /api/chat with a login cookie ('' = logged out). */
+export function postChat(app: Express, cookie: string, message: unknown) {
+  const post = request(app).post('/api/chat').send({ message });
+  return cookie ? post.set('Cookie', cookie) : post;
+}

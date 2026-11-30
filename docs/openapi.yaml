@@ -38,6 +38,8 @@ tags:
     description: Balance and recent transactions
   - name: Transfers
     description: Sending money to another user
+  - name: Chat
+    description: Questions to the customer-service bot
   - name: Health
     description: Whether the API process is up, for the host's checks
 paths:
@@ -496,6 +498,47 @@ paths:
                     message: A demo account can send only to a demo account, such as demo-receiver@example.com.
         default:
           $ref: '#/components/responses/Unexpected'
+  /chat:
+    post:
+      tags: [Chat]
+      summary: Ask the bank's bot a question, logged in
+      description: |
+        D140-D143. Send only the new message: the server adds the newest
+        turns of the viewer's saved chat. No account data goes to the model
+        (D135). The question and its answer are saved together, with
+        emails and 6-digit codes masked, so the returned `answer` can show
+        what the saved one masks. Each message is counted before the model
+        is called (D10): for the account, then, if it is a demo account,
+        in the cap demo accounts and visitors share, then for the whole
+        site. A 429 uses up none of them; a message sent to the model
+        counts even if it ends in a 503. With chat switched off, the
+        answer is a 503 before any count.
+      operationId: sendChatMessage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatRequest'
+      responses:
+        '200':
+          description: The whole answer; `kind` says what kind it is
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatAnswer'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/NotLoggedIn'
+        '403':
+          $ref: '#/components/responses/ForeignOrigin'
+        '429':
+          $ref: '#/components/responses/TooManyMessages'
+        '503':
+          $ref: '#/components/responses/ChatUnavailable'
+        default:
+          $ref: '#/components/responses/Unexpected'
 components:
   securitySchemes:
     accessCookie:
@@ -623,6 +666,32 @@ components:
           type: string
           format: date-time
           example: '2026-11-13T09:30:00Z'
+    ChatRequest:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+          minLength: 1
+          maxLength: 1000
+          description: The new question (D141), counted after the server trims it, so it cannot be blank
+          example: How long is my passcode valid?
+    ChatAnswer:
+      type: object
+      required: [id, kind, answer]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: The saved answer's id; a vote names the answer by it (D145)
+        kind:
+          type: string
+          enum: [answered, off_topic, unknown]
+          description: A banking answer, a question outside banking, or one the bank's rules do not cover (D138)
+        answer:
+          type: string
+          description: Plain text from a model; show it as text, never as HTML
+          example: A passcode is valid for 5 minutes.
     Health:
       type: object
       required: [status]
@@ -681,6 +750,8 @@ components:
             - SELF_TRANSFER
             - IDEMPOTENCY_KEY_REUSED
             - DEMO_RECEIVER_ONLY
+            - TOO_MANY_MESSAGES
+            - CHAT_UNAVAILABLE
             - FOREIGN_ORIGIN
             - NOT_FOUND
             - INTERNAL_ERROR
@@ -760,6 +831,27 @@ components:
           example:
             code: RESEND_TOO_SOON
             message: Wait a minute before asking for a new passcode.
+    TooManyMessages:
+      description: A chat cap is used up (D141); `message` says whose
+      headers:
+        Retry-After:
+          $ref: '#/components/headers/RetryAfter'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: TOO_MANY_MESSAGES
+            message: You have sent too many messages. Try again later.
+    ChatUnavailable:
+      description: Chat is off, or the model did not answer (D143); the rest of the bank works
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: CHAT_UNAVAILABLE
+            message: Chat is unavailable right now. Your account still works.
     Unexpected:
       description: A server bug (500); the body never shows internals
       content:

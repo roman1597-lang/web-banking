@@ -240,6 +240,35 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask the bank's bot a question, logged in
+         * @description D140-D143. Send only the new message: the server adds the newest
+         *     turns of the viewer's saved chat. No account data goes to the model
+         *     (D135). The question and its answer are saved together, with
+         *     emails and 6-digit codes masked, so the returned `answer` can show
+         *     what the saved one masks. Each message is counted before the model
+         *     is called (D10): for the account, then, if it is a demo account,
+         *     in the cap demo accounts and visitors share, then for the whole
+         *     site. A 429 uses up none of them; a message sent to the model
+         *     counts even if it ends in a 503. With chat switched off, the
+         *     answer is a 503 before any count.
+         */
+        post: operations["sendChatMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -312,6 +341,30 @@ export interface components {
              */
             createdAt: string;
         };
+        ChatRequest: {
+            /**
+             * @description The new question (D141), counted after the server trims it, so it cannot be blank
+             * @example How long is my passcode valid?
+             */
+            message: string;
+        };
+        ChatAnswer: {
+            /**
+             * Format: uuid
+             * @description The saved answer's id; a vote names the answer by it (D145)
+             */
+            id: string;
+            /**
+             * @description A banking answer, a question outside banking, or one the bank's rules do not cover (D138)
+             * @enum {string}
+             */
+            kind: "answered" | "off_topic" | "unknown";
+            /**
+             * @description Plain text from a model; show it as text, never as HTML
+             * @example A passcode is valid for 5 minutes.
+             */
+            answer: string;
+        };
         Health: {
             /** @enum {string} */
             status: "ok";
@@ -338,7 +391,7 @@ export interface components {
              * @description Stable and machine-readable; the client switches on it
              * @enum {string}
              */
-            code: "VALIDATION_FAILED" | "EMAIL_TAKEN" | "EMAIL_UNDELIVERABLE" | "INVALID_PASSCODE" | "PASSCODE_EXPIRED" | "TOO_MANY_TRIES" | "RESEND_TOO_SOON" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "TOO_MANY_ATTEMPTS" | "TOO_MANY_DEMOS" | "NOT_LOGGED_IN" | "INVALID_REFRESH" | "INSUFFICIENT_FUNDS" | "RECEIVER_NOT_FOUND" | "SELF_TRANSFER" | "IDEMPOTENCY_KEY_REUSED" | "DEMO_RECEIVER_ONLY" | "FOREIGN_ORIGIN" | "NOT_FOUND" | "INTERNAL_ERROR";
+            code: "VALIDATION_FAILED" | "EMAIL_TAKEN" | "EMAIL_UNDELIVERABLE" | "INVALID_PASSCODE" | "PASSCODE_EXPIRED" | "TOO_MANY_TRIES" | "RESEND_TOO_SOON" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "TOO_MANY_ATTEMPTS" | "TOO_MANY_DEMOS" | "NOT_LOGGED_IN" | "INVALID_REFRESH" | "INSUFFICIENT_FUNDS" | "RECEIVER_NOT_FOUND" | "SELF_TRANSFER" | "IDEMPOTENCY_KEY_REUSED" | "DEMO_RECEIVER_ONLY" | "TOO_MANY_MESSAGES" | "CHAT_UNAVAILABLE" | "FOREIGN_ORIGIN" | "NOT_FOUND" | "INTERNAL_ERROR";
             /** @description For people; the wording may change */
             message: string;
             /** @description Only with `VALIDATION_FAILED`, one entry per bad field (D29) */
@@ -441,6 +494,37 @@ export interface components {
                  * @example {
                  *       "code": "RESEND_TOO_SOON",
                  *       "message": "Wait a minute before asking for a new passcode."
+                 *     }
+                 */
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description A chat cap is used up (D141); `message` says whose */
+        TooManyMessages: {
+            headers: {
+                "Retry-After": components["headers"]["RetryAfter"];
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "code": "TOO_MANY_MESSAGES",
+                 *       "message": "You have sent too many messages. Try again later."
+                 *     }
+                 */
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description Chat is off, or the model did not answer (D143); the rest of the bank works */
+        ChatUnavailable: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "code": "CHAT_UNAVAILABLE",
+                 *       "message": "Chat is unavailable right now. Your account still works."
                  *     }
                  */
                 "application/json": components["schemas"]["Error"];
@@ -937,6 +1021,36 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            default: components["responses"]["Unexpected"];
+        };
+    };
+    sendChatMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatRequest"];
+            };
+        };
+        responses: {
+            /** @description The whole answer; `kind` says what kind it is */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatAnswer"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["NotLoggedIn"];
+            403: components["responses"]["ForeignOrigin"];
+            429: components["responses"]["TooManyMessages"];
+            503: components["responses"]["ChatUnavailable"];
             default: components["responses"]["Unexpected"];
         };
     };

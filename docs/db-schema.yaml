@@ -132,9 +132,11 @@ components:
       type: object
       description: |
         One counted login failure (D10: 5 per email, 20 per IP per 15
-        minutes), or one demo login (D125: 20 per IP per hour). The limiter
-        counts the documents for a key inside the window; a successful
-        login deletes its own attempt again, a demo login never does.
+        minutes), one demo login (D125: 20 per IP per hour) or one chat
+        message (D141, one document per cap). The limiter counts the
+        documents for a key inside the window; a successful login deletes
+        its own attempt again, a demo login or a message sent to the model
+        never does.
       x-collection: loginattempts
       x-indexes:
         - '{ key: 1, at: 1 }: the count inside the window'
@@ -143,7 +145,7 @@ components:
       properties:
         key:
           type: string
-          description: '`email:<address>`, `ip:<address>` or `demo:<address>`'
+          description: '`email:<address>`, `ip:<address>`, `demo:<address>`, `chat:account:<email>`, `chat:shared:all` or `chat:site:all`'
           example: 'email:dana@example.com'
         at:
           type: string
@@ -151,7 +153,7 @@ components:
         expiresAt:
           type: string
           format: date-time
-          description: at + the window (15 minutes; 1 hour for demo:)
+          description: 'at + the window (15 minutes; 1 hour for `demo:` and `chat:account:`; 24 hours for `chat:shared:` and `chat:site:`)'
     DbIdempotencyKey:
       type: object
       description: |
