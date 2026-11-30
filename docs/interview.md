@@ -1054,3 +1054,14 @@ questions an interviewer would ask about it, with the answer.
 - **"Why does it wait 26 s?"** To show that a socket stopped polling, it must watch a whole 25 s ping cycle. A shorter wait could pass with the socket still open.
 - **"Was it failing?"** Once, in a full local run, at that wait; alone it passed in 28.2 s. A timeout is likely, not proven: the first line of the error was not kept. With the new limit, a full run passed and this test took 30.3 s, more than the old 30 s.
 - **"Doesn't a longer limit hide a bug?"** Not a socket bug: the 5 s limit for a socket to close, the 26 s wait and the request count are unchanged. A slow setup may now pass, and a hang takes longer to fail.
+
+## `feat/chat-panel-core`: the chat panel (D18, D103, D140-D143, WB-138, 2026-11-30)
+
+- **What:** a Chat button that opens a panel. It loads the saved chat the first time it opens, sends only the new message, and shows loading, empty and error states. Nothing draws it yet: the next PR adds it to the pages, with its error tests.
+- **"What if a message fails?"** It goes back in the box, with the reason. A 503 or 429 saves nothing. After a lost connection the server may have saved it, so sending it again can repeat it.
+- **"Where does focus go after Retry?"** To Close chat, at the moment of the click, since Retry is about to disappear. Moving it after the load could take over typing elsewhere.
+- **"What is the `here` ref for?"** A panel can be gone before its request ends. Without the check, the old account's late "session ended" could send the next account to Login.
+- **"Could the model's answer run a script?"** No. React shows it as text. A test sends an `<img onerror>` tag and finds it as text, with no image.
+- **"Why one list for answered and waiting questions?"** The question keeps its key and place when its answer arrives. Drawn anew, a screen reader could read it twice.
+- **"What did only a real browser find?"** On narrow screens, the closed button hid the Dashboard's last amounts, even scrolled to the end. My first fix stopped at 900 px; the review found it still happened from there to about 995 px. There is now room below the page up to 1200 px, checked at 68 sizes in each theme. jsdom has no layout, so no page test could see it.
+- **"What is still open?"** The panel uses the browser's current login. If another account logs in from another tab, this tab's chat reads and saves that account's chat until a reload of the page's account succeeds. Both must use one browser. Closing the gap needs an API change; the developer kept it as a known limit (D148, WB-145).
