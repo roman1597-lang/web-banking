@@ -1048,3 +1048,13 @@ questions an interviewer would ask about it, with the answer.
 - **"Why one list for answered and waiting questions?"** The question keeps its key and place when its answer arrives. Drawn anew, a screen reader could read it twice.
 - **"What did only a real browser find?"** On narrow screens, the closed button hid the Dashboard's last amounts, even scrolled to the end. My first fix stopped at 900 px; the review found it still happened from there to about 995 px. There is now room below the page up to 1200 px, checked at 68 sizes in each theme. jsdom has no layout, so no page test could see it.
 - **"What is still open?"** The panel uses the browser's current login. If another account logs in from another tab, this tab's chat reads and saves that account's chat until the page reloads its account. Closing that gap needs a check on the server (WB-145).
+
+## `feat/chat-dock`: one chat panel above the pages (D18, D111, D140, D142, WB-138, 2026-11-30)
+
+- **What:** `ChatDock` draws one panel around all the routes, in both themes. Each page says whose chat it is: the signed-out pages the visitor's, `RequireLogin` the account's once it has loaded. Until the prompt exists, sending shows "Chat is unavailable".
+- **"Why above the pages?"** A page change keeps the open chat, the draft and an answer on its way. My first version drew a panel per page, and the review showed that leaving a page lost its answer or its question.
+- **"How is one user's chat kept from the next?"** The panel's React key is the kind of asker and the email. Another asker means a new, empty panel: after Log out, or when a reload finds another account. `useLayoutEffect` makes the change before the browser draws, so the old chat is not seen for even one frame. The gap that remains is in the `feat/chat-panel-core` card (WB-145).
+- **"How does it know which route to call?"** The page tells it. It never guesses from a cookie, which JavaScript can't read anyway (D140).
+- **"What happens when the session ends during a chat?"** The user goes to Login, which says so; a demo user gets the demo's text. The notices socket closes too.
+- **"Why is it above the Y2K pop-ups?"** They use both bottom corners. The panel's layer (1250) is above theirs (1200), so none covers the message box, and below MUI's toasts (1400).
+- **"Why name Langfuse and warn about shared browsers in the notice?"** Langfuse's masked copy does not follow our 7 days or 24 hours. A visitor's chat belongs to the browser's cookie, so the next person at that browser can open it for 24 hours after its last answer.

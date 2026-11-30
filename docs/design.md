@@ -58,6 +58,10 @@ One board per response: two codes never share a board.
 | Transfer | 5b | `POST /transfers` | 422 | SELF_TRANSFER | You cannot send money to yourself. | spec | under "To (email)" |
 | Transfer | D125 | `POST /transfers` | 422 | DEMO_RECEIVER_ONLY | A demo account can send only to demo-receiver@example.com. | spec | under "To (email)"; a demo session opens with that email filled in |
 | Transfer | 5a | `POST /transfers` | 500 | INTERNAL_ERROR | Something went wrong on our side. | spec | error banner with Retry: resends the same `Idempotency-Key` (D64) |
+| Chat panel | D141 | `POST /chat`, `POST /chat/visitor` | 429 | TOO_MANY_MESSAGES | Too many messages were sent. Try again later. | client | banner above the box, with the wait in minutes; the message goes back in the box |
+| Chat panel | D143 | `POST /chat`, `POST /chat/visitor` | 503 | CHAT_UNAVAILABLE | Chat is unavailable right now. The rest of the bank still works. | spec | banner above the box; the message goes back in the box |
+| Chat panel | D142 | `POST /chat`, `POST /chat/visitor` | 500, or no answer | INTERNAL_ERROR | Something went wrong on our side. | spec | banner above the box; the message goes back in the box (the server may have saved it) |
+| Chat panel | D142 | `GET /chat`, `GET /chat/visitor` | 500 | INTERNAL_ERROR | Something went wrong on our side. | spec | banner with Retry |
 | none | 3a | `GET /account` | 401 | NOT_LOGGED_IN | You are not logged in. | spec | no board: the client calls refresh, then retries once |
 | none | 5a | `POST /transfers` | 401 | NOT_LOGGED_IN | You are not logged in. | spec | no board: refresh, retry once; a failed refresh shows Login's INVALID_REFRESH board |
 | none | 5a | `POST /transfers` | 422 | IDEMPOTENCY_KEY_REUSED | This Idempotency-Key was already used for another transfer. | spec | no board: the client makes a new key per transfer and reuses it only on Retry of the same body, so only a client bug gets it (D64) |
@@ -85,7 +89,7 @@ for developers.
 ## 2. States per page (D103)
 
 Loading, empty and error. Empty only where data can be empty: the
-Dashboard's list.
+Dashboard's list and the chat.
 
 | Page | Boards | Loading | Empty | Error boards |
 |---|---|---|---|---|
@@ -93,6 +97,7 @@ Dashboard's list.
 | Login | 10 | button disabled, spinner | none: a form | 5, plus 3 signed-out banners |
 | Dashboard | 4 | skeleton bars for the balance and the rows | "No transactions yet" | 1: 500 with Retry |
 | Transfer | 8 | Send disabled, spinner | none: a form | 6, plus success |
+| Chat panel (phase 8) | none (low) | a spinner; "The bot is answering…" after a message | "No messages yet. Ask how the bank works." | none: banners, section 1 |
 
 Why the Transfer 500 has Retry (D64, 2026-11-22): the client sends a new
 `Idempotency-Key` with each transfer, and Retry resends the same key. If

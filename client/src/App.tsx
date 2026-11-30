@@ -1,8 +1,9 @@
 // The app shell: the theme (D111: MUI's default, or the Y2K parody) and
 // the routes (D104: React Router, declarative mode). Dashboard and
 // Transfer sit behind the login guard; `/` is the front door.
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
+import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router';
 import { RequireLogin } from './auth/RequireLogin';
+import { ChatDock, useChatAsker } from './components/ChatDock';
 import { Dashboard, DashboardSkeleton } from './pages/Dashboard';
 import { Login } from './pages/Login';
 import { Transfer } from './pages/Transfer';
@@ -11,9 +12,16 @@ import { SignUpStep, SignupFlow } from './pages/Registration';
 import { NoticesProvider } from './auth/Notices';
 import { ThemeModeProvider } from './theme/ThemeMode';
 
+/** The signed-out pages: their chat is the visitor's (D140). */
+function VisitorPages() {
+  useChatAsker('visitor');
+  return <Outlet />; // where React Router draws the page that matched
+}
+
 /** The route table; exported so a page test can render it. */
 export const appRoutes = (
-  <>
+  // Around every page, so a page change keeps the chat panel (D18).
+  <Route element={<ChatDock />}>
     <Route
       path="/"
       element={
@@ -25,10 +33,12 @@ export const appRoutes = (
         </RequireLogin>
       }
     />
-    <Route path="/login" element={<Login />} />
-    <Route path="/signup" element={<SignupFlow />}>
-      <Route index element={<SignUpStep />} />
-      <Route path="passcode" element={<PasscodeStep />} />
+    <Route element={<VisitorPages />}>
+      <Route path="/login" element={<Login />} />
+      <Route path="/signup" element={<SignupFlow />}>
+        <Route index element={<SignUpStep />} />
+        <Route path="passcode" element={<PasscodeStep />} />
+      </Route>
     </Route>
     <Route
       path="/dashboard"
@@ -50,7 +60,7 @@ export const appRoutes = (
       }
     />
     <Route path="*" element={<Navigate to="/" replace />} />
-  </>
+  </Route>
 );
 
 export function App() {
