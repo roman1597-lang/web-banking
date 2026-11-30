@@ -2,7 +2,7 @@
 // does the rest.
 
 import { randomBytes } from 'node:crypto';
-import { Router } from 'express';
+import { type Request, Router } from 'express';
 import type { Deps } from '../app';
 import { requireLogin, viewerEmail } from '../auth';
 import { readCookie } from '../cookies';
@@ -19,12 +19,12 @@ import { ChatRequest, parseBody } from '../validation';
 
 const VISITOR_COOKIE = 'chat_visitor';
 
-/** The visitor's cookie value, or a new one (32 random bytes) when there is
- * none or it is not in the form we make. */
-function visitorId(sent: string | undefined): string {
+/** The visitor's cookie value, or undefined when there is none or it is
+ * not in the form we make. */
+function visitorId(req: Request): string | undefined {
+  const sent = readCookie(req, VISITOR_COOKIE);
   // `[\w-]{43}` = 32 bytes in base64url: letters, digits, `_` and `-`.
-  if (sent && /^[\w-]{43}$/.test(sent)) return sent;
-  return randomBytes(32).toString('base64url');
+  return sent && /^[\w-]{43}$/.test(sent) ? sent : undefined;
 }
 
 export function chatRoutes(deps: Deps): Router {
@@ -44,12 +44,24 @@ export function chatRoutes(deps: Deps): Router {
     const asker = await accountAsker(deps, limits, viewerEmail(res));
     res.status(200).json(await answerChat(deps, asker, message));
   });
+  // Reads only: it never makes or renews the cookie, so a page load neither
+  // starts a chat nor extends one, and it counts in no cap.
+  router.get('/chat/visitor', async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    const id = visitorId(req);
+    if (!id) {
+      res.json({ turns: [] });
+      return;
+    }
+    const asker = visitorAsker(deps, limits, id, req.ip ?? 'unknown');
+    res.json(await readChat(deps, asker));
+  });
   // Logged out: it reads only the visitor's own cookie, never a login.
   router.post('/chat/visitor', async (req, res) => {
     const { message } = parseBody(ChatRequest, req.body);
     // The cap is per IP, so the log says when a proxy hides the real one.
     warnIfUntrustedProxy(req.get('X-Forwarded-For'), req.ip);
-    const id = visitorId(readCookie(req, VISITOR_COOKIE));
+    const id = visitorId(req) ?? randomBytes(32).toString('base64url');
     const asker = visitorAsker(deps, limits, id, req.ip ?? 'unknown');
     const answer = await answerChat(deps, asker, message);
     // Only after an answer: a refused or failed message saved nothing new.

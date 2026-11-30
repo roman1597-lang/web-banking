@@ -564,6 +564,32 @@ paths:
         default:
           $ref: '#/components/responses/Unexpected'
   /chat/visitor:
+    get:
+      tags: [Chat]
+      summary: The visitor's saved chat
+      description: |
+        D142: like `GET /chat`, for the visitor named by the `chat_visitor`
+        cookie. No cookie, a value not in the server's format, or an
+        expired chat gives no turns. It sets or renews no cookie, counts
+        nothing, and ignores login cookies. The answer is never cached.
+      operationId: getVisitorChat
+      security:
+        - {}
+        - visitorCookie: []
+      responses:
+        '200':
+          description: The saved turns, at most 20
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Chat'
+        '400':
+          $ref: '#/components/responses/BodyNotJson'
+        default:
+          $ref: '#/components/responses/Unexpected'
     post:
       tags: [Chat]
       summary: Ask the bank's bot a question, logged out

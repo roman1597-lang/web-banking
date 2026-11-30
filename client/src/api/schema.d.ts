@@ -284,7 +284,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * The visitor's saved chat
+         * @description D142: like `GET /chat`, for the visitor named by the `chat_visitor`
+         *     cookie. No cookie, a value not in the server's format, or an
+         *     expired chat gives no turns. It sets or renews no cookie, counts
+         *     nothing, and ignores login cookies. The answer is never cached.
+         */
+        get: operations["getVisitorChat"];
         put?: never;
         /**
          * Ask the bank's bot a question, logged out
@@ -1135,6 +1142,29 @@ export interface operations {
             403: components["responses"]["ForeignOrigin"];
             429: components["responses"]["TooManyMessages"];
             503: components["responses"]["ChatUnavailable"];
+            default: components["responses"]["Unexpected"];
+        };
+    };
+    getVisitorChat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The saved turns, at most 20 */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["NoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Chat"];
+                };
+            };
+            400: components["responses"]["BodyNotJson"];
             default: components["responses"]["Unexpected"];
         };
     };
