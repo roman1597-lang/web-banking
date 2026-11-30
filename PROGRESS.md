@@ -51,7 +51,7 @@ without the key and logs that chat is off; chat answers 503 `CHAT_UNAVAILABLE`. 
 answer, looked up only in the caller's own thread. D146 auto-picked (no viable alternative): D19 Langfuse Cloud EU, K4 the `llm` port, K7 the rules in the system
 prompt; auto-picked (low): D18 one panel (phase 9 takes over the logged-in route, visitors keep the FAQ bot), the vote cap, and the build details in the tasks below. D147 (2026-11-30, his Q2 a, WB-138): a question Claude refused (`stop_reason: refusal`) is saved and shown, but marked and left out of what the model gets (not: unsaved, or a new chat); Anthropic's docs say to reset the context after a refusal, or the refusals continue. D148 (2026-11-30, his Q3 b, WB-145): a known limit, not fixed: when another account logs in from another tab, this tab's chat uses that account's chat until a reload of the page's account succeeds (not: the chat calls name the page's account and the server refuses another, a spec change).
 
-Open, decided at its kickoff (options in `docs/phases.md`; ★ = recommended): D21 video, before 11: ★ JaaS / self-hosted Jitsi.
+Open, decided at its kickoff (options in `docs/phases.md`; ★ = recommended): D21 video, before 11: ★ JaaS / self-hosted Jitsi. Open in phase 8, before the eval cases are saved (WB-148): how a case stores a fact: ★ accepted spellings, matched as whole words and numbers / regular expressions.
 
 **D10 limits** (read them; never guess one): passcode expires in 5 minutes, 5 tries, resend after 60 s, stored hashed (D89). Login: 5 failures per email and 20 per
 IP per 15 minutes, then 429. Amount: more than 0, whole agorot, at most the balance; no transfer to yourself. Starting balance: random, ₪1,000-10,000 in whole
