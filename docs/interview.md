@@ -1027,3 +1027,13 @@ questions an interviewer would ask about it, with the answer.
 - **"What did the review find?"** `LANGFUSE_TIMEOUT=5s` stopped the whole bank from starting: the library throws on it, and every test replaced the part that reads it. Emails with a backslash (`dana\@example.com`) reached Langfuse, because the pattern was written for raw JSON and this text is already parsed. Both now have tests, red first.
 - **"Which test could not fail?"** The debug-log test. It set the variable after Langfuse had read it, on import, so it passed even without the fix. One of 16 planted bugs showed it. Now the test sets the debug level itself, and all 16 are caught.
 - **"Why downgrade `@opentelemetry/api` to 1.9.1?"** OpenTelemetry core 2.x, which Langfuse needs, refuses 1.10. Forcing the install would have hidden the conflict.
+
+## `feat/chat-parts`: the chat panel's parts (D138, D140, D142, WB-138, 2026-11-30)
+
+- **What:** the route each asker uses, the notice (who answers, how long a chat is kept, what not to type), the texts for a full cap and for chat being off, the message list and the message box. No page shows them yet: splitting the panel keeps each PR under 300 code lines (D99).
+- **"Why does the client write its own error text?"** It goes by the error's code. The server's message is for developers, so it can change without changing what users see (D105).
+- **"Why must the message box never take the focus by itself?"** It appears when the chat has loaded, which can be slow. The review proved the danger in Chrome: a password being typed on Login went into the chat, and Enter sent it. So nothing moves the focus after a load.
+- **"Why is Send never really disabled?"** A keyboard user who has just pressed it would lose the focus. It has `aria-disabled` and looks faded, and the code ignores the press. While the bot answers, the box is read-only, not disabled, for the same reason.
+- **"Why not `maxLength`?"** It counts an emoji as 2, while the server counts it as 1, and it cuts a long paste without saying so. The client counts as the server does and shows the limit.
+- **"Why check for key code 229?"** In Japanese, for example, Enter first accepts a word. Browsers mark that Enter with `isComposing` or, in some, only with 229. Without both checks it could send half a message.
+- **"How does a screen reader know who wrote what?"** Each message starts with "You" or "Bot" in words. Colour and side can't be heard.

@@ -39,6 +39,8 @@ const BANNER_TEXT: Record<string, string> = {
   RECEIVER_NOT_FOUND: 'No verified account has that email.',
   SELF_TRANSFER: 'You cannot send money to yourself.',
   DEMO_RECEIVER_ONLY: `A demo account can send only to ${DEMO_RECEIVER}.`,
+  TOO_MANY_MESSAGES: 'Too many messages were sent. Try again later.',
+  CHAT_UNAVAILABLE: 'Chat is unavailable right now. The rest of the bank still works.',
   INTERNAL_ERROR: OOPS,
 };
 
