@@ -41,7 +41,7 @@ D23). D138 the bot says what kind of answer it gave; the eval has repeats, held-
 phase 8 (its "Anthropic only in the eval" is replaced by D139).
 
 **2026-11-30, phase 8 kickoff (`exports/215`; his picks, WB-138):** D139 (D20) Claude only in phases 8-9, no OpenAI, the eval included (the spec names OpenAI: a
-known departure), paid by the Max plan's monthly API credits; the cheapest model that passes the eval: `claude-haiku-5-5`, then `claude-sonnet-5-5`, then
+departure the course accepts, as he reported 2026-12-01), paid by the Max plan's monthly API credits, which may serve public visitors (he reported it the same day); the cheapest model that passes the eval: `claude-haiku-5-5`, then `claude-sonnet-5-5`, then
 `claude-opus-5-5`. D140 (K1) one JSON answer; two routes, one chat service: `POST /chat` (`requireLogin`, D136's 6 error tests) and `POST /chat/visitor` (logged out,
 5 error tests, a D99 exception); one optional-login route would take a user for a visitor once the 15-minute cookie is gone. D141 (K2) the chat limits, below. D142
 (K3) chats live in our MongoDB: the server makes the thread id, the browser sends only the new message, the last 4 turns go to Claude, emails and 6-digit codes are

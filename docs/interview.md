@@ -900,7 +900,7 @@ questions an interviewer would ask about it, with the answer.
 ## `docs/phase8-kickoff`: the phase 8 kickoff: Claude only, two chat routes, saved chats (D139-D146, WB-138, 2026-11-30)
 
 - **What:** his picks for the chatbot. Claude answers (no OpenAI), logged-in users and visitors have separate routes, chats are saved in our MongoDB, and `PROGRESS.md` holds phase 8's tasks.
-- **"Why Claude, when the spec says OpenAI?"** The Max plan's monthly API credits pay for it, and the eval still picks the cheapest Claude model that passes. It is a known departure from the spec (D139).
+- **"Why Claude, when the spec says OpenAI?"** The Max plan's monthly API credits pay for it, and the eval still picks the cheapest Claude model that passes. It departs from the spec, and the course accepts it, as the developer reported on 2026-12-01 (D139).
 - **"Why two routes?"** The access cookie is gone after 15 minutes. One login-optional route would then give a logged-in user the visitor's limits without saying so; `requireLogin` answers 401 and the client refreshes (D140).
 - **"What can one IP still do?"** Make 20 demo accounts an hour and send 600 messages, which uses up the 400 a day that demos and visitors share. Real accounts always keep 100 of the site's 500 (D141).
 - **"Why not the SDK's `messages.parse`?"** Run offline on `@anthropic-ai/sdk` 1.14.0: a refusal that has text throws the same error as bad JSON, so it looks like a failure. `messages.create` lets us check `stop_reason` first.

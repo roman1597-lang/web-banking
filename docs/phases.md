@@ -31,7 +31,8 @@ transfer confirmation through LangGraph's `interrupt` (human in the loop).
 it, which needs a checkpointer and the same `thread_id`; on resume the
 whole node runs again from its start, so a side effect before `interrupt`
 repeats. Claude only (D139): `ChatAnthropic` (`@langchain/anthropic` 1.6.6,
-npm 2026-11-30; the sheet says OpenAI), on the same credits as phase 8.
+npm 2026-11-30; the sheet says OpenAI, and the course accepts Claude),
+on the same credits as phase 8.
 Langfuse traces LangChain through
 `@langfuse/langchain`'s `CallbackHandler`; LangGraph JS itself is
 [UNVERIFIED] there (its LangGraph examples are Python).
