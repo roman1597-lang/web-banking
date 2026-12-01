@@ -1227,3 +1227,10 @@ questions an interviewer would ask about it, with the answer.
 - **"Could case text reach a log?"** If an evaluator throws, Langfuse logs the whole case, so ours is written not to throw. The case and the answer do go to Langfuse, where the texts are masked, except the expected checks.
 - **"What did the review find?"** Some scores weren't sent. If a send is already under way, Langfuse's `flush()` waits only for that one. On a slow fake network, 10 of 20 scores were missing at the end, so now a second flush sends them. The scores also took their environment from the shell, so they could say `production`.
 - **"Why dev packages?"** Only the eval uses them, so the server's image doesn't have them.
+
+## `fix/eval-failed-cases`: an unfinished case hasn't failed (D138, D144, WB-138, 2026-12-01)
+
+- **What:** `failedCases` lists only the cases that can't reach their mark anymore. After an outage, it also listed the cases that hadn't finished.
+- **"Why does it matter?"** A held-out case that fails is moved to the tuning cases and replaced. A list with unfinished cases would spoil unseen ones for nothing.
+- **"How did it show up?"** A reviewer ran the compiled command with fakes: one case really failed, Claude then went down, and the report listed 5.
+- **"How do `failed` and the list stay in step?"** `failed` is now true when the list isn't empty, so they can't disagree.
