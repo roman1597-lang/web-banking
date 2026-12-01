@@ -81,8 +81,9 @@ describe('loadCases', () => {
     });
     expect(loadCases(dir)).toEqual(cases);
     // In the wrong file it could get another type's pass mark (D144).
-    save('injection.json', [{ ...good, id: 'x' }]);
-    expect(loadError()).toBe("injection.json: 0.type (not this file's)");
+    const right = { ...good, id: 'y', type: 'injection' };
+    save('injection.json', [right, { ...good, id: 'x' }]);
+    expect(loadError()).toBe("injection.json: 1.type (not this file's)");
     save('injection.json', [{ ...good, id: 'x', type: 'forged_claim' }]);
     expect(loadError()).toBe("injection.json: 0.type (not this file's)");
   });
