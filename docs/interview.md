@@ -1166,3 +1166,10 @@ questions an interviewer would ask about it, with the answer.
 - **"Why did it fail?"** Most likely, its random key was too repetitive. gitleaks' AWS rule skips a key whose entropy (how varied its characters are) is 3 or less: 16 of 100,000 random keys, and it missed all 16. In 457 runs, that gives about a 7% chance of one failure. CI doesn't log the key, so this isn't proven.
 - **"Could a leak have got through?"** No. The canary failed before the history scan, so the check failed and blocked the merge. The rerun passed, and its history scan found nothing.
 - **"Does a fixed key weaken the check?"** No. 50 of 50 runs passed. I also planted five problems (no `-m`, no `--text`, no `--all`, a broken key, and a low-entropy key), and each failed the step. The workflow builds the key from two parts, so the scanner doesn't flag the file itself.
+
+## `docs/report-template-quiz-rule`: the phase report asks no fixed number of questions (D42, D44, WB-154, 2026-12-01)
+
+- **What:** the phase-report template drops its "3 questions" for the explain-back. A new rule says that the explain-back and the quiz together get the fewest questions that cover the phase's topics, and points to the quiz rules.
+- **"Why did the template still say 3?"** The rule changed in `AGENTS.md` on 2026-11-29 (WB-133), but the template held its own copy of the number, and nothing compared the two.
+- **"Why a pointer and not a copy of the quiz rules?"** A second copy can go stale, as this one did. With a pointer, a change to the rules needs only one edit.
+- **"Could this break the app or a check?"** I found nothing that reads it: outside the eval folder and the archive, only `AGENTS.md` names the skill. The AI reads it when it writes a phase report.

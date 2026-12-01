@@ -34,7 +34,7 @@ a commit or an output behind it.
 
 ### Your checks
 - **Done when:** `<command>`; it passes when <what it prints>.
-- **Explain-back (D42):** <3 questions on the auth middleware, the
+- **Explain-back (D42):** <questions on the auth middleware, the
   transfer or the LangGraph graph, when the phase built one>
 - **Quiz (D44):** <the phase's worksheet questions, one line each>
 
@@ -47,6 +47,10 @@ Rules:
   check says "not checked" in bold; never "should work".
 - **"See it yourself"** gives at most 3 steps he can run or open, each with
   the expected result, so he sees the work and does not only read about it.
+- **The explain-back and the quiz together** get the fewest questions that
+  cover every topic the phase added, never a fixed count (`AGENTS.md`,
+  step 7). Their questions follow the quiz rules in
+  `~/GitProject/.claude/rules/ai-projects.md`.
 - After "looks good": tick the phase in `PROGRESS.md` (Status table), add
   the playbook entries its log rows earned to `~/GitProject/AI_LEARNING.md`, commit,
   and wait for him to start the next phase (D49).
