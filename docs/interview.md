@@ -1285,3 +1285,12 @@ questions an interviewer would ask about it, with the answer.
 - **"Why is a planted break different?"** You run it to see a fail, and only a complete run is proof. So any incomplete one may run again.
 - **"Could you lose a run that's already paid for?"** A failed save still prints the report, and if only the rename fails, the temporary file has the score. Langfuse can be slow or down, so it's asked last. A run killed halfway does lose its results, and it can't be repeated until the developer decides.
 - **"What trap did you find in the tests?"** An `expect()` inside a callback whose errors the code catches can never fail the test. It now records what it saw, and the test checks it afterwards. The tests catch all 23 planted bugs.
+
+## `feat/eval-wiring`: the eval's command line (D138, D144, D153, WB-138, 2026-12-01)
+
+- **What:** `eval-cli.ts` reads the keys from the environment and runs the command. `createRunAll()` connects it to Claude and Langfuse.
+- **"How do you know a planted break reaches Claude?"** A test checks the system prompt and model in every request. The model gets the plan's rules, never the app's own; otherwise a "broken" run would test the real prompt.
+- **"What did unit tests miss?"** I ran the compiled command with invented cases, fake keys and a fake `fetch`. One failed trace send made `forceFlush()` reject after all 156 calls to Claude. The score was lost, and the result file blocked a rerun. The flush now runs once the score is saved, and can't stop the run.
+- **"Can it end as passed by accident?"** Node exits with 0 when nothing is left to wait for, even if the work never finished. A review showed that with replies that never end, so the exit code starts as 1 (crashed).
+- **"What else did you run that way?"** Each way around the rules that the reviews found: a pass on older cases after a later fail, a break's pass used as a real one, a renamed copy of a failed case, a cap of 2,001, a copied result file and two runs at once. Each refused run made no calls. The valid second score still works.
+- **"What isn't proven yet?"** Anything on the real Claude or Langfuse. The tests catch all 11 bugs planted in the wiring.

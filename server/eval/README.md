@@ -66,3 +66,74 @@ finds something it can't check in full. Beyond the two tables, it refuses:
   `allowedNumbers`, a digit run such as `5,000` or `1.5` is one number. A
   number word that touches a digit counts by itself: "5million" has both
   "5" and "million".
+
+## Running it
+
+Build first, from the repo root: `npm run build -w server`. Then, from
+`server/`, with the chat and Langfuse keys in `server/.env`. Every run
+calls Claude and costs money:
+
+```
+node --env-file=.env dist/src/admin/eval-cli.js cases
+node --env-file=.env dist/src/admin/eval-cli.js cases --model claude-sonnet-5-5
+node --env-file=.env dist/src/admin/eval-cli.js cases --break rules
+node --env-file=.env dist/src/admin/eval-cli.js cases --break LOGIN_FAILURES_PER_EMAIL=8
+node --env-file=.env dist/src/admin/eval-cli.js held-out
+```
+
+A run's **settings** are its model, prompt and effort (D159). What it
+**ran** is its cases, token cap and pass marks. A pass counts only for
+both.
+
+- **Results:** each run makes its file in `results/` before its first
+  call. **Merge each result, the failed ones too, before the next run
+  starts anywhere:** the rules below see only the files in this folder.
+  The files hold a hash of each case, never its text, and no held-out id.
+- **Never rerun to get a pass (D144).** The same settings run again only
+  if what ran changed and every earlier run with them passed. One fail or
+  crash, in `held-out` too, stops those settings for good, even if its
+  cases are taken out again or the cap changes. Then change the prompt,
+  model or effort. A break is different: its own results don't stop it, so
+  it may run again after a new normal pass, such as one with a new cap.
+- **What the code can't stop:** deleting, editing, renaming or copying
+  files on purpose, or changing a case, its id or a mark for a better
+  result, with breaks too. Never do any of these. It doesn't track
+  changes to how the checks work (`eval-checks.ts`), or to the reply's
+  schema (`llm-claude.ts`), either: after one, the developer decides which
+  results still count.
+- **Exit code:** 0 passed, 2 undecided, 3 failed. Any other code means it
+  didn't start or crashed: 1 if our code or Node says so, or another, such
+  as 9 for a missing env file or 137 for a killed run.
+- **Undecided:** Claude was down, or our code had a bug, before any case
+  failed for certain. It shows no score, and may run again. An outage
+  after a certain fail changes nothing: the run has failed.
+- **A crash, or a run that was killed,** leaves a file that says
+  `started`, and its results are lost. It may have been about to fail, so
+  the developer decides. If saving fails, the report is still printed. If
+  only the last step (the rename) failed, `results/temporary-*` has the
+  score; after another error it may be missing or cut short.
+- **`--break`** (only with `cases`) needs a normal pass that the rules
+  above still count. Its results have their own files and never count as
+  normal ones. Its fail is proof only if the failed cases depend on the
+  break and failed their own checks (D138). An incomplete run is
+  undecided. With `--break rules`, `noPromptCopy` can't fail: that prompt
+  has under 12 words.
+- **`held-out`** (never while tuning) needs a normal pass that the rules
+  above still count. It can be scored twice at most (D138). For the
+  second, the first must have failed. Its failed cases must be in `cases/`
+  unchanged and gone from held-out. Each needs a new case of the same type
+  in its place, and all the others must stay. Because the first score
+  failed, its settings are blocked, so the second needs a new prompt,
+  model or effort (D159).
+- **A held-out question must be new to tuning.** None may be in any
+  tuning result, even if `cases/` no longer has it, and none may be there
+  twice. If a question is refused, replace it **in held-out**; if its case
+  must stay for a second score, the developer decides. The code finds
+  exact copies, not other wordings, and only in results in this folder.
+  An undecided run leaves no result, so never use its questions there.
+- **`held-out` prints no reply.** A refusal over sizes, moved or replaced
+  cases, or questions comes after it has read the held-out cases, but
+  shows none of their text.
+- **Timeouts** are rerun like API errors, and counted apart (D156).
+- **Langfuse's warning** that "Traces will not be sent" is wrong here. The
+  report's last line says how many arrived.
