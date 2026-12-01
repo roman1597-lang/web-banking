@@ -1259,3 +1259,12 @@ questions an interviewer would ask about it, with the answer.
 - **"What if a file is copied or renamed?"** Its name must match the settings, the kind of run and the hash inside it, or it's refused. A break has its own kind, so its result never counts as the real prompt's. It stops mistakes, not someone who edits the files.
 - **"What if two runs start at once?"** The file is made with `wx`, which fails if it exists, so only one starts.
 - **"Why a temporary file and a rename?"** A rename is one step, so a crash can't leave half a result. The tests catch all 38 planted bugs.
+
+## `feat/eval-results`: which eval runs may start (D138, D144, D159, WB-138, 2026-12-01)
+
+- **What:** `openRun()` reads the earlier results. It then refuses the run, or makes its file before the first call to Claude.
+- **"When may the same model, prompt and effort run again?"** Only with changed cases, token cap or pass marks, and only if every earlier run passed. The check sees only the results in its own folder, so each one must be merged before the next run.
+- **"Why doesn't a changed cap make a new run?"** It could be nudged from 2,000 to 2,001 to retry a fail. Effort counts, because it changes how Claude answers and has only a few levels (D159).
+- **"What did the last review find?"** Held-out looked only for a pass on today's cases. Add a case, fail on it, take it out, and the old pass opened held-out again. Now one fail or crash with those settings blocks it for good. A break's result could also count as the real prompt's, so breaks now have their own files.
+- **"What does a planted break need?"** A normal pass on the same cases, model, effort, cap and marks. Otherwise a case that always fails would look like proof.
+- **"How do planted bugs help with simple code?"** One survived because a condition did nothing, so I removed the condition. All 17 that are left are caught.
