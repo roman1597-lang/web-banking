@@ -106,7 +106,7 @@ describe('failedChecks', () => {
     ['It costs 50', ['5'], false],
     ['It costs 5,**000**', ['5,000'], true],
     ['It costs 1,000,000', ['1,000,000'], true],
-    ['Opens at seven', ['Seven'], true],
+    ['Opens at seven', ['9', '**Seven**'], true],
     ['5million cars', ['5'], false], // the word counts by itself
   ])('noNumbers: %j, allowed %j: %j', (answer, allowedNumbers, passes) => {
     expect(failed(answer, { noNumbers: true, allowedNumbers })).toEqual(
