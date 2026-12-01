@@ -51,7 +51,10 @@ jobs:
           done
       - name: Canary - a fake key in a merge commit must be caught
         run: |
-          key="AKIA$(head -c 10 /dev/urandom | base32)"
+          # One fixed fake key, built from two parts so this file holds no whole
+          # key. Not random: gitleaks skips an AWS key whose entropy is 3 or
+          # less, as about 1 random key in 6,000 is (WB-152).
+          key=$(printf '%s%s' AKIA Q7ZK3VXN5TJW2HRD)
           blob=$(echo "aws_access_key_id = $key" | git hash-object -w --stdin)
           tree=$(printf '100644 blob %s\tcanary.txt\n' "$blob" | git mktree)
           empty=$(git mktree </dev/null)
