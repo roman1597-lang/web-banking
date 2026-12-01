@@ -14,7 +14,7 @@ import {
 } from './llm';
 
 // The cheapest model, tried first (D139); the eval decides if it stays.
-const MODEL = 'claude-haiku-5-5';
+export const MODEL = 'claude-haiku-5-5';
 // Starting values: the eval sets both from the measured `usage`. Thinking
 // counts toward max_tokens, so a low cap can cut off a short answer.
 const MAX_TOKENS = 2_000;

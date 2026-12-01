@@ -7,6 +7,7 @@
 // `createServer` = Node's HTTP server: Express and Socket.IO share one.
 import { createServer } from 'node:http';
 import { createApp } from './app';
+import { createChatModel } from './chat-model';
 import { systemClock } from './clock';
 import { loadSettings } from './config';
 import { traceEnvironment } from './config-chat';
@@ -29,7 +30,6 @@ async function main(): Promise<void> {
   const settings = loadSettings(process.env);
   // D143: chat and tracing are optional; say which one is off, and why.
   for (const line of settings.off) console.warn(line);
-  // Nothing is traced until the prompt's task wraps the model in traceLlm.
   // D143: tracing that cannot start never stops the bank. Only the error's
   // name is logged: its message could hold a setting.
   try {
@@ -40,11 +40,6 @@ async function main(): Promise<void> {
   } catch (err) {
     const name = err instanceof Error ? err.name : 'unknown error';
     console.warn(`Tracing is off: it could not start: ${name}`);
-  }
-  // Until the system prompt exists, createApp gets no `chat` below: a model
-  // must never answer without its rules. The prompt's task wires both.
-  if (settings.chatKey) {
-    console.warn('Chat is off (503): its rules are not written yet');
   }
   // Connect before listening (D16): no database, no server. 10 s, then
   // the error below ends the process with exit code 1.
@@ -91,6 +86,9 @@ async function main(): Promise<void> {
     clock: systemClock,
     config,
     notifier: sockets.notifier,
+    // Claude and its rules together, or undefined with no key: chat then
+    // answers 503, and a line from `settings.off` above has said so.
+    chat: createChatModel(settings.chatKey),
   });
   // One HTTP server for both (D81): Socket.IO takes the requests on its
   // path (/api/socket.io, D126), Express gets every other one.

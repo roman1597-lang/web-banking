@@ -2,6 +2,7 @@
 // answered, its tokens and its time. Only server.ts (D81), the eval and the
 // tests start them. Not started = every call below still works, untraced.
 
+import { createHash } from 'node:crypto';
 import {
   configureGlobalLogger,
   LangfuseOtelSpanAttributes,
@@ -64,8 +65,16 @@ export function startTracing(
   return processor;
 }
 
-// Langfuse's filters and dashboards use this name: keep it.
+// Langfuse's filters and dashboards use these two names: keep them.
 const NAME = 'answer-question';
+const VERSION_KEY = 'promptVersion';
+
+/** The prompt's version: the start of its text's SHA-256. A number typed by
+ * hand could stay the same when the text changes; this can't. It shows
+ * whether a prompt is unchanged (D144), and a changed limit changes it. */
+export function promptVersion(system: string): string {
+  return createHash('sha256').update(system).digest('hex').slice(0, 12);
+}
 
 /** What failed, in words safe to send: only the port's own two errors have
  * a message that never holds chat text. */
@@ -98,8 +107,17 @@ export function traceLlm(llm: Llm, model: string): Llm {
       // propagateAttributes: it needs OpenTelemetry's global context
       // manager, which we don't set up, and loses the id without an error.
       // Set before the call, so a failed call's trace has it too.
-      const { TRACE_NAME, TRACE_SESSION_ID } = LangfuseOtelSpanAttributes;
+      const { TRACE_METADATA, TRACE_NAME, TRACE_SESSION_ID } =
+        LangfuseOtelSpanAttributes;
       generation.otelSpan.setAttribute(TRACE_NAME, NAME);
+      // Not startObservation's `metadata`: Langfuse masks each of its values
+      // alone, and maskJson hides any plain text. It doesn't mask this one,
+      // so never put chat text in it. From the text this call sends, so the
+      // two always match.
+      generation.otelSpan.setAttribute(
+        `${TRACE_METADATA}.${VERSION_KEY}`,
+        promptVersion(request.system),
+      );
       if (threadId) {
         generation.otelSpan.setAttribute(TRACE_SESSION_ID, threadId);
       }

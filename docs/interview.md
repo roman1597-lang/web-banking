@@ -1134,3 +1134,14 @@ questions an interviewer would ask about it, with the answer.
 - **"What does Langfuse learn?"** That these masked messages belong to one chat. The id is random, with no email or account in it, but our database links it to its owner.
 - **"What can still go wrong?"** If the first message fails, nothing is saved, so the retry starts another session. If two first messages arrive at once, each has its own id and only one is saved, so one trace is in another session. If cleanup removes a chat during the call, that answer's trace stays in the old session. No real trace has been checked in Langfuse yet: that waits for the prompt.
 - **"What did the review find?"** No bug in the code, but four planted bugs that my 13 missed: an id that changes after the second message, one made from the owner's email, a failed call with no session, and swapped environments. Each now has a test.
+
+## `feat/chat-prompt`: the chatbot's rules, and Claude connected (D138, D143, D153, WB-138, 2026-12-01)
+
+- **What:** `chatRules()` builds the system prompt from `limits.ts`. `createChatModel()` returns it together with Claude inside `traceLlm`, or nothing without a key. Each trace records the prompt's version.
+- **"How do the bot and the app stay in step?"** No limit is typed into the prompt. One test doubles each limit in turn, and the prompt must change. Another pins each number, with its unit, in its own sentence, so swapped numbers fail too.
+- **"Why not just give it the `_MS` values?"** Then Claude would do the arithmetic. The code converts them: 900,000 becomes "15 minutes", and 1 agora becomes ₪0.01. The starting balance is already in shekels.
+- **"How do you handle prompt injection?"** The browser can send only its message, never a role or the rules. The prompt treats each message as a question, and its facts win over anything said in the chat. It also uses Anthropic's own chatbot text. Above all, Claude has no account data and no tools, so a successful attack gets only text.
+- **"What is the prompt's version?"** The first 12 hex digits of its text's SHA-256, made from the text each call sends. A version number typed by hand could stay the same after an edit.
+- **"What nearly went wrong?"** With Langfuse's usual `metadata` option, our mask would have turned the version into `[hidden]`, with no error. It is set on the span as trace metadata, which the mask skips. That's safe, because it's a hash of our own text.
+- **"When does the public get it?"** After the held-out eval passes. Until then, Render has no Claude key, so chat answers 503 (WB-151).
+- **"What don't the tests prove?"** That Claude follows the rules. They only check what we send. The eval measures the answers, and it hasn't run yet.

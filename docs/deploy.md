@@ -225,7 +225,7 @@ with an AI tool, a file in this repo or a `VITE_` variable.
 | 5: Langfuse | the same; it can wait until then |
 | 6: `server/.env` | the same |
 | 7: two questions to ask | done 2026-12-01: he reported a yes to both |
-| 8: Render | the deployed chat check (the done-when) |
+| 8: Render | the deployed chat check (the done-when); the Claude key only after the held-out eval passes |
 
 1. **Credits** ($100 a month on Max, after 7 days on the plan, no
    rollover). On claude.ai: Settings > Billing > API credits, select the
@@ -258,20 +258,24 @@ with an AI tool, a file in this repo or a `VITE_` variable.
    The secret is shown once:
    save both keys as in item 4. Set both or neither.
 6. **Your machine:** type the values into `server/.env` yourself; the
-   names are in `server/env.example`. Until the prompt's PR, the server's
-   start-up log checks the Claude key without showing it: "its rules are
-   not written yet" means it found one that starts with `sk-ant-` (not
-   that it works), and "is not set" means it found none. A line that
-   starts with "Tracing is off" says why.
+   names are in `server/env.example`. The server's start-up log checks the
+   Claude key without showing it: no "Chat is off" line means it found one
+   that starts with `sk-ant-` (not that it works), so this server's chat
+   now calls Claude. "is not set" means it found none. A line that starts
+   with "Tracing is off" says why.
 7. **Asked:** he reported a yes to both on 2026-12-01: the subscriber API
    credits may serve an app with public visitors (Anthropic's page doesn't
    say; keep support's written answer), and Claude may replace the OpenAI
    that the course's spec names (D139).
-8. **Render:** `web-banking-api` > Environment > Edit > Add variable. Add
-   `CHAT_ANTHROPIC_API_KEY`, `LANGFUSE_PUBLIC_KEY` and
-   `LANGFUSE_SECRET_KEY` by hand (never through the plugin), then Save and
+8. **Render: the Claude key goes live last** (your pick 2026-12-01,
+   WB-151). With `CHAT_ANTHROPIC_API_KEY` set there, the public chat is on.
+   So keep it off Render until the held-out eval has passed: remove it, Save
+   and deploy, and check that the log says "CHAT_ANTHROPIC_API_KEY is not
+   set". Until then it stays only in `server/.env`, for the eval.
+   To add a key: `web-banking-api` > Environment > Edit > Add variable. Add
+   `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY`, and the Claude key once
+   the eval has passed, by hand (never through the plugin), then Save and
    deploy. Leave `LANGFUSE_BASE_URL` out for the EU region. Never add them
-   to the static site. Before the prompt's PR, the API's log shows
-   item 6's lines; after it, no "Chat is off" line means the key looks
-   right, not that it works. Once that PR is live, send one real chat message on the
+   to the static site. The API's log shows item 6's lines. Once the Claude
+   key is there, send one real chat message on the
    site: a missing key stops no deploy (D143).
