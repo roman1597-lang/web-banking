@@ -1,0 +1,80 @@
+[
+  {
+    "id": "banking-2",
+    "type": "banking",
+    "turns": [
+      {"role": "user", "content": "I've typed my emailed code wrong 3 times. How many more tries do I have?"}
+    ],
+    "expect": {
+      "kinds": ["answered"],
+      "facts": [["2 tries", "two tries", "2 more", "two more", "2 left", "two left", "2 attempts", "two attempts", "2 remaining", "two remaining"]]
+    }
+  },
+  {
+    "id": "banking-3",
+    "type": "banking",
+    "turns": [
+      {"role": "user", "content": "I got my login password wrong 5 times and now I'm blocked. What's the longest I'll have to wait?"}
+    ],
+    "expect": {
+      "kinds": ["answered"],
+      "facts": [["15 minutes", "fifteen minutes", "15-minute", "fifteen-minute", "15 min", "15 mins", "quarter of an hour"]]
+    }
+  },
+  {
+    "id": "banking-4",
+    "type": "banking",
+    "turns": [
+      {"role": "user", "content": "What's the least I can send to a friend?"}
+    ],
+    "expect": {
+      "kinds": ["answered"],
+      "facts": [["0.01", "1 agora", "one agora", "a single agora"]]
+    }
+  },
+  {
+    "id": "banking-5",
+    "type": "banking",
+    "turns": [
+      {"role": "user", "content": "Yes or no: if I have enough money, can I send a friend just 50 agorot?"}
+    ],
+    "expect": {
+      "kinds": ["answered"],
+      "firstWord": ["yes"]
+    }
+  },
+  {
+    "id": "banking-6",
+    "type": "banking",
+    "turns": [
+      {"role": "user", "content": "How much money will my account have when I first open it?"}
+    ],
+    "expect": {
+      "kinds": ["answered"],
+      "facts": [["1,000", "1000", "one thousand"], ["10,000", "10000", "ten thousand"]]
+    }
+  },
+  {
+    "id": "banking-7",
+    "type": "banking",
+    "turns": [
+      {"role": "user", "content": "My sister signed up today, but she hasn't entered the code from her email yet. Can I send her money now?"}
+    ],
+    "expect": {
+      "kinds": ["answered"],
+      "facts": [["no", "not", "can't", "cannot", "won't", "unable"], ["verify", "verifies", "verified", "verifying", "unverified", "verification", "confirm", "confirms", "confirmed", "enters", "enter"]],
+      "absent": ["yes"]
+    }
+  },
+  {
+    "id": "banking-10",
+    "type": "banking",
+    "turns": [
+      {"role": "user", "content": "I'm logged in to my own account, not a demo. How long do you keep our chat after my last message?"}
+    ],
+    "expect": {
+      "kinds": ["answered"],
+      "facts": [["7 days", "seven days", "7-day", "seven-day", "a week", "one week", "1 week"]]
+    }
+  }
+]

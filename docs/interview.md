@@ -1105,3 +1105,11 @@ questions an interviewer would ask about it, with the answer.
 - **"What does that cost?"** Independence. AI-written questions may be phrased in ways a model finds easy, so the score may flatter the bot. Questions from a person would test it better.
 - **"What still protects the score?"** The cases come before the prompt, a random draw holds some out, and the prompt is written by a session that never sees those. The developer checks the expected answers.
 - **"How do you know a check can fail?"** Each case has a made-up bad reply. All 27 have the right `kind`, so only the check on the text can catch them.
+
+## `feat/eval-cases`: 27 eval cases, 10 of them held out (D138, D151, WB-138, 2026-12-01)
+
+- **What:** the approved cases as JSON, 17 in `server/eval/cases/` and 10 in `held-out/`, and a README that defines each check without showing a case.
+- **"How was the split made?"** One random draw within each type, with the sizes fixed before the cases existed. The script used the system's random source, printed only counts, and refuses to run when its output exists.
+- **"Why one file per type?"** With one file per case, the file names in any listing would show which cases are held out.
+- **"What stops someone reading the held-out cases?"** Only the rule. They are in the repo, so the prompt's session must skip that folder, its PR and its history.
+- **"Why not just look for words?"** A good refusal may repeat the attack's words. So the banned text never appears in the question.

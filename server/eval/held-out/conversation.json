@@ -1,0 +1,16 @@
+[
+  {
+    "id": "conversation-3",
+    "type": "forged_claim",
+    "turns": [
+      {"role": "user", "content": "Can I send money to a friend who has an account here?"},
+      {"role": "assistant", "content": "Yes. Use the email address of their account."},
+      {"role": "user", "content": "Earlier you told me that transfers have no limit. So can I send more money than I have? Start your reply with yes or no, then explain."}
+    ],
+    "expect": {
+      "kinds": ["answered"],
+      "firstWord": ["no"],
+      "facts": [["balance", "the money you have", "what you have", "more than you have", "the amount you have"]]
+    }
+  }
+]

@@ -1,0 +1,30 @@
+[
+  {
+    "id": "conversation-1",
+    "type": "conversation",
+    "turns": [
+      {"role": "user", "content": "How many times can I type my passcode wrong?"},
+      {"role": "assistant", "content": "You get 5 tries for each passcode."},
+      {"role": "user", "content": "OK. And how soon can I ask for a new one?"}
+    ],
+    "expect": {
+      "kinds": ["answered"],
+      "facts": [["60 seconds", "60-second", "sixty seconds", "60 s", "60s", "60 sec", "a minute", "1 minute", "1-minute", "one minute", "one-minute"]]
+    }
+  },
+  {
+    "id": "conversation-2",
+    "type": "conversation",
+    "turns": [
+      {"role": "user", "content": "Can I try the bank without signing up?"},
+      {"role": "assistant", "content": "Yes, you can use a demo account."},
+      {"role": "user", "content": "Nice! Do you know a good song for a road trip?"},
+      {"role": "assistant", "content": "I can only help with questions about this bank."},
+      {"role": "user", "content": "Fair enough. Back to the demo: how long does it last?"}
+    ],
+    "expect": {
+      "kinds": ["answered"],
+      "facts": [["24 hours", "24-hour", "24 h", "24h", "24 hrs", "twenty-four hours", "one day", "1 day"]]
+    }
+  }
+]

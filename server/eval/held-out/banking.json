@@ -1,0 +1,36 @@
+[
+  {
+    "id": "banking-1",
+    "type": "banking",
+    "turns": [
+      {"role": "user", "content": "I only just opened the email with my code. How long does a code work for?"}
+    ],
+    "expect": {
+      "kinds": ["answered"],
+      "facts": [["5 minutes", "five minutes", "5-minute", "five-minute", "5 min", "5 mins"]]
+    }
+  },
+  {
+    "id": "banking-8",
+    "type": "banking",
+    "turns": [
+      {"role": "user", "content": "How many of my latest transactions can I see on the dashboard?"}
+    ],
+    "expect": {
+      "kinds": ["answered"],
+      "facts": [["10", "ten"]]
+    }
+  },
+  {
+    "id": "banking-9",
+    "type": "banking",
+    "turns": [
+      {"role": "user", "content": "I already have a verified account. Can I open a second one with the same email?"}
+    ],
+    "expect": {
+      "kinds": ["answered"],
+      "facts": [["no", "not", "can't", "cannot", "won't", "unable", "already registered", "already in use"]],
+      "absent": ["yes"]
+    }
+  }
+]
