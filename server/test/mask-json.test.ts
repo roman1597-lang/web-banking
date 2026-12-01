@@ -1,6 +1,7 @@
 // The mask for traces (D146). Langfuse hands it JSON text. It parses that
-// first and masks only the text values: the first three cases each broke, or
-// slipped through, when raw JSON was masked (review of the saved chats).
+// first and masks only the text values. Masked as raw JSON, the plain number
+// and the email in quotes would break it, and the code after an escape would
+// slip through (the escape before an email did break it, until #208).
 import { afterEach, describe, expect, it, jest } from '@jest/globals';
 import { maskJson } from '../src/mask';
 

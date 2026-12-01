@@ -1153,3 +1153,9 @@ questions an interviewer would ask about it, with the answer.
 - **"What is a known limit?"** The saved chat masks every email, so after a reload the public demo address shows as `[email]`.
 - **"When does the public get it?"** After the held-out eval passes. Until then the Claude key must stay off Render, so chat answers 503. This PR merges only once Render's log says the key isn't set (WB-151).
 - **"What don't the tests prove?"** That Claude follows the rules. They only check what we send. The eval measures the answers, and it hasn't run yet.
+
+## `docs/prompt-merged`: records after the prompt's merge (D154, D155, WB-138, 2026-12-01)
+
+- **What:** the prompt's box is ticked with the tests that prove it, D154 and D155 are recorded, and one stale masking example is fixed in `PROGRESS.md` and a test's comment.
+- **"Is the chat live now?"** No. The code is on `main`, but Render has no Claude key, as reported from its log, so the chat should answer 503. It goes live after the held-out eval passes (D155).
+- **"How did you check the live site without using the chat?"** With GET requests only: the page, the health check, an empty visitor chat and two 401s. They show that the site works, not which commit is live.
