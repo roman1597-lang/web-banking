@@ -1243,3 +1243,10 @@ questions an interviewer would ask about it, with the answer.
 - **"What makes two runs the same?"** Its settings: the model, prompt version and effort. Change one and it's a new run. The token cap isn't one: it could be nudged by 1 to retry a fail (D159). With the same settings, `eval-results.ts` decides if it may start (D144).
 - **"Why check how many cases there are?"** A missing file would only make the eval easier. A failed held-out case moves to the tuning cases and a new one replaces it, so only the tuning cases can grow.
 - **"What went wrong?"** My planted-bug script reported 26 of 26 caught while one test already failed, so every bug looked caught. It now needs a passing start. It really was 25; the other changes nothing today.
+
+## `feat/eval-report`: what an eval run prints (D138, WB-138, 2026-12-01)
+
+- **What:** `report()` turns a score into lines: the verdict, each type's numbers, the misses, errors, tokens, cost and times.
+- **"What does it print for a held-out case?"** Only its id and how many of its runs passed. The tuning cases also get their failed checks and up to two wrong replies, because that's what you tune on.
+- **"What counts as proof that a planted break was caught?"** A complete run that fails. An incomplete one might have failed only because Claude was down. A person then checks that the failed cases are the ones that depend on the break.
+- **"Why test the exact lines?"** A swapped number would still look right. The tests catch all 16 planted bugs.

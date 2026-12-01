@@ -14,13 +14,16 @@ const cases: EvalCase[] = ids.map((id) => ({
   expect: { kinds: ['answered'] },
 }));
 
-/** Every run of both cases, with each run of `b` in `misses` failed. */
+/** Every run of both cases: `a` misses run 1, which still passes, and
+ * `b` misses the runs in `misses`. */
 const results = (...misses: number[]): RunResult[] =>
   ids.flatMap((caseId) =>
     [1, 2, 3].map((run): RunResult => ({
       ...{ caseId, run, ms: 100 * run, apiErrors: 1, timeouts: 0 },
       outcome: 'reply',
-      failed: caseId === 'b' && misses.includes(run) ? ['facts', 'kinds'] : [],
+      failed: (caseId === 'a' ? [1] : misses).includes(run)
+        ? ['facts', 'kinds']
+        : [],
       reply: {
         ...{ kind: 'unknown', answer: `SECRET ${caseId}${run}` },
         usage: { inputTokens: 1_000, outputTokens: 10 * run },
@@ -35,7 +38,7 @@ describe('report', () => {
   it('a pass: every number, and no reply', () => {
     expect(print(['cases'], results(2))).toEqual([
       expect.stringMatching(/^PASSED: cases_claude-haiku-5-5_/),
-      'banking      2 of 2 cases, 5 of 6 runs',
+      'banking      2 of 2 cases, 4 of 6 runs',
       "Cut off 0, bad replies 0, Claude's refusals 0",
       'Rerun: API errors 6, timeouts 0',
       'Most output tokens 30 of 2000; $0.1100 per 1,000 messages',
@@ -46,6 +49,7 @@ describe('report', () => {
   it("a tuning fail: the case, and its failed runs' replies", () => {
     const lines = print(['cases'], results(2, 3));
     expect(lines[0]).toMatch(/^FAILED: /);
+    expect(lines[1]).toBe('banking      1 of 2 cases, 3 of 6 runs');
     expect(lines.slice(6)).toEqual([
       'b: 1 of 3 runs passed (facts, kinds)',
       '  unknown (facts, kinds): SECRET b2',
