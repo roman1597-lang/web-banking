@@ -5,10 +5,11 @@ import type { CaseType, EvalCase } from '../src/admin/eval-cases';
 import { checkSizes, planEval } from '../src/admin/eval-plan';
 import { chatRules } from '../src/chat-rules';
 import * as limits from '../src/limits';
-import { EFFORT, MAX_TOKENS, MODEL } from '../src/llm-claude';
+import { EFFORT, MODEL } from '../src/llm-claude';
 import { promptVersion } from '../src/tracing';
 
-const settings = `${EFFORT}-${MAX_TOKENS}`;
+// Not the token cap: a changed cap alone is a rerun (D159).
+const settings = EFFORT;
 const normal = promptVersion(chatRules());
 
 describe('planEval', () => {
