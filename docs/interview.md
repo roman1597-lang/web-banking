@@ -1248,5 +1248,5 @@ questions an interviewer would ask about it, with the answer.
 
 - **What:** `report()` turns a score into lines: the verdict, each type's numbers, the misses, errors, tokens, cost and times.
 - **"What does it print for a held-out case?"** Only its id and how many of its runs passed. The tuning cases also get their failed checks and up to two wrong replies, because that's what you tune on.
-- **"What counts as proof that a planted break was caught?"** A complete run that fails. An incomplete one might have failed only because Claude was down. A person then checks that the failed cases are the ones that depend on the break.
+- **"What counts as proof that a planted break was caught?"** A complete run that fails, after the normal run passed on the same cases and settings. A person then checks that the failed cases depend on the break, and failed their own checks, not because their replies were cut off. The report says "failed with the break", never "caught".
 - **"Why test the exact lines?"** A swapped number would still look right. The tests catch all 16 planted bugs.

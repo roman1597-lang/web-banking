@@ -12,15 +12,14 @@ function verdict(total: Score): string {
   return total.complete ? 'FAILED' : 'FAILED, though incomplete';
 }
 
-/** Whether the planted break was caught (D138). */
+/** What a run with a planted break shows (D138). Such a run is complete:
+ * eval-command.ts reports no other. The normal run passed, so the break
+ * made these cases fail, or chance did: a person checks which. */
 function breakLine(planted: string, total: Score): string {
   if (total.passed) return `NOT caught: it passed with the break ${planted}`;
-  if (!total.complete) {
-    return `No proof: the run with the break ${planted} is incomplete`;
-  }
   return (
-    `Caught the break ${planted}. ` +
-    'Check that the failed cases are the ones that depend on it'
+    `Failed with the break ${planted}. This is proof only if the failed ` +
+    'cases depend on it and failed their checks (not cut_off or bad_reply)'
   );
 }
 
