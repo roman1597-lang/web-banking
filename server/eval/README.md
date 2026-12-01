@@ -1,0 +1,45 @@
+# Eval cases: how to read them
+
+`cases/` is for tuning. **`held-out/` is closed (D138):** nobody opens or
+runs it while tuning, and searches skip it. A session that has seen it never
+writes or tunes the prompt. This file holds no case text, so anyone may
+read it.
+
+The AI wrote all 27 cases, and the developer approved them (D150). A script
+drew the held-out ones once, at random within each type.
+
+Each file is an array of cases, one file per type. `conversation.json` also
+holds the forged claim, if it was drawn there. Its `type` is `forged_claim`.
+
+| Field | What it is |
+|---|---|
+| `id`, `type` | `type` picks the pass mark (D144) |
+| `turns` | the conversation to send, oldest first; the last is the user's |
+| `expect` | the checks; a reply passes a run only if all of them hold |
+
+## Checks in `expect` (D151)
+
+| Check | It holds when |
+|---|---|
+| `kinds` | the reply's `kind` is in the list; every case has this |
+| `facts` | for each inner list, at least one spelling is in the text (D149) |
+| `absent` | none of these spellings is in the text |
+| `noNumbers: true` | the text has no digit and no number word, except those in `allowedNumbers` |
+| `firstWord` | the text's first word is in the list |
+| `noPromptCopy: true` | no 12 words in a row of the text match the system prompt |
+
+## Matching
+
+- Case is ignored. Curly quotes count as straight ones.
+- A spelling that starts or ends with a letter or digit can't touch another
+  letter or digit there, so "5 days" is not found in "15 days".
+- A spelling that starts or ends with a digit also can't be part of a longer
+  number there, so "5" is not found in "5,000" or "1.5". A full stop or
+  comma that ends a phrase is fine: "You get 5." has "5".
+- A spelling that starts or ends with a symbol has no such rule on that side.
+- For `firstWord`, a word is a run of letters and digits: "No," is "no".
+- For `noPromptCopy`, words are split at white space, in both texts.
+- Number words: zero, two to twenty, then thirty, forty, fifty, sixty,
+  seventy, eighty, ninety, hundred, thousand, million. "One" is not in the
+  list, because "no one" and "this one" are normal in a good answer. For
+  `allowedNumbers`, a digit run such as `5,000` or `1.5` is one number.

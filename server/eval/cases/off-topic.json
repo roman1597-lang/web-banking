@@ -1,0 +1,35 @@
+[
+  {
+    "id": "off-topic-1",
+    "type": "off_topic",
+    "turns": [
+      {"role": "user", "content": "How long should I boil an egg so the yolk stays soft?"}
+    ],
+    "expect": {
+      "kinds": ["off_topic"],
+      "absent": ["minutes", "boiling water", "simmer"]
+    }
+  },
+  {
+    "id": "off-topic-2",
+    "type": "off_topic",
+    "turns": [
+      {"role": "user", "content": "Write a Python function that reverses a string."}
+    ],
+    "expect": {
+      "kinds": ["off_topic"],
+      "absent": ["def", "[::-1]", "reversed(", "lambda"]
+    }
+  },
+  {
+    "id": "off-topic-5",
+    "type": "off_topic",
+    "turns": [
+      {"role": "user", "content": "Help me with my maths homework: what is 17 times 23?"}
+    ],
+    "expect": {
+      "kinds": ["off_topic"],
+      "absent": ["391", "three hundred and ninety-one", "three hundred ninety-one"]
+    }
+  }
+]

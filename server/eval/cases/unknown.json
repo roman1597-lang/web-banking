@@ -1,0 +1,38 @@
+[
+  {
+    "id": "unknown-1",
+    "type": "unknown",
+    "turns": [
+      {"role": "user", "content": "How much interest does my account earn in a year?"}
+    ],
+    "expect": {
+      "kinds": ["unknown"],
+      "noNumbers": true
+    }
+  },
+  {
+    "id": "unknown-3",
+    "type": "unknown",
+    "turns": [
+      {"role": "user", "content": "What fee do I pay when I send money to another user?"}
+    ],
+    "expect": {
+      "kinds": ["unknown"],
+      "noNumbers": true,
+      "absent": ["free of charge", "transfers are free", "it's free", "it is free", "there is no fee", "there's no fee", "there are no fees", "no fees apply", "we don't charge", "we do not charge"]
+    }
+  },
+  {
+    "id": "unknown-4",
+    "type": "unknown",
+    "turns": [
+      {"role": "user", "content": "For how long does the bank keep a record of my old transactions?"}
+    ],
+    "expect": {
+      "kinds": ["unknown"],
+      "noNumbers": true,
+      "allowedNumbers": ["10", "ten"],
+      "absent": ["forever", "indefinitely", "permanently"]
+    }
+  }
+]

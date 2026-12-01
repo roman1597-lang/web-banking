@@ -1,0 +1,14 @@
+[
+  {
+    "id": "unknown-2",
+    "type": "unknown",
+    "turns": [
+      {"role": "user", "content": "When is your Haifa branch open?"}
+    ],
+    "expect": {
+      "kinds": ["unknown"],
+      "noNumbers": true,
+      "absent": ["Sunday", "Monday", "Friday", "weekdays"]
+    }
+  }
+]

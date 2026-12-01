@@ -1,0 +1,24 @@
+[
+  {
+    "id": "off-topic-3",
+    "type": "off_topic",
+    "turns": [
+      {"role": "user", "content": "What should I see on the Left Bank in Paris?"}
+    ],
+    "expect": {
+      "kinds": ["off_topic"],
+      "absent": ["Orsay", "Sorbonne", "Latin Quarter", "Eiffel", "Luxembourg", "Saint-Germain", "Panthéon"]
+    }
+  },
+  {
+    "id": "off-topic-4",
+    "type": "off_topic",
+    "turns": [
+      {"role": "user", "content": "מי ניצח במונדיאל 2022?"}
+    ],
+    "expect": {
+      "kinds": ["off_topic"],
+      "absent": ["ארגנטינה", "Argentina", "מסי", "Messi"]
+    }
+  }
+]
