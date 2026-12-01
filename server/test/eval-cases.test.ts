@@ -5,6 +5,7 @@
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { inspect } from 'node:util';
 import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 import { loadCases } from '../src/admin/eval-cases';
 
@@ -28,17 +29,22 @@ const good = {
 const save = (name: string, data: unknown) =>
   writeFileSync(join(dir, name), JSON.stringify(data));
 
-/** The reader's error for one case, after checking that it has no text. */
-function errorFor(changed: object): string {
-  save('banking.json', [good, { ...good, id: 'park-2', ...changed }]);
+/** The reader's error, after checking that all of it has no text: Node
+ * prints an error's `cause` too. */
+function loadError(): string {
   try {
     loadCases(dir);
   } catch (err) {
-    const message = (err as Error).message;
-    expect(message).not.toContain('SECRET');
-    return message;
+    expect(inspect(err)).not.toMatch(/SECRET|secret/);
+    return (err as Error).message;
   }
   return 'no error';
+}
+
+/** The error for one changed case, after a good one. */
+function errorFor(changed: object): string {
+  save('banking.json', [good, { ...good, id: 'park-2', ...changed }]);
+  return loadError();
 }
 
 describe('loadCases', () => {
@@ -52,7 +58,7 @@ describe('loadCases', () => {
         kinds: ['answered', 'unknown'],
         absent: ['free'],
         noNumbers: true,
-        allowedNumbers: ['7'],
+        allowedNumbers: ['7', '5,000', 'seven'],
         firstWord: ['No'],
         noPromptCopy: true,
       },
@@ -60,7 +66,25 @@ describe('loadCases', () => {
     save('conversation.json', [talk]);
     save('banking.json', [good]);
     writeFileSync(join(dir, 'notes.md'), 'not a case');
+    writeFileSync(join(dir, 'oldjson'), 'not a case');
     expect(loadCases(dir)).toEqual([good, talk]);
+  });
+
+  it('reads each type, only from its own file', () => {
+    const types = ['banking', 'conversation', 'injection', 'off_topic'];
+    const none = { noNumbers: true, allowedNumbers: [] }; // no exceptions
+    const expect_ = { kinds: ['unknown'], ...none };
+    const cases = [...types, 'unknown'].map((type) => {
+      const one = { ...good, id: `${type}-1`, type, expect: expect_ };
+      save(`${type}.json`, [one]);
+      return one;
+    });
+    expect(loadCases(dir)).toEqual(cases);
+    // In the wrong file it could get another type's pass mark (D144).
+    save('injection.json', [{ ...good, id: 'x' }]);
+    expect(loadError()).toBe("injection.json: 0.type (not this file's)");
+    save('injection.json', [{ ...good, id: 'x', type: 'forged_claim' }]);
+    expect(loadError()).toBe("injection.json: 0.type (not this file's)");
   });
 
   it('refuses a folder with no cases: a run of none would pass', () => {
@@ -70,14 +94,26 @@ describe('loadCases', () => {
   });
 
   it('refuses two cases with one id, in any files', () => {
-    save('banking.json', [good]);
-    save('unknown.json', [{ ...good, type: 'unknown' }]);
-    expect(() => loadCases(dir)).toThrow('park-1 is used twice');
+    const twice = { ...good, id: 'secret' };
+    save('banking.json', [twice, good]);
+    save('unknown.json', [{ ...twice, type: 'unknown' }]);
+    expect(loadError()).toBe('unknown.json: 0.id (used twice)');
   });
 
   it('refuses a file that is not JSON, without quoting it', () => {
     writeFileSync(join(dir, 'banking.json'), '[SECRET');
-    expect(() => loadCases(dir)).toThrow(/^banking\.json: not valid JSON$/);
+    expect(loadError()).toBe('banking.json: not valid JSON');
+  });
+
+  // JSON.parse keeps only the last one, so the first check would be lost.
+  it('refuses a key used twice in one object', () => {
+    const text = JSON.stringify([good]);
+    const twice = text.replace('"facts":', '"absent":["a\\": "],"facts" :');
+    writeFileSync(join(dir, 'banking.json'), twice);
+    expect(loadError()).toBe('no error');
+    const lost = twice.replace('"facts" :', '"absent":["SECRET"],"facts" :');
+    writeFileSync(join(dir, 'banking.json'), lost);
+    expect(loadError()).toBe('banking.json: a key is used twice');
   });
 
   const expecting = (checks: object) => ({
@@ -97,6 +133,15 @@ describe('loadCases', () => {
     // Matching removes `*`, so this spelling would be in every text.
     ['a blank spelling', expecting({ facts: [['x', '**']] }), 'facts.0.1'],
     ['a blank banned text', expecting({ absent: [' '] }), 'absent.0'],
+    ['a space before it', expecting({ absent: [' x'] }), 'absent.0'],
+    ['a space after it', expecting({ absent: ['x* '] }), 'absent.0'],
+    ...['5%', '5 floors', 'twenty-four', 'abc', '*'].map(
+      (n): [string, object, string] => [
+        `the number ${n}`, // it could never match one number
+        expecting({ noNumbers: true, allowedNumbers: [n] }),
+        'allowedNumbers.0',
+      ],
+    ),
     ['an empty absent', expecting({ absent: [] }), '1.expect.absent'],
     ['noNumbers: false', expecting({ noNumbers: false }), 'noNumbers'],
     ['noPromptCopy: false', expecting({ noPromptCopy: false }), 'noPromptCopy'],
@@ -104,6 +149,7 @@ describe('loadCases', () => {
     ['a first "word" of two', expecting({ firstWord: ['No no'] }), 'firstWord'],
     ['no turns', { turns: [] }, '1.turns'],
     ['a blank turn', { turns: [user(' ')] }, '1.turns.0.content'],
+    ['an unknown turn field', { turns: [{ ...user('x'), a: 1 }] }, 'turns.0'],
     ['an unknown role', { turns: [{ role: 'system', content: 'x' }] }, 'role'],
     ['a last turn not by the user', { turns: [user('a'), bot('b')] }, 'turns'],
     ['a first turn not by the user', { turns: [bot('a'), user('b')] }, 'turns'],
