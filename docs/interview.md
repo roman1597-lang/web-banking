@@ -1268,3 +1268,12 @@ questions an interviewer would ask about it, with the answer.
 - **"What did the last review find?"** Held-out looked only for a pass on today's cases. Add a case, fail on it, take it out, and the old pass opened held-out again. Now one fail or crash with those settings, on the held-out cases too, blocks it for good. A break's result could also count as the real prompt's, so breaks now have their own files.
 - **"What does a planted break need?"** A normal pass on the same cases, model, effort, cap and marks. Otherwise a case that always fails would look like proof.
 - **"How do planted bugs help with simple code?"** One survived because a condition did nothing, so I removed the condition. The tests catch all 21 planted bugs.
+
+## `feat/eval-held-out`: when the held-out cases may be scored (D138, D159, WB-138, 2026-12-02)
+
+- **What:** `openHeldOut()` allows one score. It allows a second only if the first failed, its failed cases moved to the tuning cases, and each was replaced by a new one of its type. The settings that failed stay blocked, so a second score needs a new prompt, model or effort.
+- **"How do you know a question is new?"** Every tuning result holds a hash of each question, whatever its id and checks. Held-out may have none of them, and none twice. The last review got past the version before that: it compared only with today's tuning cases, so a tuned question taken out of them could move to held-out.
+- **"How do you know a failed case really moved?"** By its hash, with no case text: it must be in the tuning cases unchanged, and gone from held-out. Every other case must stay, so a hard one that passed can't be swapped out.
+- **"Why must the type match?"** It sets the pass mark. A forged claim needs 20 of 20, so it can't be replaced by a conversation that needs 2 of 3.
+- **"When does it read the held-out cases?"** Only after every check that doesn't need them. In the tests they hold broken JSON, so reading them too early gives a different error.
+- **"What can't it catch?"** The same question in other words, or one that no saved result shows. The tests catch all 31 planted bugs.
