@@ -71,7 +71,8 @@ function cannotPass({ id, type }: EvalCase, results: RunResult[]): boolean {
 export function score(cases: EvalCase[], results: RunResult[]) {
   const types: Partial<Record<CaseType, TypeScore>> = {};
   const failedCases = [];
-  for (const { id, type } of cases) {
+  for (const evalCase of cases) {
+    const { id, type } = evalCase;
     const runs = results.filter((r) => r.caseId === id);
     const passed = runs.filter((r) => misses(r).length === 0).length;
     const ok = passed >= MARKS[type].needed;
@@ -86,7 +87,9 @@ export function score(cases: EvalCase[], results: RunResult[]) {
     total.casesPassed += ok ? 1 : 0;
     total.runs += runs.length;
     total.runsPassed += passed;
-    if (!ok) {
+    // Not `!ok`: after an outage, a case that didn't finish isn't `ok`
+    // either. A held-out case listed here moves to the tuning cases (D138).
+    if (cannotPass(evalCase, results)) {
       // A Set keeps each reason once.
       const why = [...new Set(runs.flatMap(misses))];
       failedCases.push({ id, passed, runs: runs.length, misses: why });
@@ -105,7 +108,7 @@ export function score(cases: EvalCase[], results: RunResult[]) {
   return {
     complete,
     passed: complete && failedCases.length === 0,
-    failed: cases.some((c) => cannotPass(c, results)),
+    failed: failedCases.length > 0,
     types,
     failedCases,
     cutOffs: count('cut_off'),
