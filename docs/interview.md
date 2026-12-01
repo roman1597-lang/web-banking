@@ -1268,3 +1268,11 @@ questions an interviewer would ask about it, with the answer.
 - **"What did the last review find?"** Held-out looked only for a pass on today's cases. Add a case, fail on it, take it out, and the old pass opened held-out again. Now one fail or crash with those settings, on the held-out cases too, blocks it for good. A break's result could also count as the real prompt's, so breaks now have their own files.
 - **"What does a planted break need?"** A normal pass on the same cases, model, effort, cap and marks. Otherwise a case that always fails would look like proof.
 - **"How do planted bugs help with simple code?"** One survived because a condition did nothing, so I removed the condition. The tests catch all 21 planted bugs.
+
+## `feat/eval-held-out`: when the held-out cases may be scored (D138, D159, WB-138, 2026-12-01)
+
+- **What:** `openHeldOut()` allows one score. It allows a second only if the first failed, its failed cases moved to the tuning cases and were replaced, and the prompt, model or effort changed.
+- **"What did the reviews find?"** The first version only counted files, so the same cases could be scored twice, even after a pass. Two runs at once could also make a third file; now the two files have fixed names. Later, a "new" case turned out to be a renamed copy of one that tuning had seen, so no question may be in both sets.
+- **"How do you know a failed case really moved?"** By its hash, with no case text: it must be in the tuning cases unchanged, and gone from held-out. Every other case must stay, so a hard one can't be swapped out.
+- **"When does it read the held-out cases?"** Only after every check that doesn't need them. In the tests they hold broken JSON, so reading them too early gives a different error. A refusal over the set's sizes, its moved cases or a shared question does read them.
+- **"What can't it catch?"** A copied question in other words. The tests catch all 25 planted bugs.

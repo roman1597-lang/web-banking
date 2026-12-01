@@ -11,6 +11,7 @@ import {
   readResult,
   startRun,
 } from './eval-files';
+import { openHeldOut } from './eval-held-out';
 import { checkSizes, type EvalSet, type Plan } from './eval-plan';
 
 /** Starts a run in `root` (server/eval/), or throws. It makes the run's
@@ -45,8 +46,13 @@ export function openRun(root: string, plan: Plan): OpenRun {
       );
     }
   }
-  // Until the held-out rules are built, no held-out run may start.
-  if (plan.set === 'held-out') throw new Error('Held-out is not built yet');
+  if (plan.set === 'held-out') {
+    const read = (name: string) =>
+      names.includes(name) ? readResult(dir, name) : undefined;
+    const heldOut = () => load('held-out');
+    const { name, cases } = openHeldOut(plan, tuning, read, heldOut);
+    return startRun(dir, name, plan, cases);
+  }
   const name = fileName(plan, ran);
   // New cases allow another run, but never after the real prompt failed:
   // that would be a rerun to get a pass. A break's own fails don't count.
