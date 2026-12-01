@@ -1234,3 +1234,12 @@ questions an interviewer would ask about it, with the answer.
 - **"Why does it matter?"** A held-out case that fails is moved to the tuning cases and replaced. A list with unfinished cases would spoil unseen ones for nothing.
 - **"How did it show up?"** A reviewer ran the compiled command with fakes: one case really failed, Claude then went down, and the report listed 5.
 - **"How do `failed` and the list stay in step?"** `failed` is now true when the list isn't empty, so they can't disagree.
+
+## `feat/eval-plan`: what one eval run will do (D138, D139, D144, WB-138, 2026-12-01)
+
+- **What:** `planEval()` turns the command's words into the set of cases, the model and the prompt. `checkSizes()` stops a run if a file of cases is missing or too short.
+- **"How do you know the eval can fail?"** With planted breaks: `--break rules` removes the rules, and `--break LOGIN_FAILURES_PER_EMAIL=8` changes one limit. A break that leaves the prompt as it is gets refused: it would prove nothing. For example, the rules use `PASSCODE_LIFETIME_MINUTES`, so a change to `PASSCODE_LIFETIME_MS` does nothing.
+- **"Why is there no break for the held-out cases?"** They are scored, never used to try things (D138).
+- **"What makes two runs the same?"** The set, model, prompt version, effort and token cap. They name the result file, so a change to any of them makes a new run, and an unchanged run can be refused (D144).
+- **"Why check how many cases there are?"** A missing file would only make the eval easier. A failed held-out case moves to the tuning cases and a new one replaces it, so only the tuning cases can grow.
+- **"What went wrong?"** My planted-bug script reported 26 of 26 caught while one test already failed, so every bug looked caught. It now needs a passing start. It really was 25; the other changes nothing today.

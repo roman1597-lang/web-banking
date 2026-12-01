@@ -62,8 +62,8 @@ describe('planEval', () => {
     ['a limit in words', ['cases', '--break', 'RESEND_AFTER_TEXT=5']],
     ['a limit with no number', ['cases', '--break', 'PASSCODE_TRIES=']],
     ['a limit as it is now', ['cases', '--break', 'PASSCODE_TRIES=5']],
-    // The rules don't state this one, so no case could notice.
-    ['a limit not in the rules', ['cases', '--break', 'CHAT_TURNS_SENT=2']],
+    // The rules use the minutes, so this would break nothing.
+    ['a limit not in the rules', ['cases', '--break=PASSCODE_LIFETIME_MS=1']],
   ])('refuses %s', (_name, args) => {
     expect(() => planEval(args)).toThrow();
   });
