@@ -127,9 +127,10 @@ both.
   model or effort (D159).
 - **A held-out question must be new to tuning.** None may be in any
   tuning result, even if `cases/` no longer has it, and none may be there
-  twice. If a question is refused, replace it **in held-out**. The code
-  finds exact copies, not other wordings, and only in results in this
-  folder.
+  twice. If a question is refused, replace it **in held-out**; if its case
+  must stay for a second score, the developer decides. The code finds
+  exact copies, not other wordings, and only in results in this folder.
+  An undecided run leaves no result, so never use its questions there.
 - **`held-out` prints no reply.** A refusal over sizes, moved or replaced
   cases, or questions comes after it has read the held-out cases, but
   shows none of their text.
