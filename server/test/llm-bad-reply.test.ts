@@ -34,6 +34,7 @@ describe('LlmBadReplyError', () => {
     ['a spend limit', claudeError(400, 'invalid_request_error')],
     ['overloaded', claudeError(529, 'overloaded_error')],
     ['no connection', 'down' as const],
+    ['a broken API response', { status: 200, body: {} }],
   ])('not %s', async (_name, step) => {
     const err = await errorFrom(step);
     expect(err).toBeInstanceOf(LlmUnavailableError);

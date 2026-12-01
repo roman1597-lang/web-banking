@@ -1192,3 +1192,10 @@ questions an interviewer would ask about it, with the answer.
 - **"Why do the errors show a place, never a value?"** A held-out case must stay unseen while the prompt is tuned. Zod's messages can quote a field's name, and Node's JSON error quotes the text, so neither is printed.
 - **"How do you test it without reading the real cases?"** With invented cases about a car park, in a temporary folder. Then I loaded the real tuning cases and printed only a count: my new file-name rule refused `off-topic.json`, because its type is `off_topic`. The invented files had copied my mistake.
 - **"What did the review find?"** `JSON.parse` keeps only the last of two equal keys, so a check could vanish; the reader now counts the keys. A banking case in the injection file would have needed only 2 of 3 runs, not 20 of 20. The tests catch all 42 planted bugs.
+
+## `feat/bad-reply`: a bad reply is not an outage (D138, WB-138, 2026-12-01)
+
+- **What:** bad JSON, a wrong shape or an unexpected `stop_reason` from Claude now throws `LlmBadReplyError`, a subclass of `LlmUnavailableError`.
+- **"Why does the eval need it?"** It reruns an API error, which says nothing about the model. If it also reran bad replies, a model that often breaks the format would look fine in the eval and give users 503s. A bad reply now counts as a miss.
+- **"What changes for users?"** Nothing. The route's `instanceof` check still matches the subclass, so it answers 503, and the subclass keeps its parent's name, so the logs and traces stay the same.
+- **"Why is the `try` only around the parsing?"** A broken API response can throw too, and that's the API's fault, not the model's. A test covers one. The tests catch all 6 planted bugs.
