@@ -55,11 +55,12 @@ afterEach(() => {
 
 /** Runs one case on a model that plays `replies` back. */
 type Replies = NonNullable<ConstructorParameters<typeof FakeLlm>[0]>;
-async function run(replies: Replies, evalCase = park) {
+async function run(replies: Replies, evalCase = park, traced = true) {
   const exporter = new InMemorySpanExporter();
   const processor = startTracing(settings, exporter);
   const fake = new FakeLlm(replies);
-  const chat = { llm: traceLlm(fake, 'claude-test'), rules: 'Rules.' };
+  const llm = traced ? traceLlm(fake, 'claude-test') : fake;
+  const chat = { llm, rules: 'Rules.' };
   const client = new LangfuseClient(settings);
   const clock = { now: () => 0, sleep: async () => {} };
   const options = { runName: 'run-1', metadata: { model: 'm' }, clock };
@@ -101,13 +102,7 @@ it('sends one score a run, on its trace, with the failed checks', async () => {
   const cutOff = new LlmCutOffError('Claude: cut off at max_tokens');
   const replies = [yes, { answer: 'Never.' }, cutOff];
   const { results, linked, spans } = await run(replies);
-  expect(results.map((r) => [r.run, r.outcome])).toEqual(
-    expect.arrayContaining([
-      [1, expect.any(String)],
-      [2, expect.any(String)],
-      [3, expect.any(String)],
-    ]),
-  );
+  expect(results.map((r) => r.run).sort()).toEqual([1, 2, 3]);
   expect(results.map((r) => r.outcome).sort()).toEqual(
     ['cut_off', 'reply', 'reply'], // a miss is a result too
   );
@@ -130,6 +125,10 @@ it('sends one score a run, on its trace, with the failed checks', async () => {
   expect(scores.map((s) => (s as { traceId: string }).traceId).sort()).toEqual(
     traces.sort(),
   );
+});
+
+it('a reply with no trace is not linked', async () => {
+  expect((await run([yes], park, false)).linked).toBe(0);
 });
 
 it('stops when only API errors come back, and logs no case text', async () => {

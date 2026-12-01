@@ -5,12 +5,13 @@
 
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { LangfuseClient } from '@langfuse/client';
-import { context } from '@opentelemetry/api';
+import { context, trace } from '@opentelemetry/api';
 import { AsyncLocalStorageContextManager } from '@opentelemetry/context-async-hooks';
 import type { ChatModel } from '../app';
 import type { Llm } from '../llm';
 import type { EvalCase } from './eval-cases';
-import { MARKS, runCase, type RunResult } from './eval-run';
+import { runCase, type RunResult } from './eval-run';
+import { MARKS } from './eval-score';
 
 // An answer sends 2 spans, and Langfuse drops any past 30 at once.
 const AT_ONCE = 5;
@@ -26,7 +27,7 @@ interface Output {
 /** Runs every case its number of times (D144). `runName` is also the
  * traces' session id, which countTraces looks for. It returns our own
  * results, never Langfuse's list, which leaves out an item that failed.
- * `linked` = the replies whose trace is their result's own. */
+ * `linked` = how many results have their answer in their own trace. */
 export async function runExperiment(
   client: LangfuseClient,
   cases: EvalCase[],
@@ -34,7 +35,7 @@ export async function runExperiment(
   options: {
     runName: string;
     metadata: Record<string, string>;
-    clock?: Parameters<typeof runCase>[3];
+    clock?: Parameters<typeof runCase>[4];
   },
 ): Promise<{ results: RunResult[]; linked: number }> {
   const { runName, metadata, clock } = options;
@@ -46,7 +47,7 @@ export async function runExperiment(
   );
   const llm: Llm = { answer: (request) => chat.llm.answer(request, runName) };
   const results: RunResult[] = [];
-  // Set when only API errors come back: the other runs would fail too.
+  // Set by a run with no result: Claude is down, or our code has a bug.
   let stopped = false;
   const byId = new Map(cases.map((c) => [c.id, c]));
   const { itemResults } = await client.experiment.run({
@@ -61,23 +62,29 @@ export async function runExperiment(
         id: `${c.id}-run-${i + 1}`,
         input: c.turns,
         expectedOutput: c.expect,
-        metadata: { caseId: c.id, type: c.type },
+        metadata: { caseId: c.id, type: c.type, run: i + 1 },
       })),
     ),
     // Neither function below may throw: Langfuse would log its error, and
     // the whole case for an evaluator's.
     task: async (item): Promise<Output | undefined> => {
       // Langfuse's type doesn't know our metadata, which `data` set above.
-      const { caseId } = item.metadata as { caseId: string };
+      const { caseId, run } = item.metadata as { caseId: string; run: number };
       const evalCase = byId.get(caseId);
       if (stopped || !evalCase) return undefined;
-      const result = await runCase(llm, chat.rules, evalCase, clock);
-      if (!result) {
-        stopped = true;
-        return undefined;
-      }
+      const result = await runCase(llm, chat.rules, evalCase, run, clock);
       results.push(result);
-      const { kind, answer, traceId } = result.reply ?? {};
+      if (result.outcome === 'no_result') {
+        stopped = true;
+        return undefined; // no score: it's neither a pass nor a miss
+      }
+      if (result.outcome !== 'reply') {
+        // With no reply to name its trace, this is the active one, where
+        // traceLlm started the call's.
+        const traceId = trace.getActiveSpan()?.spanContext().traceId;
+        return { failed: [result.outcome], traceId };
+      }
+      const { kind, answer, traceId } = result.reply;
       return { kind, answer, failed: result.failed, traceId };
     },
     evaluators: [
