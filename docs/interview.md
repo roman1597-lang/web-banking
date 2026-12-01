@@ -1159,3 +1159,10 @@ questions an interviewer would ask about it, with the answer.
 - **What:** the prompt's box is ticked with the tests that prove it, D154 and D155 are recorded, and one stale masking example is fixed in `PROGRESS.md` and a test's comment.
 - **"Is the chat live now?"** No. The code is on `main`, but Render has no Claude key, as reported from its log, so the chat should answer 503. It goes live after the held-out eval passes (D155).
 - **"How did you check the live site without using the chat?"** With GET requests only: the page, the health check, an empty visitor chat and two 401s. They show that the site works, not which commit is live.
+
+## `fix/gitleaks-canary`: the secret scan's self-test no longer fails by chance (D130, WB-152, 2026-12-01)
+
+- **What:** before CI scans the history for secrets, a "canary" plants a fake AWS key and requires the scan to find it. That key was random; now it is one fixed key.
+- **"Why did it fail?"** Most likely, its random key was too repetitive. gitleaks' AWS rule skips a key whose entropy (how varied its characters are) is 3 or less: 16 of 100,000 random keys, and it missed all 16. In 457 runs, that gives about a 7% chance of one failure. CI doesn't log the key, so this isn't proven.
+- **"Could a leak have got through?"** No. The canary failed before the history scan, so the check failed and blocked the merge. The rerun passed, and its history scan found nothing.
+- **"Does a fixed key weaken the check?"** No. 50 of 50 runs passed. I also planted five problems (no `-m`, no `--text`, no `--all`, a broken key, and a low-entropy key), and each failed the step. The workflow builds the key from two parts, so the scanner doesn't flag the file itself.
