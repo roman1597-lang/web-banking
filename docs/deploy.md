@@ -214,7 +214,8 @@ the site's `Origin`, all through `https://web-banking-app.onrender.com`.
 
 ## 8. The chatbot's accounts and keys (phase 8, D139, D143): yours
 
-Checked against the vendors' docs on 2026-11-30. Without these keys the
+Checked against the vendors' docs on 2026-11-30; Claude's credits,
+workspace and key steps, and Render's, again on 2026-12-01. Without these keys the
 server starts and only chat is off (503). Never paste a key into a chat
 with an AI tool, a file in this repo or a `VITE_` variable.
 
@@ -223,7 +224,7 @@ with an AI tool, a file in this repo or a `VITE_` variable.
 | 1-4: credits, workspace, limit, key | the first eval run (after the prompt exists) |
 | 5: Langfuse | the same; it can wait until then |
 | 6: `server/.env` | the same |
-| 7: two questions to ask | step 8; ask early, answers take time |
+| 7: two questions to ask | done 2026-12-01: he reported a yes to both |
 | 8: Render | the deployed chat check (the done-when) |
 
 1. **Credits** ($100 a month on Max, after 7 days on the plan, no
@@ -241,20 +242,36 @@ with an AI tool, a file in this repo or a `VITE_` variable.
    spend limit. Suggested: $10 while Haiku is tried, about $75 if the eval
    needs Sonnet (your choice). It resets on the 1st. At the limit Claude
    answers 400 and chat answers 503.
-4. **Key:** `platform.claude.com/settings/keys`, scoped to that workspace.
-   It is shown once: save it in `~/.config/web-banking/` (mode 600). Its
+4. **Key:** `platform.claude.com/settings/keys`, Create key. If it first
+   offers other ways to connect, pick Continue with an API key. Linked
+   account: your own name (enough for a one-person project; Anthropic
+   suggests a service account for servers). Scope: that workspace, never Organization (the
+   app doesn't send the header such a key needs). Expires: a custom date
+   you will remember; it can't be changed later, and an expired key makes
+   chat answer 503. If it lasts at least 3 days, Anthropic emails you
+   before it expires. The key is shown once: save it in `~/.config/web-banking/` (mode 600). Its
    name here is `CHAT_ANTHROPIC_API_KEY`. Never export
    `ANTHROPIC_API_KEY`: Claude Code would pick it up.
 5. **Langfuse:** an account and a project on the EU region,
    `https://cloud.langfuse.com` (accounts are separate per region). Project
-   Settings > API Keys > Create new API keys. The secret is shown once:
+   Settings > API Keys > Create new API keys; keep Full access if it asks.
+   The secret is shown once:
    save both keys as in item 4. Set both or neither.
 6. **Your machine:** type the values into `server/.env` yourself; the
-   names are in `server/env.example`.
-7. **Ask, before step 8:** Anthropic support, whether the subscriber API
-   credits may serve an app with public visitors (the terms don't say:
-   [UNVERIFIED]); your course, whether Claude may replace the OpenAI that
-   the spec names (D139).
-8. **Render:** only after both answers, add the same names by hand to
-   `web-banking-api` (step 4.2; never through the plugin). Then send one
-   real chat message on the site: a missing key stops no deploy (D143).
+   names are in `server/env.example`. Until the prompt's PR, the server's
+   start-up log checks the Claude key without showing it: "its rules are
+   not written yet" means it found one that starts with `sk-ant-` (not
+   that it works), and "is not set" means it found none. A line that
+   starts with "Tracing is off" says why.
+7. **Asked:** he reported a yes to both on 2026-12-01: the subscriber API
+   credits may serve an app with public visitors (Anthropic's page doesn't
+   say; keep support's written answer), and Claude may replace the OpenAI
+   that the course's spec names (D139).
+8. **Render:** `web-banking-api` > Environment > Edit > Add variable. Add
+   `CHAT_ANTHROPIC_API_KEY`, `LANGFUSE_PUBLIC_KEY` and
+   `LANGFUSE_SECRET_KEY` by hand (never through the plugin), then Save and
+   deploy. Leave `LANGFUSE_BASE_URL` out for the EU region. Never add them
+   to the static site. Before the prompt's PR, the API's log shows
+   item 6's lines; after it, no "Chat is off" line means the key looks
+   right, not that it works. Once that PR is live, send one real chat message on the
+   site: a missing key stops no deploy (D143).
