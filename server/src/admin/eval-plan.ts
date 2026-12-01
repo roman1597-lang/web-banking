@@ -4,7 +4,7 @@
 import { parseArgs } from 'node:util';
 import { chatRules, type Limits } from '../chat-rules';
 import * as limits from '../limits';
-import { EFFORT, MAX_TOKENS, MODEL } from '../llm-claude';
+import { EFFORT, MODEL } from '../llm-claude';
 import { promptVersion } from '../tracing';
 import type { CaseType, EvalCase } from './eval-cases';
 import { type EvalModel, PRICES } from './eval-score';
@@ -23,8 +23,9 @@ export interface Plan {
   planted?: string;
   /** The set and the settings, for the report and Langfuse. */
   id: string;
-  /** The model, prompt version, effort and token cap. Runs with the same
-   * ones are reruns (D144); eval-results.ts decides which may start. */
+  /** The model, prompt version and effort. Runs with the same ones are
+   * reruns (D144), whatever the token cap: it could be nudged by 1 to try
+   * again (D159). eval-results.ts decides which may start. */
   settings: string;
   /** The same with the real prompt: a break needs its normal run first. */
   normal: string;
@@ -76,7 +77,7 @@ export function planEval(args: string[]): Plan {
   if (planted !== undefined && set !== 'cases') throw new Error(USAGE);
   const rules = planted === undefined ? chatRules() : breakRules(planted);
   const version = promptVersion(rules);
-  const settingsFor = (v: string) => `${model}_${v}_${EFFORT}-${MAX_TOKENS}`;
+  const settingsFor = (v: string) => `${model}_${v}_${EFFORT}`;
   return {
     set,
     model: model as EvalModel, // checked above
