@@ -3,6 +3,7 @@
 import fs = require('node:fs'); // the real objects, so a test can change them
 import llm = require('../src/llm-claude');
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { startRun } from '../src/admin/eval-files';
 import { planEval } from '../src/admin/eval-plan';
 import { openRun } from '../src/admin/eval-results';
 import { MARKS } from '../src/admin/eval-score';
@@ -77,6 +78,26 @@ describe('the real prompt', () => {
   });
 });
 
+// Its failed case may move to the tuning cases, but these settings failed.
+it.each(['failed', 'crashed'])('a held-out run that %s stops its settings', (how) => {
+  done('cases');
+  const held = { ...planEval(['held-out']) };
+  const run = startRun(folder.path('results'), 'held-out-1.json', held, []);
+  if (how === 'failed') run.save({ ...scoreOf([]), failed: true });
+  folder.add('cases', 'new-1');
+  expect(() => open('cases')).toThrow('D144');
+  expect(() => open('cases', ...SONNET)).not.toThrow(); // other settings
+});
+
+it('a held-out run that passed stops nothing', () => {
+  done('cases');
+  const held = { ...planEval(['held-out']) };
+  const run = startRun(folder.path('results'), 'held-out-1.json', held, []);
+  run.save({ ...scoreOf([]), passed: true });
+  folder.add('cases', 'new-1');
+  expect(() => open('cases')).not.toThrow();
+});
+
 describe('a break', () => {
   it('needs a normal pass with its model, on the same cases', () => {
     expect(() => open('cases', ...BREAK)).toThrow('normal run');
@@ -103,6 +124,12 @@ describe('a break', () => {
     expect(() => open('cases', ...SONNET)).toThrow('D144');
     done('cases');
     expect(() => open('cases', ...BREAK)).not.toThrow();
+  });
+
+  it.each(['fails', 'crashes'])('needs no run that %s today', (how) => {
+    if (how === 'fails') done('cases', [], 'cases-banking-0');
+    else open('cases');
+    expect(() => open('cases', ...BREAK)).toThrow('normal run');
   });
 
   // Even if the case that a later run failed on is taken out again.
