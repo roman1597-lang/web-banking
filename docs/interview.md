@@ -1221,8 +1221,9 @@ questions an interviewer would ask about it, with the answer.
 ## `feat/eval-langfuse`: the eval as a Langfuse experiment (D138, D153, WB-138, 2026-12-01)
 
 - **What:** `runExperiment()` runs each case its number of times through Langfuse's own runner: one item, its answer's trace and one pass or fail score per run. `countTraces()` asks Langfuse how many of the traces arrived.
-- **"How do you know a result links to its answer?"** I ran Langfuse's real runner with a fake model and no network. Without an OpenTelemetry context manager, each answer landed in a separate trace with no experiment id, and nothing reported an error. So the eval turns one on (the server never does) and counts the links.
+- **"How do you know a result links to its answer?"** I ran Langfuse's real runner with a fake model and no network. Without an OpenTelemetry context manager, each answer landed in a separate trace with no experiment id, and nothing reported an error. So the eval turns one on (the server never does) and counts the replies linked to their result. A cut-off has no reply to check; my first version compared its trace with itself, so it always matched.
 - **"Why not use Langfuse's own results?"** Its runner logs an item that fails and leaves it out. We keep our own list and score that one.
 - **"What if Claude is down?"** The first run with no result stops the rest. The eval is then incomplete, so it can't pass.
 - **"Could case text reach a log?"** If an evaluator throws, Langfuse logs the whole case, so ours is written not to throw. The case and the answer do go to Langfuse, where the texts are masked, except the expected checks.
-- **"Why dev packages?"** Only the eval uses them, so the server's image doesn't have them. The tests catch all 26 planted bugs. One mutant, which called every result linked, showed that my link test had become too weak.
+- **"What did the review find?"** Some scores weren't sent. If a send is already under way, Langfuse's `flush()` waits only for that one. On a slow fake network, 10 of 20 scores were missing at the end, so now a second flush sends them. The scores also took their environment from the shell, so they could say `production`.
+- **"Why dev packages?"** Only the eval uses them, so the server's image doesn't have them.

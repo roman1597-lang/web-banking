@@ -5,7 +5,7 @@
 
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { LangfuseClient } from '@langfuse/client';
-import { context, trace } from '@opentelemetry/api';
+import { context } from '@opentelemetry/api';
 import { AsyncLocalStorageContextManager } from '@opentelemetry/context-async-hooks';
 import type { ChatModel } from '../app';
 import type { Llm } from '../llm';
@@ -16,7 +16,9 @@ import { MARKS } from './eval-score';
 // An answer sends 2 spans, and Langfuse drops any past 30 at once.
 const AT_ONCE = 5;
 
-/** What one item returns; Langfuse shows it, with its texts masked. */
+/** What one item returns. Langfuse masks its texts, but not the expected
+ * checks, the metadata, the scores' comments or the run's name: never put
+ * case text or anything private in those. */
 interface Output {
   kind?: string;
   answer?: string;
@@ -27,7 +29,8 @@ interface Output {
 /** Runs every case its number of times (D144). `runName` is also the
  * traces' session id, which countTraces looks for. It returns our own
  * results, never Langfuse's list, which leaves out an item that failed.
- * `linked` = how many results have their answer in their own trace. */
+ * `linked` = how many replies are in their result's own trace. A cut-off
+ * or bad reply can't be checked: it has no reply to name its trace. */
 export async function runExperiment(
   client: LangfuseClient,
   cases: EvalCase[],
@@ -45,11 +48,15 @@ export async function runExperiment(
   context.setGlobalContextManager(
     new AsyncLocalStorageContextManager().enable(),
   );
+  // Langfuse gives each score this setting; a shell may say production.
+  process.env.LANGFUSE_TRACING_ENVIRONMENT = 'sdk-experiment';
   const llm: Llm = { answer: (request) => chat.llm.answer(request, runName) };
   const results: RunResult[] = [];
   // Set by a run with no result: Claude is down, or our code has a bug.
   let stopped = false;
   const byId = new Map(cases.map((c) => [c.id, c]));
+  // It warns that traces won't be sent: it looks for a global tracer, and
+  // ours is never global (D146). They are sent; countTraces checks.
   const { itemResults } = await client.experiment.run({
     name: 'chat-eval',
     runName,
@@ -78,12 +85,7 @@ export async function runExperiment(
         stopped = true;
         return undefined; // no score: it's neither a pass nor a miss
       }
-      if (result.outcome !== 'reply') {
-        // With no reply to name its trace, this is the active one, where
-        // traceLlm started the call's.
-        const traceId = trace.getActiveSpan()?.spanContext().traceId;
-        return { failed: [result.outcome], traceId };
-      }
+      if (result.outcome !== 'reply') return { failed: [result.outcome] };
       const { kind, answer, traceId } = result.reply;
       return { kind, answer, failed: result.failed, traceId };
     },
@@ -99,6 +101,9 @@ export async function runExperiment(
       },
     ],
   });
+  // If a send is under way, the runner's flush waits only for that one, not
+  // for the scores added since. This one sends them.
+  await client.flush();
   const linked = itemResults.filter(
     (item) => item.traceId && item.output?.traceId === item.traceId,
   ).length;
