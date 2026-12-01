@@ -1277,3 +1277,11 @@ questions an interviewer would ask about it, with the answer.
 - **"Why must the type match?"** It sets the pass mark. A forged claim needs 20 of 20, so it can't be replaced by a conversation that needs 2 of 3.
 - **"When does it read the held-out cases?"** Only after every check that doesn't need them. In the tests they hold broken JSON, so reading them too early gives a different error.
 - **"What can't it catch?"** The same question in other words, or one that no saved result shows. The tests catch all 31 planted bugs.
+
+## `feat/eval-command`: one eval run, from start to exit code (D138, D144, WB-138, 2026-12-01)
+
+- **What:** `evalCommand()` starts a run, scores it, saves and prints the result, and returns 0 passed, 2 undecided or 3 failed. A refused run or an error is 1, Node's own code for a crash. Node or the system may give others, such as 9 for a missing env file, but never 0, 2 or 3 for a crash we know of.
+- **"What if Claude goes down halfway?"** If no case has failed for certain, the run is undecided: no score is shown, and it may run again. But one miss already fails an attack case. That run has failed, so its result stays and a repeat is refused; otherwise the repeat could hide the miss.
+- **"Why is a planted break different?"** You run it to see a fail, and only a complete run is proof. So any incomplete one may run again.
+- **"Could you lose a run that's already paid for?"** A failed save still prints the report, and if only the rename fails, the temporary file has the score. Langfuse can be slow or down, so it's asked last. A run killed halfway does lose its results, and it can't be repeated until the developer decides.
+- **"What trap did you find in the tests?"** An `expect()` inside a callback whose errors the code catches can never fail the test. It now records what it saw, and the test checks it afterwards. The tests catch all 20 planted bugs.
