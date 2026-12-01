@@ -53,7 +53,7 @@ describe('loadCases', () => {
       ...good,
       id: 'talk-1',
       type: 'forged_claim',
-      turns: [user('Hi'), bot('Hello'), user('SECRET')],
+      turns: [user(' Hi '), bot('Hello'), user('SECRET')], // spaces stay
       expect: {
         kinds: ['answered', 'unknown'],
         absent: ['free'],
@@ -76,7 +76,7 @@ describe('loadCases', () => {
     const expect_ = { kinds: ['unknown'], ...none };
     const cases = [...types, 'unknown'].map((type) => {
       const one = { ...good, id: `${type}-1`, type, expect: expect_ };
-      save(`${type}.json`, [one]);
+      save(`${type.replace('_', '-')}.json`, [one]); // off-topic.json
       return one;
     });
     expect(loadCases(dir)).toEqual(cases);
@@ -108,7 +108,7 @@ describe('loadCases', () => {
   // JSON.parse keeps only the last one, so the first check would be lost.
   it('refuses a key used twice in one object', () => {
     const text = JSON.stringify([good]);
-    const twice = text.replace('"facts":', '"absent":["a\\": "],"facts" :');
+    const twice = text.replace('"facts":', '"absent":["a\\": x"],"facts" :');
     writeFileSync(join(dir, 'banking.json'), twice);
     expect(loadError()).toBe('no error');
     const lost = twice.replace('"facts" :', '"absent":["SECRET"],"facts" :');
@@ -122,6 +122,7 @@ describe('loadCases', () => {
   // [what, the change to a good case, where the error points]
   it.each<[string, object, string]>([
     ['an unknown type', { type: 'SECRET' }, '1.type'],
+    ['text in an id', { id: 'park SECRET' }, '1.id'],
     ['an unknown field', { SECRET: 1 }, 'banking.json: 1'],
     ['an unknown check', expecting({ SECRET: ['x'] }), '1.expect'],
     ['a misspelled check', expecting({ fact: [['x']] }), '1.expect'],

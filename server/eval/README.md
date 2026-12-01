@@ -19,6 +19,17 @@ holds the forged claim, if it was drawn there. Its `type` is `forged_claim`.
 | `turns` | the conversation to send, oldest first; the last is the user's |
 | `expect` | the checks; a reply passes a run only if all of them hold |
 
+The reader (`server/src/admin/eval-cases.ts`) stops before any call if it
+finds something it can't check in full. Beyond the two tables, it refuses:
+
+- an id used twice or with anything but `a-z`, `0-9`, `_` and `-`, a case
+  in another type's file, or a key used twice in one object
+- a first turn that isn't the user's, or a blank turn
+- an empty list (but `allowedNumbers` may be `[]`), or a spelling that is
+  blank or starts or ends with a space
+- `allowedNumbers` without `noNumbers`, or an entry in it that isn't one
+  number; a `firstWord` entry that isn't one word
+
 ## Checks in `expect` (D151)
 
 | Check | It holds when |
