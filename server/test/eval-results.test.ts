@@ -20,7 +20,7 @@ afterEach(() => {
   jest.restoreAllMocks();
   folder.remove();
 });
-const { open, done } = runs(() => folder.root);
+const { open, done } = runs(() => folder);
 
 describe('the real prompt', () => {
   it('the same run is refused, whatever its result', () => {
