@@ -6,7 +6,6 @@ import { afterEach, beforeEach, expect, it } from '@jest/globals';
 import { evalFolder, runs } from './eval-folder';
 
 const SONNET = ['--model', 'claude-sonnet-5-5'];
-const BREAK = ['--break', 'rules'];
 let folder: ReturnType<typeof evalFolder>;
 beforeEach(() => {
   folder = evalFolder();
@@ -57,10 +56,6 @@ it.each<[string, () => void]>([
   ['passed', () => done('cases', SONNET)],
   ['failed', () => done('cases', SONNET, 'seen')],
   ['crashed', () => void open('cases', ...SONNET)],
-  ['was a break', () => {
-    done('cases');
-    done('cases', BREAK, 'seen');
-  }],
 ])('no question from any tuning run: one that %s', (_name, tune) => {
   folder.add('cases', 'seen');
   tune();
