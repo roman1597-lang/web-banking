@@ -79,11 +79,16 @@ describe('the real prompt', () => {
 });
 
 // Its failed case may move to the tuning cases, but these settings failed.
-it.each(['failed', 'crashed'])('a held-out run that %s stops its settings', (how) => {
+it.each([
+  ['failed', 'held-out-1.json'],
+  ['failed', 'held-out-2.json'],
+  ['crashed', 'held-out-1.json'],
+])('a held-out run that %s (%s) stops its settings', (how, name) => {
   done('cases');
   const held = { ...planEval(['held-out']) };
-  const run = startRun(folder.path('results'), 'held-out-1.json', held, []);
+  const run = startRun(folder.path('results'), name, held, []);
   if (how === 'failed') run.save({ ...scoreOf([]), failed: true });
+  expect(() => open('cases', ...BREAK)).toThrow('normal run');
   folder.add('cases', 'new-1');
   expect(() => open('cases')).toThrow('D144');
   expect(() => open('cases', ...SONNET)).not.toThrow(); // other settings
