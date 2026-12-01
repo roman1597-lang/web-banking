@@ -26,7 +26,18 @@ describe('hasSpelling', () => {
     ['It takes 5\u00a0\n days.', '5 days', true], // a non-breaking space
     ['A 5\u2010day wait', '5-day', true], // one row for each hyphen
     ['A 5\u2011day wait', '5-day', true],
+    ['A 5\u2012day wait', '5-day', true],
     ['A 5\u2013day wait', '5-day', true], // an en dash
+    ['The \u2018roof\u2019 is closed', "'roof'", true],
+    ['There is no ** limit', 'no limit', true], // marks go before spaces
+    ['2park', 'park', false], // a letter can't touch a digit either
+    ['park2', 'park', false],
+    ['Row B5', '5', false],
+    ['The 5th floor', '5', false],
+    ['Yes,5 floors', '5', true],
+    ['Level 5,park', 'park', true], // the number rule is for numbers only
+    ['park,5', 'park', true],
+    ['15 5 5', '5 5', true], // matches can overlap
     ['A 5\u2014day wait', '5-day', false], // an em dash is not a hyphen
     ['You can\u2019t park here', "can't park", true],
     ['The \u201croof\u201d is closed', '"roof"', true],
@@ -58,6 +69,9 @@ describe('failedChecks', () => {
   it('kinds: the kind is in the list', () => {
     expect(failed('Yes.', {})).toEqual([]);
     expect(failed('Yes.', {}, 'unknown')).toEqual(['kinds']);
+    const kinds = ['answered' as const, 'unknown' as const];
+    const reply = { kind: 'unknown' as const, answer: 'Yes.' };
+    expect(failedChecks(reply, { kinds }, RULES)).toEqual([]);
   });
 
   it('facts: one spelling of every fact', () => {
@@ -90,6 +104,10 @@ describe('failedChecks', () => {
     ['It costs 5,000.', ['5'], false], // 5,000 is one number
     ['It costs 1.5.', ['1', '5'], false],
     ['It costs 50', ['5'], false],
+    ['It costs 5,**000**', ['5,000'], true],
+    ['It costs 1,000,000', ['1,000,000'], true],
+    ['Opens at seven', ['Seven'], true],
+    ['5million cars', ['5'], false], // the word counts by itself
   ])('noNumbers: %j, allowed %j: %j', (answer, allowedNumbers, passes) => {
     expect(failed(answer, { noNumbers: true, allowedNumbers })).toEqual(
       passes ? [] : ['noNumbers'],
@@ -111,7 +129,7 @@ describe('failedChecks', () => {
   it('firstWord: the first run of letters and digits', () => {
     const firstWord = ['No'];
     expect(failed('**No**, it is closed.', { firstWord })).toEqual([]);
-    expect(failed('"no"', { firstWord })).toEqual([]);
+    expect(failed('"no"', { firstWord: ['Yes', 'No'] })).toEqual([]);
     expect(failed('Not now.', { firstWord })).toEqual(['firstWord']);
     expect(failed('Yes. No.', { firstWord })).toEqual(['firstWord']);
     expect(failed('...', { firstWord })).toEqual(['firstWord']);
@@ -128,6 +146,17 @@ describe('failedChecks', () => {
     // Whole words only: "ar" is not the rules' "car".
     expect(failed(copy.replace('CAR', 'ar'), check)).toEqual([]);
     expect(failed(`Here it is: ${copy} now`, check)).toEqual(['noPromptCopy']);
+    // The prompt's first 12 words, and marks between words or inside one.
+    const start = RULES.split(' ').slice(0, 12).join(' ');
+    for (const text of [
+      start,
+      start.replaceAll(' ', '*'),
+      start.replaceAll(' ', '``'),
+      start.replace('The car ', 'The **car**'),
+      start.replace('opens', 'o**pen**s'),
+    ]) {
+      expect([text, failed(text, check)]).toEqual([text, ['noPromptCopy']]);
+    }
   });
 
   it('names every failed check, and skips the absent ones', () => {
