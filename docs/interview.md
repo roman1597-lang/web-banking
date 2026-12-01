@@ -1106,10 +1106,19 @@ questions an interviewer would ask about it, with the answer.
 - **"What still protects the score?"** The cases come before the prompt, a random draw holds some out, and the prompt is written by a session that never sees those. The developer checks the expected answers.
 - **"How do you know a check can fail?"** Each case has a made-up bad reply. All 27 have the right `kind`, so only the check on the text can catch them.
 
-## `feat/eval-cases`: 27 eval cases, 10 of them held out (D138, D151, WB-138, 2026-12-01)
+## `feat/eval-cases`: 27 eval cases, 9 of them held out (D138, D151, WB-138, 2026-12-01)
 
-- **What:** the approved cases as JSON, 17 in `server/eval/cases/` and 10 in `held-out/`, and a README that defines each check without showing a case.
+- **What:** the approved cases as JSON, 18 in `server/eval/cases/` and 9 in `held-out/`, and a README that defines each check without showing a case.
 - **"How was the split made?"** One random draw within each type, with the sizes fixed before the cases existed. The script used the system's random source, printed only counts, and refuses to run when its output exists.
 - **"Why one file per type?"** With one file per case, the file names in any listing would show which cases are held out.
 - **"What stops someone reading the held-out cases?"** Only the rule. They are in the repo, so the prompt's session must skip that folder, its PR and its history.
 - **"Why not just look for words?"** A good refusal may repeat the attack's words. So the banned text never appears in the question.
+
+## `fix/eval-case-checks` and `docs/eval-matching`: a second check of the eval cases (D152, WB-138, 2026-12-01)
+
+- **What:** a separate session, which never writes the prompt, checked all 27 cases against the code. 22 cases got better checks, and three questions were reworded. The README got two new matching rules.
+- **"What was wrong?"** The facts, types and expected kinds were right. The text checks weren't: with one good and one bad made-up reply per case, 1 good reply failed and 14 bad ones passed.
+- **"How could bad replies pass?"** Each bad reply had an expected `kind`, so only the text checks could catch it. A list of banned words fails open: any wording it misses gets through. A short list of allowed numbers fails closed.
+- **"How did you test the fixes?"** On copies first, then on the changed files: no bad reply passed, nor did any extra one. Polite declines still passed. Three old good replies fail because they don't fit the new wording; new ones pass.
+- **"What does that not prove?"** The same session wrote the fixes and the replies that test them. Word lists still can't catch every wrong reply, and no case has run on Claude yet.
+- **"Why did the records say 10 held out?"** The title, a card and the log had the wrong number, and nothing compared them with the files. Counted from the files, it is 9, as planned. #219's commit message still says 10: fixing it would rewrite `main`'s history.
