@@ -55,6 +55,7 @@ describe('LlmBadReplyError', () => {
     // Broken by the API, so not the model's reply.
     ['an empty response', broken({ content: undefined, usage: undefined })],
     ['no content', broken({ content: undefined })],
+    ['no token counts', broken({ usage: {} })],
     ['no stop_reason', broken({ stop_reason: undefined })],
     ['a null stop_reason', broken({ stop_reason: null })],
     ['a text block with no text', broken({ content: [{ type: 'text' }] })],
