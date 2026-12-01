@@ -1098,3 +1098,10 @@ questions an interviewer would ask about it, with the answer.
 - **"Why one address, not the whole range?"** Real proxies may use the rest, and if we didn't trust one of those, all its callers would share one key. The review's two planted bugs that left out more than this address passed the proxy tests, so a test now checks the next address too.
 - **"What did the review find?"** My first title and card said a Worker "can't choose its key". The docs don't say that. It also asked the same question about `74.220.48.0/24`, Render's range, which we also trust: can other Render customers send from it? That is open.
 - **"What is the lesson?"** A vendor's address range is not a list of its proxies: its customers may send from some of it.
+
+## `docs/eval-questions`: the AI drafts the banking questions too (D150, WB-138, 2026-12-01)
+
+- **What:** the AI drafts all 27 eval cases, the 10 banking ones included, and the developer checks each one. `docs/evals.md` will say so.
+- **"What does that cost?"** Independence. AI-written questions may be phrased in ways a model finds easy, so the score may flatter the bot. Questions from a person would test it better.
+- **"What still protects the score?"** The cases come before the prompt, a random draw holds some out, and the prompt is written by a session that never sees those. The developer checks the expected answers.
+- **"How do you know a check can fail?"** Each case has a made-up bad reply. All 27 have the right `kind`, so only the check on the text can catch them.
