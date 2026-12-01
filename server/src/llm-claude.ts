@@ -8,6 +8,7 @@ import { z } from 'zod';
 import {
   LlmBadReplyError,
   LlmCutOffError,
+  LlmTimeoutError,
   LlmUnavailableError,
   REPLY_KINDS,
   type Llm,
@@ -68,12 +69,17 @@ function read(message: Anthropic.Message): LlmReply {
   if (message.stop_reason === 'max_tokens') {
     throw new LlmCutOffError('Claude: cut off at max_tokens');
   }
-  if (message.stop_reason !== 'end_turn') {
-    throw new LlmBadReplyError(`Claude: stop_reason ${message.stop_reason}`);
-  }
   // By type, never `content[0]`: a thinking block can come first. With no
   // text block, JSON.parse('') throws like any other bad JSON.
   const block = message.content.find((b) => b.type === 'text');
+  // Fields the API always sends. Without them the API's response is broken,
+  // which says nothing about the model's reply. (The SDK doesn't check.)
+  if (!message.stop_reason || (block && typeof block.text !== 'string')) {
+    throw new LlmUnavailableError('Claude: broken response');
+  }
+  if (message.stop_reason !== 'end_turn') {
+    throw new LlmBadReplyError(`Claude: stop_reason ${message.stop_reason}`);
+  }
   try {
     return { ...Reply.parse(JSON.parse(block?.text ?? '')), usage };
   } catch (err) {
@@ -131,7 +137,7 @@ export function createClaudeLlm(
         if (err instanceof LlmUnavailableError) throw err;
         // The SDK calls this a "user abort", but only our budget aborts.
         if (signal.aborted) {
-          throw new LlmUnavailableError('Claude: time budget used up');
+          throw new LlmTimeoutError('Claude: time budget used up');
         }
         // Everything else, not only APIError: a broken API response can
         // throw another kind.

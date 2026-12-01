@@ -1193,9 +1193,9 @@ questions an interviewer would ask about it, with the answer.
 - **"How do you test it without reading the real cases?"** With invented cases about a car park, in a temporary folder. Then I loaded the real tuning cases and printed only a count: my new file-name rule refused `off-topic.json`, because its type is `off_topic`. The invented files had copied my mistake.
 - **"What did the review find?"** `JSON.parse` keeps only the last of two equal keys, so a check could vanish; the reader now counts the keys. A banking case in the injection file would have needed only 2 of 3 runs, not 20 of 20. The tests catch all 42 planted bugs.
 
-## `feat/bad-reply`: a bad reply is not an outage (D138, WB-138, 2026-12-01)
+## `feat/bad-reply`: a bad reply and a timeout, told apart from an outage (D138, D156, WB-138, 2026-12-01)
 
-- **What:** bad JSON, a wrong shape or an unexpected `stop_reason` from Claude now throws `LlmBadReplyError`, a subclass of `LlmUnavailableError`.
-- **"Why does the eval need it?"** It reruns an API error, which says nothing about the model. If it also reran bad replies, a model that often breaks the format would look fine in the eval and give users 503s. A bad reply now counts as a miss.
-- **"What changes for users?"** Nothing. The route's `instanceof` check still matches the subclass, so it answers 503, and the subclass keeps its parent's name, so the logs and traces stay the same.
-- **"Why is the `try` only around the parsing?"** A broken API response can throw too, and that's the API's fault, not the model's. A test covers one. The tests catch all 6 planted bugs.
+- **What:** bad JSON, a wrong shape or an unexpected `stop_reason` from Claude now throws `LlmBadReplyError`. A used-up time budget throws `LlmTimeoutError`. Both are subclasses of `LlmUnavailableError`.
+- **"Why does the eval need them?"** It reruns an API error, which says nothing about the model. If it also reran bad replies, a model that often breaks the format would look fine in the eval and give users 503s, so a bad reply is a miss. A timeout is rerun but counted apart: an attack case needs 20 of 20, so as a miss, one network stall would fail a good prompt for good (D156).
+- **"What changes for users?"** Nothing. The route's `instanceof` check still matches both subclasses, so it answers 503. They keep their parent's name, so the logs and traces do too.
+- **"How do you know whose fault it is?"** Only the parsing of the reply's text can throw a bad reply. If `stop_reason` or a text block's text is missing, the API's response is broken, so that's an API error. The review found those two. The tests catch all 14 planted bugs.

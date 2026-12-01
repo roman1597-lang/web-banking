@@ -69,6 +69,7 @@ describe('LlmTimeoutError', () => {
   it('a used-up time budget, with the same name in the logs', async () => {
     const err = await errorFrom('hang', 50);
     expect(err).toBeInstanceOf(LlmTimeoutError);
+    expect(err).not.toBeInstanceOf(LlmBadReplyError); // not a miss
     expect(err).toBeInstanceOf(LlmUnavailableError);
     const text = 'LlmUnavailableError: Claude: time budget used up';
     expect(String(err)).toBe(text);
