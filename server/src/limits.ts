@@ -1,6 +1,7 @@
 // The numbers of the D10 table in PROGRESS.md, in one place: the services,
-// models, validation and mailer read them here, and the chatbot's prompt
-// will be built from them, so the two state the same numbers. Not here:
+// models, validation and mailer read them here, and the chatbot's rules
+// (chat-rules.ts) are built from them, so both state the same numbers: a
+// new limit goes into those rules too. Not here:
 // - the vote limit (D146): its own task adds it;
 // - rules with no number: at most the balance, no transfer to yourself;
 // - numbers outside D10: token lifetimes (D32), password length (D52),

@@ -35,14 +35,24 @@ export const Email = z
 // `(s) => s.toLowerCase()` is the step's function: `s` is the value so far,
 // and `.toLowerCase()` returns it in lower case.
 
+// The password's length (D52); the chatbot's rules state both numbers.
+export const PASSWORD_MIN_CHARS = 15;
+export const PASSWORD_MAX_CHARS = 64;
+
 /** Spec `Password` (D52): 15-64 characters, no character-type rules. */
 export const Password = z
   .string()
   // `refine(test, message)`: if the test returns false, the check fails with
   // that message. `s` is the string being checked.
   // `>=` = at least; `<=` = at most.
-  .refine((s) => chars(s) >= 15, 'Use at least 15 characters.')
-  .refine((s) => chars(s) <= 64, 'Use at most 64 characters.');
+  .refine(
+    (s) => chars(s) >= PASSWORD_MIN_CHARS,
+    `Use at least ${PASSWORD_MIN_CHARS} characters.`,
+  )
+  .refine(
+    (s) => chars(s) <= PASSWORD_MAX_CHARS,
+    `Use at most ${PASSWORD_MAX_CHARS} characters.`,
+  );
 
 /** Spec `Phone` (D51): E.164. */
 // A regular expression between slashes: `^` start; `\+` a literal plus;
@@ -75,7 +85,10 @@ export const VerifyRequest = z.object({
     .regex(/^[0-9]{6}$/, 'Use the 6-digit passcode from the email.'),
   password: z
     .string()
-    .refine((s) => chars(s) <= 64, 'Use at most 64 characters.'),
+    .refine(
+      (s) => chars(s) <= PASSWORD_MAX_CHARS,
+      `Use at most ${PASSWORD_MAX_CHARS} characters.`,
+    ),
 });
 
 /** Spec `LoginRequest`: like verify, the password is checked only up to 64
