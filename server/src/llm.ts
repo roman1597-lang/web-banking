@@ -31,9 +31,14 @@ export interface LlmReply {
 }
 
 export interface Llm {
-  /** Answers the last turn, always a user's. `system` = the rules. Rejects
-   * with LlmCutOffError or LlmUnavailableError, never anything else. */
-  answer(request: { system: string; turns: Turn[] }): Promise<LlmReply>;
+  /** Answers the last turn, always a user's. `system` = the rules.
+   * `threadId` = the chat, for its trace only (D153): apart from the
+   * request, so it never reaches the model. Rejects with LlmCutOffError or
+   * LlmUnavailableError, never anything else. */
+  answer(
+    request: { system: string; turns: Turn[] },
+    threadId?: string,
+  ): Promise<LlmReply>;
 }
 
 /** The answer hit the token cap. Users get the same 503 as below; the eval

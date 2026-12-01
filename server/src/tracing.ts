@@ -2,7 +2,11 @@
 // answered, its tokens and its time. Only server.ts (D81), the eval and the
 // tests start them. Not started = every call below still works, untraced.
 
-import { configureGlobalLogger, LogLevel } from '@langfuse/core';
+import {
+  configureGlobalLogger,
+  LangfuseOtelSpanAttributes,
+  LogLevel,
+} from '@langfuse/core';
 import { isLangfuseSpan, LangfuseSpanProcessor } from '@langfuse/otel';
 import { setLangfuseTracerProvider, startObservation } from '@langfuse/tracing';
 import { setGlobalErrorHandler } from '@opentelemetry/core';
@@ -19,7 +23,7 @@ import { maskJson } from './mask';
  * the sends under way, failed ones included, so it doesn't prove that all
  * arrived. `exporter` = where the tests keep the spans instead. */
 export function startTracing(
-  settings: TracingSettings,
+  settings: TracingSettings & { environment?: string },
   exporter?: SpanExporter,
 ): LangfuseSpanProcessor {
   // LANGFUSE_DEBUG=true would log each whole span, the chat's text included.
@@ -33,6 +37,9 @@ export function startTracing(
   const processor = new LangfuseSpanProcessor({
     ...settings,
     ...(exporter ? { exporter } : {}),
+    // Keeps real chats apart from local tries. Set here, so
+    // LANGFUSE_TRACING_ENVIRONMENT can't change it.
+    environment: settings.environment ?? 'development',
     // Seconds. Set here: a LANGFUSE_TIMEOUT that is not a number would make
     // the exporter throw, and stop the server's start (D143).
     timeout: 5,
@@ -70,9 +77,10 @@ function safeReason(err: unknown): string {
  * which Langfuse needs to work out the cost. */
 export function traceLlm(llm: Llm, model: string): Llm {
   return {
-    async answer(request) {
+    async answer(request, threadId) {
       const generation = startObservation(
-        'chat',
+        // Langfuse's filters and dashboards use this name: keep it.
+        'answer-question',
         {
           model,
           // Arrays and objects, never plain text: maskJson hides all of a
@@ -84,8 +92,15 @@ export function traceLlm(llm: Llm, model: string): Llm {
         },
         { asType: 'generation' },
       );
+      // A chat's traces are one Langfuse session (D153). Not the documented
+      // propagateAttributes: it needs OpenTelemetry's global context
+      // manager, which we don't set up, and loses the id without an error.
+      if (threadId) {
+        const { TRACE_SESSION_ID } = LangfuseOtelSpanAttributes;
+        generation.otelSpan.setAttribute(TRACE_SESSION_ID, threadId);
+      }
       try {
-        const reply = await llm.answer(request);
+        const reply = await llm.answer(request, threadId);
         const { kind, answer, usage, refused } = reply;
         generation.update({
           // A refusal is a success to the API: only this shows it (D147).

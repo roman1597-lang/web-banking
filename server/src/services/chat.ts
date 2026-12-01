@@ -2,7 +2,7 @@
 // its asker only as an owner key and some caps, so no account data can reach
 // the model (D135); the routes work those out.
 
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import type { Deps } from '../app';
 import { ApiError } from '../errors';
 import {
@@ -145,13 +145,18 @@ export async function answerChat(deps: Deps, asker: Asker, message: string) {
     .filter((turn) => !turn.refused)
     .slice(-CHAT_TURNS_SENT)
     .map(({ role, content }) => ({ role, content }));
+  // Made before the call, so a new chat's first trace has it too (D153).
+  const newThreadId = chat ? undefined : randomUUID();
   let reply: LlmReply;
   try {
-    reply = await llm.answer({
-      system: rules,
-      // The question goes as typed; only the saved copy is masked.
-      turns: [...saved, { role: 'user', content: message }],
-    });
+    reply = await llm.answer(
+      {
+        system: rules,
+        // The question goes as typed; only the saved copy is masked.
+        turns: [...saved, { role: 'user', content: message }],
+      },
+      chat?.threadId ?? newThreadId,
+    );
   } catch (err) {
     // The port's two errors, whose messages are safe to log. Any other is
     // a bug: the error handler logs it and answers 500.
@@ -164,7 +169,9 @@ export async function answerChat(deps: Deps, asker: Asker, message: string) {
   const { kind, answer, traceId, refused } = reply;
   const turn = await deps.store.addToChat(
     asker.owner,
-    { question: message, answer, kind, traceId, refused },
+    // Only a new chat's id: if cleanup has just removed the old chat, the
+    // store makes a new one, so two chats never share an id.
+    { question: message, answer, kind, traceId, refused, threadId: newThreadId },
     asker.now,
     asker.expiresAt,
   );

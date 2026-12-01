@@ -117,6 +117,8 @@ export interface Exchange {
   kind: ReplyKind;
   traceId?: string;
   refused?: true; // marks both turns (D147)
+  /** Used only if this starts a new chat; absent = the store makes one. */
+  threadId?: string;
 }
 
 // The contract the store must follow. Every

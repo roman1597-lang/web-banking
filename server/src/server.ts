@@ -32,7 +32,12 @@ async function main(): Promise<void> {
   // D143: tracing that cannot start never stops the bank. Only the error's
   // name is logged: its message could hold a setting.
   try {
-    if (settings.tracing) startTracing(settings.tracing);
+    if (settings.tracing) {
+      // The Docker image sets NODE_ENV=production.
+      const live = process.env.NODE_ENV === 'production';
+      const environment = live ? 'production' : 'development';
+      startTracing({ ...settings.tracing, environment });
+    }
   } catch (err) {
     const name = err instanceof Error ? err.name : 'unknown error';
     console.warn(`Tracing is off: it could not start: ${name}`);
