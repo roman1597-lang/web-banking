@@ -9,6 +9,7 @@ import { createServer } from 'node:http';
 import { createApp } from './app';
 import { systemClock } from './clock';
 import { loadSettings } from './config';
+import { traceEnvironment } from './config-chat';
 import { createEtherealMailer } from './mailer-ethereal';
 import { createResendMailer } from './mailer-resend';
 import { seedUsers } from './seed';
@@ -32,7 +33,10 @@ async function main(): Promise<void> {
   // D143: tracing that cannot start never stops the bank. Only the error's
   // name is logged: its message could hold a setting.
   try {
-    if (settings.tracing) startTracing(settings.tracing);
+    if (settings.tracing) {
+      const environment = traceEnvironment(process.env);
+      startTracing({ ...settings.tracing, environment });
+    }
   } catch (err) {
     const name = err instanceof Error ? err.name : 'unknown error';
     console.warn(`Tracing is off: it could not start: ${name}`);

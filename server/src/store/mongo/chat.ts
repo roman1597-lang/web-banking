@@ -74,6 +74,7 @@ export async function mongoChats(
         throw new Error('addToChat: needs an owner and an end after now');
       }
       const { question, answer, kind, traceId, refused } = exchange;
+      const threadId = exchange.threadId ?? randomUUID();
       // On both turns or on neither, so a pair is never sent in half.
       const mark = refused ? { refused } : {};
       // Masked here, the one place that writes a chat, so no caller can
@@ -112,7 +113,7 @@ export async function mongoChats(
               // earlier one cannot shorten the chat.
               $max: { expiresAt },
               // Only when the upsert creates the chat.
-              $setOnInsert: { threadId: randomUUID() },
+              $setOnInsert: { threadId },
             },
             { upsert: true, runValidators: true },
           );
