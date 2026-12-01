@@ -129,7 +129,10 @@ describe('score', () => {
     ['no results', false, one, []],
   ])('%s: failed = %s, though not complete', (_name, failed, cases, runs) => {
     const undecided = { complete: false, passed: false };
-    expect(score(cases, runs)).toMatchObject({ ...undecided, failed });
+    const total = score(cases, runs);
+    expect(total).toMatchObject({ ...undecided, failed });
+    // Never a case that only didn't finish: each one listed has failed.
+    expect(total.failedCases).toHaveLength(failed ? 1 : 0);
   });
 
   it('counts outcomes and errors, and measures tokens and time', () => {
