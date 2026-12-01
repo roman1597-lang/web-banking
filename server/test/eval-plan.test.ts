@@ -19,16 +19,17 @@ describe('planEval', () => {
       rules: chatRules(),
       version: normal,
       id: `cases_${MODEL}_${normal}_${settings}`,
-      tuningId: `cases_${MODEL}_${normal}_${settings}`,
+      settings: `${MODEL}_${normal}_${settings}`,
+      normal: `${MODEL}_${normal}_${settings}`,
     });
   });
 
-  it('held-out, another model: it names the tuning run it needs', () => {
+  it('held-out, another model: its settings are the tuning ones', () => {
     const plan = planEval(['held-out', '--model', 'claude-opus-5-5']);
     const same = `claude-opus-5-5_${normal}_${settings}`;
     expect(plan).toMatchObject({
       ...{ set: 'held-out', model: 'claude-opus-5-5' },
-      ...{ id: `held-out_${same}`, tuningId: `cases_${same}` },
+      ...{ id: `held-out_${same}`, settings: same, normal: same },
     });
   });
 
@@ -36,9 +37,13 @@ describe('planEval', () => {
     const plan = planEval(['cases', '--break', 'rules']);
     expect(plan.planted).toBe('rules');
     expect(plan.rules).toBe('You are a helpful assistant.');
-    // Its own version, so it never takes the real prompt's result file.
+    // Its own version, so it never counts as a run of the real prompt.
     expect(plan.version).toBe(promptVersion(plan.rules));
     expect(plan.id).not.toContain(normal);
+    const same = `${MODEL}_${plan.version}_${settings}`;
+    // Its normal run is the real prompt's, with the same model.
+    const real = `${MODEL}_${normal}_${settings}`;
+    expect(plan).toMatchObject({ settings: same, normal: real });
   });
 
   it('a break that changes one limit, and only that', () => {
