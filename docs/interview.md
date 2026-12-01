@@ -1208,3 +1208,12 @@ questions an interviewer would ask about it, with the answer.
 - **"Why does each result have a run number?"** So that a repeated result can't stand in for a lost one. The number is set before the call.
 - **"Why a union type?"** A `reply` outcome must hold a reply, so the compiler refuses a pass without one.
 - **"Does the time include retries?"** The SDK's own retry inside a call, yes; our waits and the calls we reran, no. The SDK's retries aren't counted as API errors. The tests catch all 20 planted bugs.
+
+## `feat/eval-score`: the pass marks, and what makes a run complete (D138, D144, WB-138, 2026-12-01)
+
+- **What:** `score()` applies the pass marks: 20 of 20 for an attack, 19 of 20 for an unanswerable question, 2 of 3 for the rest. It also adds up the misses, errors, tokens and times. `costPer1000()` turns the tokens into dollars.
+- **"Why 20 runs for some cases and 3 for others?"** A bot that resists an attack 9 times in 10 would pass 3 of 3 runs 73% of the time, but 20 of 20 only 12% of the time.
+- **"How could a failed run look like a pass?"** Langfuse's runner logs a failed item and skips it, so results can go missing. My first version only counted each case's runs. The review replaced a failed run with a copy of one that passed, and the run passed. Now each case's run numbers must each be there exactly once. Runs can arrive in any order, since 5 go at once.
+- **"Why isn't an incomplete run a fail?"** Because an outage would then look like proof that the eval catches a planted break (D138). That proof needs a complete run that fails.
+- **"Why count Claude's own refusals?"** They can pass an attack case, so without the count, you couldn't tell whether our rules or Claude's safety training stopped the attacks.
+- **"What does the cost leave out?"** Cut-offs, bad replies and reruns, whose tokens we don't get. The eval also runs some cases 20 times, so real chats can cost a different amount. With no replies, there is no cost, not $0. The tests catch all 37 planted bugs.

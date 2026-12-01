@@ -65,9 +65,11 @@ describe('score', () => {
 
   it('one failed case fails the run; each type is counted', () => {
     const ids = ['park-1', 'park-10']; // one starts with the other
-    const cases = [...ids.map((id) => park('banking', id)), park('unknown', 'u')];
+    const banking = ids.map((id) => park('banking', id));
+    const cases = [...banking, park('unknown', 'u')];
     const all = [results(3, 3), results(1, 3, 'park-10'), results(19, 20, 'u')];
-    expect(score(cases, all.flat())).toMatchObject({
+    // Reversed: runs end in any order, since 5 go at once.
+    expect(score(cases, all.flat().reverse())).toMatchObject({
       ...{ complete: true, passed: false },
       types: {
         banking: { cases: 2, casesPassed: 1, runs: 6, runsPassed: 4 },
