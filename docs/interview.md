@@ -1135,6 +1135,13 @@ questions an interviewer would ask about it, with the answer.
 - **"What can still go wrong?"** If the first message fails, nothing is saved, so the retry starts another session. If two first messages arrive at once, each has its own id and only one is saved, so one trace is in another session. If cleanup removes a chat during the call, that answer's trace stays in the old session. No real trace has been checked in Langfuse yet: that waits for the prompt.
 - **"What did the review find?"** No bug in the code, but four planted bugs that my 13 missed: an id that changes after the second message, one made from the owner's email, a failed call with no session, and swapped environments. Each now has a test.
 
+## `feat/prompt-version`: which prompt each trace used (D144, D153, WB-138, 2026-12-01)
+
+- **What:** each trace's metadata has `promptVersion`, the first 12 hex digits of its prompt's SHA-256, made from the text each call sends, failed calls included.
+- **"Why a hash, not a number?"** A number typed by hand could stay the same after an edit. D144 bans rerunning an unchanged prompt to get a pass, and a hash shows whether it changed. A changed limit changes it too, so the eval's planted breaks get their own versions.
+- **"What nearly went wrong?"** Langfuse's usual `metadata` option puts each value through our mask alone, and the mask hides plain text: the version would have been `[hidden]`, with no error. It is set on the span as `langfuse.trace.metadata.promptVersion`, which the mask skips. That's safe, because it's a hash of our own text.
+- **"Can you check it from Langfuse?"** Not by hashing the prompt shown there: that text is masked, and the prompt has one public demo address.
+
 ## `feat/chat-prompt`: the chatbot's rules, and Claude connected (D138, D143, D153, WB-138, 2026-12-01)
 
 - **What:** `chatRules()` builds the system prompt from `limits.ts`. `createChatModel()` returns it together with Claude inside `traceLlm`, or nothing without a key.
