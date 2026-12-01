@@ -8,7 +8,7 @@ import { context } from '@opentelemetry/api';
 import { InMemorySpanExporter } from '@opentelemetry/sdk-trace-base';
 import type { EvalCase } from '../src/admin/eval-cases';
 import { countTraces, runExperiment } from '../src/admin/eval-langfuse';
-import { score } from '../src/admin/eval-run';
+import { score } from '../src/admin/eval-score';
 import { LlmCutOffError, LlmUnavailableError } from '../src/llm';
 import { startTracing, traceLlm } from '../src/tracing';
 import { FakeLlm } from './chat-helpers';
@@ -101,9 +101,17 @@ it('sends one score a run, on its trace, with the failed checks', async () => {
   const cutOff = new LlmCutOffError('Claude: cut off at max_tokens');
   const replies = [yes, { answer: 'Never.' }, cutOff];
   const { results, linked, spans } = await run(replies);
-  expect(results.flatMap((r) => r.failed).sort()).toEqual(['cut_off', 'facts']);
-  expect(results).toHaveLength(3); // a miss is a result too
-  expect(linked).toBe(2); // a cut-off has no reply to link
+  expect(results.map((r) => [r.run, r.outcome])).toEqual(
+    expect.arrayContaining([
+      [1, expect.any(String)],
+      [2, expect.any(String)],
+      [3, expect.any(String)],
+    ]),
+  );
+  expect(results.map((r) => r.outcome).sort()).toEqual(
+    ['cut_off', 'reply', 'reply'], // a miss is a result too
+  );
+  expect(linked).toBe(3); // a cut-off has no reply, but it has a trace
   const bodies = sent.filter((s) => s.url.endsWith('/api/public/scores'));
   const scores = bodies.flatMap((s) => JSON.parse(s.body) as object[]);
   const traces = spans
@@ -129,8 +137,10 @@ it('stops when only API errors come back, and logs no case text', async () => {
   const { results, requests } = await run([down], attack);
   // Only the first 5 runs, all at once, each tried 4 times.
   expect(requests).toHaveLength(20);
-  expect(results).toEqual([]);
-  expect(score([attack], results).passed).toBe(false);
+  const { complete, noResults, apiErrors } = score([attack], results);
+  expect({ complete, noResults, apiErrors }).toEqual({
+    ...{ complete: false, noResults: 5, apiErrors: 20 },
+  });
   expect(sent.filter((s) => s.url.includes('scores'))).toEqual([]);
   expect(logged.map(String).join('\n')).not.toContain('SECRET');
 });
