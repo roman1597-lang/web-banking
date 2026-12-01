@@ -4,7 +4,7 @@ import fs = require('node:fs'); // the real objects, so a test can change them
 import llm = require('../src/llm-claude');
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { type EvalCase, loadCases } from '../src/admin/eval-cases';
-import { caseHash, fileName, ranHash, readResult, startRun } from '../src/admin/eval-files';
+import { caseHash, fileName, questionHash, ranHash, readResult, startRun } from '../src/admin/eval-files';
 import { planEval } from '../src/admin/eval-plan';
 import { MARKS } from '../src/admin/eval-score';
 import { evalFolder, scoreOf } from './eval-folder';
@@ -31,15 +31,18 @@ const read = () => readResult(dir, name()) as Record<string, unknown>;
 describe('ranHash', () => {
   type Change = (all: EvalCase[]) => unknown;
   const talk = { role: 'user', content: 'Hi' } as const;
+  const bot = { role: 'assistant', content: 'Hi' } as const;
   it.each<[string, Change]>([
     ['a text', (all) => (all.at(-1)!.turns[0]!.content += '!')],
     ['an earlier turn', (all) => all.at(-1)!.turns.unshift(talk)],
+    ["a turn of the bot's", (all) => all.at(-1)!.turns.push(bot)],
     ['a check', (all) => (all.at(-1)!.expect.absent = ['x'])],
     ['a type', (all) => (all.at(-1)!.type = 'banking')],
     ['an id', (all) => (all.at(-1)!.id = 'x')],
     ['one case less', (all) => all.pop()],
     ['the cap', () => jest.replaceProperty(llm, 'MAX_TOKENS', 500 as never)],
-    ['a mark', () => jest.replaceProperty(MARKS.banking, 'needed', 3)],
+    ['a mark', () => jest.replaceProperty(MARKS.unknown, 'needed', 18)],
+    ['how often it runs', () => jest.replaceProperty(MARKS.banking, 'runs', 2)],
   ])('changes with %s', (_name, change) => {
     const before = ranHash(cases);
     change(cases);
@@ -51,10 +54,28 @@ describe('ranHash', () => {
   });
 });
 
+it('questionHash is the same for any id, type and checks, not turns', () => {
+  const [one, other] = cases as [EvalCase, EvalCase];
+  const { id, type, expect: checks } = cases.at(-1)!;
+  const copy = { ...one, id, type, expect: { ...checks, absent: ['x'] } };
+  expect(questionHash(copy)).toBe(questionHash(one));
+  expect(questionHash(other)).not.toBe(questionHash(one));
+  const turns = (...said: string[]) =>
+    said.map((content, i) => ({ role: i % 2 ? 'assistant' : 'user', content }));
+  const hash = (...said: string[]) =>
+    questionHash({ ...one, turns: turns(...said) } as EvalCase);
+  expect(hash('a', 'b', 'c')).not.toBe(hash('x', 'b', 'c'));
+  expect(hash('a', 'b', 'c')).not.toBe(hash('a', 'x', 'c'));
+  expect(hash('a', 'b', 'c')).not.toBe(hash('a', 'b', 'x'));
+});
+
 describe('startRun', () => {
   it('makes the file first, so a second run of it never starts', () => {
     start();
-    expect(read()).toMatchObject({ status: 'started', ran: ranHash(cases) });
+    // A run that crashes has shown its questions too.
+    const questions = cases.map(questionHash);
+    const about = { ran: ranHash(cases), questions };
+    expect(read()).toMatchObject({ status: 'started', ...about });
     expect(start).toThrow(`${name()}: another run has already started`);
   });
 
@@ -86,6 +107,7 @@ describe('startRun', () => {
       version: expect.stringMatching(/^[0-9a-f]{12}$/),
       costPer1000: expect.any(Number),
       cases: cases.map(caseHash),
+      questions: cases.map(questionHash),
       failedCases: [expect.objectContaining({ id: bad!.id })],
       failedHashes: [caseHash(bad!)],
     });
@@ -107,8 +129,10 @@ describe('startRun', () => {
 });
 
 describe('readResult', () => {
-  const most = '{"set":"cases","settings":"s","cases":[],"ran":"r"}';
-  it.each(['', '{', 'null', '[]', '{"passed":true}', most])(
+  const most =
+    '{"set":"cases","settings":"s","cases":[],"questions":[],"ran":"r"}';
+  const noQuestions = most.replace('"questions":[]', '"status":"done"');
+  it.each(['', '{', 'null', '[]', '{"passed":true}', most, noQuestions])(
     'refuses a broken file by its name: %j',
     (text) => {
       fs.writeFileSync(folder.path('results', 'cases_s_r.json'), text);
