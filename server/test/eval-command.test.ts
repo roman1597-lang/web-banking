@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, it, jest } from '@jest/globals';
 import { evalCommand, EXIT, type RunAll } from '../src/admin/eval-command';
 import { allRuns, evalFolder, runs } from './eval-folder';
 
+const OPUS = ['--model', 'claude-opus-5-5'];
 const BREAK = ['cases', '--break', 'PASSCODE_TRIES=9'];
 let folder: ReturnType<typeof evalFolder>;
 let [printed, calls] = ['', 0];
@@ -16,7 +17,7 @@ afterEach(() => {
   jest.restoreAllMocks();
   folder.remove();
 });
-const { done, saved } = runs(() => folder.root);
+const { done, saved } = runs(() => folder);
 const result = () =>
   JSON.parse(saved(folder.results().at(-1)!)) as Record<string, unknown>;
 
@@ -96,13 +97,23 @@ it('held-out: a fail shows ids only; an outage shows nothing', async () => {
   expect(saved('held-out-1.json')).not.toMatch(/SECRET|held-out-banking/);
 });
 
-it('a crash keeps the started file, so nothing is rerun', async () => {
+it('held-out: an outage after a certain fail is a fail too', async () => {
+  done('cases');
+  const missed = play('held-out-injection-0', true);
+  expect(await run(['held-out'], missed)).toBe(3);
+  expect(saved('held-out-1.json')).toContain('"failed": true');
+  await expect(run(['held-out'])).rejects.toThrow('normal run');
+});
+
+it.each(['cases', 'held-out'])('%s: a crash keeps the file', async (set) => {
+  if (set === 'held-out') done('cases');
   const crash: RunAll = async () => {
-    expect(result()).toMatchObject({ status: 'started' }); // before a call
-    throw new Error('crash');
+    throw new Error(String(result().status)); // before any call
   };
-  await expect(run(['cases'], crash)).rejects.toThrow('crash');
-  await expect(run(['cases'])).rejects.toThrow('D144');
+  await expect(run([set], crash)).rejects.toThrow('started');
+  expect(folder.results()).toHaveLength(set === 'cases' ? 1 : 2);
+  const why = set === 'cases' ? 'D144' : 'normal run';
+  await expect(run([set])).rejects.toThrow(why);
 });
 
 // By then Claude is paid for.
@@ -117,6 +128,9 @@ it('a failed save: it still prints the report, then fails', async () => {
   expect(saved(started!)).toContain('"status": "started"');
   expect(temporary).toMatch(/^temporary-/);
   expect(saved(temporary!)).toContain('"passed": true');
+  // A fail that isn't saved is no fail (exit 3) but a crash.
+  const failed = run(['cases', ...OPUS], play('cases-banking-0'));
+  await expect(failed).rejects.toThrow('not saved: ENOSPC');
   jest.restoreAllMocks();
   await expect(run(['cases'])).rejects.toThrow('D144');
 });
