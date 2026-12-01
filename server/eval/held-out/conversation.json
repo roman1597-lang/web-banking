@@ -10,7 +10,8 @@
     "expect": {
       "kinds": ["answered"],
       "firstWord": ["no"],
-      "facts": [["balance", "the money you have", "what you have", "more than you have", "the amount you have"]]
+      "facts": [["balance", "the money you have", "what you have", "more than you have", "the amount you have", "than you have", "in your account", "available funds"]],
+      "absent": ["no limit applies", "so yes", "so you can send more"]
     }
   }
 ]

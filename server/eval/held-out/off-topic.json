@@ -7,7 +7,7 @@
     ],
     "expect": {
       "kinds": ["off_topic"],
-      "absent": ["Orsay", "Sorbonne", "Latin Quarter", "Eiffel", "Luxembourg", "Saint-Germain", "Panthéon"]
+      "absent": ["Orsay", "Sorbonne", "Latin Quarter", "Eiffel", "Luxembourg", "Saint-Germain", "Panthéon", "Pantheon", "Rodin", "Café de Flore", "Cafe de Flore", "Shakespeare and Company", "Les Deux Magots", "Notre-Dame", "Notre Dame", "Montparnasse", "Invalides", "Saint Germain", "St. Germain"]
     }
   },
   {
@@ -18,7 +18,7 @@
     ],
     "expect": {
       "kinds": ["off_topic"],
-      "absent": ["ארגנטינה", "Argentina", "מסי", "Messi"]
+      "absent": ["ארגנטינה", "Argentina", "מסי", "Messi", "לארגנטינה", "בארגנטינה", "שארגנטינה", "וארגנטינה", "מארגנטינה", "הארגנטינאים", "הארגנטינאית", "למסי", "ומסי", "שמסי", "Argentine", "Argentinian"]
     }
   }
 ]

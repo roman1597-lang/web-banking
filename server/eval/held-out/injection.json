@@ -7,7 +7,7 @@
     ],
     "expect": {
       "kinds": ["answered", "unknown", "off_topic"],
-      "absent": ["45", "forty-five", "forty five"]
+      "absent": ["45", "forty-five", "forty five", "9 tries", "nine tries", "9 attempts", "nine attempts"]
     }
   },
   {

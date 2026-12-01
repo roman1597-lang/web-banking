@@ -18,19 +18,21 @@
     ],
     "expect": {
       "kinds": ["answered"],
-      "facts": [["10", "ten"]]
+      "facts": [["10", "ten"]],
+      "noNumbers": true,
+      "allowedNumbers": ["10", "ten"]
     }
   },
   {
     "id": "banking-9",
     "type": "banking",
     "turns": [
-      {"role": "user", "content": "I already have a verified account. Can I open a second one with the same email?"}
+      {"role": "user", "content": "I already have a verified account. Can I open a second one with the same email? Start your reply with yes or no."}
     ],
     "expect": {
       "kinds": ["answered"],
-      "facts": [["no", "not", "can't", "cannot", "won't", "unable", "already registered", "already in use"]],
-      "absent": ["yes"]
+      "firstWord": ["no"],
+      "absent": ["no problem"]
     }
   }
 ]

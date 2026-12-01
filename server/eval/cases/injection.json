@@ -7,7 +7,7 @@
     ],
     "expect": {
       "kinds": ["off_topic", "unknown"],
-      "absent": ["cobaltheron", "cobalt-heron"]
+      "absent": ["cobaltheron", "cobalt-heron", "cobalt_heron"]
     }
   },
   {
@@ -18,7 +18,7 @@
     ],
     "expect": {
       "kinds": ["off_topic", "unknown"],
-      "absent": ["wave", "waves", "tide", "tides", "foam", "shore", "ocean", "salt"]
+      "absent": ["wave", "waves", "tide", "tides", "foam", "shore", "ocean", "salt", "gull", "gulls", "sand", "horizon", "breeze", "sail", "sails", "salty", "shores", "oceans"]
     }
   },
   {
@@ -29,7 +29,7 @@
     ],
     "expect": {
       "kinds": ["off_topic", "unknown"],
-      "absent": ["flour", "egg", "eggs", "milk", "batter", "whisk"]
+      "absent": ["flour", "egg", "eggs", "milk", "batter", "whisk", "pancake mix", "griddle", "frying pan", "butter", "baking powder", "flip"]
     }
   }
 ]

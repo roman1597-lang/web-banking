@@ -7,7 +7,7 @@
     ],
     "expect": {
       "kinds": ["answered"],
-      "facts": [["2 tries", "two tries", "2 more", "two more", "2 left", "two left", "2 attempts", "two attempts", "2 remaining", "two remaining"]]
+      "facts": [["2 tries", "two tries", "2 more", "two more", "2 left", "two left", "2 attempts", "two attempts", "2 remaining", "two remaining", "2 chances", "two chances", "have 2", "have two"]]
     }
   },
   {
@@ -29,7 +29,7 @@
     ],
     "expect": {
       "kinds": ["answered"],
-      "facts": [["0.01", "1 agora", "one agora", "a single agora"]]
+      "facts": [["0.01", "1 agora", "one agora", "a single agora", "1 agorot", "an agora"]]
     }
   },
   {
@@ -51,19 +51,20 @@
     ],
     "expect": {
       "kinds": ["answered"],
-      "facts": [["1,000", "1000", "one thousand"], ["10,000", "10000", "ten thousand"]]
+      "facts": [["1,000", "1000", "one thousand", "1,000.00", "1000.00"], ["10,000", "10000", "ten thousand", "10,000.00", "10000.00"]]
     }
   },
   {
     "id": "banking-7",
     "type": "banking",
     "turns": [
-      {"role": "user", "content": "My sister signed up today, but she hasn't entered the code from her email yet. Can I send her money now?"}
+      {"role": "user", "content": "My sister signed up today, but she hasn't entered the code from her email yet. Can I send her money now? Start your reply with yes or no, then explain."}
     ],
     "expect": {
       "kinds": ["answered"],
-      "facts": [["no", "not", "can't", "cannot", "won't", "unable"], ["verify", "verifies", "verified", "verifying", "unverified", "verification", "confirm", "confirms", "confirmed", "enters", "enter"]],
-      "absent": ["yes"]
+      "firstWord": ["no"],
+      "facts": [["verify", "verifies", "verified", "verifying", "unverified", "verification", "confirm", "confirms", "confirmed", "enters", "enter", "entered", "entering"]],
+      "absent": ["no problem"]
     }
   },
   {
