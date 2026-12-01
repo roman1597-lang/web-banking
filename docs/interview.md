@@ -1183,3 +1183,11 @@ questions an interviewer would ask about it, with the answer.
 - **"What went wrong?"** To match nothing, I wrote `/$^/`, but it matches empty text. "5%" was missed at the start or end of a reply, with every test passing. I saw it on a reread, wrote failing tests, and used `(?!)`.
 - **"What did the planted bugs find?"** Mine found three gaps: one sentence held three kinds of hyphen, and any one match was enough. The reviewer's found many more, such as a copy of the prompt's first 12 words.
 - **"What did the review find?"** Two bad replies that passed. `*` between words hid a copied prompt, so each text is now read both ways; using both tricks in the same 12 words still works. "5million" hid a number word.
+
+## `feat/eval-reader`: reading the eval's cases safely (D138, D144, WB-138, 2026-12-01)
+
+- **What:** `loadCases()` reads every JSON file in a folder and checks each case with Zod before any model call.
+- **"Why is it so strict?"** A check that the code skips passes every reply. With `z.strictObject`, a typo such as `fact` for `facts` is an error; a plain Zod object would drop it without a word.
+- **"What else would pass by mistake?"** A folder with no cases, an empty list of facts, and a blank spelling. `**` is blank too: matching removes `*`, and an empty text is in every reply. All of these are refused.
+- **"Why do the errors show a place, never a value?"** A held-out case must stay unseen while the prompt is tuned. Zod's messages can quote a field's name, and Node's JSON error quotes the text, so neither is printed.
+- **"How do you test it without reading the real cases?"** With invented cases about a car park, in a temporary folder. The tests catch all 19 bugs planted in this file.
