@@ -84,6 +84,17 @@ describe('runCase', () => {
     expect(result).toEqual({ ...once, outcome });
   });
 
+  it.each([
+    ['a wrong answer', no],
+    ['cut_off', new LlmCutOffError('Claude: cut off at max_tokens')],
+    ['bad_reply', new LlmBadReplyError('Claude: SyntaxError')],
+  ])('%s after an API error is not rerun either', async (_name, step) => {
+    const { asked, result } = await run(down, step, yes);
+    expect(asked).toHaveLength(2);
+    expect(result).not.toMatchObject({ reply: yes });
+    expect(result.apiErrors).toBe(1);
+  });
+
   // A rerun after our own bug could replace a reply that failed.
   it('any other error is never rerun, and gives no result', async () => {
     const { asked, result } = await run(new TypeError('a bug'), yes);
