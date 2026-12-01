@@ -1240,6 +1240,6 @@ questions an interviewer would ask about it, with the answer.
 - **What:** `planEval()` turns the command's words into the set of cases, the model and the prompt. `checkSizes()` stops a run if a file of cases is missing or too short.
 - **"How do you know the eval can fail?"** With planted breaks: `--break rules` removes the rules, and `--break LOGIN_FAILURES_PER_EMAIL=8` changes one limit. A break that leaves the prompt as it is gets refused: it would prove nothing. For example, the rules use `PASSCODE_LIFETIME_MINUTES`, so a change to `PASSCODE_LIFETIME_MS` does nothing.
 - **"Why is there no break for the held-out cases?"** They are scored, never used to try things (D138).
-- **"What makes two runs the same?"** The set, model, prompt version, effort and token cap. They name the result file, so a change to any of them makes a new run, and an unchanged run can be refused (D144).
+- **"What makes two runs the same?"** The model, prompt version, effort and token cap, called its settings. Change any of them and it's a new run; with the same ones, `eval-results.ts` decides if it may start (D144).
 - **"Why check how many cases there are?"** A missing file would only make the eval easier. A failed held-out case moves to the tuning cases and a new one replaces it, so only the tuning cases can grow.
 - **"What went wrong?"** My planted-bug script reported 26 of 26 caught while one test already failed, so every bug looked caught. It now needs a passing start. It really was 25; the other changes nothing today.

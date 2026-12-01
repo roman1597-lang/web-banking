@@ -21,11 +21,13 @@ export interface Plan {
   version: string;
   /** The planted break (D138); absent = the real prompt. */
   planted?: string;
-  /** The result file's name: the set, model, prompt, effort and token cap.
-   * Change any of them and it's a new run, never a rerun (D144). */
+  /** The set and the settings, for the report and Langfuse. */
   id: string;
-  /** The same for the tuning cases, which must pass before held-out. */
-  tuningId: string;
+  /** The model, prompt version, effort and token cap. Runs with the same
+   * ones are reruns (D144); eval-results.ts decides which may start. */
+  settings: string;
+  /** The same with the real prompt: a break needs its normal run first. */
+  normal: string;
 }
 
 const USAGE =
@@ -74,15 +76,16 @@ export function planEval(args: string[]): Plan {
   if (planted !== undefined && set !== 'cases') throw new Error(USAGE);
   const rules = planted === undefined ? chatRules() : breakRules(planted);
   const version = promptVersion(rules);
-  const same = `${model}_${version}_${EFFORT}-${MAX_TOKENS}`;
+  const settingsFor = (v: string) => `${model}_${v}_${EFFORT}-${MAX_TOKENS}`;
   return {
     set,
     model: model as EvalModel, // checked above
     rules,
     version,
     ...(planted === undefined ? {} : { planted }),
-    id: `${set}_${same}`,
-    tuningId: `cases_${same}`,
+    id: `${set}_${settingsFor(version)}`,
+    settings: settingsFor(version),
+    normal: settingsFor(promptVersion(chatRules())),
   };
 }
 
