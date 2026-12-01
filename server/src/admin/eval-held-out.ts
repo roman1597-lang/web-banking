@@ -48,13 +48,15 @@ function checkReplaced(
 }
 
 /** Throws if a question isn't new to tuning, or is there twice. `seen` =
- * the question hashes of every tuning run. */
+ * the question hashes of every saved tuning run; an undecided run isn't
+ * saved. */
 function checkUnseen(cases: EvalCase[], seen: Set<string>): void {
   const questions = cases.map(questionHash);
   if (questions.some((q) => seen.has(q))) {
     throw new Error(
-      'Held-out has a question that tuning has seen: replace it there. ' +
-        'Taking it out of cases/ is not enough',
+      'Held-out has a question that tuning has seen: replace it there, or ' +
+        'ask the developer if its case must stay. Taking it out of cases/ ' +
+        'is not enough',
     );
   }
   if (new Set(questions).size !== questions.length) {

@@ -6,6 +6,7 @@ import { afterEach, beforeEach, expect, it } from '@jest/globals';
 import { evalFolder, runs } from './eval-folder';
 
 const SONNET = ['--model', 'claude-sonnet-5-5'];
+const OPUS = ['--model', 'claude-opus-5-5'];
 let folder: ReturnType<typeof evalFolder>;
 beforeEach(() => {
   folder = evalFolder();
@@ -65,6 +66,18 @@ it.each<[string, () => void]>([
   const before = folder.results();
   expect(() => open('held-out')).toThrow('tuning has seen');
   expect(folder.results()).toEqual(before);
+});
+
+// Whichever file is first or last: each one counts.
+it.each([SONNET, OPUS, []])('no question from one run of several: %j', (...model) => {
+  done('cases', SONNET);
+  done('cases', OPUS);
+  done('cases');
+  folder.add('cases', 'seen');
+  done('cases', model);
+  folder.edit('cases', 'banking', (all) => all.pop());
+  folder.swap('held-out-banking-0', 'seen');
+  expect(() => open('held-out')).toThrow('tuning has seen');
 });
 
 it('no question that cases/ has now, in a case of another type', () => {

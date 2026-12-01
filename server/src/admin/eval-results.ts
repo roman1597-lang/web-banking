@@ -49,9 +49,9 @@ export function openRun(root: string, plan: Plan): OpenRun {
   if (plan.set === 'held-out') {
     const read = (name: string) =>
       names.includes(name) ? readResult(dir, name) : undefined;
-    // Every tuning run, of any settings and with any result, since cases/
-    // may no longer have a question that one of them had. A break only
-    // runs what a normal run has run.
+    // Every saved tuning run, of any settings, whether it passed, failed or
+    // crashed (an undecided one isn't saved), since cases/ may no longer
+    // have its questions. A break only runs what a normal run has run.
     const tuningRuns = names.filter((name) => name.startsWith('cases_'));
     const seen = new Set(
       tuningRuns.flatMap((name) => readResult(dir, name).questions),

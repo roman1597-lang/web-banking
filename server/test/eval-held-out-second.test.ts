@@ -62,6 +62,17 @@ it('two failed cases of two types both move and are replaced', () => {
   expect(() => open('held-out', ...SONNET)).not.toThrow();
 });
 
+it('two failed cases of one type both move and are replaced', () => {
+  done('cases');
+  done('held-out', [], BAD, 'held-out-banking-0');
+  for (const [id, added] of [[BAD, 'new-1'], ['held-out-banking-0', 'new-2']]) {
+    folder.move(id!);
+    folder.add('held-out', added!);
+  }
+  done('cases', SONNET);
+  expect(() => open('held-out', ...SONNET)).not.toThrow();
+});
+
 it('a failed case that is only copied must go', () => {
   firstFails();
   folder.move(BAD);
