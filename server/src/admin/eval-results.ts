@@ -27,12 +27,14 @@ export function openRun(root: string, plan: Plan): OpenRun {
 
   const tuning = load('cases');
   const ran = ranHash(tuning);
-  // Every run of the real prompt with these settings, on any cases. One
-  // that failed, crashed or still runs counts for good: changed cases, or
-  // a changed cap or mark, must not hide it.
+  // Every run of the real prompt with these settings, on any cases, the
+  // held-out ones too. One that failed, crashed or still runs counts for
+  // good: changed cases, or a changed cap or mark, must not hide it.
   const allPassed = names
-    .filter((name) => name.startsWith(`cases_${plan.normal}_`))
-    .every((name) => readResult(dir, name).passed === true);
+    .filter((name) => /^(cases_|held-out-)/.test(name))
+    .map((name) => readResult(dir, name))
+    .filter((result) => result.settings === plan.normal)
+    .every((result) => result.passed === true);
   if (plan.set === 'held-out' || plan.planted !== undefined) {
     // The last pass must be on what would run now (see ranHash).
     const now = fileName({ settings: plan.normal }, ran);
