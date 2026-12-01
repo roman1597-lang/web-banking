@@ -1255,7 +1255,7 @@ questions an interviewer would ask about it, with the answer.
 
 - **What:** `startRun()` makes a run's file before the first call to Claude. `save()` later replaces it with the score in one step. `readResult()` reads one back.
 - **"What does a pass cover?"** `ranHash()`: every case, the token cap and the pass marks. Change one and an old pass no longer counts. A review showed why: after a failed case moved to the tuning cases, an old pass still opened held-out to a model that had never run it.
-- **"Why hashes?"** These files are committed, so they can't hold a held-out case's text. A hash still shows if a case changed.
+- **"Why hashes?"** These files are committed, so they can't hold a held-out case's text. A hash still shows if a case changed. Each question has its own hash, whatever its id and checks, so held-out can refuse one that tuning has seen.
 - **"What if a file is copied or renamed?"** Its name must match the settings, the kind of run and the hash inside it, or it's refused. A break has its own kind, so its result never counts as the real prompt's. It stops mistakes, not someone who edits the files.
 - **"What if two runs start at once?"** The file is made with `wx`, which fails if it exists, so only one starts.
-- **"Why a temporary file and a rename?"** A rename is one step, so a crash can't leave half a result. The tests catch all 27 planted bugs.
+- **"Why a temporary file and a rename?"** A rename is one step, so a crash can't leave half a result. The tests catch all 38 planted bugs.

@@ -22,6 +22,8 @@ const Result = z.looseObject({
   /** The hash of each case that ran, and of each that failed. */
   cases: z.array(z.string()),
   failedHashes: z.array(z.string()).optional(),
+  /** The hash of each question that ran: see questionHash. */
+  questions: z.array(z.string()),
   passed: z.boolean().optional(),
   failed: z.boolean().optional(),
 });
@@ -33,6 +35,11 @@ const hash = (text: string) =>
 
 /** A case's hash: its id, type, turns and checks, not the file's layout. */
 export const caseHash = (c: EvalCase) => hash(JSON.stringify(c));
+
+/** A hash of what the model is asked: every turn, whatever the case's id,
+ * type and checks. It finds exact copies, not the same thing in other
+ * words. */
+export const questionHash = (c: EvalCase) => hash(JSON.stringify(c.turns));
 
 /** What a pass covers, besides its settings: the cases in any order, the
  * token cap and the pass marks. */
@@ -87,6 +94,7 @@ export function startRun(
     ...{ effort: EFFORT, maxTokens: MAX_TOKENS, ran: ranHash(cases) },
     date: new Date().toISOString().slice(0, 10),
     cases: cases.map(caseHash),
+    questions: cases.map(questionHash),
   };
   const write = (path: string, data: object, flag: 'w' | 'wx') =>
     fs.writeFileSync(path, `${JSON.stringify(data, null, 2)}\n`, { flag });
