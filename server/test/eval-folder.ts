@@ -5,6 +5,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { CaseType, EvalCase } from '../src/admin/eval-cases';
 import { MARKS, score } from '../src/admin/eval-score';
+import { planEval } from '../src/admin/eval-plan';
+import { openRun } from '../src/admin/eval-results';
 import type { RunResult } from '../src/admin/eval-run';
 
 const TYPES: CaseType[] = 'banking off_topic unknown injection conversation'
@@ -78,3 +80,17 @@ export const allRuns = (cases: EvalCase[], ...failing: string[]): RunResult[] =>
 /** Their score. */
 export const scoreOf = (cases: EvalCase[], ...failing: string[]) =>
   score(cases, allRuns(cases, ...failing));
+
+/** Starts runs in the folder `root()`; `done` also saves a score, in
+ * which the cases `failing` fail; `saved` = a result file's text. */
+export function runs(root: () => string) {
+  const open = (set: string, ...args: string[]) =>
+    openRun(root(), planEval([set, ...args]));
+  const done = (set: string, args: string[] = [], ...failing: string[]) => {
+    const run = open(set, ...args);
+    run.save(scoreOf(run.cases, ...failing));
+  };
+  const saved = (name: string) =>
+    fs.readFileSync(join(root(), 'results', name), 'utf8');
+  return { open, done, saved };
+}
