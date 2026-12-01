@@ -1276,4 +1276,4 @@ questions an interviewer would ask about it, with the answer.
 - **"How do you know a failed case really moved?"** By its hash, with no case text: it must be in the tuning cases unchanged, and gone from held-out. Every other case must stay, so a hard one that passed can't be swapped out.
 - **"Why must the type match?"** It sets the pass mark. A forged claim needs 20 of 20, so it can't be replaced by a conversation that needs 2 of 3.
 - **"When does it read the held-out cases?"** Only after every check that doesn't need them. In the tests they hold broken JSON, so reading them too early gives a different error.
-- **"What can't it catch?"** The same question in other words, or one that no saved result shows. The tests catch all 32 planted bugs.
+- **"What can't it catch?"** The same question in other words, or one that no saved result shows. The tests catch all 31 planted bugs.
