@@ -9,6 +9,7 @@ import { createServer } from 'node:http';
 import { createApp } from './app';
 import { systemClock } from './clock';
 import { loadSettings } from './config';
+import { traceEnvironment } from './config-chat';
 import { createEtherealMailer } from './mailer-ethereal';
 import { createResendMailer } from './mailer-resend';
 import { seedUsers } from './seed';
@@ -33,9 +34,7 @@ async function main(): Promise<void> {
   // name is logged: its message could hold a setting.
   try {
     if (settings.tracing) {
-      // The Docker image sets NODE_ENV=production.
-      const live = process.env.NODE_ENV === 'production';
-      const environment = live ? 'production' : 'development';
+      const environment = traceEnvironment(process.env);
       startTracing({ ...settings.tracing, environment });
     }
   } catch (err) {

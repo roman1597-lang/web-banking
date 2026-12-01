@@ -43,6 +43,14 @@ function tracingProblem(
   return undefined;
 }
 
+/** What traces say about where they come from (D153). The Docker image sets
+ * NODE_ENV=production; a laptop doesn't. */
+export function traceEnvironment(
+  env: NodeJS.ProcessEnv,
+): 'production' | 'development' {
+  return env.NODE_ENV === 'production' ? 'production' : 'development';
+}
+
 /** Reads the chat and tracing settings; never throws. */
 export function loadChat(env: NodeJS.ProcessEnv): ChatSettings {
   const off: string[] = [];

@@ -198,7 +198,7 @@ components:
         threadId:
           type: string
           format: uuid
-          description: Made by the server, before a new chat's first question is answered; a chat started after the last one expired gets a new one. It is also the Langfuse session of the chat's traces (D153). Phase 9's graph continues under it
+          description: Made by the server, normally before a new chat's first question is answered (when the answer is saved, if cleanup removes the old chat during the call); a chat started after the last one expired gets a new one. Normally also the Langfuse session of the chat's traces (D153). Phase 9's graph continues under it
         owner:
           type: string
           description: '`account:<email>`, or `visitor:<SHA-256 of the chat_visitor cookie>`, never the cookie'

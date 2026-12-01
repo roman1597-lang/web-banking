@@ -1125,11 +1125,12 @@ questions an interviewer would ask about it, with the answer.
 
 ## `feat/trace-sessions`: a chat's traces grouped as one session (D153, WB-138, 2026-12-01)
 
-- **What:** each trace now has its chat's thread id as its Langfuse session, an environment (`production` or `development`) and a clearer name, `answer-question`. A whole chat can be replayed in order.
+- **What:** each trace now has its chat's thread id as its Langfuse session, an environment (`production` or `development`) and a clearer name, `answer-question`. A chat's saved answers can be replayed in order, apart from the cases in the last answer below.
 - **"Where did this come from?"** Langfuse suggested its AI skill. Tracing existed already, so I used the skill's checklist and Langfuse's current best practices to review it. Nothing was installed.
 - **"Why not install the skill?"** It runs a tool that `npx` downloads, and it allows reads of Langfuse's data without asking. Once the eval's results are there, that could show held-out cases to the session that tunes the prompt.
 - **"Why not the documented `propagateAttributes`?"** An offline run showed that it lost the session id with no error. It needs OpenTelemetry's global context manager, which our private setup doesn't have. Setting `session.id` on the span works.
-- **"Does Claude get the thread id?"** No. It is a separate argument, not part of the request. A test checks the body and headers the adapter sends.
+- **"Does Claude get the thread id?"** No. It is a separate argument, and `traceLlm` doesn't pass it on, so the adapter never gets it. A test also checks the URL, body and headers of a call to Claude.
 - **"When is the id made?"** Before a new chat's first model call, so its first trace has it too. If cleanup removes an old chat during the call, the new one gets another id. A test removes the chat during the call.
 - **"What does Langfuse learn?"** That these masked messages belong to one chat. The id is random, with no email or account in it, but our database links it to its owner.
-- **"What can still go wrong?"** If two first messages arrive at once, each has its own id and only one is saved, so one trace is in another session. If cleanup removes a chat during the call, that answer's trace stays in the old session. No real trace has been checked in Langfuse yet: that waits for the prompt.
+- **"What can still go wrong?"** If the first message fails, nothing is saved, so the retry starts another session. If two first messages arrive at once, each has its own id and only one is saved, so one trace is in another session. If cleanup removes a chat during the call, that answer's trace stays in the old session. No real trace has been checked in Langfuse yet: that waits for the prompt.
+- **"What did the review find?"** No bug in the code, but four planted bugs that my 13 missed: an id that changes after the second message, one made from the owner's email, a failed call with no session, and swapped environments. Each now has a test.

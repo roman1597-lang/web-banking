@@ -4,7 +4,8 @@
 import { afterEach, describe, expect, it } from '@jest/globals';
 import { setLangfuseTracerProvider } from '@langfuse/tracing';
 import { InMemorySpanExporter } from '@opentelemetry/sdk-trace-base';
-import type { Llm } from '../src/llm';
+import { traceEnvironment } from '../src/config-chat';
+import { type Llm, LlmUnavailableError } from '../src/llm';
 import { createClaudeLlm } from '../src/llm-claude';
 import { startTracing, traceLlm } from '../src/tracing';
 import { chatApp, demoLogin, FakeLlm, postChat } from './chat-helpers';
@@ -56,6 +57,9 @@ describe('a trace', () => {
     expect(spans.map((s) => s.attributes['langfuse.environment'])).toEqual(
       Array(2).fill('production'),
     );
+    expect(spans.map((s) => s.attributes['langfuse.trace.name'])).toEqual(
+      Array(2).fill('answer-question'),
+    );
     expect(spans[0]!.attributes['session.id']).toBe('thread-1');
     expect(spans[1]!.attributes).not.toHaveProperty('session.id');
   });
@@ -70,17 +74,35 @@ describe('a trace', () => {
     expect(attributes['langfuse.environment']).toBe('development');
   });
 
-  it('passes the thread id on; Claude never gets it', async () => {
+  it('of a failed call has its chat too', async () => {
+    const exporter = new InMemorySpanExporter();
+    const processor = startTracing(settings, exporter);
+    const error = new LlmUnavailableError('Claude: RateLimitError 429');
+    const llm = traceLlm(new FakeLlm([error]), 'claude-test');
+    await expect(llm.answer(request, 'thread-1')).rejects.toBe(error);
+    await processor.forceFlush();
+    const { attributes } = exporter.getFinishedSpans()[0]!;
+    expect(attributes['session.id']).toBe('thread-1');
+  });
+
+  it("is the live server's only under NODE_ENV=production", () => {
+    expect(traceEnvironment({ NODE_ENV: 'production' })).toBe('production');
+    expect(traceEnvironment({ NODE_ENV: 'test' })).toBe('development');
+    expect(traceEnvironment({})).toBe('development');
+  });
+
+  it('keeps the thread id; neither the adapter nor Claude gets it', async () => {
     const { llm, ids } = noting();
     await traceLlm(llm, 'claude-test').answer(request, 'thread-1');
-    expect(ids).toEqual(['thread-1']);
+    expect(ids).toEqual([undefined]);
     const good = JSON.stringify({ kind: 'answered', answer: 'Hi.' });
     const fake = fakeClaude(claudeMessage(good));
     const key = ['sk', 'ant', 'test-only'].join('-');
     const claude = createClaudeLlm(key, { fetch: fake.fetch })!;
     await claude.answer(request, 'thread-1');
-    const { body, headers } = fake.calls[0]!;
-    expect(JSON.stringify([body, [...headers]])).not.toContain('thread-1');
+    const { url, body, headers } = fake.calls[0]!;
+    const sent = JSON.stringify([url, body, [...headers]]);
+    expect(sent).not.toContain('thread-1');
   });
 });
 
@@ -93,12 +115,26 @@ describe("a chat's thread id", () => {
     const owner = `account:${email}`;
     const saved = (await store.getChat(owner, clock.now()))?.threadId;
     expect(saved).toBeTruthy();
+    // Q3 too: Q2 is asked before its own save could change the id.
     await postChat(app, cookie, 'Q2');
+    await postChat(app, cookie, 'Q3');
     const other = await demoLogin(app);
     await postChat(app, other.cookie, 'Q1');
-    expect(ids.slice(0, 2)).toEqual([saved, saved]);
-    expect(ids[2]).toBeTruthy();
-    expect(ids[2]).not.toBe(saved);
+    expect(ids.slice(0, 3)).toEqual([saved, saved, saved]);
+    expect(ids[3]).toBeTruthy();
+    expect(ids[3]).not.toBe(saved);
+  });
+
+  it("is new in the same owner's next chat: never made from the owner", async () => {
+    const { connection } = await fileStore();
+    const { llm, ids } = noting();
+    const { app } = await chatApp(llm);
+    const { cookie } = await demoLogin(app);
+    await postChat(app, cookie, 'Q1');
+    await connection.collection('chats').deleteMany({});
+    await postChat(app, cookie, 'Q1 again');
+    expect(ids.every(Boolean)).toBe(true);
+    expect(new Set(ids).size).toBe(2);
   });
 
   it('is never reused when its chat is gone before the answer', async () => {

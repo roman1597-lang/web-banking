@@ -64,6 +64,9 @@ export function startTracing(
   return processor;
 }
 
+// Langfuse's filters and dashboards use this name: keep it.
+const NAME = 'answer-question';
+
 /** What failed, in words safe to send: only the port's own two errors have
  * a message that never holds chat text. */
 function safeReason(err: unknown): string {
@@ -79,8 +82,7 @@ export function traceLlm(llm: Llm, model: string): Llm {
   return {
     async answer(request, threadId) {
       const generation = startObservation(
-        // Langfuse's filters and dashboards use this name: keep it.
-        'answer-question',
+        NAME,
         {
           model,
           // Arrays and objects, never plain text: maskJson hides all of a
@@ -95,12 +97,15 @@ export function traceLlm(llm: Llm, model: string): Llm {
       // A chat's traces are one Langfuse session (D153). Not the documented
       // propagateAttributes: it needs OpenTelemetry's global context
       // manager, which we don't set up, and loses the id without an error.
+      // Set before the call, so a failed call's trace has it too.
+      const { TRACE_NAME, TRACE_SESSION_ID } = LangfuseOtelSpanAttributes;
+      generation.otelSpan.setAttribute(TRACE_NAME, NAME);
       if (threadId) {
-        const { TRACE_SESSION_ID } = LangfuseOtelSpanAttributes;
         generation.otelSpan.setAttribute(TRACE_SESSION_ID, threadId);
       }
       try {
-        const reply = await llm.answer(request, threadId);
+        // Without the thread id: only the trace needs it.
+        const reply = await llm.answer(request);
         const { kind, answer, usage, refused } = reply;
         generation.update({
           // A refusal is a success to the API: only this shows it (D147).
