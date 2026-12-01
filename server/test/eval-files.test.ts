@@ -100,6 +100,9 @@ describe('startRun', () => {
     const saved = readResult(dir, 'held-out-1.json');
     expect(saved).toMatchObject({ failedCases: 1 });
     expect(saved.failedHashes).toEqual([caseHash(held[0]!)]);
+    // It's no tuning result either.
+    fs.writeFileSync(folder.path('results', name()), text);
+    expect(read).toThrow('not a result file');
   });
 });
 
