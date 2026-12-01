@@ -244,11 +244,12 @@ with an AI tool, a file in this repo or a `VITE_` variable.
    answers 400 and chat answers 503.
 4. **Key:** `platform.claude.com/settings/keys`, Create key. If it first
    offers other ways to connect, pick Continue with an API key. Linked
-   account: your own name. Scope: that workspace, never Organization (the
+   account: your own name (enough for a one-person project; Anthropic
+   suggests a service account for servers). Scope: that workspace, never Organization (the
    app doesn't send the header such a key needs). Expires: a custom date
    you will remember; it can't be changed later, and an expired key makes
-   chat answer 503. Anthropic emails you before it expires. The key is
-   shown once: save it in `~/.config/web-banking/` (mode 600). Its
+   chat answer 503. If it lasts at least 3 days, Anthropic emails you
+   before it expires. The key is shown once: save it in `~/.config/web-banking/` (mode 600). Its
    name here is `CHAT_ANTHROPIC_API_KEY`. Never export
    `ANTHROPIC_API_KEY`: Claude Code would pick it up.
 5. **Langfuse:** an account and a project on the EU region,
@@ -270,6 +271,7 @@ with an AI tool, a file in this repo or a `VITE_` variable.
    `CHAT_ANTHROPIC_API_KEY`, `LANGFUSE_PUBLIC_KEY` and
    `LANGFUSE_SECRET_KEY` by hand (never through the plugin), then Save and
    deploy. Leave `LANGFUSE_BASE_URL` out for the EU region. Never add them
-   to the static site. The API's log then shows the same lines as in
-   item 6. Once the prompt's PR is live, send one real chat message on the
+   to the static site. Before the prompt's PR, the API's log shows
+   item 6's lines; after it, no "Chat is off" line means the key looks
+   right, not that it works. Once that PR is live, send one real chat message on the
    site: a missing key stops no deploy (D143).
