@@ -6,7 +6,9 @@ import Anthropic from '@anthropic-ai/sdk';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { z } from 'zod';
 import {
+  LlmBadReplyError,
   LlmCutOffError,
+  LlmTimeoutError,
   LlmUnavailableError,
   REPLY_KINDS,
   type Llm,
@@ -67,15 +69,28 @@ function read(message: Anthropic.Message): LlmReply {
   if (message.stop_reason === 'max_tokens') {
     throw new LlmCutOffError('Claude: cut off at max_tokens');
   }
-  if (message.stop_reason !== 'end_turn') {
-    throw new LlmUnavailableError(
-      `Claude: stop_reason ${message.stop_reason}`,
-    );
-  }
   // By type, never `content[0]`: a thinking block can come first. With no
   // text block, JSON.parse('') throws like any other bad JSON.
   const block = message.content.find((b) => b.type === 'text');
-  return { ...Reply.parse(JSON.parse(block?.text ?? '')), usage };
+  // Fields the API always sends. Without them the API's response is broken,
+  // which says nothing about the model's reply. (The SDK doesn't check.)
+  if (
+    !message.stop_reason ||
+    (block && typeof block.text !== 'string') ||
+    !Object.values(usage).every(Number.isInteger)
+  ) {
+    throw new LlmUnavailableError('Claude: broken response');
+  }
+  if (message.stop_reason !== 'end_turn') {
+    throw new LlmBadReplyError(`Claude: stop_reason ${message.stop_reason}`);
+  }
+  try {
+    return { ...Reply.parse(JSON.parse(block?.text ?? '')), usage };
+  } catch (err) {
+    // Bad JSON is a SyntaxError and a wrong shape a ZodError. Caught here,
+    // so a broken API response can't count as the model's bad reply.
+    throw new LlmBadReplyError(reason(err));
+  }
 }
 
 /** The Claude adapter, or undefined when there is no key: chat is off and
@@ -121,15 +136,15 @@ export function createClaudeLlm(
         );
         return read(message);
       } catch (err) {
-        // read()'s own two errors are already the right kind.
+        // read()'s own errors are already the right kind.
         if (err instanceof LlmCutOffError) throw err;
         if (err instanceof LlmUnavailableError) throw err;
         // The SDK calls this a "user abort", but only our budget aborts.
         if (signal.aborted) {
-          throw new LlmUnavailableError('Claude: time budget used up');
+          throw new LlmTimeoutError('Claude: time budget used up');
         }
-        // Everything else, not only APIError: bad JSON is a SyntaxError
-        // and a wrong shape a ZodError.
+        // Everything else, not only APIError: a broken API response can
+        // throw another kind.
         throw new LlmUnavailableError(reason(err));
       }
     },

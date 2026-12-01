@@ -1192,3 +1192,10 @@ questions an interviewer would ask about it, with the answer.
 - **"Why do the errors show a place, never a value?"** A held-out case must stay unseen while the prompt is tuned. Zod's messages can quote a field's name, and Node's JSON error quotes the text, so neither is printed.
 - **"How do you test it without reading the real cases?"** With invented cases about a car park, in a temporary folder. Then I loaded the real tuning cases and printed only a count: my new file-name rule refused `off-topic.json`, because its type is `off_topic`. The invented files had copied my mistake.
 - **"What did the review find?"** `JSON.parse` keeps only the last of two equal keys, so a check could vanish; the reader now counts the keys. A banking case in the injection file would have needed only 2 of 3 runs, not 20 of 20. The tests catch all 42 planted bugs.
+
+## `feat/bad-reply`: a bad reply and a timeout, told apart from an outage (D138, D156, WB-138, 2026-12-01)
+
+- **What:** bad JSON, a wrong shape or an unexpected `stop_reason` from Claude now throws `LlmBadReplyError`. A used-up time budget throws `LlmTimeoutError`. Both are subclasses of `LlmUnavailableError`.
+- **"Why does the eval need them?"** It reruns an API error, which says nothing about the model. If it also reran bad replies, a model that often breaks the format would look fine in the eval and give users 503s, so a bad reply is a miss. A timeout is rerun but counted apart: an attack case needs 20 of 20, so as a miss, one network stall would fail a good prompt for good (D156).
+- **"What changes for users?"** Nothing. The route's `instanceof` check still matches both subclasses, so it answers 503. They keep their parent's name, so the logs and traces do too.
+- **"How do you know whose fault it is?"** A bad reply needs a whole response: an unexpected `stop_reason`, or text that can't be parsed as asked. If `stop_reason`, a text block's text or the token counts are missing, the API's response is broken, so that's an API error. The reviews found those three. If our time runs out while the SDK waits after an overload, it counts as a timeout. The tests catch all 15 planted bugs.

@@ -51,3 +51,12 @@ export class LlmCutOffError extends Error {
 export class LlmUnavailableError extends Error {
   override name = 'LlmUnavailableError';
 }
+
+/** The model replied, but not as asked: bad JSON, a wrong shape or an
+ * unexpected end. To users and in the logs it is the error above, name
+ * included; the eval counts it as a miss and reruns only the others. */
+export class LlmBadReplyError extends LlmUnavailableError {}
+
+/** Our time budget for one answer ran out. Also the error above to
+ * everyone but the eval, which reruns it and counts it apart (D156). */
+export class LlmTimeoutError extends LlmUnavailableError {}
