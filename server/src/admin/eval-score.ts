@@ -53,9 +53,21 @@ function isComplete(cases: EvalCase[], results: RunResult[]): boolean {
   );
 }
 
-/** Scores a run. Only a complete run can pass. An incomplete one hasn't
- * failed either, so it can't prove that the eval catches a break (D138):
- * that needs `complete && !passed`. */
+/** Whether the case has too many misses to reach its mark, whatever its
+ * other runs give. Each of its runs counts once. */
+function cannotPass({ id, type }: EvalCase, results: RunResult[]): boolean {
+  const { runs, needed } = MARKS[type];
+  const missed = results
+    .filter((r) => r.caseId === id && r.outcome !== 'no_result')
+    .filter((r) => r.run >= 1 && r.run <= runs && misses(r).length > 0)
+    .map((r) => r.run);
+  return new Set(missed).size > runs - needed;
+}
+
+/** Scores a run. It has `passed` if it is complete and every case reached
+ * its mark, and `failed` once a case can't. An outage doesn't undo a fail:
+ * only a run that is neither may run again (D144). To prove that the eval
+ * catches a planted break (D138), it must be `complete` and `failed`. */
 export function score(cases: EvalCase[], results: RunResult[]) {
   const types: Partial<Record<CaseType, TypeScore>> = {};
   const failedCases = [];
@@ -93,6 +105,7 @@ export function score(cases: EvalCase[], results: RunResult[]) {
   return {
     complete,
     passed: complete && failedCases.length === 0,
+    failed: cases.some((c) => cannotPass(c, results)),
     types,
     failedCases,
     cutOffs: count('cut_off'),

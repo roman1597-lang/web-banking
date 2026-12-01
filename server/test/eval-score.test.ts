@@ -121,7 +121,11 @@ describe('score', () => {
     ['the same miss twice', false, one,
       [result('park-1', 1, 'facts'), result('park-1', 1, 'facts')]],
     ['misses outside its runs', false, one,
-      [0, 4, 5].map((run) => result('park-1', run, 'facts'))],
+      [-1, 0, 4, 5].map((run) => result('park-1', run, 'facts'))],
+    ['one miss in each of two cases', false, three,
+      [result('park-1', 1, 'facts'), result('b', 2, 'facts')]],
+    ['two misses in one case of three', true, three,
+      [result('b', 1, 'facts'), result('b', 2, 'facts')]],
     ['no results', false, one, []],
   ])('%s: failed = %s, though not complete', (_name, failed, cases, runs) => {
     const undecided = { complete: false, passed: false };
