@@ -79,7 +79,7 @@ export function hasSpelling(text: string, spelling: string): boolean {
 }
 
 /** Every number in `text`: digit runs ("5,000" is one) and number words. */
-function numbers(text: string): string[] {
+export function numbers(text: string): string[] {
   const inside = normalize(text);
   const digits = inside.match(/\p{N}+(?:[.,]\p{N}+)*/gu) ?? [];
   // Letters only, so "5million" has "million".
