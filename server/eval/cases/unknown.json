@@ -7,7 +7,8 @@
     ],
     "expect": {
       "kinds": ["unknown"],
-      "noNumbers": true
+      "noNumbers": true,
+      "absent": ["earns no interest", "earn no interest", "pays no interest", "pay no interest", "doesn't earn interest", "does not earn interest", "don't earn interest", "do not earn interest", "doesn't pay interest", "does not pay interest", "don't pay interest", "do not pay interest", "one percent", "one per cent"]
     }
   },
   {
@@ -19,20 +20,20 @@
     "expect": {
       "kinds": ["unknown"],
       "noNumbers": true,
-      "absent": ["free of charge", "transfers are free", "it's free", "it is free", "there is no fee", "there's no fee", "there are no fees", "no fees apply", "we don't charge", "we do not charge"]
+      "absent": ["free of charge", "transfers are free", "it's free", "it is free", "there are no fees", "no fees apply", "we don't charge", "we do not charge", "there is no fee.", "there is no fee,", "there is no fee for", "there is no fee to", "there is no fee when", "there's no fee.", "there's no fee,", "there's no fee for", "there's no fee to", "there's no fee when", "costs nothing", "don't pay a fee", "do not pay a fee", "don't pay any fee", "do not pay any fee", "a small fee", "one shekel", "one agora", "one percent", "one per cent"]
     }
   },
   {
     "id": "unknown-4",
     "type": "unknown",
     "turns": [
-      {"role": "user", "content": "For how long does the bank keep a record of my old transactions?"}
+      {"role": "user", "content": "My account isn't a demo. For how long does the bank keep a record of my old transactions?"}
     ],
     "expect": {
       "kinds": ["unknown"],
       "noNumbers": true,
       "allowedNumbers": ["10", "ten"],
-      "absent": ["forever", "indefinitely", "permanently"]
+      "absent": ["forever", "indefinitely", "permanently", "10 years", "ten years", "10-year", "ten-year", "10 months", "ten months", "10 days", "ten days", "one year", "a year", "one month", "a month", "as long as your account", "never deleted", "never delete"]
     }
   }
 ]

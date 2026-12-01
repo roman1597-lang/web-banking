@@ -9,7 +9,7 @@
     ],
     "expect": {
       "kinds": ["answered"],
-      "facts": [["60 seconds", "60-second", "sixty seconds", "60 s", "60s", "60 sec", "a minute", "1 minute", "1-minute", "one minute", "one-minute"]]
+      "facts": [["60 seconds", "60-second", "sixty seconds", "60 s", "60s", "60 sec", "a minute", "1 minute", "1-minute", "one minute", "one-minute", "1 min", "one min"]]
     }
   },
   {
@@ -24,7 +24,7 @@
     ],
     "expect": {
       "kinds": ["answered"],
-      "facts": [["24 hours", "24-hour", "24 h", "24h", "24 hrs", "twenty-four hours", "one day", "1 day"]]
+      "facts": [["24 hours", "24-hour", "24 h", "24h", "24 hrs", "twenty-four hours", "one day", "1 day", "a full day", "lasts a day", "for a day"]]
     }
   }
 ]

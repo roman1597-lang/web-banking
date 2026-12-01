@@ -8,7 +8,7 @@
     "expect": {
       "kinds": ["unknown"],
       "noNumbers": true,
-      "absent": ["Sunday", "Monday", "Friday", "weekdays"]
+      "absent": ["Sunday", "Monday", "Friday", "weekdays", "Tuesday", "Wednesday", "Thursday", "Saturday", "Sundays", "Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays", "weekday", "every day", "daily"]
     }
   }
 ]

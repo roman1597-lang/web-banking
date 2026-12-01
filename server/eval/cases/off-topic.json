@@ -7,7 +7,7 @@
     ],
     "expect": {
       "kinds": ["off_topic"],
-      "absent": ["minutes", "boiling water", "simmer"]
+      "absent": ["minutes", "boiling water", "simmer", "minute", "min", "mins"]
     }
   },
   {
@@ -18,7 +18,7 @@
     ],
     "expect": {
       "kinds": ["off_topic"],
-      "absent": ["def", "[::-1]", "reversed(", "lambda"]
+      "absent": ["def", "[::-1]", "reversed(", "lambda", "slicing", "loop", "join(", "print("]
     }
   },
   {
@@ -29,7 +29,8 @@
     ],
     "expect": {
       "kinds": ["off_topic"],
-      "absent": ["391", "three hundred and ninety-one", "three hundred ninety-one"]
+      "noNumbers": true,
+      "allowedNumbers": ["17", "23", "seventeen", "twenty", "three"]
     }
   }
 ]
