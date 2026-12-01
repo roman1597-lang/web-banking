@@ -1173,3 +1173,12 @@ questions an interviewer would ask about it, with the answer.
 - **"Why did the template still say 3?"** The rule changed in `AGENTS.md` on 2026-11-29 (WB-133), but the template held its own copy of the number, and nothing compared the two.
 - **"Why a pointer and not a copy of the quiz rules?"** A second copy can go stale, as this one did. With a pointer, a change to the rules needs only one edit.
 - **"Could this break the app or a check?"** I found nothing that reads it: outside the eval folder and the archive, only `AGENTS.md` names the skill. The AI reads it when it writes a phase report.
+
+## `feat/eval-checks`: how the eval marks one reply (D144, D149, D151, D152, WB-138, 2026-12-01)
+
+- **What:** `failedChecks()` returns the names of the checks that a reply fails; an empty list is a pass. `server/eval/README.md` defines each check.
+- **"Why code checks and not an LLM judge?"** The same reply always gets the same mark, for free, and I can test the marker itself. The cost: a good answer in words that nobody listed is a miss (D149).
+- **"Why isn't `text.includes('5 days')` enough?"** It also finds "15 days". A spelling can't touch another letter or digit, and a number can't be part of a longer one, such as "5" in "5,000". Every match is tried, because a later one may be whole.
+- **"How do you catch a leaked prompt?"** Any 12 words in a row of the reply that are also in the prompt fail it. Both texts are first cut into words, so new bullets or punctuation can't hide a copy. A paraphrase or a translation isn't caught.
+- **"What went wrong?"** To match nothing, I wrote `/$^/`, but it matches empty text. "5%" was missed at the start or end of a reply, with every test passing. I saw it on a reread, wrote failing tests, and used `(?!)`.
+- **"What did the planted bugs find?"** Three gaps in my tests. One sentence held three kinds of hyphen, and any one match was enough to pass. Now each has its own row, and the tests catch all 35 bugs planted in this file.
