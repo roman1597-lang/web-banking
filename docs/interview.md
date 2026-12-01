@@ -1217,3 +1217,13 @@ questions an interviewer would ask about it, with the answer.
 - **"Can you repeat a run that an outage cut short?"** Only if it hasn't failed yet. The review found the gap: one miss already fails a 20-of-20 case, but an outage later made that run "incomplete", and repeating it could have hidden the miss (D144). `failed` is now true once a case can't pass anymore. Proof that the eval catches a planted break still needs a complete run that fails (D138).
 - **"Why count Claude's own refusals?"** They can pass an attack case, so without the count, you couldn't tell whether our rules or Claude's safety training stopped the attacks.
 - **"What does the cost leave out?"** Cut-offs, bad replies and reruns, whose tokens we don't get. The eval also runs some cases 20 times, so real chats can cost a different amount. With no replies, there is no cost, not $0. The tests catch all 48 planted bugs.
+
+## `feat/eval-langfuse`: the eval as a Langfuse experiment (D138, D153, WB-138, 2026-12-01)
+
+- **What:** `runExperiment()` runs each case its number of times through Langfuse's own runner: one item, its answer's trace and one pass or fail score per run. `countTraces()` asks Langfuse how many of the traces arrived.
+- **"How do you know a result links to its answer?"** I ran Langfuse's real runner with a fake model and no network. Without an OpenTelemetry context manager, each answer landed in a separate trace with no experiment id, and nothing reported an error. So the eval turns one on (the server never does) and counts the replies linked to their result. A cut-off has no reply to check; my first version compared its trace with itself, so it always matched.
+- **"Why not use Langfuse's own results?"** Its runner logs an item that fails and leaves it out. We keep our own list and score that one.
+- **"What if Claude is down?"** The first run with no result stops the rest. The eval is then incomplete, so it can't pass.
+- **"Could case text reach a log?"** If an evaluator throws, Langfuse logs the whole case, so ours is written not to throw. The case and the answer do go to Langfuse, where the texts are masked, except the expected checks.
+- **"What did the review find?"** Some scores weren't sent. If a send is already under way, Langfuse's `flush()` waits only for that one. On a slow fake network, 10 of 20 scores were missing at the end, so now a second flush sends them. The scores also took their environment from the shell, so they could say `production`.
+- **"Why dev packages?"** Only the eval uses them, so the server's image doesn't have them.
