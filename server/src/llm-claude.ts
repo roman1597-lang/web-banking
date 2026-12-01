@@ -74,7 +74,11 @@ function read(message: Anthropic.Message): LlmReply {
   const block = message.content.find((b) => b.type === 'text');
   // Fields the API always sends. Without them the API's response is broken,
   // which says nothing about the model's reply. (The SDK doesn't check.)
-  if (!message.stop_reason || (block && typeof block.text !== 'string')) {
+  if (
+    !message.stop_reason ||
+    (block && typeof block.text !== 'string') ||
+    !Object.values(usage).every(Number.isInteger)
+  ) {
     throw new LlmUnavailableError('Claude: broken response');
   }
   if (message.stop_reason !== 'end_turn') {
