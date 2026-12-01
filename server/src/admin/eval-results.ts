@@ -1,0 +1,57 @@
+// Which eval runs may start (D138, D144, D159), from the result files in
+// this folder. A result that isn't merged here yet can't be seen.
+
+import * as fs from 'node:fs';
+import { join } from 'node:path';
+import { loadCases } from './eval-cases';
+import {
+  fileName,
+  type OpenRun,
+  ranHash,
+  readResult,
+  startRun,
+} from './eval-files';
+import { checkSizes, type EvalSet, type Plan } from './eval-plan';
+
+/** Starts a run in `root` (server/eval/), or throws. It makes the run's
+ * file, so call it just before the first call to Claude. */
+export function openRun(root: string, plan: Plan): OpenRun {
+  const dir = join(root, 'results');
+  fs.mkdirSync(dir, { recursive: true });
+  const names = fs.readdirSync(dir);
+  const load = (set: EvalSet) => {
+    const cases = loadCases(join(root, set));
+    checkSizes(set, cases);
+    return cases;
+  };
+
+  const tuning = load('cases');
+  const ran = ranHash(tuning);
+  // Every run of the real prompt with these settings, on any cases, the
+  // held-out ones too. One that failed, crashed or still runs counts for
+  // good: changed cases, or a changed cap or mark, must not hide it.
+  const allPassed = names
+    .filter((name) => /^(cases_|held-out-)/.test(name))
+    .map((name) => readResult(dir, name))
+    .filter((result) => result.settings === plan.normal)
+    .every((result) => result.passed === true);
+  if (plan.set === 'held-out' || plan.planted !== undefined) {
+    // The last pass must be on what would run now (see ranHash).
+    const now = fileName({ settings: plan.normal }, ran);
+    if (!allPassed || !names.includes(now)) {
+      throw new Error(
+        'First the normal run must pass on these cases, and every ' +
+          'earlier one with its settings must have passed',
+      );
+    }
+  }
+  // Until the held-out rules are built, no held-out run may start.
+  if (plan.set === 'held-out') throw new Error('Held-out is not built yet');
+  const name = fileName(plan, ran);
+  // New cases allow another run, but never after the real prompt failed:
+  // that would be a rerun to get a pass. A break's own fails don't count.
+  if (names.includes(name) || !allPassed) {
+    throw new Error('Never rerun the same settings to get a pass (D144)');
+  }
+  return startRun(dir, name, plan, tuning);
+}
