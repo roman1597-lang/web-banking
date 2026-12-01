@@ -73,9 +73,9 @@ describe('report', () => {
 
   // [what, the runs, what the last line says]
   it.each<[string, RunResult[], RegExp]>([
-    ['a complete fail', results(2, 3), /^Caught the break rules\./],
+    // A person must still check why, so it never says "caught".
+    ['a fail', results(2, 3), /^Failed with the break rules\. This is proof /],
     ['a pass', results(), /^NOT caught: .* the break rules$/],
-    ['an incomplete fail', results(2, 3).slice(1), /^No proof: /],
   ])('a planted break and %s', (_name, runs, last) => {
     const lines = print(['cases', '--break', 'rules'], runs);
     expect(lines.at(-1)).toMatch(last);
