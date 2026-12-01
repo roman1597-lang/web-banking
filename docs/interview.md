@@ -1199,3 +1199,12 @@ questions an interviewer would ask about it, with the answer.
 - **"Why does the eval need them?"** It reruns an API error, which says nothing about the model. If it also reran bad replies, a model that often breaks the format would look fine in the eval and give users 503s, so a bad reply is a miss. A timeout is rerun but counted apart: an attack case needs 20 of 20, so as a miss, one network stall would fail a good prompt for good (D156).
 - **"What changes for users?"** Nothing. The route's `instanceof` check still matches both subclasses, so it answers 503. They keep their parent's name, so the logs and traces do too.
 - **"How do you know whose fault it is?"** A bad reply needs a whole response: an unexpected `stop_reason`, or text that can't be parsed as asked. If `stop_reason`, a text block's text or the token counts are missing, the API's response is broken, so that's an API error. The reviews found those three. If our time runs out while the SDK waits after an overload, it counts as a timeout. The tests catch all 15 planted bugs.
+
+## `feat/eval-run`: one run of an eval case (D138, D144, D156, WB-138, 2026-12-01)
+
+- **What:** `runCase()` gets one reply and checks it. Its outcome is `reply` (with any failed checks), `cut_off`, `bad_reply` or `no_result`. Only a reply with no failed check passes.
+- **"What gets rerun?"** Only an API error or a timeout, up to 3 times, after 5, 15 and 45 seconds, and each kind is counted. A wrong answer, a cut-off or a bad reply never is: a rerun could turn a miss into a pass.
+- **"What did the review find?"** A serious bug. My first version reran any error and ran the checks inside the same `try`. If a check had crashed, the model's failed reply would have been dropped, and the next one could have passed. No current bug triggered it, but a scorer can't have that gap. Now only those two errors are rerun, and the checks run after the call.
+- **"Why does each result have a run number?"** So that a repeated result can't stand in for a lost one. The number is set before the call.
+- **"Why a union type?"** A `reply` outcome must hold a reply, so the compiler refuses a pass without one.
+- **"Does the time include retries?"** The SDK's own retry inside a call, yes; our waits and the calls we reran, no. The SDK's retries aren't counted as API errors. The tests catch all 20 planted bugs.
