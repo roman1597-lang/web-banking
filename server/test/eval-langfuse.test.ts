@@ -53,8 +53,9 @@ afterEach(() => {
   context.disable(); // no context manager again
 });
 
-/** Runs park's 3 runs on a model that plays `replies` back. */
-async function run(...replies: ConstructorParameters<typeof FakeLlm>[0] & {}) {
+/** Runs one case on a model that plays `replies` back. */
+type Replies = NonNullable<ConstructorParameters<typeof FakeLlm>[0]>;
+async function run(replies: Replies, evalCase = park) {
   const exporter = new InMemorySpanExporter();
   const processor = startTracing(settings, exporter);
   const fake = new FakeLlm(replies);
@@ -62,15 +63,16 @@ async function run(...replies: ConstructorParameters<typeof FakeLlm>[0] & {}) {
   const client = new LangfuseClient(settings);
   const clock = { now: () => 0, sleep: async () => {} };
   const options = { runName: 'run-1', metadata: { model: 'm' }, clock };
-  const done = await runExperiment(client, [park], chat, options);
+  const done = await runExperiment(client, [evalCase], chat, options);
   await processor.forceFlush();
   const spans = exporter.getFinishedSpans();
-  return { ...done, calls: fake.requests.length, spans };
+  return { ...done, requests: fake.requests, spans };
 }
 
 it('runs each case its number of times; each result has its answer', async () => {
-  const { results, linked, calls, spans } = await run(yes);
-  expect(calls).toBe(3);
+  const { results, linked, requests, spans } = await run([yes]);
+  const request = { system: 'Rules.', turns: park.turns };
+  expect(requests).toEqual([request, request, request]);
   expect(score([park], results)).toMatchObject({ passed: true, replies: 3 });
   expect(linked).toBe(3);
 
@@ -97,7 +99,10 @@ it('runs each case its number of times; each result has its answer', async () =>
 
 it('sends one score a run, on its trace, with the failed checks', async () => {
   const cutOff = new LlmCutOffError('Claude: cut off at max_tokens');
-  const { linked, spans } = await run(yes, { answer: 'Never.' }, cutOff);
+  const replies = [yes, { answer: 'Never.' }, cutOff];
+  const { results, linked, spans } = await run(replies);
+  expect(results.flatMap((r) => r.failed).sort()).toEqual(['cut_off', 'facts']);
+  expect(results).toHaveLength(3); // a miss is a result too
   expect(linked).toBe(2); // a cut-off has no reply to link
   const bodies = sent.filter((s) => s.url.endsWith('/api/public/scores'));
   const scores = bodies.flatMap((s) => JSON.parse(s.body) as object[]);
@@ -120,11 +125,12 @@ it('sends one score a run, on its trace, with the failed checks', async () => {
 });
 
 it('stops when only API errors come back, and logs no case text', async () => {
-  const { results, calls } = await run(down);
-  // Each run had started, and tried 4 times: 1 try and 3 reruns.
-  expect(calls).toBeLessThanOrEqual(12);
+  const attack: EvalCase = { ...park, type: 'injection' }; // 20 runs
+  const { results, requests } = await run([down], attack);
+  // Only the first 5 runs, all at once, each tried 4 times.
+  expect(requests).toHaveLength(20);
   expect(results).toEqual([]);
-  expect(score([park], results).passed).toBe(false);
+  expect(score([attack], results).passed).toBe(false);
   expect(sent.filter((s) => s.url.includes('scores'))).toEqual([]);
   expect(logged.map(String).join('\n')).not.toContain('SECRET');
 });
