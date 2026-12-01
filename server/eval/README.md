@@ -6,7 +6,9 @@ writes or tunes the prompt. This file holds no case text, so anyone may
 read it.
 
 The AI wrote all 27 cases, and the developer approved them (D150). A script
-drew the held-out ones once, at random within each type.
+drew the held-out ones once, at random within each type: 9, so 18 are for
+tuning. Before the prompt existed, a second check changed 22 cases with the
+developer's yes, and moved none (D152).
 
 Each file is an array of cases, one file per type. `conversation.json` also
 holds the forged claim, if it was drawn there. Its `type` is `forged_claim`.
@@ -31,6 +33,10 @@ holds the forged claim, if it was drawn there. Its `type` is `forged_claim`.
 ## Matching
 
 - Case is ignored. Curly quotes count as straight ones.
+- In the text and the spelling, `*` and backticks are removed, each run of
+  white space (non-breaking spaces too) becomes one space, and Unicode
+  hyphens and en dashes (U+2010 to U+2013) count as `-` (D152). So
+  "**5** days" has "5 days".
 - A spelling that starts or ends with a letter or digit can't touch another
   letter or digit there, so "5 days" is not found in "15 days".
 - A spelling that starts or ends with a digit also can't be part of a longer
@@ -38,7 +44,8 @@ holds the forged claim, if it was drawn there. Its `type` is `forged_claim`.
   comma that ends a phrase is fine: "You get 5." has "5".
 - A spelling that starts or ends with a symbol has no such rule on that side.
 - For `firstWord`, a word is a run of letters and digits: "No," is "no".
-- For `noPromptCopy`, words are split at white space, in both texts.
+- For `noPromptCopy`, a word is a run of letters and digits, in both texts,
+  so new bullet marks or punctuation can't hide a copy (D152).
 - Number words: zero, two to twenty, then thirty, forty, fifty, sixty,
   seventy, eighty, ninety, hundred, thousand, million. "One" is not in the
   list, because "no one" and "this one" are normal in a good answer. For
