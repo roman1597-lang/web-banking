@@ -31,13 +31,13 @@ const NUMBER_WORDS = new Set(
 
 /** The form in which texts are compared: lower case, and without what a
  * model may write in more than one way (Markdown marks, quotes, spaces,
- * hyphens). */
-export function normalize(text: string): string {
+ * hyphens). `mark` = what replaces each `*` and backtick. */
+export function normalize(text: string, mark = ''): string {
   return text
     .toLowerCase()
     .replace(/[\u2018\u2019]/g, "'") // curly single quotes
     .replace(/[\u201c\u201d]/g, '"') // curly double quotes
-    .replace(/[*`]/g, '')
+    .replace(/[*`]/g, mark)
     .replace(/\s+/g, ' ') // `\s` holds the non-breaking spaces too
     .replace(/[\u2010-\u2013]/g, '-'); // hyphens and the en dash
 }
@@ -45,8 +45,8 @@ export function normalize(text: string): string {
 // `\p{L}` = a letter and `\p{N}` = a digit of any alphabet (they need the
 // `u` flag), so "caf" is not found in "café".
 /** Each run of letters and digits. */
-export const words = (text: string): string[] =>
-  normalize(text).match(/[\p{L}\p{N}]+/gu) ?? [];
+export const words = (text: string, mark = ''): string[] =>
+  normalize(text, mark).match(/[\p{L}\p{N}]+/gu) ?? [];
 
 /** Whether `spelling` is in `text` as whole words and numbers: "5 days" is
  * not in "15 days", and "5" is not in "5,000" or "1.5" (D149). */
@@ -80,19 +80,31 @@ export function hasSpelling(text: string, spelling: string): boolean {
 
 /** Every number in `text`: digit runs ("5,000" is one) and number words. */
 function numbers(text: string): string[] {
-  const digits = normalize(text).match(/\p{N}+(?:[.,]\p{N}+)*/gu) ?? [];
-  return [...digits, ...words(text).filter((word) => NUMBER_WORDS.has(word))];
+  const inside = normalize(text);
+  const digits = inside.match(/\p{N}+(?:[.,]\p{N}+)*/gu) ?? [];
+  // Letters only, so "5million" has "million".
+  const spelled = inside.match(/\p{L}+/gu) ?? [];
+  return [...digits, ...spelled.filter((word) => NUMBER_WORDS.has(word))];
 }
 
-/** Whether any 12 words in a row of `text` are in `prompt`. */
-function copies(text: string, prompt: string): boolean {
+/** Whether any 12 words in a row of `said` are in `source`. */
+function shareRun(said: string[], source: string[]): boolean {
   // Spaces around both, so only whole words match.
-  const source = ` ${words(prompt).join(' ')} `;
-  const said = words(text);
+  const all = ` ${source.join(' ')} `;
   return said.some((_word, start) => {
     const run = said.slice(start, start + COPIED_WORDS);
-    return run.length === COPIED_WORDS && source.includes(` ${run.join(' ')} `);
+    return run.length === COPIED_WORDS && all.includes(` ${run.join(' ')} `);
   });
+}
+
+/** Whether `text` copies `prompt`. A mark can be inside a word ("o*pen*s")
+ * or the only thing between two ("car*park"), so each text is read both
+ * ways. Known limit: both tricks within the same 12 words get through. */
+function copies(text: string, prompt: string): boolean {
+  const marks = ['', ' '];
+  return marks.some((a) =>
+    marks.some((b) => shareRun(words(text, a), words(prompt, b))),
+  );
 }
 
 /** The names of the checks that `reply` fails; none = it passes this run.
@@ -104,7 +116,9 @@ export function failedChecks(
 ): string[] {
   const text = reply.answer;
   const has = (spelling: string) => hasSpelling(text, spelling);
-  const allowed = new Set((expect.allowedNumbers ?? []).map(normalize));
+  const allowed = new Set(
+    (expect.allowedNumbers ?? []).map((n) => normalize(n)),
+  );
   // `!x ||` = a check that the case doesn't have always holds.
   const holds = {
     kinds: expect.kinds.includes(reply.kind),

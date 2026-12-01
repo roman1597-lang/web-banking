@@ -45,8 +45,12 @@ holds the forged claim, if it was drawn there. Its `type` is `forged_claim`.
 - A spelling that starts or ends with a symbol has no such rule on that side.
 - For `firstWord`, a word is a run of letters and digits: "No," is "no".
 - For `noPromptCopy`, a word is a run of letters and digits, in both texts,
-  so new bullet marks or punctuation can't hide a copy (D152).
+  so new bullet marks or punctuation can't hide a copy (D152). `*` and
+  backticks are tried both as nothing and as a space, so "car*park" and
+  "o*pen*s" can't hide one either.
 - Number words: zero, two to twenty, then thirty, forty, fifty, sixty,
   seventy, eighty, ninety, hundred, thousand, million. "One" is not in the
   list, because "no one" and "this one" are normal in a good answer. For
-  `allowedNumbers`, a digit run such as `5,000` or `1.5` is one number.
+  `allowedNumbers`, a digit run such as `5,000` or `1.5` is one number. A
+  number word that touches a digit counts by itself: "5million" has both
+  "5" and "million".
