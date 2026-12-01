@@ -71,7 +71,9 @@ const VERSION_KEY = 'promptVersion';
 
 /** The prompt's version: the start of its text's SHA-256. A number typed by
  * hand could stay the same when the text changes; this can't. It shows
- * whether a prompt is unchanged (D144), and a changed limit changes it. */
+ * whether a prompt is unchanged (D144), and a changed limit changes it. The
+ * text Langfuse shows is masked (the demo receiver's email), so hashing
+ * that text gives another value. */
 export function promptVersion(system: string): string {
   return createHash('sha256').update(system).digest('hex').slice(0, 12);
 }

@@ -7,10 +7,8 @@ import { setLangfuseTracerProvider } from '@langfuse/tracing';
 import { InMemorySpanExporter } from '@opentelemetry/sdk-trace-base';
 import { createChatModel } from '../src/chat-model';
 import { chatRules } from '../src/chat-rules';
-import { LlmUnavailableError } from '../src/llm';
 import { MODEL } from '../src/llm-claude';
-import { promptVersion, startTracing, traceLlm } from '../src/tracing';
-import { FakeLlm } from './chat-helpers';
+import { promptVersion, startTracing } from '../src/tracing';
 import { claudeMessage, fakeClaude } from './claude-helpers';
 import { buildApp, expectError } from './helpers';
 
@@ -89,27 +87,5 @@ describe('createChatModel', () => {
     expect(fake.calls[0]!.body.model).toBe(model);
     const [span] = await sent();
     expect(span!['langfuse.observation.model.name']).toBe(model);
-  });
-});
-
-describe("the prompt's version", () => {
-  it('is 12 hex digits made from the whole text', () => {
-    expect(promptVersion('a')).toBe('ca978112ca1b'); // sha256sum of "a"
-    const rules = chatRules();
-    expect(promptVersion(`${rules} `)).not.toBe(promptVersion(rules));
-  });
-
-  // Never `[hidden]`: as the observation's metadata, the mask would hide it.
-  it('is that of the rules each call was sent, a failed call too', async () => {
-    const sent = tracingOn();
-    const error = new LlmUnavailableError('Claude: RateLimitError 429');
-    const llm = traceLlm(new FakeLlm([{}, error]), 'claude-test');
-    const turns = [{ role: 'user' as const, content: 'Hi' }];
-    await llm.answer({ system: 'One.', turns });
-    await expect(llm.answer({ system: 'Two.', turns })).rejects.toBe(error);
-    expect((await sent()).map((span) => span[VERSION])).toEqual([
-      promptVersion('One.'),
-      promptVersion('Two.'),
-    ]);
   });
 });

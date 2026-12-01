@@ -269,9 +269,10 @@ with an AI tool, a file in this repo or a `VITE_` variable.
    that the course's spec names (D139).
 8. **Render: the Claude key goes live last** (your pick 2026-12-01,
    WB-151). With `CHAT_ANTHROPIC_API_KEY` set there, the public chat is on.
-   So keep it off Render until the held-out eval has passed: remove it, Save
-   and deploy, and check that the log says "CHAT_ANTHROPIC_API_KEY is not
-   set". Until then it stays only in `server/.env`, for the eval.
+   So keep it off Render until the held-out eval has passed. Before the
+   prompt's PR (#224) merges: remove it, Save and deploy, and check that the
+   log says "CHAT_ANTHROPIC_API_KEY is not set". Until the eval has passed,
+   keep it only on your machine (items 4 and 6).
    To add a key: `web-banking-api` > Environment > Edit > Add variable. Add
    `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY`, and the Claude key once
    the eval has passed, by hand (never through the plugin), then Save and

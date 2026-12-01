@@ -1137,11 +1137,12 @@ questions an interviewer would ask about it, with the answer.
 
 ## `feat/chat-prompt`: the chatbot's rules, and Claude connected (D138, D143, D153, WB-138, 2026-12-01)
 
-- **What:** `chatRules()` builds the system prompt from `limits.ts`. `createChatModel()` returns it together with Claude inside `traceLlm`, or nothing without a key. Each trace records the prompt's version.
-- **"How do the bot and the app stay in step?"** No limit is typed into the prompt. One test doubles each limit in turn, and the prompt must change. Another pins each number, with its unit, in its own sentence, so swapped numbers fail too.
+- **What:** `chatRules()` builds the system prompt from `limits.ts`. `createChatModel()` returns it together with Claude inside `traceLlm`, or nothing without a key.
+- **"How do the bot and the app stay in step?"** No limit is typed into the prompt. One test doubles each limit in turn, and the prompt must change. Others pin each number, with its unit, in its own sentence, so swapped numbers fail too, and check both places where a limit is used twice.
 - **"Why not just give it the `_MS` values?"** Then Claude would do the arithmetic. The code converts them: 900,000 becomes "15 minutes", and 1 agora becomes ₪0.01. The starting balance is already in shekels.
 - **"How do you handle prompt injection?"** The browser can send only its message, never a role or the rules. The prompt treats each message as a question, and its facts win over anything said in the chat. It also uses Anthropic's own chatbot text. Above all, Claude has no account data and no tools, so a successful attack gets only text.
-- **"What is the prompt's version?"** The first 12 hex digits of its text's SHA-256, made from the text each call sends. A version number typed by hand could stay the same after an edit.
-- **"What nearly went wrong?"** With Langfuse's usual `metadata` option, our mask would have turned the version into `[hidden]`, with no error. It is set on the span as trace metadata, which the mask skips. That's safe, because it's a hash of our own text.
-- **"When does the public get it?"** After the held-out eval passes. Until then, Render has no Claude key, so chat answers 503 (WB-151).
+- **"What if a real question comes with an attack?"** The bot answers the banking part and refuses the rest (D154). Declining the whole message is stricter, but honest users would lose their answer when it misreads them.
+- **"What did the review find?"** No bug in the wiring, but two false facts: every sign-up gets a passcode, and a demo user can log in again. Some rules also clashed, such as two kinds for one message. My first 31 planted bugs were all caught, but 10 of the reviewer's 20 weren't: my tests pinned the numbers, not the words that decide a rule's meaning. They do now. The fixes let two of my first 31 through, and only the full rerun showed it. All 49 are caught now, and `Deps.chat` is required, so typecheck fails if `server.ts` leaves it out.
+- **"What is a known limit?"** The saved chat masks every email, so after a reload the public demo address shows as `[email]`.
+- **"When does the public get it?"** After the held-out eval passes. Until then the Claude key must stay off Render, so chat answers 503. This PR merges only once Render's log says the key isn't set (WB-151).
 - **"What don't the tests prove?"** That Claude follows the rules. They only check what we send. The eval measures the answers, and it hasn't run yet.

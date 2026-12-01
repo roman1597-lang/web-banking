@@ -39,7 +39,9 @@ export interface Deps {
   clock: Clock; // what time it is
   config: Config; // secrets and flags
   notifier: Notifier; // pushes transfer notices over Socket.IO (D131)
-  chat?: ChatModel; // absent = chat is off and answers 503 (D143)
+  // Undefined = chat is off and answers 503 (D143). Not `chat?`: leaving
+  // it out would turn chat off by mistake, so typecheck refuses that.
+  chat: ChatModel | undefined;
 }
 
 /** The chatbot's model and the rules it answers by (its system prompt).
