@@ -4,14 +4,14 @@
 // the route.
 
 import { describe, expect, it, jest } from '@jest/globals';
-import { scoreSink, type ScoreClient } from '../src/scores';
+import { MAX_WAITING, scoreSink, type ScoreClient } from '../src/scores';
 
 /** Lets every promise chained so far run (the sink sends in order). */
 const settle = () => new Promise((resolve) => setImmediate(resolve));
 
 /** A client that records each score. `flush` = what each flush does. */
 function fakeClient(flush: () => Promise<void> = () => Promise.resolve()) {
-  const created: { value?: unknown }[] = [];
+  const created: { id?: string; value?: unknown }[] = [];
   const client: ScoreClient = {
     score: { create: (data) => void created.push(data) },
     flush,
@@ -55,6 +55,30 @@ describe('scoreSink', () => {
     release();
     await settle();
     expect(created.map((s) => s.value)).toEqual([1, 0]);
+  });
+
+  it('while a send is out, only the newest vote per answer waits, at most MAX_WAITING (review 2, M3)', async () => {
+    const log = jest.spyOn(console, 'error').mockImplementation(() => {});
+    let release = () => {};
+    const slow = () => new Promise<void>((resolve) => (release = resolve));
+    const { client, created } = fakeClient(slow);
+    const sink = scoreSink(client, 'production');
+    sink.vote('t', 'a', 'up', new Date()); // out now
+    sink.vote('t', 'b', 'up', new Date());
+    sink.vote('t', 'b', 'down', new Date());
+    sink.vote('t', 'b', 'up', new Date()); // b waits once, as up
+    for (let i = 0; i < MAX_WAITING; i += 1) {
+      sink.vote('t', `many-${i}`, 'up', new Date());
+    }
+    // One too many: the oldest waiting one, b's, is dropped and logged.
+    expect(log).toHaveBeenCalledTimes(1);
+    expect(log).toHaveBeenCalledWith(
+      'Scores: too many votes waiting; the oldest was not sent',
+    );
+    release();
+    await settle();
+    expect(created.map((s) => s.id)).toEqual(['vote-a', 'vote-many-0']);
+    log.mockRestore();
   });
 
   it('a failed send is logged by name only and never thrown', async () => {
