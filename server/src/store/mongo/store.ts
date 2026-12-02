@@ -120,6 +120,6 @@ export async function createMongoStore(connection: Connection): Promise<Store> {
 
     transfer: mongoTransfer(connection, accounts, transfers, idempotencyKeys),
 
-    ...chats, // getChat and addToChat (chat.ts)
+    ...chats, // getChat, addToChat and setVote (chat.ts)
   };
 }

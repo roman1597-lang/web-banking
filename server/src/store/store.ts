@@ -98,7 +98,17 @@ export interface ChatTurn {
   /** On a refused question and its answer: neither is sent in a later
    * request to the model (D147). */
   refused?: true;
+  /** Answers only: the owner's thumbs up or down (D145, D160). */
+  vote?: Vote;
   at: Date;
+}
+
+/** A vote on an answer. `firstAt` is the first vote's time, kept when the
+ * vote changes: Langfuse overwrites a score only with the same id and
+ * timestamp (D160). */
+export interface Vote {
+  value: 'up' | 'down';
+  firstAt: Date;
 }
 
 /** One owner's chat (D142): turns oldest first, question then answer. */
@@ -188,4 +198,14 @@ export interface Store {
     now: Date,
     expiresAt: Date,
   ): Promise<ChatTurn>;
+  /** In one update: sets the vote on the answer `answerId` of `owner`'s
+   * live chat, if that turn is an answer with a trace, keeping the first
+   * vote's time. Returns the trace id and that time, or undefined when no
+   * such answer exists (D145, D160). */
+  setVote(
+    owner: string,
+    answerId: string,
+    value: Vote['value'],
+    now: Date,
+  ): Promise<{ traceId: string; firstAt: Date } | undefined>;
 }
