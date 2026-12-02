@@ -123,6 +123,13 @@ export const TransferHeaders = z.object({
     .optional(),
 });
 
+/** Spec `VoteRequest` (D145): which of the caller's answers, and the vote.
+ * Any other field is dropped. */
+export const VoteRequest = z.object({
+  answerId: z.uuid('Name an answer by its id.'),
+  vote: z.enum(['up', 'down'], 'Vote up or down.'),
+});
+
 /** Spec `ChatRequest` (D141): 1-1,000 characters after a trim, so it cannot
  * be blank. Any other field, such as a role or a history, is dropped: the
  * server writes those (D142). */

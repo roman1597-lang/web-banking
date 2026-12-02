@@ -563,6 +563,41 @@ paths:
           $ref: '#/components/responses/ChatUnavailable'
         default:
           $ref: '#/components/responses/Unexpected'
+  /chat/votes:
+    post:
+      tags: [Chat]
+      summary: Vote on one of the viewer's saved answers
+      description: |
+        D145, D160. A thumbs up or down on an answer in the viewer's own
+        chat, named by its id; a new vote replaces the last one. The vote is
+        saved on the answer (`GET /chat` shows it), then sent to Langfuse as
+        a score on the answer's trace. Only an answer with a trace takes a
+        vote: one saved while tracing was off, a question's id or another
+        chat's id is a 404. Each vote counts for the account first (D10, 30
+        in any hour), a 404 too; a 429 counts nothing. It needs no model, so
+        it works while chat is off. Visitors can't vote.
+      operationId: voteOnAnswer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VoteRequest'
+      responses:
+        '204':
+          description: The vote is saved
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/NotLoggedIn'
+        '403':
+          $ref: '#/components/responses/ForeignOrigin'
+        '404':
+          $ref: '#/components/responses/AnswerNotFound'
+        '429':
+          $ref: '#/components/responses/TooManyVotes'
+        default:
+          $ref: '#/components/responses/Unexpected'
   /chat/visitor:
     get:
       tags: [Chat]
@@ -783,6 +818,17 @@ components:
           maxLength: 1000
           description: The new question (D141), counted after the server trims it, so it cannot be blank
           example: How long is my passcode valid?
+    VoteRequest:
+      type: object
+      required: [answerId, vote]
+      properties:
+        answerId:
+          type: string
+          format: uuid
+          description: A saved answer's `id`, from `ChatAnswer` or `ChatTurn`
+        vote:
+          type: string
+          enum: [up, down]
     ChatAnswer:
       type: object
       required: [id, kind, answer]
@@ -827,6 +873,10 @@ components:
           type: string
           enum: [answered, off_topic, unknown]
           description: What kind of answer it is (D138); on answers only
+        vote:
+          type: string
+          enum: [up, down]
+          description: The viewer's vote (D145); on voted answers only
         createdAt:
           type: string
           format: date-time
@@ -889,6 +939,8 @@ components:
             - IDEMPOTENCY_KEY_REUSED
             - DEMO_RECEIVER_ONLY
             - TOO_MANY_MESSAGES
+            - TOO_MANY_VOTES
+            - ANSWER_NOT_FOUND
             - CHAT_UNAVAILABLE
             - FOREIGN_ORIGIN
             - NOT_FOUND
@@ -981,6 +1033,27 @@ components:
           example:
             code: TOO_MANY_MESSAGES
             message: You have sent too many messages. Try again later.
+    TooManyVotes:
+      description: The account's vote cap is used up (D10)
+      headers:
+        Retry-After:
+          $ref: '#/components/headers/RetryAfter'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: TOO_MANY_VOTES
+            message: You have voted too many times. Try again later.
+    AnswerNotFound:
+      description: No answer with this id and a trace in the viewer's live chat (D145)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: ANSWER_NOT_FOUND
+            message: This answer is not in your chat, or it takes no vote.
     ChatUnavailable:
       description: Chat is off, or the model did not answer (D143); the rest of the bank works
       content:

@@ -84,12 +84,14 @@ export async function readChat(deps: Deps, { owner, now }: Asker) {
   return {
     // Field by field, so a new stored field, such as today's trace id
     // (D145) or refused mark (D147), never reaches the browser by itself.
-    turns: (chat?.turns ?? []).map(({ id, role, content, kind, at }) => ({
-      id,
-      role,
-      content,
-      ...(kind ? { kind } : {}), // answers only
-      createdAt: at.toISOString(),
+    turns: (chat?.turns ?? []).map((turn) => ({
+      id: turn.id,
+      role: turn.role,
+      content: turn.content,
+      ...(turn.kind ? { kind: turn.kind } : {}), // answers only
+      // Voted answers only (D145): the vote, never its time.
+      ...(turn.vote ? { vote: turn.vote.value } : {}),
+      createdAt: turn.at.toISOString(),
     })),
   };
 }

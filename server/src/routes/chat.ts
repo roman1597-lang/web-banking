@@ -14,8 +14,9 @@ import {
   visitorAsker,
 } from '../services/chat';
 import { createChatLimits } from '../services/chat-caps';
+import { createVoteLimit, voteOnAnswer } from '../services/chat-votes';
 import { warnIfUntrustedProxy } from '../trusted-proxies';
-import { ChatRequest, parseBody } from '../validation';
+import { ChatRequest, parseBody, VoteRequest } from '../validation';
 
 const VISITOR_COOKIE = 'chat_visitor';
 
@@ -30,6 +31,7 @@ function visitorId(req: Request): string | undefined {
 export function chatRoutes(deps: Deps): Router {
   const router = Router();
   const limits = createChatLimits(deps.store);
+  const voteLimit = createVoteLimit(deps.store);
   // After a reload. The asker is POST /chat's, so both always mean the
   // same chat.
   router.get('/chat', requireLogin(deps), async (_req, res) => {
@@ -43,6 +45,15 @@ export function chatRoutes(deps: Deps): Router {
     const { message } = parseBody(ChatRequest, req.body);
     const asker = await accountAsker(deps, limits, viewerEmail(res));
     res.status(200).json(await answerChat(deps, asker, message));
+  });
+  // Logged in only (D145): a vote names an answer, found only in the
+  // caller's own chat. It needs no model, so it works while chat is off.
+  router.post('/chat/votes', requireLogin(deps), async (req, res) => {
+    const { answerId, vote } = parseBody(VoteRequest, req.body);
+    const email = viewerEmail(res);
+    const { owner, now } = await accountAsker(deps, limits, email);
+    await voteOnAnswer(deps, voteLimit, { email, owner, now }, answerId, vote);
+    res.status(204).end();
   });
   // Reads only: it never makes or renews the cookie, so a page load neither
   // starts a chat nor extends one, and it counts in no cap.
