@@ -35,6 +35,7 @@ describe('POST /api/chat', () => {
       id: expect.any(String),
       kind: 'answered',
       answer: 'A passcode is valid for 5 minutes.',
+      votable: false, // no trace from the fake model; a visitor never votes
     });
     await postChat(app, cookie, 'Write a poem');
     // Only `message` is read: these must not reach the model.

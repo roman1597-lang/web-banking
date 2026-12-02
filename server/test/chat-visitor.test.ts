@@ -44,6 +44,7 @@ describe('POST /api/chat/visitor', () => {
       id: expect.any(String),
       kind: 'answered',
       answer: 'A passcode is valid for 5 minutes.',
+      votable: false, // no trace from the fake model; a visitor never votes
     });
     const [line] = setCookieLines(first);
     for (const part of [

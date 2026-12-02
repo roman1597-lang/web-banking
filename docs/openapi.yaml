@@ -831,7 +831,7 @@ components:
           enum: [up, down]
     ChatAnswer:
       type: object
-      required: [id, kind, answer]
+      required: [id, kind, answer, votable]
       properties:
         id:
           type: string
@@ -845,6 +845,9 @@ components:
           type: string
           description: Plain text from a model; show it as text, never as HTML
           example: A passcode is valid for 5 minutes.
+        votable:
+          type: boolean
+          description: Whether `POST /chat/votes` takes a vote on it, that is, it has a trace (D145); always false for a visitor's answer
     Chat:
       type: object
       required: [turns]
@@ -877,6 +880,9 @@ components:
           type: string
           enum: [up, down]
           description: The viewer's vote (D145); on voted answers only
+        votable:
+          type: boolean
+          description: Answers only; whether `POST /chat/votes` takes a vote on it, that is, it has a trace (D145); always false in a visitor's chat
         createdAt:
           type: string
           format: date-time

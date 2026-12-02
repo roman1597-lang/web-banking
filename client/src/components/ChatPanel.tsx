@@ -14,6 +14,7 @@ import {
   type ChatAnswer,
   MAX_MESSAGE,
   type ShownTurn,
+  type VoteValue,
   chatNotice,
   chatPath,
   messageLength,
@@ -39,6 +40,7 @@ export function ChatPanel(props: {
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState<ShownTurn | null>(null); // the question being answered
   const [error, setError] = useState<ApiError | null>(null);
+  const [voting, setVoting] = useState<string | null>(null); // the answer whose vote is out
 
   const toggleButton = useRef<HTMLButtonElement>(null);
   // False once the panel is gone: an old panel's late error must not send
@@ -94,20 +96,39 @@ export function ChatPanel(props: {
     setError(null);
     try {
       // Only the new message: the server holds the chat (D142).
-      const { id, kind, answer } = await api<ChatAnswer>(chatPath(asker), {
+      const { id, kind, answer, votable } = await api<ChatAnswer>(chatPath(asker), {
         method: 'POST',
         json: { message },
       });
       setTurns((prev) => [
         ...(prev ?? []),
         question,
-        { id, role: 'assistant', content: answer, kind },
+        { id, role: 'assistant', content: answer, kind, votable },
       ]);
     } catch (err) {
       setDraft(message); // back in the box, to send again
       fail(err);
     }
     setSending(null);
+  }
+
+  /** Sends a vote; the thumb changes once the server has saved it. A visitor
+   * has no thumbs: the route needs a login (D145). */
+  async function vote(answerId: string, value: VoteValue) {
+    // One vote out at a time, and the pressed thumb sends nothing (review
+    // 2, M2); never from a hidden panel, as in `send` (review 2, L3).
+    const same = turns?.find((t) => t.id === answerId)?.vote === value;
+    if (hidden || voting || same) return;
+    setVoting(answerId);
+    setError(null);
+    try {
+      await api('/chat/votes', { method: 'POST', json: { answerId, vote: value } });
+      if (!here.current) return;
+      setTurns((prev) => prev && prev.map((t) => (t.id === answerId ? { ...t, vote: value } : t)));
+    } catch (err) {
+      fail(err);
+    }
+    if (here.current) setVoting(null);
   }
 
   function toggle() {
@@ -156,7 +177,13 @@ export function ChatPanel(props: {
               {chatNotice(asker)}
             </Typography>
             {turns ? (
-              <ChatTurns turns={turns} sending={sending} />
+              <ChatTurns
+                turns={turns}
+                sending={sending}
+                voting={
+                  asker === 'visitor' ? undefined : { onVote: (id, value) => void vote(id, value), pending: voting }
+                }
+              />
             ) : (
               <Box sx={{ flexGrow: 1 }}>
                 {!error && <CircularProgress size={24} aria-label="Loading the chat" />}

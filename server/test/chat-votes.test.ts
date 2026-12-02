@@ -49,7 +49,8 @@ async function answered(app: Express) {
     login.cookie,
     'How long is a passcode valid?',
   );
-  return { ...login, answerId: (res.body as { id: string }).id };
+  const body = res.body as { id: string; votable: boolean };
+  return { ...login, answerId: body.id, votable: body.votable };
 }
 
 describe('POST /api/chat/votes', () => {
@@ -66,7 +67,11 @@ describe('POST /api/chat/votes', () => {
     ]);
     // GET /chat shows the vote after a reload, and never the trace.
     const chat = await request(app).get('/api/chat').set('Cookie', cookie);
-    expect(chat.body.turns[1]).toMatchObject({ id: answerId, vote: 'down' });
+    expect(chat.body.turns[1]).toMatchObject({
+      id: answerId,
+      vote: 'down',
+      votable: true,
+    });
     expect(JSON.stringify(chat.body)).not.toContain('trace-1');
   });
 
@@ -101,6 +106,8 @@ describe('POST /api/chat/votes', () => {
     // Tracing was off for this answer: no trace, so no vote (PROGRESS.md).
     const untraced = await voteApp(false);
     const own = await answered(untraced.app);
+    // The page shows no thumbs on it (review 2, M1).
+    expect(own.votable).toBe(false);
     await postVote(untraced.app, own.cookie, {
       answerId: own.answerId,
       vote: 'up',

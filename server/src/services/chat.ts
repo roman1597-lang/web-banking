@@ -89,6 +89,10 @@ export async function readChat(deps: Deps, { owner, now }: Asker) {
       role: turn.role,
       content: turn.content,
       ...(turn.kind ? { kind: turn.kind } : {}), // answers only
+      // Answers only: a vote needs a trace and a login (D145).
+      ...(turn.role === 'assistant'
+        ? { votable: Boolean(turn.traceId) && owner.startsWith('account:') }
+        : {}),
       // Voted answers only (D145): the vote, never its time.
       ...(turn.vote ? { vote: turn.vote.value } : {}),
       createdAt: turn.at.toISOString(),
@@ -177,5 +181,8 @@ export async function answerChat(deps: Deps, asker: Asker, message: string) {
     asker.now,
     asker.expiresAt,
   );
-  return { id: turn.id, kind, answer };
+  // A vote needs a trace and a login (D145). Visitors' owners are
+  // `visitor:...` (accountAsker makes the `account:` ones).
+  const votable = Boolean(traceId) && asker.owner.startsWith('account:');
+  return { id: turn.id, kind, answer, votable };
 }

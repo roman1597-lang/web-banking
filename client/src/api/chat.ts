@@ -6,6 +6,9 @@ export type ChatAnswer = components['schemas']['ChatAnswer'];
 /** What the panel shows of a turn; `createdAt` is not shown. */
 export type ShownTurn = Omit<components['schemas']['ChatTurn'], 'createdAt'>;
 
+/** A vote on an answer (D145). */
+export type VoteValue = 'up' | 'down';
+
 /** Who asks; each kind of chat is kept for a different time (D142). */
 export type Asker = 'account' | 'demo' | 'visitor';
 
