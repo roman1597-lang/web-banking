@@ -81,6 +81,24 @@ What that looks like in the repo:
   cross-site rules.
 - Every error is JSON `{ code, message }` from one Express error handler.
 
+## The chatbot (phase 8)
+
+A customer-service chatbot answers questions about the bank's rules,
+logged in or not. It runs on Claude (`claude-haiku-5-5`) and never gets
+account data: no email, balance or transaction.
+
+- **One JSON answer.** Each reply says its kind: answered, off-topic, or
+  unknown (the rules don't cover it). The server checks the shape before it
+  trusts the text, and the page shows it as plain text.
+- **Tested before it went live.** 28 AI-written cases, each approved by me,
+  are checked by code, not by another LLM. Attack cases must pass 20 runs
+  of 20. A held-out set was scored only at the end, and two planted breaks
+  prove the eval can fail. Every result, the failed ones too:
+  [`docs/evals.md`](docs/evals.md).
+- **Bounded cost.** Message caps per account, per IP and per day, a
+  1,000-character message, a token cap and a monthly spend limit.
+- **Traced** in Langfuse, with emails and codes masked.
+
 ## Architecture
 
 ```mermaid
@@ -89,6 +107,8 @@ flowchart LR
     S -->|rewrite| A[API: Express in Docker]
     A --> M[(MongoDB Atlas)]
     A --> E[Resend: passcode email]
+    A --> C[Claude API: the chatbot]
+    A -.-> L[Langfuse: chat traces]
 ```
 
 The request flows, step by step: [`docs/sequence-diagrams.md`](docs/sequence-diagrams.md).
