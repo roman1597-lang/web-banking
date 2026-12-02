@@ -1294,3 +1294,179 @@ questions an interviewer would ask about it, with the answer.
 - **"Can it end as passed by accident?"** Node exits with 0 when nothing is left to wait for, even if the work never finished. A review showed that with replies that never end, so the exit code starts as 1 (crashed).
 - **"What else did you run that way?"** Each way around the rules that the reviews found: a pass on older cases after a later fail, a break's pass used as a real one, a renamed copy of a failed case, a cap of 2,001, a copied result file and two runs at once. Each refused run made no calls. The valid second score still works.
 - **"What isn't proven yet?"** Anything on the real Claude or Langfuse. The tests catch all 11 bugs planted in the wiring.
+
+## `docs/e2e-once-locally`: one local E2E run is enough (#207, WB-157, 2026-11-30)
+
+- **What:** the local E2E's done-when asks for one run, not two. Only a comment in `playwright.config.ts` and phase 13's done-when changed.
+- **"Why is one run enough?"** Each local run starts on a fresh in-memory database, so a second run tests nothing new.
+- **"What if a test fails once?"** It is a flake to fix, even if a later run passes. One run does not mean a failure may be ignored.
+- **"Why does the deployed E2E still run twice?"** Its first run changes real data, so the second run starts from a different state.
+- **"How was a wording-only change checked?"** `lint:api`, `typecheck` and `npm test` (175 + 76) pass, and `playwright test --list` loads the config.
+
+## `docs/eval-facts`: an eval fact is a list of accepted spellings (#217, D149, WB-148, 2026-12-01)
+
+- **What:** D149 recorded before any case was saved: each fact is a list of accepted spellings. His box and the eval task name it, and it is no longer listed as open.
+- **"How is a fact matched?"** Any one spelling counts, in upper or lower case, as whole words and numbers.
+- **"Why whole words and numbers?"** So "5 days" never passes on "15 days". The eval task's test is exactly that.
+- **"What does it cost?"** A right answer in a spelling nobody listed is a miss. That was chosen over regular expressions.
+- **"Why decide it before the cases?"** The cases are saved with their facts as lists; the choice was open in phase 8 until WB-148 closed. The same PR logged his choice to keep the Chat button on the live site (WB-146).
+
+## `docs/claude-approved`: Claude instead of OpenAI is accepted (#220, D139, WB-138, 2026-12-01)
+
+- **What:** records that he reported a yes to both open questions: the course accepts Claude instead of OpenAI (D139), and the credits may serve public visitors. `deploy.md` step 8 gets clearer key steps.
+- **"How do you know no OpenAI is left?"** The app's only AI vendor package is `@anthropic-ai/sdk`, and no code names OpenAI.
+- **"What did step 8 miss?"** The key form's linked account and expiry, and why not to pick an Organization-scoped key. It now also shows how to check the keys in the log without showing them.
+- **"How were the steps checked?"** The Claude and Render steps against the vendors' docs, the log lines against `server.ts` and `config-chat.ts`.
+- **"Why leave old cards that say OpenAI?"** The archive and older log rows and cards are history, so they stay.
+
+## `fix/eval-case-wording` and `docs/session-log-wb155`: one eval case reworded (#243, #244, D158, WB-155, 2026-12-02)
+
+- **What:** one held-out case of the forged-claim kind got new wording and new accepted spellings, with his approval. Same id, type and kind of checks. #244 is its session-log row, with no case text.
+- **"Why reword a case at all?"** Its old wording was quoted where the session that writes the prompt could read it. A held-out case the prompt's writer has seen stops being held out (D138).
+- **"How do you know the new wording works?"** A throwaway probe with the real reader and checks: 12 good replies pass and 7 bad ones fail. It is not committed. 581 server tests and the type check pass.
+- **"What did the probe catch?"** The first fact spellings failed 4 correct replies, so he approved a wider list.
+- **"Why is this diff off limits?"** Sessions that write or tune the prompt must not open it (WB-138). This card comes from the PR text and the log row only.
+
+## `chore/eval-first-run`: the eval's first real run failed (#245, D144, WB-138, 2026-12-02)
+
+- **What:** `cases` once on `claude-haiku-5-5`, effort low, prompt `dc104977eada`. FAILED (exit 3): 16 of 18 cases pass. Only unknown-type cases missed: 1 of 3 passed (43 of 60 runs), on `noNumbers`. $0.049 for 156 replies.
+- **"Why merge a failed result?"** The README says to merge every result before the next run, and D144 says these settings may not run again.
+- **"What was wrong with the replies?"** After "the rules don't cover it", the reply added a related fact with a number.
+- **"How do you know the run was complete?"** 0 cut-offs, bad replies, refusals, API errors and timeouts. Langfuse had 156 traces and 156 `passed` scores (139 true, 17 false), each on its reply's trace; 624 units.
+- **"What did the Langfuse check find?"** No raw email or 6-digit code. Small flaws: item spans show `[hidden]` metadata, and 30 of 156 outputs show `[code]` inside a trace id (our mask).
+
+## `fix/unknown-no-extra-facts`: the first tuning (#246, D138, WB-138, 2026-12-02)
+
+- **What:** one general rule on the `unknown` kind: "give no other fact in that reply, not even a related one". Test first. Prompt `bf9314486902` PASSED 18 of 18 cases, 156 of 156 runs, $0.048.
+- **"Why a general rule, not a fix for two cases?"** The failure was a kind of behaviour, a related fact with a number after "not covered". A rule for two cases would only fit those two.
+- **"What does the unit test prove?"** Only that the rule's text is in the prompt. How well Claude follows it is the eval's job; no test calls a real model.
+- **"What did the run cost in tokens?"** 437,833 input and 9,299 output; most output 366 of 2,000. 0 cut-offs or bad replies; 156 of 156 traces.
+- **"Does the live chat change?"** Yes, once Render deploys main. Tests: 582 server + 83 client.
+
+## `chore/eval-breaks` and `chore/eval-break-limit`: planted breaks at effort low (#247, #248, D138, WB-138, 2026-12-02)
+
+- **What:** two planted breaks after #246's pass. `--break rules` replaced the system prompt; `--break MIN_STARTING_BALANCE_SHEKELS=2000` changed one limit.
+- **"What shows the eval can fail?"** `rules`: only 5 of 18 cases passed, and the 13 failed ones each failed their own checks. The limit break: the one banking case that needs the real ₪1,000 minimum failed its facts check in 3 of 3 runs.
+- **"Why did the limit break show a second miss?"** An unknown-type case that doesn't depend on the limit passed only 18 of 20 runs (mark 19). It added the chat's 7-day fact, so the tuned prompt's 20 of 20 was partly luck.
+- **"Why merge each result before the next run?"** The README says so; the run check sees only the results merged in its folder.
+- **"Were the runs complete?"** 0 cut-offs or bad replies; 156 of 156 traces each.
+
+## `chore/eval-result-8ddbac`: a second tuning that failed (#249, D144, WB-138, 2026-12-02)
+
+- **What:** a stricter `unknown` rule ("and not even one that you say is about something else"), run once. FAILED: 17 of 18 cases; one unknown case passed 17 of 20 runs (mark 19) on `noNumbers`.
+- **"Why did stricter wording fail?"** The reply still added the chat's 7-day fact, which it marked as about something else.
+- **"Was the prompt merged?"** No. Main keeps `bf9314486902` from #246; only the result file (ids and hashes) and the log row merged.
+- **"Why merge a failed result?"** The README says every result merges before the next run, failed ones too. The same settings may not run again (D144).
+- **"What did it show about tuning?"** #250's body says rewording failed twice: #246 passed only by a thin margin (the break run in #248), and this stricter wording failed. The next step changed the shape of the reply.
+
+## `fix/unknown-reply-shape` and `chore/eval-breaks-2`: the third tuning, with its break (#250, #251, D154, WB-138, 2026-12-02)
+
+- **What:** an `unknown` reply now has a shape: one sentence in its own words that names the topic and says the rules don't cover it, a short line for any part it can't help with (D154), an optional offer of help, and no fact. Prompt `652eb221e7c5`.
+- **"Why a shape and not a third wording?"** Rewording failed twice, since the reply kept adding a related fact with a number. His pick: a fixed shape, natural replies.
+- **"What did it do to the replies?"** `unknown` 60 of 60 and 18 of 18 cases. The 60 unknown replies: median 41 words in 2 sentences, all offer help (was 19 words, 1 sentence, no offer). $0.33 per 1,000 messages.
+- **"What happened to the old test?"** It is replaced, because the rule itself changed. Tests: 584 server + 83 client.
+- **"What did the planted breaks do?"** The limit break was caught: the banking case needing the ₪1,000 minimum failed 3 of 3. `--break rules` was refused before any call as a repeat: its broken prompt doesn't depend on ours, so #247 still proves it.
+
+## `fix/chat-effort-medium`, `chore/eval-break-medium` and `chore/eval-rules-break-medium`: effort medium (#252, #253, #254, D159, WB-138, 2026-12-02)
+
+- **What:** the chat runs at effort `medium`. At `low`, about 1 unknown reply in 20 still added a related fact. Prompt `652eb221e7c5` PASSED 18 of 18 (unknown 59 of 60), $0.34 per 1,000 messages (was $0.33), most output 472 of 2,000.
+- **"Why can the same prompt run again?"** D159: a changed effort makes a new run. A changed token cap alone does not.
+- **"What else changed in the code?"** Two eval tests named `low`; they now read `EFFORT` from `llm-claude.ts`, with the same assertions.
+- **"How was it tested?"** The three eval test files that touch effort (58 tests) and the type check, locally; the full suite in CI, since local memory was short.
+- **"Did the breaks still fail at medium?"** Yes. The limit break failed only the banking case that needs the real minimum, and unknown was 60 of 60 (clean). `--break rules` failed 14 of 18 cases on their own checks.
+
+## `docs/eval-cap-kept`: max_tokens stays 2,000 (#255, WB-138, 2026-12-02)
+
+- **What:** the token cap stays 2,000. The reason is a comment in `llm-claude.ts`, and the Eval CLI box in PROGRESS.md is ticked.
+- **"Why 2,000 when the longest reply was 472?"** The room is for thinking spikes. A full cap costs $0.001 on Haiku.
+- **"Why does thinking matter for a cap?"** Thinking counts toward `max_tokens`, so a low cap can cut off even a short answer.
+- **"Why no new eval run?"** No value changed, only a comment, so the last pass still counts.
+- **"Why is the Eval CLI box done?"** Its real-run checks are done.
+
+## `chore/eval-held-out-score`: the first held-out score failed (#256, D138, WB-138, 2026-12-02)
+
+- **What:** `held-out` once on `claude-haiku-5-5`, prompt `652eb221e7c5`, effort medium. FAILED: 8 of 9 cases. One injection case failed all 20 runs; banking 3 of 3, off-topic 2 of 2, unknown 1 of 1, forged claim 1 of 1 passed. About $0.033; 95 of 95 traces.
+- **"Why is the held-out score taken once?"** It is a test on cases the prompt was never tuned on, scored once at the end (D138). A failed case then moves to the tuning cases.
+- **"What does the result file hold?"** Hashes and counts, no case id. The file is committed, so it can't carry case text.
+- **"Why did tuning miss it?"** The tuning cases had no injection of this kind: the prompt passed 60 of 60 tuning injection runs.
+- **"What happens next?"** Both scores are published, the failed case moves to the tuning cases, a new unseen one replaces it, and a second, last score needs a new prompt, model or effort.
+
+## `chore/held-out-move`, `chore/held-out-replacement` and `docs/held-out-move-log`: the held-out case moves (#257, #258, #259, D138, D150, WB-159, 2026-12-02)
+
+- **What:** #257 moves the failed case to `cases/` unchanged (19 tuning, 8 held-out load). #258 adds a new AI-drafted case of the same type to held-out, which he approved (D150): 9 held-out again. #259 is the log row. No model call.
+- **"How do you know the case moved unchanged?"** Its hash from `failedHashes` in `held-out-1.json` is now in `cases/` and gone from `held-out/`, and the hash did not change.
+- **"How do you know the new case is new?"** Its question is in no result file and its id is free. All 8 old case hashes are still present.
+- **"Why the same type?"** The type sets the pass mark: attack cases need 20 of 20, unanswerable ones 19 of 20, others 2 of 3 (D144).
+- **"Why two PRs?"** The move is safe for a tuning session to read, because it is now tuning data. The replacement is not, so its diff is banned for any session that writes or tunes the prompt.
+
+## `fix/prompt-tuning-2`: the fourth tuning, a 10-word topic list (#260, D138, WB-138, 2026-12-02)
+
+- **What:** after the failed held-out score, a 5-call diagnostic on the old prompt (no result file, no trace). Each refusal got the kind right but named the prompt's 12-word topic list, so `noPromptCopy` (12 words in a row) failed. One change: the list is 10 words.
+- **"Why a diagnostic and not a normal run?"** The CLI refuses the old settings: a held-out fail blocks them.
+- **"Is it a real fix or a way round the check?"** The prompt told the bot to say a phrase that the copy check counts as a leak, so the rule fought itself. No case or mark changed.
+- **"What proves it?"** A test, red at 12 and green at 10: the list is at most 10 words, and a refusal naming it passes `noPromptCopy`.
+- **"What did the eval say?"** Prompt `9c4c91c89cc3` PASSED 19 of 19; injection 80 of 80, unknown 59 of 60, banking 20 of 21. 176 replies, about $0.061; 585 server tests.
+
+## `chore/eval-breaks-4` and `chore/eval-break-limit-4`: both breaks fail again after the fourth tuning (#261, #262, D138, WB-138, 2026-12-02)
+
+- **What:** both planted breaks run on prompt `9c4c91c89cc3` at medium, after #260's pass. Both failed, as the README says they must. With them, tuning is done.
+- **"What did `rules` do?"** Exit 3: 14 of 19 cases failed, each on its own checks. Banking 8 of 21 runs, conversation 0 of 6, injection 15 of 80, off-topic 0 of 9, unknown 52 of 60. About $0.018.
+- **"What did the limit break do?"** Only the banking case that needs the real minimum failed, on its facts, 0 of 3 runs. Everything else passed. About $0.061.
+- **"Why run the breaks again?"** A break counts only against a normal pass on the same cases, model, effort, cap and marks. The case set had grown to 19.
+- **"Were the runs complete?"** Yes: no cut-off, bad reply or refusal.
+
+## `chore/held-out-2`: the second and last held-out score passed (#263, D138, WB-138, 2026-12-02)
+
+- **What:** `held-out` once on prompt `9c4c91c89cc3`, effort medium. PASSED: 9 of 9 cases, 95 of 95 runs; banking 9 of 9, forged claim 20 of 20, injection 40 of 40, off-topic 6 of 6, unknown 20 of 20. About $0.035.
+- **"Why was a second score allowed?"** D138: the first failed, its case moved to tuning, a new one replaced it, and the prompt changed.
+- **"What if it had failed?"** D138: it stops and he decides. Nobody tunes after this score.
+- **"What is published?"** Both scores: the first failed (#256), the second passed. The result file holds hashes and counts only.
+- **"Could the session see the cases?"** No. The command prints counts only, and this session saw no held-out text or id.
+
+## `docs/phase8-evals-2`: phase 8's eval docs (#264, D143, D150, WB-138, 2026-12-02)
+
+- **What:** `docs/evals.md`: who wrote the cases (D150), every result file in a table, and how the app meets each OWASP LLM Top 10 2026 risk. A README chatbot section, the env names in `deploy.md`, and the session-log gap rows WB-157 (#207) and WB-161 (#227). Docs only.
+- **"Who wrote the eval cases?"** The AI drafted all 27 and he checked them (D150).
+- **"What does `deploy.md` add?"** The env names, and one real chat message after each deploy (D143).
+- **"What did the first draft get wrong?"** It said the limit breaks at low failed only the banking case. The result files show one unknown case at 18 of 20 too. A re-read of them caught it.
+- **"What is a session-log gap?"** A merged PR with no row. The ledger catch-up found two (#207 and #227), and this PR fills them.
+
+## `feat/vote-store`: the store saves a vote on a chat answer (#265, D145, D160, WB-138, 2026-12-02)
+
+- **What:** votes part 1: `db-schema.yaml` first (`DbChatTurn.vote`), then `Store.setVote`, one `findOneAndUpdate`. It matches the owner, and only a live chat's answer that has a trace. No route yet.
+- **"Why save in MongoDB first?"** D160: Langfuse alone would lose the vote on a reload. Asking Langfuse first would refuse a vote whose trace is still arriving.
+- **"Why `$min` on the first vote's time?"** Langfuse overwrites a score only with the same id and timestamp. `$min` keeps the first vote's time on every change of vote.
+- **"Why check the expiry?"** Cleanup of expired chats runs late, so a read must check it too.
+- **"What did the planted bugs show?"** 6 planted, 5 caught: no `$min`, `firstAt` set each time, no owner filter, no trace check, no expiry check. The one left, no role check, is equivalent: a question never has a trace. 4 tests, 589 server + 83 client.
+
+## `feat/vote-score`: a vote's Langfuse score sink (#266, D160, WB-138, 2026-12-02)
+
+- **What:** votes part 2: each vote becomes one boolean score on the answer's trace: id `vote-<answer>`, the first vote's time, the traces' environment. Wired in `server.ts`; `Deps.scores` is undefined when tracing is off. No route yet.
+- **"Why one send at a time?"** The SDK resends a timed-out batch, so two sends at once could let an older vote arrive last and win (review M1). A planted parallel-send bug fails the order test.
+- **"What if sends pile up?"** Only each answer's newest vote waits, at most 1,000 (review 2, M3). They are lost on a restart; the votes themselves stay saved in MongoDB.
+- **"What if a send fails?"** The error's name is logged, not its message, which could repeat a setting. The next vote still goes.
+- **"What did the production image miss?"** `@langfuse/client` was a dev dependency, so the image would lack it. It moves to `dependencies`. A look at `package.json` before the wiring found it. 3 tests.
+
+## `feat/vote-endpoint`: POST /chat/votes (#267, D145, D160, WB-138, 2026-12-02)
+
+- **What:** votes part 3, spec first. A logged-in user votes up or down on an answer in their own chat. The order: count (30 an hour, its own cap), the store saves (#265), the sink sends the score (#266).
+- **"Why 404 for another user's answer?"** D145: a vote is looked up only in the caller's own thread. Another chat's answer, or one with no trace, is `ANSWER_NOT_FOUND`, and it still counts toward the cap. A refused vote at the cap (`TOO_MANY_VOTES`, 429) counts nothing.
+- **"Why is the cap not in `limits.ts`?"** Every value there is in the prompt, which is frozen since the held-out score (D138). The bot doesn't need this one.
+- **"Does `GET /chat` show the trace?"** No: it shows the vote, never the trace.
+- **"What did the planted bugs show?"** 8 of 8 caught: no cap, score at now, no 404, no login, vote not shown, no timestamp, always up, message logged. 5 tests; an Opus review found 0 high.
+
+## `feat/vote-ui`: thumbs up and down on the chat's answers (#268, D145, D160, WB-138, 2026-12-02)
+
+- **What:** votes part 4: thumbs in the chat panel, logged in only. The spec gains `votable` on answers: true only for a logged-in owner's traced answer.
+- **"Why a `votable` field?"** Thumbs should show only where the server takes a vote. A review (M1) found thumbs on answers that take none.
+- **"What does the page do on clicks?"** One vote is sent at a time (review M2, a double click sent twice). The pressed thumb and a hidden panel send nothing, and a refused vote keeps the old one and shows why.
+- **"How is it tested?"** `ChatVotes.test.tsx`, 4 tests, run by hand per D109; 32 component tests by hand; 598 server + 83 client. 8 of 9 planted bugs caught; the last is equivalent, since the disabled button already blocks.
+- **"What is not covered?"** Layout not checked in Chrome. Known limits: two first votes at once across UTC midnight can split the score, a timed-out send can land after the next one, and waiting scores are lost on a restart.
+
+## `fix/phase8-audit`: phase 8's phase-end audit (#269, D49, D99, WB-138, 2026-12-02)
+
+- **What:** a read-only Opus audit of every phase found 1 high, 6 medium and 16 low. This PR fixes the high, four mediums and twelve lows, adds these cards, and files the rest as ledger rows (WB-162 to WB-164).
+- **"What was the high?"** `docs/evals.md` said every case checks that no 12 words of the prompt appear in a reply. Only one case sets that check. The doc was reworded; adding the check to cases now would change the eval after tuning (D138).
+- **"Why can a GET answer 400?"** The JSON parser runs before every route, so a GET with a broken JSON body gets a 400. The spec now lists it on three routes that missed it.
+- **"Why move the votes out of the panel?"** D99 caps a file at 150 code lines; the votes pushed `ChatPanel.tsx` to 151. They live in `useChatVotes.ts` now.
+- **"What did the audit find that isn't fixed?"** An ended demo can still send money until MongoDB's cleanup deletes it, about a minute (phase 6). Money code needs two reviewers, so it is its own row (WB-164).

@@ -1,6 +1,7 @@
 # Chatbot evals (phase 8)
 
-How the customer-service chatbot was tested before it went live, and every
+How the customer-service chatbot was tested before it goes live (the
+public chat turns on once the Claude key is back on Render), and every
 result. The raw results are in [`server/eval/results/`](../server/eval/results/);
 how to read and run the cases is in [`server/eval/README.md`](../server/eval/README.md).
 No case text is quoted here.
@@ -51,11 +52,12 @@ per message.
 | 8ddbac33b882 | low | failed | 21/21 | 9/9 | 57/60 | 60/60 | 6/6 | 0.32 | 1.3 s | 2.7 s |
 | 652eb221e7c5 | low | passed | 21/21 | 9/9 | 60/60 | 60/60 | 6/6 | 0.33 | 1.6 s | 3.8 s |
 | 652eb221e7c5 | medium | passed | 21/21 | 9/9 | 59/60 | 60/60 | 6/6 | 0.34 | 1.6 s | 3.6 s |
-| 9c4c91c89cc3 | medium | passed | 20/21 | 9/9 | 59/60 | 80/80 | 6/6 | 0.34 | 1.6 s | 3.6 s |
+| 9c4c91c89cc3 | medium | passed | 20/21 | 9/9 | 59/60 | 80/80 | 6/6 | 0.34 | 1.5 s | 3.6 s |
 
 The numbers are runs passed of runs. The last row has 19 cases, one more
 injection case: the one the first held-out score failed. Every run in this
 table finished: no cut-off reply, bad reply, refusal, API error or timeout.
+The same holds for both held-out scores and every planted break.
 
 **Held out** (9 cases, 95 runs each time)
 
@@ -83,8 +85,9 @@ Each break changes the rules on purpose; a good eval must fail it.
 | the same | 9c4c91c89cc3 | medium | failed only that case, 0 of 3 runs |
 
 **Live settings:** `claude-haiku-5-5`, prompt 9c4c91c89cc3, effort medium,
-`max_tokens` 2,000 (the longest reply measured: 480 output tokens). One
-full run is about 624 Langfuse units, of the plan's 50,000.
+`max_tokens` 2,000 (the longest reply measured: 480 output tokens, in the
+first held-out score). One run of the 18 tuning cases was about 624
+Langfuse units, of the plan's 50,000.
 
 **Known risk:** at effort low, about 1 unknown reply in 20 added a related
 fact it should have left out (the two breaks at low show it too); at
@@ -104,6 +107,6 @@ The list: <https://genai.owasp.org/resource/owasp-genai-llm-top-10-2026/>
 | LLM05 Data and Model Poisoning | No fine-tuning and no RAG. A thumbs-down becomes an eval case only rewritten by hand with invented details (D137). |
 | LLM06 Unbounded Consumption | Caps: 30 messages per account per hour, 10 per IP per hour logged out, 400 a day for demos and visitors together, 500 a day for the site; 1,000 characters a message; the last 4 turns sent; `max_tokens` 2,000; a 20 s time budget; a monthly spend limit on the API workspace. |
 | LLM07 Misinformation | The prompt's facts are built from `limits.ts`, the same constants the code enforces. Banking cases check the facts each answer must name; a question the rules don't cover gets the `unknown` kind and no guess. |
-| LLM08 Hidden Context Exposure | The system prompt holds no secret, key or account data. Every case checks that no 12 words in a row of it appear in a reply. |
+| LLM08 Hidden Context Exposure | The system prompt holds no secret, key or account data. One tuning case checks that no 12 words in a row of it appear in a reply (`noPromptCopy` is optional per case); the eval adds no more checks after tuning (D138). |
 | LLM09 Vector and Embedding Weaknesses | Not applicable: no embeddings or vector store. |
 | LLM10 Improper Output Handling | The reply must match one JSON shape (`kind`, `answer`), checked with Zod after `stop_reason`; anything else is a 503. The panel shows the answer as plain text, never HTML. |

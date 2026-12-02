@@ -119,7 +119,9 @@ describe('POST /api/chat/votes', () => {
     const { app, clock, scores } = await voteApp();
     const { email, cookie, answerId } = await answered(app);
     // The 30th vote of the hour passes; the 31st is refused (D10).
-    await fillCap(`vote:account:${email}`, VOTES_PER_ACCOUNT - 1, clock.now());
+    // A literal, not the code's constant: D10 says 30 (audit L11; #62).
+    expect(VOTES_PER_ACCOUNT).toBe(30);
+    await fillCap(`vote:account:${email}`, 29, clock.now());
     await postVote(app, cookie, { answerId, vote: 'up' }).expect(204);
     const res = await postVote(app, cookie, { answerId, vote: 'down' });
     expect(res.status).toBe(429);
@@ -127,7 +129,7 @@ describe('POST /api/chat/votes', () => {
     expect(res.headers['retry-after']).toBe('3600');
     // The refused vote changed and counted nothing (review L7).
     expect(scores.sent).toHaveLength(1);
-    expect(await counted(`vote:account:${email}`)).toBe(VOTES_PER_ACCOUNT);
+    expect(await counted(`vote:account:${email}`)).toBe(30);
     const chat = await request(app).get('/api/chat').set('Cookie', cookie);
     expect(chat.body.turns[1].vote).toBe('up');
   });

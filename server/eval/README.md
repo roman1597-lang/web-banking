@@ -6,8 +6,10 @@ writes or tunes the prompt. This file holds no case text, so anyone may
 read it.
 
 The AI wrote all 27 cases, and the developer approved them (D150). A script
-drew the held-out ones once, at random within each type: 9, so 18 are for
-tuning. Before the prompt existed, a second check changed 22 cases with the
+drew the held-out ones once, at random within each type: 9, so 18 were for
+tuning. After the first held-out score failed, its failed case moved to
+`cases/` and a 28th, new case took its place (D138): 19 tuning, 9 held out,
+271 answers a full run. Before the prompt existed, a second check changed 22 cases with the
 developer's yes, and moved none (D152).
 
 Each file is an array of cases, one file per type. `conversation.json` also
