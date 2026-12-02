@@ -17,8 +17,10 @@ import {
 
 // The cheapest model, tried first (D139); the eval decides if it stays.
 export const MODEL = 'claude-haiku-5-5';
-// Starting values: the eval sets both from the measured `usage`. Thinking
-// counts toward max_tokens, so a low cap can cut off a short answer.
+// Thinking counts toward max_tokens, so a low cap can cut off a short
+// answer. Kept at 2,000 (his Q1 a, 2026-12-02): the longest reply in the
+// eval was 472 at medium; the room is for thinking spikes, and a full cap
+// costs $0.001 on Haiku.
 export const MAX_TOKENS = 2_000;
 // Medium since 2026-12-02 (WB-138, his Q1 a): at low, about 1 unknown
 // reply in 20 still added a related fact. Medium is Haiku 5.5's default.
