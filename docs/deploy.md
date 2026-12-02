@@ -227,6 +227,16 @@ with an AI tool, a file in this repo or a `VITE_` variable.
 | 7: two questions to ask | done 2026-12-01: he reported a yes to both |
 | 8: Render | the deployed chat check (the done-when); the Claude key only after the held-out eval passes |
 
+The server's env names (all optional; without the Claude key only chat is
+off, D143):
+
+| Name | What it is |
+|---|---|
+| `CHAT_ANTHROPIC_API_KEY` | Claude's key for the chatbot, a secret |
+| `LANGFUSE_PUBLIC_KEY` | Langfuse's public key; set both Langfuse keys or neither |
+| `LANGFUSE_SECRET_KEY` | Langfuse's secret key, a secret |
+| `LANGFUSE_BASE_URL` | unset = the EU region, `https://cloud.langfuse.com` |
+
 1. **Credits** ($100 a month on Max, after 7 days on the plan, no
    rollover). On claude.ai: Settings > Billing > API credits, select the
    Console organization, accept the terms. Choose carefully: only support
@@ -277,6 +287,10 @@ with an AI tool, a file in this repo or a `VITE_` variable.
    `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY`, and the Claude key once
    the eval has passed, by hand (never through the plugin), then Save and
    deploy. Leave `LANGFUSE_BASE_URL` out for the EU region. Never add them
-   to the static site. The API's log shows item 6's lines. Once the Claude
-   key is there, send one real chat message on the
-   site: a missing key stops no deploy (D143).
+   to the static site. The API's log shows item 6's lines.
+   The held-out eval passed on 2026-12-02 (`docs/evals.md`), so the
+   Claude key can go back on Render now.
+9. **After every deploy, send one real chat message** on the site, once
+   the Claude key is on Render. A missing or wrong key stops no deploy
+   (D143): the server starts, and only chat answers 503. So the log and
+   one answer are the only proof that chat works.
