@@ -1,13 +1,22 @@
 // The `chats` collection (docs/db-schema.yaml, DbChat; D142): its Mongoose
-// model and the store's two chat methods.
+// model and the store's chat methods.
 
 import { randomUUID } from 'node:crypto';
 import { type Connection, type Model, Schema } from 'mongoose';
 import { CHAT_TURNS_KEPT } from '../../limits';
 import { REPLY_KINDS } from '../../llm';
 import { maskPrivate } from '../../mask';
-import type { Chat, ChatTurn, Store } from '../store';
+import type { Chat, ChatTurn, Store, Vote } from '../store';
 import { isDuplicateKey } from './models';
+
+// A vote on an answer (D160). `_id: false` = Mongoose adds no id of its own.
+const voteSchema = new Schema<Vote>(
+  {
+    value: { type: String, required: true, enum: ['up', 'down'] },
+    firstAt: { type: Date, required: true },
+  },
+  { _id: false, strict: 'throw' },
+);
 
 // `_id: false` = Mongoose adds no id of its own to each nested turn.
 const turnSchema = new Schema<ChatTurn>(
@@ -18,6 +27,7 @@ const turnSchema = new Schema<ChatTurn>(
     kind: { type: String, enum: REPLY_KINDS },
     traceId: { type: String },
     refused: { type: Boolean },
+    vote: { type: voteSchema },
     at: { type: Date, required: true },
   },
   { _id: false, strict: 'throw' },
@@ -49,10 +59,10 @@ async function chatModel(connection: Connection): Promise<Model<Chat>> {
 // after its caller's `now` (checked below).
 const TRIES = 3;
 
-/** The store's chat methods. `Pick` = only these two of Store's methods. */
+/** The store's chat methods. `Pick` = only these of Store's methods. */
 export async function mongoChats(
   connection: Connection,
-): Promise<Pick<Store, 'getChat' | 'addToChat'>> {
+): Promise<Pick<Store, 'getChat' | 'addToChat' | 'setVote'>> {
   const chats = await chatModel(connection);
 
   return {
@@ -127,6 +137,36 @@ export async function mongoChats(
           await chats.deleteOne({ owner, expiresAt: { $lte: now } });
         }
       }
+    },
+
+    async setVote(owner, answerId, value, now) {
+      // Only an answer with a trace takes a vote (PROGRESS.md, phase 8).
+      const votable = {
+        id: answerId,
+        role: 'assistant',
+        traceId: { $exists: true },
+      };
+      // One update, found by its owner, so a vote never reaches another
+      // chat (D145). `$[t]` = the turn the array filter matches: one, since
+      // ids are unique. `$min` sets `firstAt` when there is none and keeps
+      // the earlier one when there is, so two votes at once keep one time.
+      const chat = await chats
+        .findOneAndUpdate(
+          { owner, expiresAt: { $gt: now }, turns: { $elemMatch: votable } },
+          {
+            $set: { 'turns.$[t].vote.value': value },
+            $min: { 'turns.$[t].vote.firstAt': now },
+          },
+          {
+            arrayFilters: [{ 't.id': answerId }],
+            returnDocument: 'after',
+            projection: { _id: 0, turns: { $elemMatch: { id: answerId } } },
+          },
+        )
+        .lean<Pick<Chat, 'turns'>>();
+      const turn = chat?.turns[0];
+      if (!turn?.traceId || !turn.vote) return undefined;
+      return { traceId: turn.traceId, firstAt: turn.vote.firstAt };
     },
   };
 }

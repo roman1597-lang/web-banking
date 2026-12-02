@@ -240,6 +240,18 @@ components:
           type: boolean
           enum: [true]
           description: Claude refused this question (D147). On the question and its answer, absent on all others. Both are shown, but neither is sent in a later request to the model
+        vote:
+          type: object
+          description: The owner's thumbs up or down (D145, D160); only on an answer with a `traceId`, absent until the first vote
+          required: [value, firstAt]
+          properties:
+            value:
+              type: string
+              enum: [up, down]
+            firstAt:
+              type: string
+              format: date-time
+              description: When the first vote came; a changed vote keeps it, since Langfuse overwrites a score only with the same id and timestamp
         at:
           type: string
           format: date-time
