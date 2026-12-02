@@ -27,6 +27,7 @@ import { authRoutes } from './routes/auth';
 import { chatRoutes } from './routes/chat';
 import { healthRoutes } from './routes/health';
 import { transferRoutes } from './routes/transfers';
+import type { ScoreSink } from './scores';
 import type { Store } from './store/store';
 import { trustSetting } from './trusted-proxies';
 
@@ -42,6 +43,9 @@ export interface Deps {
   // Undefined = chat is off and answers 503 (D143). Not `chat?`: leaving
   // it out would turn chat off by mistake, so typecheck refuses that.
   chat: ChatModel | undefined;
+  // Undefined = tracing is off: a vote is saved, and no score is sent
+  // (D160). Not `scores?`, for the same reason as `chat`.
+  scores: ScoreSink | undefined;
 }
 
 /** The chatbot's model and the rules it answers by (its system prompt).

@@ -1,7 +1,8 @@
 // Runs the eval as a Langfuse experiment (D138): each run of a case is one
 // item, with its answer's trace and a pass or fail score. Only the eval CLI
-// imports this: @langfuse/client and the context manager are dev packages,
-// so the server's image doesn't have them.
+// imports this: the context manager is a dev package, so the server's image
+// doesn't have it. (@langfuse/client is in the image since the votes,
+// scores.ts, D160.)
 
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { LangfuseClient } from '@langfuse/client';

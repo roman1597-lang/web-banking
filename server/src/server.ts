@@ -17,6 +17,7 @@ import { seedUsers } from './seed';
 import { createSockets } from './sockets';
 import { createConnection } from 'mongoose';
 import { createMongoStore } from './store/mongo/store';
+import { createScoreSink } from './scores';
 import { startTracing } from './tracing';
 
 // `main` holds the start-up steps so they can use `await`. (In this module
@@ -89,6 +90,10 @@ async function main(): Promise<void> {
     // Claude and its rules together, or undefined with no key: chat then
     // answers 503, and a line from `settings.off` above has said so.
     chat: createChatModel(settings.chatKey),
+    // Votes' scores (D160) go where the traces go, with the same keys.
+    scores: settings.tracing
+      ? createScoreSink(settings.tracing, traceEnvironment(process.env))
+      : undefined,
   });
   // One HTTP server for both (D81): Socket.IO takes the requests on its
   // path (/api/socket.io, D126), Express gets every other one.
