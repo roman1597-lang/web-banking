@@ -102,7 +102,7 @@ describe('startRun', () => {
     expect(own).toMatch(/^break_claude-haiku-5-5_/);
     expect(readResult(dir, own)).toMatchObject({
       ...{ status: 'done', set: 'cases', planted: 'rules', failed: true },
-      ...{ model: 'claude-haiku-5-5', effort: 'low', maxTokens: 2_000 },
+      ...{ model: 'claude-haiku-5-5', effort: llm.EFFORT, maxTokens: llm.MAX_TOKENS },
       date: expect.stringMatching(/^\d{4}-\d\d-\d\d$/),
       version: expect.stringMatching(/^[0-9a-f]{12}$/),
       costPer1000: expect.any(Number),

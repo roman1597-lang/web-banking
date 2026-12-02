@@ -20,7 +20,9 @@ export const MODEL = 'claude-haiku-5-5';
 // Starting values: the eval sets both from the measured `usage`. Thinking
 // counts toward max_tokens, so a low cap can cut off a short answer.
 export const MAX_TOKENS = 2_000;
-export const EFFORT = 'low';
+// Medium since 2026-12-02 (WB-138, his Q1 a): at low, about 1 unknown
+// reply in 20 still added a related fact. Medium is Haiku 5.5's default.
+export const EFFORT = 'medium';
 // One time budget (PROGRESS.md's `llm` port task): 12 s a try, up to its
 // response headers, and 20 s for everything: both tries, the wait between
 // them and reading the answer. Without the second limit, two slow tries
