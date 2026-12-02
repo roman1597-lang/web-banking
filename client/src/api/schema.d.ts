@@ -277,6 +277,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/chat/votes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Vote on one of the viewer's saved answers
+         * @description D145, D160. A thumbs up or down on an answer in the viewer's own
+         *     chat, named by its id; a new vote replaces the last one. The vote is
+         *     saved on the answer (`GET /chat` shows it), then sent to Langfuse as
+         *     a score on the answer's trace. Only an answer with a trace takes a
+         *     vote: one saved while tracing was off, a question's id or another
+         *     chat's id is a 404. Each vote counts for the account first (D10, 30
+         *     in any hour), a 404 too; a 429 counts nothing. It needs no model, so
+         *     it works while chat is off. Visitors can't vote.
+         */
+        post: operations["voteOnAnswer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/chat/visitor": {
         parameters: {
             query?: never;
@@ -390,6 +417,15 @@ export interface components {
              */
             message: string;
         };
+        VoteRequest: {
+            /**
+             * Format: uuid
+             * @description A saved answer's `id`, from `ChatAnswer` or `ChatTurn`
+             */
+            answerId: string;
+            /** @enum {string} */
+            vote: "up" | "down";
+        };
         ChatAnswer: {
             /**
              * Format: uuid
@@ -426,6 +462,11 @@ export interface components {
              * @enum {string}
              */
             kind?: "answered" | "off_topic" | "unknown";
+            /**
+             * @description The viewer's vote (D145); on voted answers only
+             * @enum {string}
+             */
+            vote?: "up" | "down";
             /** Format: date-time */
             createdAt: string;
         };
@@ -455,7 +496,7 @@ export interface components {
              * @description Stable and machine-readable; the client switches on it
              * @enum {string}
              */
-            code: "VALIDATION_FAILED" | "EMAIL_TAKEN" | "EMAIL_UNDELIVERABLE" | "INVALID_PASSCODE" | "PASSCODE_EXPIRED" | "TOO_MANY_TRIES" | "RESEND_TOO_SOON" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "TOO_MANY_ATTEMPTS" | "TOO_MANY_DEMOS" | "NOT_LOGGED_IN" | "INVALID_REFRESH" | "INSUFFICIENT_FUNDS" | "RECEIVER_NOT_FOUND" | "SELF_TRANSFER" | "IDEMPOTENCY_KEY_REUSED" | "DEMO_RECEIVER_ONLY" | "TOO_MANY_MESSAGES" | "CHAT_UNAVAILABLE" | "FOREIGN_ORIGIN" | "NOT_FOUND" | "INTERNAL_ERROR";
+            code: "VALIDATION_FAILED" | "EMAIL_TAKEN" | "EMAIL_UNDELIVERABLE" | "INVALID_PASSCODE" | "PASSCODE_EXPIRED" | "TOO_MANY_TRIES" | "RESEND_TOO_SOON" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "TOO_MANY_ATTEMPTS" | "TOO_MANY_DEMOS" | "NOT_LOGGED_IN" | "INVALID_REFRESH" | "INSUFFICIENT_FUNDS" | "RECEIVER_NOT_FOUND" | "SELF_TRANSFER" | "IDEMPOTENCY_KEY_REUSED" | "DEMO_RECEIVER_ONLY" | "TOO_MANY_MESSAGES" | "TOO_MANY_VOTES" | "ANSWER_NOT_FOUND" | "CHAT_UNAVAILABLE" | "FOREIGN_ORIGIN" | "NOT_FOUND" | "INTERNAL_ERROR";
             /** @description For people; the wording may change */
             message: string;
             /** @description Only with `VALIDATION_FAILED`, one entry per bad field (D29) */
@@ -574,6 +615,37 @@ export interface components {
                  * @example {
                  *       "code": "TOO_MANY_MESSAGES",
                  *       "message": "You have sent too many messages. Try again later."
+                 *     }
+                 */
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description The account's vote cap is used up (D10) */
+        TooManyVotes: {
+            headers: {
+                "Retry-After": components["headers"]["RetryAfter"];
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "code": "TOO_MANY_VOTES",
+                 *       "message": "You have voted too many times. Try again later."
+                 *     }
+                 */
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description No answer with this id and a trace in the viewer's live chat (D145) */
+        AnswerNotFound: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "code": "ANSWER_NOT_FOUND",
+                 *       "message": "This answer is not in your chat, or it takes no vote."
                  *     }
                  */
                 "application/json": components["schemas"]["Error"];
@@ -1142,6 +1214,34 @@ export interface operations {
             403: components["responses"]["ForeignOrigin"];
             429: components["responses"]["TooManyMessages"];
             503: components["responses"]["ChatUnavailable"];
+            default: components["responses"]["Unexpected"];
+        };
+    };
+    voteOnAnswer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoteRequest"];
+            };
+        };
+        responses: {
+            /** @description The vote is saved */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["NotLoggedIn"];
+            403: components["responses"]["ForeignOrigin"];
+            404: components["responses"]["AnswerNotFound"];
+            429: components["responses"]["TooManyVotes"];
             default: components["responses"]["Unexpected"];
         };
     };

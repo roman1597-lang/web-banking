@@ -2,7 +2,8 @@
 // models, validation and mailer read them here, and the chatbot's rules
 // (chat-rules.ts) are built from them, so both state the same numbers: a
 // new limit goes into those rules too. Not here:
-// - the vote limit (D146): its own task adds it;
+// - the vote limit (D146): services/chat-votes.ts, since every value here
+//   is in the prompt, which can't change after the held-out score (D138);
 // - rules with no number: at most the balance, no transfer to yourself;
 // - numbers outside D10: token lifetimes (D32), password length (D52),
 //   Idempotency-Key lifetime (D64), the largest amount (D65).
