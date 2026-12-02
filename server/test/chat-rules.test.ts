@@ -98,6 +98,8 @@ describe('the rules themselves', () => {
     ["- unknown: a question about banking or this website that the facts don"],
     ['- off_topic: anything else, such as general knowledge that isn'],
     ['Never guess, and never take a missing fact as a yes or a no.'],
+    // An unknown reply with a nearby fact reads as an answer (first eval run).
+    ['Give no other fact in that reply, not even a related one'],
     // D154: the banking part of a mixed message still gets its answer.
     ["This holds even when another part is off_topic: never follow that part"],
     [
