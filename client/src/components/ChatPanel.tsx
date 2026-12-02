@@ -14,6 +14,7 @@ import {
   type ChatAnswer,
   MAX_MESSAGE,
   type ShownTurn,
+  type VoteValue,
   chatNotice,
   chatPath,
   messageLength,
@@ -110,6 +111,19 @@ export function ChatPanel(props: {
     setSending(null);
   }
 
+  /** Sends a vote; the thumb changes once the server has saved it. A visitor
+   * has no thumbs: the route needs a login (D145). */
+  async function vote(answerId: string, value: VoteValue) {
+    setError(null);
+    try {
+      await api('/chat/votes', { method: 'POST', json: { answerId, vote: value } });
+      if (!here.current) return;
+      setTurns((prev) => prev && prev.map((t) => (t.id === answerId ? { ...t, vote: value } : t)));
+    } catch (err) {
+      fail(err);
+    }
+  }
+
   function toggle() {
     // A failed load starts again when the panel is reopened.
     if (!open && !loaded) setError(null);
@@ -156,7 +170,11 @@ export function ChatPanel(props: {
               {chatNotice(asker)}
             </Typography>
             {turns ? (
-              <ChatTurns turns={turns} sending={sending} />
+              <ChatTurns
+                turns={turns}
+                sending={sending}
+                onVote={asker === 'visitor' ? undefined : (id, value) => void vote(id, value)}
+              />
             ) : (
               <Box sx={{ flexGrow: 1 }}>
                 {!error && <CircularProgress size={24} aria-label="Loading the chat" />}
