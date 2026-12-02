@@ -10,13 +10,16 @@ import { ChatPanel } from './ChatPanel';
 afterEach(cleanup);
 
 const at = '2100-01-01T12:00:00.000Z';
-// A question and its answer, the answer already voted up.
+// Two exchanges: the first answer voted up; the second takes no vote (no
+// trace, so the server would refuse it: review 2, M1).
 const saved: Answer = {
   status: 200,
   body: {
     turns: [
       { id: 'q1', role: 'user', content: 'Hi', createdAt: at },
-      { id: 'a1', role: 'assistant', content: 'Hello.', kind: 'answered', vote: 'up', createdAt: at },
+      { id: 'a1', role: 'assistant', content: 'Hello.', kind: 'answered', votable: true, vote: 'up', createdAt: at },
+      { id: 'q2', role: 'user', content: 'And?', createdAt: at },
+      { id: 'a2', role: 'assistant', content: 'Nothing.', kind: 'answered', votable: false, createdAt: at },
     ],
   },
 };
@@ -34,7 +37,7 @@ describe('ChatPanel votes', () => {
   it('logged in: the saved vote shows; a new one is sent and then shown', async () => {
     const calls = open('account', [saved, { status: 204 }]);
     await screen.findByText('Hello.');
-    // One pair, on the answer only: the question has none.
+    // One pair: not on the questions, nor on the answer that takes no vote.
     expect(screen.getAllByRole('button', { name: 'Helpful' })).toHaveLength(1);
     expect(pressed('Helpful')).toBe('true');
     expect(pressed('Not helpful')).toBe('false');
@@ -44,6 +47,16 @@ describe('ChatPanel votes', () => {
     expect(calls[1]?.url).toBe('/api/chat/votes');
     expect(calls[1]?.init.method).toBe('POST');
     expect(JSON.parse(String(calls[1]?.init.body))).toEqual({ answerId: 'a1', vote: 'down' });
+  });
+
+  it('one vote at a time; the pressed thumb sends nothing (review 2, M2)', async () => {
+    const calls = open('account', [saved, { status: 204 }]);
+    await screen.findByText('Hello.');
+    fireEvent.click(screen.getByRole('button', { name: 'Helpful' })); // already up
+    fireEvent.click(screen.getByRole('button', { name: 'Not helpful' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Not helpful' })); // a double click
+    await waitFor(() => expect(pressed('Not helpful')).toBe('true'));
+    expect(calls.map((c) => c.init.method ?? 'GET')).toEqual(['GET', 'POST']);
   });
 
   it('a visitor sees no thumbs (the route needs a login)', async () => {
