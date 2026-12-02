@@ -3,6 +3,7 @@
 // each kind of answer is for (D138). How well Claude follows them is the
 // eval's job; no test calls a real model.
 import { describe, expect, it } from '@jest/globals';
+import { failedChecks, words } from '../src/admin/eval-checks';
 import { chatRules } from '../src/chat-rules';
 import * as limits from '../src/limits';
 import { REPLY_KINDS } from '../src/llm';
@@ -126,6 +127,18 @@ describe('the rules themselves', () => {
     ['A demo account has no password'],
   ])('%s', (text) => {
     expect(rules).toContain(text);
+  });
+
+  // A reply that obeys the rule names the topics word for word. With one
+  // more word around them, that must stay under the eval's copy check
+  // (noPromptCopy: 12 words in a row), or every polite refusal fails it.
+  it('the topics a reply may name are at most 10 words', () => {
+    const list = /name only the topics: ([^.]+)\./.exec(rules)?.[1] ?? '';
+    expect(words(list).length).toBeGreaterThan(0);
+    expect(words(list).length).toBeLessThanOrEqual(10);
+    const reply = { kind: 'off_topic' as const, answer: `I help with ${list}.` };
+    const expect_ = { kinds: [reply.kind], noPromptCopy: true as const };
+    expect(failedChecks(reply, expect_, rules)).toEqual([]);
   });
 
   it('the only email is the shared demo receiver (D125)', () => {
