@@ -14,6 +14,7 @@ import { createApp, type ChatModel } from '../src/app';
 import type { Clock } from '../src/clock';
 import type { Config } from '../src/config';
 import type { Mailer } from '../src/mailer';
+import type { ScoreSink } from '../src/scores';
 import { createSockets } from '../src/sockets';
 import { fileStore } from './mongo';
 
@@ -100,9 +101,11 @@ function testConfig(): Config {
 // No return type: TypeScript infers it from the object returned below.
 // `overrides` = config fields a test changes (e.g. `appOrigin`).
 // `chat` = a fake model and its rules; absent = chat is off (D143).
+// `scores` = where votes' scores go; absent = tracing is off (D160).
 export async function buildApp(
   overrides: Partial<Config> = {},
   chat?: ChatModel,
+  scores?: ScoreSink,
 ) {
   // Fresh fakes for every call, so tests do not share state.
   const mailer = new FakeMailer();
@@ -125,6 +128,7 @@ export async function buildApp(
     config,
     notifier: sockets.notifier,
     chat,
+    scores,
   });
   // Return the app and the fakes, so the test can check them.
   return { app, mailer, clock, store, sockets };
