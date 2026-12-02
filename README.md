@@ -40,7 +40,7 @@ What that looks like in the repo:
   "Watch AI for" list each phase is reviewed against.
 - **PRs explained.** [`docs/interview.md`](docs/interview.md) holds 100+
   cards, one per PR: what it does, and the questions an interviewer would ask.
-- **163 merged pull requests,** small and reviewable: at most one endpoint each.
+- **265+ merged pull requests,** small and reviewable: at most one endpoint each.
 
 ## Engineering highlights
 
@@ -90,7 +90,7 @@ account data: no email, balance or transaction.
 - **One JSON answer.** Each reply says its kind: answered, off-topic, or
   unknown (the rules don't cover it). The server checks the shape before it
   trusts the text, and the page shows it as plain text.
-- **Tested before it went live.** 28 AI-written cases, each approved by me,
+- **Tested before it goes live.** 28 AI-written cases, each approved by me,
   are checked by code, not by another LLM. Attack cases must pass 20 runs
   of 20. A held-out set was scored only at the end, and two planted breaks
   prove the eval can fail. Every result, the failed ones too:
@@ -167,8 +167,8 @@ prints a preview link for each one.
 ## Roadmap
 
 Built in 13 phases. Done: the API spec, the backend, MongoDB, the UI design,
-the frontend, Docker and the deploy. Next: live transfer notifications
-(Socket.IO), a customer-service chatbot, an AI banking assistant
+the frontend, Docker and the deploy, live transfer notifications
+(Socket.IO) and a customer-service chatbot. Next: an AI banking assistant
 (LangGraph), and a video call (Jitsi). The plans:
 [`docs/phases.md`](docs/phases.md).
 

@@ -724,6 +724,7 @@ export interface operations {
                     "application/json": components["schemas"]["Health"];
                 };
             };
+            400: components["responses"]["BodyNotJson"];
             /**
              * @description Any other method on this path, such as `POST /health`, gets
              *     `NOT_FOUND` (D96).
@@ -1111,6 +1112,7 @@ export interface operations {
                     "application/json": components["schemas"]["Account"];
                 };
             };
+            400: components["responses"]["BodyNotJson"];
             401: components["responses"]["NotLoggedIn"];
             default: components["responses"]["Unexpected"];
         };
@@ -1187,6 +1189,7 @@ export interface operations {
                     "application/json": components["schemas"]["Chat"];
                 };
             };
+            400: components["responses"]["BodyNotJson"];
             401: components["responses"]["NotLoggedIn"];
             default: components["responses"]["Unexpected"];
         };

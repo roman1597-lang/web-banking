@@ -1,7 +1,6 @@
 // POST /api/transfers from a demo account (spec `createTransfer`, D125):
-// it sends only to demo accounts, and its transfers end with it. The demo
-// button (POST /auth/demo) comes in the next PR, so these tests plant demo
-// accounts in the store. They give them a password only to log in here; a
+// it sends only to demo accounts, and its transfers end with it. These tests
+// plant demo accounts in the store (demo.test.ts covers POST /auth/demo). They give them a password only to log in here; a
 // real demo account has none.
 import request = require('supertest');
 import { describe, expect, it } from '@jest/globals';

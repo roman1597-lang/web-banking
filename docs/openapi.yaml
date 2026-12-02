@@ -70,6 +70,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '400':
+          $ref: '#/components/responses/BodyNotJson'
         default:
           $ref: '#/components/responses/Unexpected'
   /auth/signup:
@@ -414,6 +416,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Account'
+        '400':
+          $ref: '#/components/responses/BodyNotJson'
         '401':
           $ref: '#/components/responses/NotLoggedIn'
         default:
@@ -519,6 +523,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Chat'
+        '400':
+          $ref: '#/components/responses/BodyNotJson'
         '401':
           $ref: '#/components/responses/NotLoggedIn'
         default:

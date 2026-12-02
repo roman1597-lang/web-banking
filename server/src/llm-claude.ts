@@ -19,7 +19,7 @@ import {
 export const MODEL = 'claude-haiku-5-5';
 // Thinking counts toward max_tokens, so a low cap can cut off a short
 // answer. Kept at 2,000 (his Q1 a, 2026-12-02): the longest reply in the
-// eval was 472 at medium; the room is for thinking spikes, and a full cap
+// eval was 472 at medium when it was set, 480 in the first held-out score; the room is for thinking spikes, and a full cap
 // costs $0.001 on Haiku.
 export const MAX_TOKENS = 2_000;
 // Medium since 2026-12-02 (WB-138, his Q1 a): at low, about 1 unknown
