@@ -79,13 +79,25 @@ describe('POST /api/chat and its model', () => {
     expect(await demoCounts(email)).toEqual([6, 6, 6]);
     // The user sees both refused turns, and never the mark.
     const id = expect.any(String);
-    expect(replies[3]?.body).toEqual({ id, kind: 'off_topic', answer: 'No.' });
+    expect(replies[3]?.body).toEqual({
+      id,
+      kind: 'off_topic',
+      answer: 'No.',
+      votable: false, // the fake model sends no trace
+    });
     const saved = await request(app).get('/api/chat').set('Cookie', cookie);
     const createdAt = expect.any(String);
     expect(saved.body.turns).toHaveLength(12);
     expect(saved.body.turns.slice(6, 8)).toEqual([
       { id, role: 'user', content: 'Q4', createdAt },
-      { id, role: 'assistant', content: 'No.', kind: 'off_topic', createdAt },
+      {
+        id,
+        role: 'assistant',
+        content: 'No.',
+        kind: 'off_topic',
+        votable: false, // the fake model sends no trace
+        createdAt,
+      },
     ]);
   });
 

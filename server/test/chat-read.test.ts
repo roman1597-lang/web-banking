@@ -50,6 +50,7 @@ describe('GET /api/chat', () => {
           role: 'assistant',
           content: 'Yes.',
           kind: 'answered',
+          votable: true, // traced, and logged in (D145)
           createdAt: at,
         },
       ],
@@ -110,7 +111,14 @@ describe('GET /api/chat/visitor', () => {
     expect(res.body).toEqual({
       turns: [
         { id, role: 'user', content: 'Mine', createdAt },
-        { id, role: 'assistant', content: answer, kind: 'answered', createdAt },
+        {
+          id,
+          role: 'assistant',
+          content: answer,
+          kind: 'answered',
+          votable: false, // a visitor never votes (D145)
+          createdAt,
+        },
       ],
     });
     // A login alone, no cookie, or a wrong one: no turns and no new cookie.

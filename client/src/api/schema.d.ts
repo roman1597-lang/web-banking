@@ -442,6 +442,8 @@ export interface components {
              * @example A passcode is valid for 5 minutes.
              */
             answer: string;
+            /** @description Whether `POST /chat/votes` takes a vote on it, that is, it has a trace (D145); always false for a visitor's answer */
+            votable: boolean;
         };
         Chat: {
             /** @description Oldest first, question then answer; empty when nothing is saved */
@@ -467,6 +469,8 @@ export interface components {
              * @enum {string}
              */
             vote?: "up" | "down";
+            /** @description Answers only; whether `POST /chat/votes` takes a vote on it, that is, it has a trace (D145); always false in a visitor's chat */
+            votable?: boolean;
             /** Format: date-time */
             createdAt: string;
         };
