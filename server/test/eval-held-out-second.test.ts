@@ -132,7 +132,8 @@ it('not with the same settings, even with a new cap (D159)', () => {
   refused('normal run');
 });
 
-it.each(['new_low', `${planEval(['cases']).version}_medium`])(
+const otherEffort = ['low', 'medium'].find((e) => e !== llm.EFFORT);
+it.each([`new_${llm.EFFORT}`, `${planEval(['cases']).version}_${otherEffort}`])(
   'a new prompt, or only a new effort, is enough: %s',
   (change) => {
     firstFails();
