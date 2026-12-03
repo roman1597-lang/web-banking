@@ -1470,3 +1470,12 @@ questions an interviewer would ask about it, with the answer.
 - **"Why can a GET answer 400?"** The JSON parser runs before every route, so a GET with a broken JSON body gets a 400. The spec now lists it on three routes that missed it.
 - **"Why move the votes out of the panel?"** D99 caps a file at 150 code lines; the votes pushed `ChatPanel.tsx` to 151. They live in `useChatVotes.ts` now.
 - **"What did the audit find that isn't fixed?"** An ended demo can still send money until MongoDB's cleanup deletes it, about a minute (phase 6). Money code needs two reviewers, so it is its own row (WB-164).
+
+## `fix/prepush-scan`: the pre-push hook and CI see every commit (D161, WB-131, 2026-12-03)
+
+- **What:** inspector findings G9-F1, F2, F5, F6 (plan 232 waves 49 and 49b). Both gates scan with `--no-color`, `--diff-merges=separate` and no local diff driver, refuse a ref on a blob or tree, and scan the Node/TS and language-neutral paths gitleaks skips (lock files, images, `node_modules`; `scripts/git-hooks/skipped-paths`) one file per diff. `scripts/git-hooks/install.sh` turns the hook on.
+- **"How did `color.ui=always` let a secret through?"** gitleaks parses `git log -p`. Colour codes broke the parse: 0 commits read, no leak found. `--no-color` wins over the config.
+- **"Why a stub, not a path to the hook?"** A relative `core.hooksPath` is looked up in each worktree, and git skips a missing hook without a word. An absolute path to the main folder's hook makes every worktree run that copy, stale when the main folder lags. The stub, in the shared `.git` folder, runs the pushing worktree's own hook and refuses when there is none.
+- **"Why scan lock files?"** A key pasted into `package-lock.json` is still a leak. gitleaks' built-in allowlist skips that file in git mode, so its added lines go through `gitleaks stdin`.
+- **"Why one file per diff?"** gitleaks reads stdin as one text: "SourceGraphic" in an SVG and a 40-hex git hash in a lock file made a sourcegraph-token hit. Split files are scanned apart, as git mode does.
+- **"What did the tests catch?"** Dropping `-m` survived until the merge test put the key only in the merge commit; `log.diffMerges=combined` then still hid it, so the hook now says `--diff-merges=separate`. A full hash next to "SourceGraphic" is a sourcegraph-token hit, so messages are scanned with short hashes. 77 cases, 57 fail on main.

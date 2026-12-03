@@ -142,10 +142,13 @@ decisions.
 - Never read, print or commit `.env` files.
 - A pre-push hook scans every commit a push sends, commit and tag
   messages included, for secrets and refuses the push on a hit or on any
-  error (D86, D130; on with
-  `git config core.hooksPath scripts/git-hooks`). Read its message. A
-  found secret: take it out of those commits and tell the developer,
-  since the key must be rotated. A missing gitleaks or a git error: fix
-  the setup; nothing leaked. Never skip or switch off the hook
+  error (D86, D130). Turn it on once per clone, from any worktree, with
+  `sh scripts/git-hooks/install.sh` (D161): it points `core.hooksPath` at
+  a stub in the shared `.git` folder that runs the pushing worktree's own
+  hook, so a worktree cut before the hook is refused until rebased on
+  `main`. Rerun it if this folder moves. Read its message. A found
+  secret: take it out of those commits and tell the developer, since the
+  key must be rotated. A missing gitleaks or a git error: fix the setup;
+  nothing leaked. Never skip or switch off the hook
   (`--no-verify`, `-c core.hooksPath=...`, unsetting `core.hooksPath`),
   and never add a `.gitleaks.toml` or `.gitleaksignore` to quiet it.
