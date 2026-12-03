@@ -96,7 +96,9 @@ jobs:
           d=$(mktemp -d); rc=0
           git log -p -U0 --diff-merges=separate --text --no-color --no-ext-diff --no-textconv --no-renames \
             --format=%h refs/canary/lock -- "${skipped[@]}" |
-            csplit -s -z -f "$d/" -b %05d.txt - '/^diff --git /' '{*}'
+            LC_ALL=C awk -v d="$d" 'BEGIN { f = d "/00000.txt" }
+              /^diff --git / { close(f); f = sprintf("%s/%05d.txt", d, ++n) }
+              { print > f }'
           (cd "$d" && "$RUNNER_TEMP/gitleaks" dir . --no-banner --redact --ignore-gitleaks-allow --exit-code 42) || rc=$?
           git update-ref -d refs/canary/lock
           if [ "$rc" -ne 42 ]; then
@@ -118,7 +120,9 @@ jobs:
           d=$(mktemp -d)
           git log --all -p -U0 --diff-merges=separate --text --no-color --no-ext-diff --no-textconv --no-renames \
             --format=%h -- "${skipped[@]}" |
-            csplit -s -z -f "$d/" -b %05d.txt - '/^diff --git /' '{*}'
+            LC_ALL=C awk -v d="$d" 'BEGIN { f = d "/00000.txt" }
+              /^diff --git / { close(f); f = sprintf("%s/%05d.txt", d, ++n) }
+              { print > f }'
           (cd "$d" && "$RUNNER_TEMP/gitleaks" dir . --no-banner --redact --ignore-gitleaks-allow --verbose)
           # git mode reads only diffs: scan every commit message and every
           # annotated tag's text too (D130); pipefail (above), so a git error

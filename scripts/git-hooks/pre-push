@@ -82,10 +82,14 @@ for line in "${pushed[@]}"; do
         # %h, as the hash line that ends a file joins it. Scanned from inside
         # $tmp: gitleaks skips a path like */node_modules/*
         find "$tmp" -maxdepth 1 -name '*.txt' -delete
-        # removed lines are dropped: deleting a key is not a new secret
+        # removed lines are dropped: deleting a key is not a new secret. awk
+        # under LC_ALL=C splits bytes as they are (some csplit builds stop at
+        # a binary diff that is not UTF-8)
         git log -p -U0 "${diff_opts[@]}" --no-renames --format=%h "$local_sha" --not "${have[@]}" \
-            -- "${skipped[@]}" | awk '/^-/ && !/^--- (a\/|\/dev\/null)/ {next} {print}' |
-            csplit -s -z -f "$tmp/" -b %05d.txt - '/^diff --git /' '{*}'
+            -- "${skipped[@]}" | LC_ALL=C awk -v d="$tmp" 'BEGIN { f = d "/00000.txt" }
+                /^diff --git / { close(f); f = sprintf("%s/%05d.txt", d, ++n) }
+                /^-/ && !/^--- (a\/|\/dev\/null)/ { next }
+                { print > f }'
         (cd "$tmp" && scan "$local_ref's skipped paths" dir .)
         # short hashes: with a full one, a message saying "SourceGraphic"
         # turns the hash into a sourcegraph-token hit

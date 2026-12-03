@@ -31,7 +31,7 @@ Run order (D77): 1, 2, 3 (4 beside it), 5 + 13, 10 + 6, 7, 8, 9, public repo (D1
 
 **D99 (2026-11-17, WB-45):** files <=150 lines of code (comments not
 counted, 2026-11-18); per endpoint 1 success + <=4 error tests (exception, his Q1 a 2026-11-26: `POST /transfers` + D125's 2 in `demo-transfers.test.ts`; `POST /chat` 6, D136; `POST /chat/visitor` 5, D140); CI + gitleaks,
-a 101-line pre-push hook (D130, D161); no test-writer or reviewer agents; 1 endpoint per
+a 105-line pre-push hook (D130, D161); no test-writer or reviewer agents; 1 endpoint per
 PR, <=300 added code lines; this file <=100 lines; a 10-line card per PR (`docs/interview.md`; none owed for PRs merged before 2026-11-22, his pick);
 a phase quiz in `exports/`, sized to the phase (his ask 2026-11-19: phase 3 has 6): the fewest questions, explain-back included, that cover the phase's new topics (his rule 2026-11-29). Replaces D38/D46 and D58.
 
