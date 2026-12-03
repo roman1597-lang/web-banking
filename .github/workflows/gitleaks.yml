@@ -1,13 +1,18 @@
 # A committed secret fails at once, not at the phase-6 scan (D23, D79).
 # Every push scans the whole history: every fetched ref, merge commits
-# included (`-m`; without it git log shows no diff for a merge), and files
-# a `.gitattributes` marks binary or no-diff (`--text`), then every commit
-# message and annotated tag (D130). The
+# included (`--diff-merges=separate`; without it git log shows no diff for
+# a merge), and files a `.gitattributes` marks binary or no-diff (`--text`),
+# then every commit message and annotated tag (D130). The
 # gitleaks action scans only a push's own commits, so this runs the CLI,
 # checksum-pinned. In-repo allowlists are refused: no `.gitleaks.toml` or
 # `.gitleaksignore`, and `gitleaks:allow` comments are ignored. A canary
 # merge commit holding a fake key goes through the same scan first, so a
-# scan that misses it fails the run.
+# scan that misses it fails the run. gitleaks' built-in config skips lock
+# files, images and node_modules, so their added lines are scanned too, one
+# file per diff (scripts/git-hooks/skipped-paths: the Node/TS and
+# language-neutral part of that list, as in the hook; D161); a ref that
+# points at a blob or tree has no commits to scan, so it fails the run
+# (G9-F2, G9-F6).
 name: gitleaks
 
 on:
@@ -49,6 +54,15 @@ jobs:
               exit 1
             fi
           done
+      - name: Refuse a ref that is not a commit
+        run: |
+          bad=$(git for-each-ref --format='%(refname)' | while read -r ref; do
+            [ "$(git cat-file -t "$ref^{}")" = commit ] || echo "$ref"
+          done)
+          if [ -n "$bad" ]; then
+            echo "these refs point at a blob or tree, which no scan reads: $bad"
+            exit 1
+          fi
       - name: Canary - a fake key in a merge commit must be caught
         run: |
           # One fixed fake key, built from two parts so this file holds no whole
@@ -67,21 +81,55 @@ jobs:
           echo "canary.txt -diff" > .git/info/attributes
           rc=0
           "$RUNNER_TEMP/gitleaks" git . --no-banner --redact --ignore-gitleaks-allow \
-            --log-opts="--all -m --text" --exit-code 42 || rc=$?
+            --log-opts="--all --diff-merges=separate --text --no-color --no-ext-diff --no-textconv" --exit-code 42 || rc=$?
           rm .git/info/attributes
           git update-ref -d refs/canary/leak
           if [ "$rc" -ne 42 ]; then
             echo "canary: expected exit 42 (leak found), got $rc"
             exit 1
           fi
+          # the same key in a lock file: only the skipped-paths pass sees it
+          lock=$(printf '100644 blob %s\tpackage-lock.json\n' "$blob" | git mktree)
+          git update-ref refs/canary/lock "$(git commit-tree "$lock" -m canary-lock)"
+          mapfile -t skipped < scripts/git-hooks/skipped-paths
+          skipped=("${skipped[@]%$'\r'}")
+          d=$(mktemp -d); rc=0
+          git log -p -U0 --diff-merges=separate --text --no-color --no-ext-diff --no-textconv --no-renames \
+            --format=%h refs/canary/lock -- "${skipped[@]}" |
+            LC_ALL=C awk -v d="$d" 'BEGIN { f = d "/00000.txt" }
+              /^diff --git / { close(f); f = sprintf("%s/%05d.txt", d, ++n) }
+              { print > f }'
+          (cd "$d" && "$RUNNER_TEMP/gitleaks" dir . --no-banner --redact --ignore-gitleaks-allow --exit-code 42) || rc=$?
+          git update-ref -d refs/canary/lock
+          if [ "$rc" -ne 42 ]; then
+            echo "canary: a key in package-lock.json was not caught (exit $rc)"
+            exit 1
+          fi
       - name: Scan the whole history
         run: |
-          "$RUNNER_TEMP/gitleaks" git . --no-banner --redact --ignore-gitleaks-allow \
-            --log-opts="--all -m --text" --verbose
-          # git mode reads only diffs: scan every commit message and every
-          # annotated tag's text too (D130); pipefail, so a git error fails
           set -o pipefail
-          { git log --all --format='%H%n%B'
+          "$RUNNER_TEMP/gitleaks" git . --no-banner --redact --ignore-gitleaks-allow \
+            --log-opts="--all --diff-merges=separate --text --no-color --no-ext-diff --no-textconv" --verbose
+          # git mode skips lock files, images and node_modules: scan their
+          # added lines too (G9-F6), one file per diff, as git mode reads
+          # them: in one stream, one file's word (an SVG's SourceGraphic) and
+          # another's hex make a token hit. From inside the folder: gitleaks
+          # skips a path like */node_modules/*
+          mapfile -t skipped < scripts/git-hooks/skipped-paths
+          skipped=("${skipped[@]%$'\r'}")
+          d=$(mktemp -d)
+          git log --all -p -U0 --diff-merges=separate --text --no-color --no-ext-diff --no-textconv --no-renames \
+            --format=%h -- "${skipped[@]}" |
+            LC_ALL=C awk -v d="$d" 'BEGIN { f = d "/00000.txt" }
+              /^diff --git / { close(f); f = sprintf("%s/%05d.txt", d, ++n) }
+              { print > f }'
+          (cd "$d" && "$RUNNER_TEMP/gitleaks" dir . --no-banner --redact --ignore-gitleaks-allow --verbose)
+          # git mode reads only diffs: scan every commit message and every
+          # annotated tag's text too (D130); pipefail (above), so a git error
+          # fails. No full hashes: next to the word SourceGraphic, the
+          # sourcegraph rule takes one for a token
+          { git log --all --format='%h%n%B'
             git cat-file --batch-all-objects --batch-check='%(objecttype) %(objectname)' |
-              sed -n 's/^tag //p' | git cat-file --batch
+              sed -n 's/^tag //p' | git cat-file --batch='%(objecttype)' |
+              sed -E '/^object [0-9a-f]{40}$/d'
           } | "$RUNNER_TEMP/gitleaks" stdin --no-banner --redact --ignore-gitleaks-allow --verbose

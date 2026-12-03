@@ -3,11 +3,26 @@
 # sends - each new commit's added lines, every commit and tag message - with
 # gitleaks' built-in rules, and refuse the push on a hit or on any error.
 # CI scans the whole history again after the push (gitleaks.yml).
-# On: git config core.hooksPath scripts/git-hooks (once per clone).
+# On, once per clone, from any worktree: sh scripts/git-hooks/install.sh
+# (D161: a stub in the shared git folder runs each worktree's own copy).
 set -euo pipefail
 url=$2   # where the push goes; git sends one line per pushed ref on stdin
-trap 'rc=$?; ((rc == 0)) || { echo "pre-push: nothing was pushed" >&2; exit 1; }' EXIT
+tmp=$(mktemp -d)   # the skipped paths' diffs, one file each
+trap 'rc=$?; find "$tmp" -maxdepth 1 -name "*.txt" -delete; rmdir -- "$tmp" || :
+      ((rc == 0)) || { echo "pre-push: nothing was pushed" >&2; exit 1; }' EXIT
 refuse() { echo "pre-push: $*" >&2; exit 1; }
+
+# gitleaks' built-in config skips lock files, images, fonts, node_modules and
+# more, so git mode never reads them; their added lines are scanned as files
+# too. skipped-paths: the Node/TS and language-neutral part of that list,
+# plus go.sum (D161, G9-F6), one git pathspec a line, read by gitleaks.yml as
+# well. Re-check it against the built-in list when gitleaks is bumped.
+list="$(dirname "$0")/skipped-paths"
+[[ -r $list ]] || refuse "$list is missing"
+mapfile -t skipped < "$list"
+skipped=("${skipped[@]%$'\r'}")   # a CRLF copy still matches
+# pathspecs as written: no env var makes them literal or glob-only
+unset GIT_LITERAL_PATHSPECS GIT_GLOB_PATHSPECS GIT_NOGLOB_PATHSPECS GIT_ICASE_PATHSPECS
 
 command -v gitleaks >/dev/null || refuse "gitleaks not found"
 # only the built-in rules count: no local allowlist file or env config
@@ -34,11 +49,18 @@ scan() {
     fi
 }
 
+# git log options for every diff we scan: each merge against each parent,
+# whatever log.diffMerges says; no colour codes (G9-F1); no local diff driver
+# that could rewrite what the scan reads
+diff_opts=(--diff-merges=separate --text --no-color --no-ext-diff --no-textconv)
 mapfile -t pushed
 msgs=""
 for line in "${pushed[@]}"; do
     read -r local_ref local_sha _ remote_sha <<<"$line"
     [[ $local_sha =~ ^0+$ ]] && continue   # a delete sends no commits
+    # a tag on a blob or tree has no commits, so no scan reads it (G9-F2)
+    kind=$(git cat-file -t "$local_sha^{}")
+    [[ $kind == commit ]] || refuse "$local_ref points at a $kind, not a commit: it cannot be scanned"
     if [[ $remote_sha =~ ^0+$ ]]; then
         # a new ref: skip only what the remote itself lists, not the local
         # origin/* cache; a remote that cannot be listed means scan it all
@@ -54,14 +76,30 @@ for line in "${pushed[@]}"; do
     new=$(git rev-list "$local_sha" --not "${have[@]}") ||
         refuse "git rev-list failed for $local_ref"
     if [[ -n $new ]]; then
-        scan "$local_ref" git . --log-opts="$local_sha ${have[*]:+--not ${have[*]} }-m --text"
-        msgs+=$(git log --format=%H%n%B "$local_sha" --not "${have[@]}")$'\n'
+        scan "$local_ref" git . --log-opts="$local_sha ${have[*]:+--not ${have[*]} }${diff_opts[*]}"
+        # one file per diff, as git mode reads them: in one stream, one file's
+        # word (an SVG's "SourceGraphic") and another's hex make a token hit;
+        # %h, as the hash line that ends a file joins it. Scanned from inside
+        # $tmp: gitleaks skips a path like */node_modules/*
+        find "$tmp" -maxdepth 1 -name '*.txt' -delete
+        # removed lines are dropped: deleting a key is not a new secret. awk
+        # under LC_ALL=C splits bytes as they are (some csplit builds stop at
+        # a binary diff that is not UTF-8)
+        git log -p -U0 "${diff_opts[@]}" --no-renames --format=%h "$local_sha" --not "${have[@]}" \
+            -- "${skipped[@]}" | LC_ALL=C awk -v d="$tmp" 'BEGIN { f = d "/00000.txt" }
+                /^diff --git / { close(f); f = sprintf("%s/%05d.txt", d, ++n) }
+                /^-/ && !/^--- (a\/|\/dev\/null)/ { next }
+                { print > f }'
+        (cd "$tmp" && scan "$local_ref's skipped paths" dir .)
+        # short hashes: with a full one, a message saying "SourceGraphic"
+        # turns the hash into a sourcegraph-token hit
+        msgs+=$(git log --format=%h%n%B "$local_sha" --not "${have[@]}")$'\n'
     fi
     obj=$local_sha
     while [[ $(git cat-file -t "$obj") == tag ]]; do   # annotated, maybe nested
         tag=$(git cat-file tag "$obj")
-        msgs+=$tag$'\n'
         obj=$(sed -n '1s/^object //p' <<<"$tag")
+        msgs+=$(sed 1d <<<"$tag")$'\n'   # all but the "object <full hash>" line
     done
 done
 [[ -z $msgs ]] || scan "a commit or tag message" stdin <<<"$msgs"
