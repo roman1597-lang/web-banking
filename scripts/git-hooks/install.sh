@@ -21,5 +21,12 @@ exec "$hook" "$@"
 EOF
 chmod 755 "$new"
 mv -f "$new" "$dir/pre-push"
+# a core.hooksPath set by something else (any config file) stops running
+# here: say so, and keep it in this clone's config (WB-168)
+old=$(git config core.hooksPath) || old=""
+if [ -n "$old" ] && [ "$old" != "$dir" ]; then
+    git config wb.previousHooksPath "$old"
+    echo "install.sh: replaced core.hooksPath $old; kept in git config wb.previousHooksPath" >&2
+fi
 git config core.hooksPath "$dir"
 echo "pre-push check on: core.hooksPath is $dir"
