@@ -17,8 +17,10 @@ Done 2026-11-29 (his "looks good"); its quiz and explain-back wait
 
 ## Phase 8 - Customer-service chatbot
 
-In progress: its block is in `../PROGRESS.md` (kickoff 2026-11-30, decisions
-D139-D146; D135-D138 came before it). The plan with every option:
+Done 2026-12-04 (his "looks good"); its quiz and explain-back are graded
+(`exports/225`). Its block stays in `../PROGRESS.md` until phase 9's
+kickoff moves there (kickoff 2026-11-30, decisions D139-D160 and D162;
+D135-D138 came before it). The plan with every option:
 `git show 43d2ca5:docs/phases.md`.
 
 ## Phase 9 - AI banking assistant (LangGraph)
