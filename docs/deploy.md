@@ -288,8 +288,9 @@ off, D143):
    the eval has passed, by hand (never through the plugin), then Save and
    deploy. Leave `LANGFUSE_BASE_URL` out for the EU region. Never add them
    to the static site. The API's log shows item 6's lines.
-   Never set `OTEL_EXPORTER_OTLP_HEADERS` on the API: the tracer would
-   send its value to Langfuse too (#208's review, D162).
+   Never set `OTEL_EXPORTER_OTLP_HEADERS` or
+   `OTEL_EXPORTER_OTLP_TRACES_HEADERS` on the API: the Langfuse exporter
+   adds their headers to every trace it sends (#208's review, D162).
    The held-out eval passed on 2026-12-02 (`docs/evals.md`), so the
    Claude key can go back on Render now.
 9. **After every deploy, send one real chat message** on the site, once

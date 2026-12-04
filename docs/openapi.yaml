@@ -469,13 +469,14 @@ paths:
         '422':
           description: |
             Valid input that a rule refuses: `INSUFFICIENT_FUNDS`,
-            `RECEIVER_NOT_FOUND` (no verified account has that email; a
-            demo account whose 24 hours are over counts as gone, D125),
+            `RECEIVER_NOT_FOUND` (no verified account has that email; for
+            a real sender, a demo account whose 24 hours are over counts
+            as gone, WB-164),
             `SELF_TRANSFER` (D10), `IDEMPOTENCY_KEY_REUSED` (the key was
             used for another body, D64) or `DEMO_RECEIVER_ONLY` (D125: a
-            demo account sends only to another demo account, such as
-            `demo-receiver@example.com`; any other email gets this, whether
-            or not it has an account).
+            demo account sends only to another demo account whose 24 hours
+            are not over, such as `demo-receiver@example.com`; any other
+            email gets this, whether or not it has an account).
           content:
             application/json:
               schema:
