@@ -1497,3 +1497,10 @@ questions an interviewer would ask about it, with the answer.
 - **"Money sent to a live demo disappears. Is that a bug?"** A known limit (his pick, WB-175). D125 limits only demo senders, so a real account can still pay a demo; the demo and its balance are deleted after 24 hours by design, and the money is fake.
 - **"Why reword the spec for no code change?"** #272 changed who gets `RECEIVER_NOT_FOUND`. A client developer reads the spec, not the server, so the text must say an ended demo is refused, and with which code for which sender. The client's generated types carry the text, so they were regenerated.
 - **"What is a known limit worth?"** A written, dated decision with its reason. An unlisted gap looks like a miss in a review; a listed one shows the trade-off was seen.
+
+## `docs/phase8-done`: phase 8 closed (D49, 2026-12-04)
+
+- **What:** the Status table in `PROGRESS.md` dates phase 8 done and its setup box is ticked, after the developer's "looks good" on the phase report.
+- **"What closed it?"** The break (D49): a read-only audit (1 high, 6 medium, 16 low: fixed in #269, #272 and #273, or filed), then the done-when. The tuned prompt passed all 19 tuning cases and, scored once more after one published fail, 9 of 9 held-out cases; both planted breaks failed the eval, which shows it can fail. On the deployed site he sent one logged-in and one logged-out message and searched the built client for both secret values: nothing.
+- **"Why tick the setup box only now?"** It lists his steps (the API key, its spend limit, the Langfuse project), and only he can say they are done. The eval running on that key shows the main ones worked; his "looks good" covers the rest.
+- **"What stays open?"** Test gaps for phases 12 and 13 (the votes' untested cases), and the known limits of D162.
