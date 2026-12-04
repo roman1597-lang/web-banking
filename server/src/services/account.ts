@@ -7,6 +7,7 @@ import type { Deps } from '../app';
 // ApiError = our error class with an HTTP status and a code.
 import { ApiError } from '../errors';
 import { RECENT_TRANSACTIONS } from '../limits';
+import { hasEnded } from './demo';
 
 // No return type is written: TypeScript infers it from the `return` below
 // (an object with email, phone, balance and transactions).
@@ -17,8 +18,13 @@ export async function getAccount(deps: Deps, email: string) {
   // `?.` stops safely if `account` is undefined. The condition is true when
   // the account is missing, unverified, or has no phone. (Checking
   // `!account.phone` also tells TypeScript that `phone` is a string below.)
-  // `!` = not, `||` = or.
-  if (!account?.verified || !account.phone) {
+  // `!` = not, `||` = or. An ended demo that MongoDB has not deleted yet
+  // counts as gone too (WB-164).
+  if (
+    !account?.verified ||
+    !account.phone ||
+    hasEnded(account, deps.clock.now())
+  ) {
     // `throw` stops this function and sends the error to the error handler.
     throw new ApiError(401, 'NOT_LOGGED_IN', 'You are not logged in.');
   }
