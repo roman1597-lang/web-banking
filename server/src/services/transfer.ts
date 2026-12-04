@@ -86,8 +86,9 @@ export async function sendMoney(
     throw new ApiError(401, 'NOT_LOGGED_IN', 'You are not logged in.');
   }
   // D125: a demo account sends only to demo accounts. The `demo` flag is
-  // set when an account is made and never changes, so this read cannot
-  // race the store's transfer below. Any other email, real or unknown,
+  // set when an account is made and never changes. A receiver that ends or
+  // is deleted after this read gets the store's 422 instead (RECEIVER_NOT_
+  // FOUND): no money moves either way. Any other email, real or unknown,
   // gets the same 422, so a visitor learns nothing about who has an account.
   // An ended demo counts as gone here too (WB-164). For a real sender the
   // store refuses an ended receiver, inside its transaction.
