@@ -1489,3 +1489,11 @@ questions an interviewer would ask about it, with the answer.
 - **"What did the reviews find?"** Both found that an ended demo could still receive: the sender is debited, then MongoDB deletes the credit with the account. Now a real sender gets 422 `RECEIVER_NOT_FOUND`, a demo sender its usual `DEMO_RECEIVER_ONLY`.
 - **"How is the edge tested?"** With the fake clock: the demo's last millisecond still gets 201 and 200, the end itself gets 401 twice and both 422s, and the balances show only the transfers before the end. The test failed on `main` with 201.
 - **"What is not covered?"** A request already past the check at the 24-hour mark still moves money (milliseconds). An ended demo's retry with an Idempotency-Key gets 401, not the first 201; a demo sender's retry after its receiver ended gets 422. Money a real account sends to a live demo is still deleted with it at its end (D125 allows the transfer; his decision, in the ledger). Its socket stays open until the token ends (D133), but nothing is pushed to it now.
+
+## `docs/phase8-picks`: four phase 8 decisions written down (D162, WB-165, WB-175, WB-163, 2026-12-04)
+
+- **What:** docs only. The spec's 422 text and the schema say an ended demo counts as gone; `PROGRESS.md` gets D162, the known limits he accepted; `deploy.md` warns about one tracing variable; phase 13 gets a task box.
+- **"Why leave the chat's GET routes uncapped?"** A cap protects something scarce. The POST routes call Claude, which costs money, so they are capped. A GET is one indexed read and needs a well-formed cookie; a cap would add a counter write to every reload.
+- **"Money sent to a live demo disappears. Is that a bug?"** A known limit. D125 lets any account pay a demo so a visitor can see a notice arrive; the demo and its balance are deleted after 24 hours by design, and the money is fake.
+- **"Why reword the spec for no code change?"** #272 changed who gets `RECEIVER_NOT_FOUND`. A client developer reads the spec, not the server, so the text must say an ended demo is refused. The client's generated types carry the text, so they were regenerated.
+- **"What is a known limit worth?"** A written, dated decision with its reason. An unlisted gap looks like a miss in a review; a listed one shows the trade-off was seen.

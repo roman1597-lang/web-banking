@@ -282,6 +282,10 @@ What is left runs beside phase 12, the other test phase (auto-picked
   rows stay by hand.
 
 - [ ] K1, K2 decided
+- [ ] The chat panel after a lost connection (its review's L8, D162):
+  the server may have saved the question, so sending it again repeats
+  it. Decide the fix at kickoff: reload the chat before the retry, or an
+  `Idempotency-Key` as `POST /transfers` has (a spec change)
 - [ ] The phase-5 audit's leftovers (WB-84): a page test that `?theme=`
   wins and is not saved (4a); page tests time out at Vitest's 5 s under
   load, and `vitest.pages.config.ts` sets no `testTimeout` (6); reduced

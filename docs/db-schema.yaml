@@ -50,7 +50,7 @@ components:
         expiresAt:
           type: string
           format: date-time
-          description: A demo account's end, 24 hours after it was made (D125); absent on every other account, the demo receiver included
+          description: A demo account's end, 24 hours after it was made (D125); absent on every other account, the demo receiver included. From its end the account neither sends, receives nor reads, though MongoDB deletes it about a minute later
         version:
           type: string
           format: uuid
