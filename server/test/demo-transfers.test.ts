@@ -103,4 +103,32 @@ describe('POST /api/transfers from a demo account', () => {
       expectError(gone, 401, 'NOT_LOGGED_IN');
     },
   );
+
+  it(
+    '401 NOT_LOGGED_IN once the demo has ended, though its account is ' +
+      'still stored and its access cookie still works (WB-164): no money ' +
+      'moves, no account data; its last millisecond still answers',
+    async () => {
+      const { app, store, clock } = await buildApp();
+      await plantDemo(app, store, RECEIVER); // never expires
+      const visitor = 'demo-0000000000000001@example.com';
+      // It ends in 5 minutes: before its 15-minute access cookie does.
+      const end = new Date(clock.now().getTime() + 5 * 60 * 1000);
+      const access = await plantDemo(app, store, visitor, end);
+      const body = { toEmail: RECEIVER, amountAgorot: 100 };
+      const read = () =>
+        request(app).get('/api/account').set('Cookie', `access_token=${access}`);
+      // The edge: the demo's last millisecond still works.
+      clock.advance(5 * 60 * 1000 - 1);
+      expect((await send(app, access, body)).status).toBe(201);
+      expect((await read()).status).toBe(200);
+      // The end itself. MongoDB's cleanup has not removed the account yet.
+      clock.advance(1);
+      expect(await store.getAccount(visitor)).toBeDefined();
+      expectError(await send(app, access, body), 401, 'NOT_LOGGED_IN');
+      expectError(await read(), 401, 'NOT_LOGGED_IN');
+      // Only the first transfer arrived.
+      expect((await store.getAccount(RECEIVER))?.balanceAgorot).toBe(100_100);
+    },
+  );
 });
