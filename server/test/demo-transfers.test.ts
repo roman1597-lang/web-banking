@@ -1,5 +1,6 @@
 // POST /api/transfers from a demo account (spec `createTransfer`, D125):
-// it sends only to demo accounts, and its transfers end with it. These tests
+// it sends only to demo accounts, and its transfers end with it. An ended
+// demo neither sends, receives nor reads its account (WB-164). These tests
 // plant demo accounts in the store (demo.test.ts covers POST /auth/demo). They give them a password only to log in here; a
 // real demo account has none.
 import request = require('supertest');
@@ -107,10 +108,12 @@ describe('POST /api/transfers from a demo account', () => {
   it(
     '401 NOT_LOGGED_IN once the demo has ended, though its account is ' +
       'still stored and its access cookie still works (WB-164): no money ' +
-      'moves, no account data; its last millisecond still answers',
+      'moves from it or to it, no account data; its last millisecond works',
     async () => {
-      const { app, store, clock } = await buildApp();
+      const { app, store, clock, mailer } = await buildApp();
       await plantDemo(app, store, RECEIVER); // never expires
+      const real = await addVerified(app, mailer, 'dana@example.com');
+      const live = await plantDemo(app, store, 'demo-0000000000000002@example.com');
       const visitor = 'demo-0000000000000001@example.com';
       // It ends in 5 minutes: before its 15-minute access cookie does.
       const end = new Date(clock.now().getTime() + 5 * 60 * 1000);
@@ -120,15 +123,22 @@ describe('POST /api/transfers from a demo account', () => {
         request(app).get('/api/account').set('Cookie', `access_token=${access}`);
       // The edge: the demo's last millisecond still works.
       clock.advance(5 * 60 * 1000 - 1);
+      const toVisitor = { toEmail: visitor, amountAgorot: 100 };
       expect((await send(app, access, body)).status).toBe(201);
+      expect((await send(app, real, toVisitor)).status).toBe(201);
       expect((await read()).status).toBe(200);
       // The end itself. MongoDB's cleanup has not removed the account yet.
       clock.advance(1);
       expect(await store.getAccount(visitor)).toBeDefined();
       expectError(await send(app, access, body), 401, 'NOT_LOGGED_IN');
       expectError(await read(), 401, 'NOT_LOGGED_IN');
-      // Only the first transfer arrived.
+      // Nor can money go TO it: MongoDB would delete it with the account.
+      // A real sender hears "no such receiver"; a demo sender, its usual 422.
+      expectError(await send(app, real, toVisitor), 422, 'RECEIVER_NOT_FOUND');
+      expectError(await send(app, live, toVisitor), 422, 'DEMO_RECEIVER_ONLY');
+      // Only the transfers before the end moved money: -100 and +100.
       expect((await store.getAccount(RECEIVER))?.balanceAgorot).toBe(100_100);
+      expect((await store.getAccount(visitor))?.balanceAgorot).toBe(100_000);
     },
   );
 });
