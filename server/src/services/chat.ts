@@ -12,6 +12,7 @@ import {
 } from '../limits';
 import { LlmCutOffError, type LlmReply, LlmUnavailableError } from '../llm';
 import { type Cap, type ChatLimits, sharedCap, siteCap } from './chat-caps';
+import { hasEnded } from './demo';
 import type { AttemptLimiter, Taken } from './limiter';
 
 /** Who asks, in the only terms the service needs. */
@@ -33,8 +34,7 @@ export async function accountAsker(
   const now = deps.clock.now();
   // A valid token can outlive its account: an ended demo's may even still
   // be on disk, since MongoDB's cleanup runs late.
-  const ended = account?.expiresAt && account.expiresAt <= now;
-  if (!account?.verified || ended) {
+  if (!account?.verified || hasEnded(account, now)) {
     throw new ApiError(401, 'NOT_LOGGED_IN', 'You are not logged in.');
   }
   const own: Cap = {

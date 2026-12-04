@@ -1479,3 +1479,11 @@ questions an interviewer would ask about it, with the answer.
 - **"Why scan lock files?"** A key pasted into `package-lock.json` is still a leak. gitleaks' built-in allowlist skips that file in git mode, so its added lines go through `gitleaks stdin`.
 - **"Why one file per diff?"** gitleaks reads stdin as one text: "SourceGraphic" in an SVG and a 40-hex git hash in a lock file made a sourcegraph-token hit. Split files are scanned apart, as git mode does.
 - **"What did the tests catch?"** Dropping `-m` survived until the merge test put the key only in the merge commit; `log.diffMerges=combined` then still hid it, so the hook now says `--diff-merges=separate`. A full hash next to "SourceGraphic" is a sourcegraph-token hit, so messages are scanned with short hashes. 77 cases, 57 fail on main.
+
+## `fix/ended-demo`: an ended demo can't send money or read the account (WB-164, his "fix now", 2026-12-04)
+
+- **What:** `POST /transfers` and `GET /account` now answer 401 once a demo's 24 hours are over. Before, they checked only `verified`, so an ended demo with a valid access cookie could still send to a demo account until MongoDB deleted it.
+- **"Why was the account still there?"** MongoDB's TTL monitor deletes expired documents in a background pass, about once a minute. `expiresAt` says when a document may be deleted, not when it is.
+- **"Why not rely on the token's expiry?"** The access token lasts 15 minutes and isn't capped at the demo's end. The server must check the account's own end on each request: a token proves who you were when it was signed.
+- **"Where does the rule live?"** One function, `hasEnded` in `services/demo.ts`. The chat already had the same check inline; it now calls the function too, so the three services can't drift.
+- **"How is the edge tested?"** With the fake clock: the demo's last millisecond still gets 201 and 200, the end itself gets 401 twice, and the receiver's balance shows only the first transfer. The test failed on `main` with 201.

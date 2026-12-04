@@ -16,6 +16,15 @@ import { startingBalanceAgorot } from './signup';
 /** The one demo account that never expires: demo accounts send to it. */
 export const DEMO_RECEIVER = 'demo-receiver@example.com';
 
+/** True once a demo account's 24 hours are over (D125, WB-164). MongoDB
+ * deletes the account about a minute late, and an access token lasts up
+ * to 15 minutes more, so each service that reads a logged-in account asks
+ * this. No `expiresAt` (a real account, the demo receiver) = never ends. */
+export function hasEnded(account: Pick<Account, 'expiresAt'>, now: Date): boolean {
+  // `<=` so an account ending exactly now counts as ended.
+  return account.expiresAt !== undefined && account.expiresAt <= now;
+}
+
 // A fixed placeholder phone, as the admin receiver script uses (D123).
 const DEMO_PHONE = '+972500000000';
 

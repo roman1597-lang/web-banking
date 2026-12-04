@@ -17,7 +17,7 @@ import { ApiError } from '../errors';
 import type { Transfer } from '../store/store';
 // The spec's `Transaction` shape, the one the socket event carries.
 import type { TransactionView } from '../sockets';
-import { DEMO_RECEIVER } from './demo';
+import { DEMO_RECEIVER, hasEnded } from './demo';
 
 // The input shape: the receiver and the amount.
 // `export` = other files may import this. `interface` = a type that only
@@ -76,7 +76,10 @@ export async function sendMoney(
   // 500 from the store's "the login proved the sender exists" check. (A
   // deletion between this read and the store's debit still gives that
   // 500: a window of milliseconds at the 24-hour mark, accepted.)
-  if (!sender?.verified) {
+  // An ended demo still on disk, since MongoDB's cleanup runs about a
+  // minute late, is refused the same way: no money moves after its end
+  // (WB-164).
+  if (!sender?.verified || hasEnded(sender, deps.clock.now())) {
     throw new ApiError(401, 'NOT_LOGGED_IN', 'You are not logged in.');
   }
   // D125: a demo account sends only to demo accounts. The `demo` flag is
