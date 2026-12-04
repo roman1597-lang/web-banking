@@ -77,21 +77,29 @@ export async function sendMoney(
   // deletion between this read and the store's debit still gives that
   // 500: a window of milliseconds at the 24-hour mark, accepted.)
   // An ended demo still on disk, since MongoDB's cleanup runs about a
-  // minute late, is refused the same way: no money moves after its end
-  // (WB-164).
-  if (!sender?.verified || hasEnded(sender, deps.clock.now())) {
+  // minute late, is refused the same way (WB-164). Only a request already
+  // past this line at the 24-hour mark can still move its money.
+  // One reading of the clock serves this check, the receiver's and
+  // `createdAt` below.
+  const now = deps.clock.now();
+  if (!sender?.verified || hasEnded(sender, now)) {
     throw new ApiError(401, 'NOT_LOGGED_IN', 'You are not logged in.');
   }
   // D125: a demo account sends only to demo accounts. The `demo` flag is
   // set when an account is made and never changes, so this read cannot
   // race the store's transfer below. Any other email, real or unknown,
   // gets the same 422, so a visitor learns nothing about who has an account.
-  if (sender.demo && !(await deps.store.getAccount(input.toEmail))?.demo) {
-    throw new ApiError(
-      422,
-      'DEMO_RECEIVER_ONLY',
-      `A demo account can send only to a demo account, such as ${DEMO_RECEIVER}.`,
-    );
+  // An ended demo counts as gone here too (WB-164). For a real sender the
+  // store refuses an ended receiver, inside its transaction.
+  if (sender.demo) {
+    const receiver = await deps.store.getAccount(input.toEmail);
+    if (!receiver?.demo || hasEnded(receiver, now)) {
+      throw new ApiError(
+        422,
+        'DEMO_RECEIVER_ONLY',
+        `A demo account can send only to a demo account, such as ${DEMO_RECEIVER}.`,
+      );
+    }
   }
   // Build the record. Typed as `Transfer`, so the compiler checks every field.
   const transfer: Transfer = {
@@ -107,8 +115,8 @@ export async function sendMoney(
     // Copy the amount; it is already whole agorot.
     amountAgorot: input.amountAgorot,
     // `createdAt` = the time now, from our clock.
-    // We call `deps.clock` instead of `new Date()` so a test can fake time.
-    createdAt: deps.clock.now(),
+    // It comes from `deps.clock`, not `new Date()`, so a test can fake time.
+    createdAt: now,
     // D125: a demo sender's transfers are deleted with it.
     ...(sender.expiresAt && { expiresAt: sender.expiresAt }),
   };

@@ -116,9 +116,19 @@ export function mongoTransfer(
     // transaction). Without it the write would commit on its own.
     // `accounts.exists(filter)` asks: is there a document matching this?
     // `.session(session)` puts the read inside the transaction.
+    // The receiver: verified, and not a demo whose 24 hours are over
+    // (WB-164). MongoDB deletes an ended demo about a minute late; money
+    // credited to it meanwhile would be deleted with it. In a filter,
+    // `expiresAt: null` also matches a missing field (every real account
+    // and the demo receiver); `$gt` = later than the transfer's time.
+    const receiverFilter = {
+      email: t.toEmail,
+      verified: true,
+      $or: [{ expiresAt: null }, { expiresAt: { $gt: t.createdAt } }],
+    };
     const receiver = await accounts
-      // Filter: an account with the receiver's email, and verified.
-      .exists({ email: t.toEmail, verified: true })
+      // Filter: an account with the receiver's email, verified, not ended.
+      .exists(receiverFilter)
       .session(session);
     // `!receiver` = nothing found. Stop and report that outcome.
     if (!receiver) return 'RECEIVER_NOT_FOUND';
@@ -156,8 +166,8 @@ export function mongoTransfer(
     }
     // Add the amount to the receiver's balance (positive `$inc`).
     const credit = await accounts.updateOne(
-      // Filter: the receiver's verified account.
-      { email: t.toEmail, verified: true },
+      // Filter: the receiver's verified account, still not ended.
+      receiverFilter,
       // Add the amount and stamp a new version.
       { $inc: { balanceAgorot: t.amountAgorot }, $set: { version: newVersion() } },
       // Inside the transaction.
