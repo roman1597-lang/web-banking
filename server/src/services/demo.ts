@@ -20,7 +20,10 @@ export const DEMO_RECEIVER = 'demo-receiver@example.com';
  * deletes the account about a minute late, and an access token lasts up
  * to 15 minutes more, so each service that reads a logged-in account asks
  * this. No `expiresAt` (a real account, the demo receiver) = never ends. */
-export function hasEnded(account: Pick<Account, 'expiresAt'>, now: Date): boolean {
+export function hasEnded(
+  account: Pick<Account, 'expiresAt'>,
+  now: Date,
+): boolean {
   // `<=` so an account ending exactly now counts as ended.
   return account.expiresAt !== undefined && account.expiresAt <= now;
 }
