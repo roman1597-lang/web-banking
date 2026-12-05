@@ -11,6 +11,7 @@ node_modules/
 dist/
 build/
 coverage/
+test-results/
 *.log
 
 # Course material stays local: this repo turns public at phase 11 (D23)
