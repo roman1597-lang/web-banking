@@ -140,10 +140,13 @@ real API):**
   state, so the pick applies to each span.
 
 - [ ] K1-K5 decided
-- [ ] Packages, their own PR: the four `@langfuse/*` to 6.2.0 (phase 8's
+- [x] Packages, their own PR: the four `@langfuse/*` to 6.2.0 (phase 8's
   tracing and eval tests still pass), then the five above; `npm ls` shows
   one copy of `@langfuse/tracing`, `@langfuse/core`, `@anthropic-ai/sdk`
-  and `zod`; the image still builds
+  and `zod`; the image still builds. Proof (2026-12-05): `npm test` 599
+  server and 83 client tests pass, `npm ls` as required, `docker build`
+  exit 0. The saver brings its own driver, `mongodb` 6.22.0, beside
+  Mongoose's 7.8.0: the probe's pairing
 - [ ] Checkpointer `MongoDBSaver` on the app's MongoDB, through
   Mongoose's client (the probe; if a later version refuses it, its own
   client to `MONGODB_URI`: a second pool, and Atlas's free tier allows
