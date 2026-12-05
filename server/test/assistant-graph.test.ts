@@ -3,7 +3,11 @@
 // model is a scripted fake; the checkpointer is the real MongoDBSaver on
 // the in-memory replica set (D100).
 import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
-import { AIMessage, type BaseMessage } from '@langchain/core/messages';
+import {
+  AIMessage,
+  type BaseMessage,
+  HumanMessage,
+} from '@langchain/core/messages';
 import { tool } from '@langchain/core/tools';
 import type { Connection } from 'mongoose';
 import { z } from 'zod';
@@ -28,8 +32,7 @@ const tools = [getBalance, broken];
 
 // LangGraph finds a run's saved state by this id alone.
 const thread = (id: string) => ({ configurable: { thread_id: id } });
-// A plain pair becomes a message: 'human' = the user's.
-const ask = (text: string) => ({ messages: [['human', text]] });
+const ask = (text: string) => ({ messages: [new HumanMessage(text)] });
 /** Each message as "kind:text", such as "tool:{...}". */
 const brief = (messages: BaseMessage[] = []) =>
   messages.map((message) => `${message.getType()}:${message.text}`);
