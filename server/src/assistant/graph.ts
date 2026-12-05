@@ -23,8 +23,8 @@ import { ToolNode, toolsCondition } from '@langchain/langgraph/prebuilt';
 /** Everything the graph uses is passed in, so the server, a test and the
  * eval each build it with their own parts. */
 export interface AssistantParts {
-  /** The seam (D168): ChatAnthropic in the server, a scripted fake in
-   * tests. This method is all the graph asks of a chat model. */
+  /** The seam (D168): ChatAnthropic in the server (model.ts), a scripted
+   * fake in tests. This method is all the graph asks of a chat model. */
   model: {
     bindTools(
       tools: StructuredToolInterface[],
