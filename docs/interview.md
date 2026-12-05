@@ -1504,3 +1504,12 @@ questions an interviewer would ask about it, with the answer.
 - **"What closed it?"** The break (D49): a read-only audit (1 high, 6 medium, 16 low: fixed in #269, #272 and #273, or filed), then the done-when. The tuned prompt passed all 19 tuning cases and, scored once more after one published fail, 9 of 9 held-out cases; both planted breaks failed the eval, which shows it can fail. On the deployed site he sent one logged-in and one logged-out message and searched the built client for both secret values: nothing.
 - **"Why tick the setup box only now?"** It lists his steps (the API key, its spend limit, the Langfuse project), and only he can say they are done. The eval running on that key shows the main ones worked; his "looks good" covers the rest.
 - **"What stays open?"** Test gaps for phases 12 and 13 (the votes' untested cases), and the known limits of D162.
+
+## `docs/phase9-kickoff`: phase 9's five decisions (D163-D168, WB-176, 2026-12-05)
+
+- **What:** docs only. His picks K1-K5 become D163-D167 in `PROGRESS.md`, the auto-picks D168; phase 9's task list moves there from `docs/phases.md`, which keeps the facts the tasks build on.
+- **"Why does the AI's transfer tool call `sendMoney` and not the HTTP route?"** (D163) Same process, same checks: the limits, the demo rule and the receiver's notice all live in that service. Over HTTP the server would have to hold the user's cookie to call itself. The key for a repeat is made from the thread and the pause's id, so a node that runs twice pays once.
+- **"Why no MCP?"** (D164) MCP is a protocol between an AI app and tool servers. With one consumer in one process, a protocol adds packages and no function. It pays when a second AI app needs the same tools.
+- **"When do saved agent states die?"** (D165) The saver's own TTL index: 7 days for accounts, 24 hours for demo threads, which get collections of their own, since one saver has one `ttl`. No cleanup job to forget.
+- **"Why check the eval in code, not with an LLM judge?"** (D166) A judge reads the answer. An agent can call the wrong tool and still write a fine sentence. The trace says which tool ran with which arguments, so code compares the money moved with the confirmation shown; money cases must pass 20 of 20.
+- **"What may a trace hold?"** (D167) Tool names and the result's shape, values replaced. A trace is a second copy of the data at another company; every node span repeats the whole state, so the rule applies to each span.
