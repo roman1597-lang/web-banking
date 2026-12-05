@@ -16,6 +16,7 @@ import { createResendMailer } from './mailer-resend';
 import { seedUsers } from './seed';
 import { createSockets } from './sockets';
 import { createConnection } from 'mongoose';
+import { openCheckpointers } from './store/mongo/checkpointers';
 import { createMongoStore } from './store/mongo/store';
 import { createScoreSink } from './scores';
 import { startTracing } from './tracing';
@@ -54,6 +55,11 @@ async function main(): Promise<void> {
       throw new Error(`Cannot connect to MongoDB (MONGODB_URI): ${name}`);
     });
   const store = await createMongoStore(connection);
+  // Phase 9 (D165): the assistant's checkpointers make their indexes on
+  // this connection. If that fails, the assistant is off, a line in the
+  // log says so, and the bank starts all the same (D143): this never
+  // throws. Nothing reads the result yet; the graph's task will.
+  await openCheckpointers(connection);
   // `settings.seed` exists only if the SEED_ variables were set (dev only).
   if (settings.seed) {
     // `await` waits for the seeding to finish before going on.
