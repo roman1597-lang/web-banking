@@ -2,7 +2,7 @@
 // JSON answer out. It uses `messages.create`, not `messages.parse`, which
 // throws on a refusal that has text, so a refusal would look like a crash.
 
-import Anthropic from '@anthropic-ai/sdk';
+import Anthropic, { type ClientOptions } from '@anthropic-ai/sdk';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { z } from 'zod';
 import {
@@ -37,7 +37,7 @@ const DECLINE = 'I can only help with banking here.';
 
 // The shape we ask for. The API promises valid JSON, not every rule: it may
 // return `Answered` or a blank text, so Reply.parse checks again below.
-const Reply = z.object({
+export const Reply = z.object({
   kind: z.enum(REPLY_KINDS),
   // `/\S/` = at least one character that is not a space.
   answer: z.string().regex(/\S/),
@@ -97,14 +97,13 @@ function read(message: Anthropic.Message): LlmReply {
   }
 }
 
-/** The Claude adapter, or undefined when there is no key: chat is off and
- * its routes answer 503 (D143). */
-export function createClaudeLlm(
-  apiKey: string | undefined,
+/** What every client of ours that calls Claude is built with: this
+ * adapter's and the assistant's (assistant/model.ts). */
+export function clientSettings(
+  apiKey: string,
   options: ClaudeOptions = {},
-): Llm | undefined {
-  if (!apiKey) return undefined;
-  const client = new Anthropic({
+): ClientOptions {
+  return {
     // Passing the key stops the SDK's search for another login, but not
     // ANTHROPIC_CUSTOM_HEADERS: the call's own headers, below, beat those.
     apiKey,
@@ -115,9 +114,21 @@ export function createClaudeLlm(
     baseURL: 'https://api.anthropic.com',
     logLevel: 'warn',
     openTelemetry: false,
-    maxRetries: 1,
     timeout: options.tryMs ?? TRY_MS,
     fetch: options.fetch, // undefined = the SDK uses the global fetch
+  };
+}
+
+/** The Claude adapter, or undefined when there is no key: chat is off and
+ * its routes answer 503 (D143). */
+export function createClaudeLlm(
+  apiKey: string | undefined,
+  options: ClaudeOptions = {},
+): Llm | undefined {
+  if (!apiKey) return undefined;
+  const client = new Anthropic({
+    ...clientSettings(apiKey, options),
+    maxRetries: 1,
   });
   return {
     async answer({ system, turns }) {
