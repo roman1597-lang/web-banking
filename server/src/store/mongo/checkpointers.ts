@@ -56,8 +56,9 @@ export async function openCheckpointers(
         dbName: connection.name, // the database the app already uses
         checkpointCollectionName: CHECKPOINT_COLLECTIONS[kind].checkpoints,
         checkpointWritesCollectionName: CHECKPOINT_COLLECTIONS[kind].writes,
-        // Seconds. Each write stamps `upserted_at`, and setup() makes a
-        // TTL index on it, so a document goes `ttl` after its last write.
+        // Seconds. The saver stamps `upserted_at` on what it writes, and
+        // setup() makes a TTL index on it: MongoDB deletes a document
+        // `ttl` after that date.
         ttl: lifetimeMs / 1000,
       });
     const savers: Checkpointers = {

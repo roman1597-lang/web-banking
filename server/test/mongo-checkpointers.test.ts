@@ -112,10 +112,8 @@ describe('openCheckpointers', () => {
   });
 
   it('the state is read back by new savers on a new connection', async () => {
-    await tinyGraph((await opened()).account).invoke(
-      { said: 'hi' },
-      thread('t-2'),
-    );
+    const first = tinyGraph((await opened()).account);
+    await first.invoke({ said: 'hi' }, thread('t-2'));
     // A "restart": nothing is kept in memory, and setup runs again.
     const second = await reopen(connection);
     try {
@@ -128,18 +126,24 @@ describe('openCheckpointers', () => {
     }
   });
 
-  it('a refused index: no savers, one warning (D143)', async () => {
-    // The same index with another lifetime: MongoDB refuses the second.
-    // The saver's setup() doesn't throw; it returns the errors.
-    await connection
-      .collection(demo.writes)
-      .createIndex({ upserted_at: 1 }, { expireAfterSeconds: 60 });
-    // `resolves` = the promise must not reject: the bank still starts.
-    await expect(openCheckpointers(connection, warn)).resolves.toBeUndefined();
-    // Only the error's name: a driver's message can name the host.
-    expect(warn.mock.calls).toEqual([
-      ['The assistant is off: its checkpoints could not be set up ' +
-        '(MongoServerError)'],
-    ]);
-  });
+  // `it.each` = the same test once per value; `%s` prints the value. One
+  // run per saver: an error from either one must turn the assistant off.
+  it.each([account.checkpoints, demo.writes])(
+    'a refused index on %s: no savers, one warning (D143)',
+    async (name) => {
+      // The same index with another lifetime: MongoDB refuses the second.
+      // The saver's setup() doesn't throw; it returns the errors.
+      await connection
+        .collection(name)
+        .createIndex({ upserted_at: 1 }, { expireAfterSeconds: 60 });
+      // `resolves` = the promise must not reject: the bank still starts.
+      const result = openCheckpointers(connection, warn);
+      await expect(result).resolves.toBeUndefined();
+      // Only the error's name: a driver's message can name the host.
+      expect(warn.mock.calls).toEqual([
+        ['The assistant is off: its checkpoints could not be set up ' +
+          '(MongoServerError)'],
+      ]);
+    },
+  );
 });

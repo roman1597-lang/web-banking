@@ -269,7 +269,8 @@ components:
       x-collection: assistant_checkpoints
       x-indexes:
         - '{ upserted_at: 1 }, expireAfterSeconds 604800 (7 days); 86400 (24 hours) in the two demo collections'
-        - "{ thread_id: 1, checkpoint_ns: 1, checkpoint_id: -1 }: the library's lookup; the two writes collections add task_id and idx"
+        - "{ thread_id: 1, checkpoint_ns: 1, checkpoint_id: -1 }: the library's lookup, in the two checkpoints collections"
+        - "{ thread_id: 1, checkpoint_ns: 1, checkpoint_id: 1, task_id: 1, idx: 1 }: the library's lookup, in the two writes collections"
       required: [thread_id, upserted_at]
       properties:
         thread_id:
@@ -278,4 +279,4 @@ components:
         upserted_at:
           type: string
           format: date-time
-          description: The document's last write; the TTL counts from it
+          description: Set by the library, and the TTL counts from it. A checkpoint gets it on each write; a pending write when it is first stored
