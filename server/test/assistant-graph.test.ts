@@ -87,5 +87,8 @@ describe('buildAssistantGraph', () => {
     const run = graph.invoke(ask('My balance?'), thread('t-3'));
     await expect(run).rejects.toThrow('mongo down');
     expect(model.seen).toHaveLength(1); // no second call got the error's text
+    // Nor was it saved for a later call: the thread holds no tool result.
+    const { values } = await graph.getState(thread('t-3'));
+    expect(brief(values.messages)).toEqual(['human:My balance?', 'ai:']);
   });
 });
