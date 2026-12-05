@@ -105,7 +105,7 @@ export function clientSettings(
 ): ClientOptions {
   return {
     // Passing the key stops the SDK's search for another login, but not
-    // ANTHROPIC_CUSTOM_HEADERS: the call's own headers, below, beat those.
+    // ANTHROPIC_CUSTOM_HEADERS: each client adds headers that beat those.
     apiKey,
     // The SDK reads more variables by itself. Without these three,
     // ANTHROPIC_BASE_URL could send the key and the chats to another

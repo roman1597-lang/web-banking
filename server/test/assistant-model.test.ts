@@ -60,6 +60,8 @@ describe('createAssistantModel', () => {
     const { calls, model, run } = ask(toolUse, reply);
     await run;
     expect(calls).toHaveLength(2);
+    const schema = { required: ['kind', 'answer'] };
+    const format = { type: 'json_schema', schema };
     for (const { url, headers, body } of calls) {
       expect(url).toBe('https://api.anthropic.com/v1/messages');
       expect(headers.get('authorization')).toBe(`Bearer ${KEY}`);
@@ -71,7 +73,7 @@ describe('createAssistantModel', () => {
         system: 'Rules.', // the same text on every call
         tools: [{ name: 'get_balance', strict: true }],
         // Claude's own JSON output for { kind, answer }, beside the tools.
-        output_config: { effort: EFFORT, format: { type: 'json_schema' } },
+        output_config: { effort: EFFORT, format },
       });
       // Absent = `auto`: Claude decides. Never forced (Sonnet answers 400).
       expect(body).not.toHaveProperty('tool_choice');
@@ -87,6 +89,8 @@ describe('createAssistantModel', () => {
     // Logging and the SDK's own traces stay off, as in phase 8's client.
     const quiet = { logLevel: 'warn', openTelemetry: false };
     expect(model.clientOptions).toMatchObject(quiet);
+    // LangChain hands a model's fields to tracing callbacks: no key there.
+    expect(JSON.stringify(model)).not.toContain(KEY);
   });
 
   it('a failed call is tried once more, not six times', async () => {

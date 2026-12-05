@@ -3,6 +3,7 @@
 // phase 8's client (llm-claude.ts). Left alone it reads ANTHROPIC_API_KEY,
 // ANTHROPIC_API_URL and ANTHROPIC_BASE_URL and retries a call 6 times.
 
+import Anthropic from '@anthropic-ai/sdk';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { ChatAnthropic } from '@langchain/anthropic';
 import {
@@ -14,12 +15,15 @@ import {
   Reply,
 } from '../llm-claude';
 
-/** The assistant's model, or undefined when there is no key (D143). */
+/** The assistant's model, or undefined when there is no key (D143). No
+ * `totalMs`: one budget for a whole run is the time-budget task's. */
 export function createAssistantModel(
   apiKey: string | undefined,
-  options: ClaudeOptions = {},
+  options: Omit<ClaudeOptions, 'totalMs'> = {},
 ): ChatAnthropic | undefined {
   if (!apiKey) return undefined;
+  // The fixed address, logging and the SDK's traces off, 12 s a try.
+  const { apiKey: _key, ...settings } = clientSettings(apiKey, options);
   return new ChatAnthropic({
     apiKey,
     model: options.model ?? MODEL,
@@ -29,12 +33,18 @@ export function createAssistantModel(
     // { kind, answer } is Claude's own JSON output, which works beside
     // tools. Not `withStructuredOutput`: its default forces a tool call.
     outputConfig: { effort: EFFORT, format: zodOutputFormat(Reply) },
-    clientOptions: {
-      // The fixed address, logging and the SDK's traces off, 12 s a try.
-      ...clientSettings(apiKey, options),
-      // On the client, since LangChain makes the calls: these beat
-      // ANTHROPIC_CUSTOM_HEADERS, which could replace our key (probe).
-      defaultHeaders: { Authorization: `Bearer ${apiKey}`, 'X-Api-Key': null },
-    },
+    clientOptions: settings,
+    // The key is added here, not in `clientOptions`: LangChain hands a
+    // model's fields to every tracing callback and hides only `apiKey`
+    // (#281's review). These headers beat ANTHROPIC_CUSTOM_HEADERS, which
+    // could replace our key (probe); on the client, since LangChain calls.
+    createClient: (client) =>
+      new Anthropic({
+        ...client,
+        defaultHeaders: {
+          Authorization: `Bearer ${apiKey}`,
+          'X-Api-Key': null,
+        },
+      }),
   });
 }

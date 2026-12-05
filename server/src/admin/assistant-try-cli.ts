@@ -25,10 +25,8 @@ const getBalance = tool(async () => '{"balanceAgorot":523400}', {
 });
 
 async function main(): Promise<void> {
-  const { chatKey, off } = loadChat(process.env);
-  const model = createAssistantModel(chatKey);
-  // `off` names the missing setting, never a value.
-  if (!model) throw new Error(off.join('. '), { cause: 'no key' });
+  const model = createAssistantModel(loadChat(process.env).chatKey);
+  if (!model) throw new Error('CHAT_ANTHROPIC_API_KEY is not set, or bad');
   const graph = buildAssistantGraph({
     model,
     // In memory: this command runs once and exits. The server's saver is
@@ -58,9 +56,9 @@ async function main(): Promise<void> {
 }
 
 main().catch((err: unknown) => {
-  // The name only: an error's message can repeat what was sent. Our own
-  // "no key" line is safe to print.
-  const ours = err instanceof Error && err.cause === 'no key';
-  console.error(ours ? err.message : err instanceof Error ? err.name : err);
+  // The message too, unlike the server's logs: it can repeat what was
+  // sent, which here is your own question and invented data, and a 400
+  // from Claude is what a first run is for.
+  console.error(err instanceof Error ? `${err.name}: ${err.message}` : err);
   process.exitCode = 1;
 });
