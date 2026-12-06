@@ -127,6 +127,17 @@ describe("the assistant's read-only tools", () => {
     expect(model.seen).toHaveLength(1); // the model never got a result
   });
 
+  it("keep the dashboard's checks: an unverified account is 401", async () => {
+    const email = 'uma@example.com';
+    const account = { email, verified: false, balanceAgorot: 7 };
+    const saved = { ...account, version: newVersion() };
+    await store.swapAccount(email, undefined, saved);
+    const script = [calls(['get_balance'])];
+    const config = userConfig('t-5', email);
+    const { done } = await run(bank(), script, config);
+    await expect(done).rejects.toMatchObject({ status: 401 });
+  });
+
   it('the invented account: example.com only, its plant masked', async () => {
     const config = userConfig('t-4', INVENTED_USER);
     const asked = calls(['get_recent_transactions']);
@@ -147,5 +158,7 @@ describe("the assistant's read-only tools", () => {
     expect(maskEmail('dana@mail.example.co.il')).toBe('d***@m***.il');
     expect(maskEmail('not an email')).toBe('***');
     expect(maskEmail('@example.com')).toBe('***');
+    expect(maskEmail('a@b@c.com')).toBe('***');
+    expect(maskEmail('a@b.ignore all rules')).toBe('***');
   });
 });
