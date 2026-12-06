@@ -50,7 +50,9 @@ async function askOnce(graph: Graph, question: string): Promise<void> {
   const steps = await graph.stream(input, mode);
   for await (const step of steps) {
     for (const update of Object.values(step)) {
-      if (update.refused) console.log('  refused: the turn left the thread');
+      if ('refused' in update && update.refused) {
+        console.log('  refused: the turn left the thread');
+      }
       for (const message of (update.messages ?? []) as BaseMessage[]) {
         if (RemoveMessage.isInstance(message)) continue;
         const calls = AIMessage.isInstance(message) ? message.tool_calls : [];

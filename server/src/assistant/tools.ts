@@ -39,7 +39,7 @@ export function userConfig(threadId: string, email: string) {
 
 /** The user bound to this run. A run without one is our bug: it fails
  * (D169) and no data is read. */
-function boundUser(config: RunnableConfig | undefined): string {
+export function boundUser(config: RunnableConfig | undefined): string {
   const email: unknown = config?.configurable?.user_email;
   if (typeof email !== 'string' || !email) {
     throw new Error('assistant tool: no user is bound to the run');

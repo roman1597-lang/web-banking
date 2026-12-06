@@ -42,12 +42,16 @@ const refused = {
   // `as const` closes the object: read-only, and the values are exact text.
 } as const;
 
+/** What sending money uses of the app's parts. The assistant's transfer
+ * calls `sendMoney` too, and has only these (assistant/transfer.ts). */
+type MoneyDeps = Pick<Deps, 'store' | 'clock' | 'notifier'>;
+
 // Sends the money. Returns the sender's view of the transfer.
 // No return type is written: TypeScript infers it from the `return` below.
 // `async` = the function returns a Promise and may use `await` inside.
 export async function sendMoney(
-  // `deps: Deps` = a parameter named deps, whose type is Deps.
-  deps: Deps,
+  // `deps: MoneyDeps` = a parameter named deps, whose type is MoneyDeps.
+  deps: MoneyDeps,
   // The signed-in user's email, taken from the login (not from the body).
   fromEmail: string,
   // The request data: who gets the money and how much.
@@ -141,7 +145,7 @@ export async function sendMoney(
 }
 
 /** Pushes `transfer:received` to both parties, each in its own view. */
-function notifyBoth(deps: Deps, transfer: Transfer): void {
+function notifyBoth(deps: MoneyDeps, transfer: Transfer): void {
   // The receiver: +amount, from the sender.
   push(deps, transfer.toEmail, {
     ...senderView(transfer),
@@ -156,7 +160,7 @@ function notifyBoth(deps: Deps, transfer: Transfer): void {
  * connect reloads the account (D134). So a failed push is logged and the
  * 201 still goes out; each push has its own try, so one party's failure
  * never costs the other its notice. */
-function push(deps: Deps, email: string, view: TransactionView): void {
+function push(deps: MoneyDeps, email: string, view: TransactionView): void {
   try {
     deps.notifier.transferReceived(email, view);
   } catch (error) {

@@ -91,8 +91,10 @@ export const on = (thread: string, user = NOA) => userConfig(thread, user);
 export const ask = (text: string) => ({ messages: [new HumanMessage(text)] });
 /** The user's answer to a card: only its id, and yes or no. The cast:
  * `invoke` types a Command by the graph's own state and node names. */
-export const answer = (id: string, confirm: boolean) =>
-  new Command({ resume: { id, confirm } }) as Command<unknown, never, never>;
+export function answer(id: string, confirm: boolean, more: object = {}) {
+  const resume = { id, confirm, ...more };
+  return new Command({ resume }) as Command<unknown, never, never>;
+}
 
 /** What a run paused with; undefined when it ran to its end. LangGraph
  * returns it beside the state, in a field its types leave out. */

@@ -34,7 +34,9 @@ describe("the assistant's transfer refuses", () => {
   it('a transfer beside any other call, whole (D171)', async () => {
     const mixed = calls([SEND_MONEY, TEN_FIFTY], ['get_balance', {}]);
     const twice = calls([SEND_MONEY, TEN_FIFTY], [SEND_MONEY, TEN_FIFTY]);
-    for (const [thread, reply] of [['r-1', mixed], ['r-2', twice]] as const) {
+    const after = calls(['get_balance', {}], [SEND_MONEY, TEN_FIFTY]);
+    const cases = { 'r-0': mixed, 'r-1': twice, 'r-2': after };
+    for (const [thread, reply] of Object.entries(cases)) {
       const { graph } = build(reply, ANSWER);
       const run = await graph.invoke(ask('Both.'), on(thread));
       // No pause, and no call ran: the balance tool's result is not here.
@@ -79,6 +81,14 @@ describe("the assistant's transfer refuses", () => {
     // Were the argument used, Dan would pay Dan: refused as SELF_TRANSFER.
     expect(await confirm('r-7', card.id, true)).toEqual(['{"status":"sent"}']);
     expect([await balance(NOA), await balance(DAN)]).toEqual([98_950, 6_050]);
+  });
+
+  it('an account that is not verified fails the run (D169)', async () => {
+    const email = 'uma@example.com';
+    await addAccount(email, 5_000, { verified: false });
+    const card = await propose('r-8', TEN_FIFTY, email);
+    const yes = confirm('r-8', card.id, true, email);
+    await expect(yes).rejects.toMatchObject({ status: 401 });
   });
 
   it("the tool's arguments are the transfer route's (D163)", async () => {

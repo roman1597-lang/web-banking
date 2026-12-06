@@ -5,6 +5,8 @@
 // no tool call ends the run. The state is the list of messages, and the
 // checkpointer saves it after each step under the run's `thread_id`.
 // A question Claude refuses is taken out of that list again (D147).
+// A reply that asks for a transfer takes its own path (transfer.ts):
+// `propose` saves a card, `confirm` pauses for the user's yes or no.
 
 import type {
   BaseLanguageModelInput,
@@ -22,6 +24,15 @@ import {
 } from '@langchain/langgraph';
 import { ToolNode, toolsCondition } from '@langchain/langgraph/prebuilt';
 import { dropTurn, isRefusal, sent } from './context';
+import {
+  type ConfirmCard,
+  confirmNode,
+  proposeNode,
+  refuseMixed,
+  sendMoneyTool,
+  type TransferParts,
+  transferStep,
+} from './transfer';
 
 // The state = what the checkpointer saves. `messages` is LangGraph's
 // ready-made list: the messages a node returns are appended to it, and a
@@ -31,6 +42,9 @@ const AssistantState = Annotation.Root({
   /** Claude refused this run's question (D147): the caller answers with
    * our own decline, and the question is not in `messages`. */
   refused: Annotation<boolean>,
+  /** The transfer that waits for the user's answer, saved before the
+   * pause (D170); null when none waits. */
+  confirming: Annotation<ConfirmCard | null>,
 });
 
 /** Everything the graph uses is passed in, so the server, a test and the
@@ -48,13 +62,22 @@ export interface AssistantParts {
   tools: StructuredToolInterface[];
   /** The rules: the same text on every call, never account data. */
   system: string;
+  /** How a confirmed transfer is paid, and the time. Left out, the model
+   * is not offered `send_money` (a test of another part). */
+  transfer?: TransferParts;
 }
 
+const TRANSFERS_OFF: TransferParts = {
+  pay: () => Promise.reject(new Error('assistant: transfers are off')),
+  now: () => new Date(0),
+};
+
 export function buildAssistantGraph(parts: AssistantParts) {
-  const { tools } = parts;
+  const { tools, transfer } = parts;
   // `strict` = Claude's arguments must match each tool's schema. No
   // `tool_choice`: Claude decides whether to call one (never forced).
-  const model = parts.model.bindTools(tools, { strict: true });
+  const offered = transfer ? [...tools, sendMoneyTool] : tools;
+  const model = parts.model.bindTools(offered, { strict: true });
   const rules = new SystemMessage(parts.system);
   return new StateGraph(AssistantState)
     .addNode('agent', async (state) => {
@@ -72,14 +95,31 @@ export function buildAssistantGraph(parts: AssistantParts) {
     // model the error's text, which can name a host. A tool returns an
     // expected failure ("not enough money") as data; it never throws one.
     .addNode('tools', new ToolNode(tools, { handleToolErrors: false }))
+    .addNode('propose', proposeNode(transfer ?? TRANSFERS_OFF))
+    .addNode('confirm', confirmNode(transfer ?? TRANSFERS_OFF))
+    .addNode('refuse', refuseMixed)
     .addEdge(START, 'agent')
-    // To `tools` when the model's last message has tool calls, else END.
-    // After a refusal the last message is an older turn's: always END.
+    // To `tools` when the model's last message has tool calls, else END;
+    // a call for a transfer goes to `propose`, or to `refuse` when it is
+    // not alone (D171). After a refusal the last message is an older
+    // turn's: always END.
     .addConditionalEdges(
       'agent',
-      (state) => (state.refused ? END : toolsCondition(state)),
-      ['tools', END],
+      (state) => {
+        if (state.refused) return END;
+        const step = transfer && transferStep(state.messages);
+        return step || toolsCondition(state);
+      },
+      ['tools', 'propose', 'refuse', END],
     )
     .addEdge('tools', 'agent')
+    // Arguments the route would refuse get a result at once: no pause.
+    .addConditionalEdges(
+      'propose',
+      (state) => (state.confirming ? 'confirm' : 'agent'),
+      ['confirm', 'agent'],
+    )
+    .addEdge('confirm', 'agent')
+    .addEdge('refuse', 'agent')
     .compile({ checkpointer: parts.checkpointer });
 }
