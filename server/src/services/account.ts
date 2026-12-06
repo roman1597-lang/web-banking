@@ -12,7 +12,12 @@ import { hasEnded } from './demo';
 // No return type is written: TypeScript infers it from the `return` below
 // (an object with email, phone, balance and transactions).
 // `async` = the function waits on the store and returns a Promise.
-export async function getAccount(deps: Deps, email: string) {
+// `Pick<Deps, ...>` = only these two of the bundle: the assistant's tools
+// call this too, with no more than it uses.
+export async function getAccount(
+  deps: Pick<Deps, 'store' | 'clock'>,
+  email: string,
+) {
   // `await` pauses until the store finishes reading the account.
   const account = await deps.store.getAccount(email);
   // `?.` stops safely if `account` is undefined. The condition is true when

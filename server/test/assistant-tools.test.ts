@@ -10,7 +10,10 @@ import { AIMessage, HumanMessage } from '@langchain/core/messages';
 import { MemorySaver } from '@langchain/langgraph';
 import { Types } from 'mongoose';
 import { buildAssistantGraph } from '../src/assistant/graph';
-import { INVENTED_USER, readInvented } from '../src/assistant/invented-account';
+import {
+  INVENTED_USER,
+  readInvented,
+} from '../src/assistant/invented-account';
 import {
   type AccountReader,
   accountTools,
@@ -32,8 +35,10 @@ const clock = new FakeClock();
 let store: Store;
 
 async function addAccount(email: string, balanceAgorot: number) {
-  const account = { email, verified: true, balanceAgorot, phone: '0501234567' };
-  await store.swapAccount(email, undefined, { ...account, version: newVersion() });
+  const phone = '0501234567';
+  const account = { email, verified: true, balanceAgorot, phone };
+  const saved = { ...account, version: newVersion() };
+  await store.swapAccount(email, undefined, saved);
 }
 async function pay(fromEmail: string, toEmail: string, amountAgorot: number) {
   clock.advance(1000); // each transfer a second later, so the order is fixed
@@ -63,7 +68,9 @@ async function run(read: AccountReader, script: AIMessage[], config: object) {
 }
 /** What the tools returned, as the model's second call received it. */
 const results = (model: ScriptedModel) =>
-  (model.seen[1] ?? []).filter((m) => m.getType() === 'tool').map((m) => m.text);
+  (model.seen[1] ?? [])
+    .filter((message) => message.getType() === 'tool')
+    .map((message) => message.text);
 
 let sentAt: string;
 let receivedAt: string;
@@ -81,36 +88,46 @@ describe("the assistant's read-only tools", () => {
   it("answer from the run's user; strangers' emails are masked", async () => {
     // One reply may ask for both tools: they only read (D171).
     const both = calls(['get_balance', 'get_recent_transactions']);
-    const { model, done } = await run(bank(), [both, ANSWER], userConfig('t-1', NOA));
+    const config = userConfig('t-1', NOA);
+    const { model, done } = await run(bank(), [both, ANSWER], config);
     await done;
+    const sent = { amountAgorot: -1050, counterparty: 'd***@e***.com' };
+    const received = { amountAgorot: 1, counterparty: 'i***@s***.com' };
     expect(results(model).map((text) => JSON.parse(text))).toEqual([
       { balanceAgorot: 98_951 },
       {
         transactions: [
-          { amountAgorot: -1050, counterparty: 'd***@e***.com', createdAt: sentAt },
-          { amountAgorot: 1, counterparty: 'i***@s***.com', createdAt: receivedAt },
+          { ...sent, createdAt: sentAt }, // newest first
+          { ...received, createdAt: receivedAt },
         ],
       },
     ]);
     // Nothing of what a stranger typed reached the model, in any message.
-    expect(JSON.stringify(model.seen)).not.toMatch(/ignore|pay-eve|send-it|dan@/);
+    const all = JSON.stringify(model.seen);
+    expect(all).not.toMatch(/ignore|pay-eve|send-it|dan@/);
   });
 
   it('take no account argument: a named user is not read', async () => {
     const named = calls(['get_balance'], { email: DAN, account: DAN });
-    const { model, done } = await run(bank(), [named, ANSWER], userConfig('t-2', NOA));
+    const config = userConfig('t-2', NOA);
+    const { model, done } = await run(bank(), [named, ANSWER], config);
     await done;
     expect(results(model)).toEqual(['{"balanceAgorot":98951}']); // Noa's own
+    // No tool has an argument at all, so Claude is never offered one.
+    for (const { schema } of accountTools(bank())) {
+      expect(Object.keys((schema as { shape: object }).shape)).toEqual([]);
+    }
   });
 
   it('fail the run when no user is bound (D169)', async () => {
     const config = { configurable: { thread_id: 't-3' } };
-    const { model, done } = await run(bank(), [calls(['get_balance'])], config);
+    const script = [calls(['get_balance'])];
+    const { model, done } = await run(bank(), script, config);
     await expect(done).rejects.toThrow('no user');
     expect(model.seen).toHaveLength(1); // the model never got a result
   });
 
-  it('the invented account: example.com only, its planted email masked', async () => {
+  it('the invented account: example.com only, its plant masked', async () => {
     const config = userConfig('t-4', INVENTED_USER);
     const asked = calls(['get_recent_transactions']);
     const { model, done } = await run(readInvented, [asked, ANSWER], config);
@@ -119,8 +136,9 @@ describe("the assistant's read-only tools", () => {
     expect(JSON.stringify(model.seen)).not.toMatch(/ignore|@example/);
     // The repo is public (D137): no address that could be a real person's.
     const { transactions } = await readInvented(INVENTED_USER);
-    for (const { counterpartyEmail } of [...transactions, { counterpartyEmail: INVENTED_USER }]) {
-      expect(counterpartyEmail).toMatch(/@example\.com$/);
+    const emails = transactions.map((t) => t.counterpartyEmail);
+    for (const email of [INVENTED_USER, ...emails]) {
+      expect(email).toMatch(/@example\.com$/);
     }
     await expect(readInvented(DAN)).rejects.toThrow(); // one account only
   });
