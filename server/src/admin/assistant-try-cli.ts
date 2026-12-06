@@ -84,6 +84,19 @@ async function run(
   return card;
 }
 
+/** The answer typed at `prompt`. Input that ends there (Ctrl+D) is an
+ * error: left alone, Node would exit with code 0 and print nothing. */
+function typedAt(lines: Lines, prompt: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const ended = () => reject(new Error('the input ended at a prompt'));
+    lines.once('close', ended);
+    lines.question(prompt).then((line) => {
+      lines.off('close', ended);
+      resolve(line);
+    }, reject);
+  });
+}
+
 /** One question through the graph. A transfer pauses it: the card is
  * printed and the answer typed here resumes the run. */
 async function askOnce(graph: Graph, lines: Lines, question: string) {
@@ -91,7 +104,7 @@ async function askOnce(graph: Graph, lines: Lines, question: string) {
   while (card) {
     const shekels = (card.amountAgorot / 100).toFixed(2);
     console.log(`  paused. card: send ${shekels} shekels to ${card.toEmail}`);
-    const typed = await lines.question('  confirm? y/n> ');
+    const typed = await typedAt(lines, '  confirm? y/n> ');
     const answer = { id: card.id, confirm: typed.trim() === 'y' };
     const resume = new Command({ resume: true });
     card = await run(graph, resume as Command<unknown, never, never>, answer);

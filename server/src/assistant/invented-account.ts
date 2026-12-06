@@ -54,7 +54,7 @@ export function inventedBank(now: () => Date): {
   return {
     read: async (email) => {
       mine(email);
-      return { balanceAgorot, transactions };
+      return { balanceAgorot, transactions: [...transactions] };
     },
     pay: async (fromEmail, { toEmail, amountAgorot }, key) => {
       mine(fromEmail);

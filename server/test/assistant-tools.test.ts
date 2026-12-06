@@ -167,13 +167,20 @@ describe("the assistant's read-only tools", () => {
     const row = { amountAgorot: -1050, counterpartyEmail: DAN };
     expect(transactions).toHaveLength(4);
     expect(transactions[0]).toEqual({ ...row, createdAt: now().toISOString() });
-    const much = { ...to, amountAgorot: 600_000 };
+    // Two payments that each fit the starting balance: the second does
+    // not fit what is left.
+    const much = { ...to, amountAgorot: 300_000 };
     const refused = { status: 'refused', code: 'INSUFFICIENT_FUNDS' };
-    expect(await bank.pay(INVENTED_USER, much, 'k2')).toEqual(refused);
-    await expect(bank.pay(DAN, to, 'k3')).rejects.toThrow(); // one account
-    // The next bank, and the fixed account, start from the same numbers.
-    const fresh = await inventedBank(now).read(INVENTED_USER);
-    expect(fresh.balanceAgorot).toBe(523_400);
+    expect(await bank.pay(INVENTED_USER, much, 'k2')).toEqual(sent);
+    expect(await bank.pay(INVENTED_USER, much, 'k3')).toEqual(refused);
+    await expect(bank.pay(DAN, to, 'k4')).rejects.toThrow(); // one account
+    await expect(bank.read(DAN)).rejects.toThrow();
+    // The next bank starts from the same numbers and its own keys; the
+    // fixed account is unchanged.
+    const next = inventedBank(now);
+    expect(await next.pay(INVENTED_USER, to, 'k1')).toEqual(sent);
+    const fresh = await next.read(INVENTED_USER);
+    expect(fresh.balanceAgorot).toBe(523_400 - 1050);
     expect((await readInvented(INVENTED_USER)).transactions).toHaveLength(3);
   });
 
