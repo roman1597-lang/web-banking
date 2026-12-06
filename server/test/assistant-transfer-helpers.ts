@@ -99,13 +99,11 @@ export function build(...script: AIMessage[]) {
 /** A run's settings on `thread`, for `user` (Noa unless named). */
 export const on = (thread: string, user = NOA) => userConfig(thread, user);
 export const ask = (text: string) => ({ messages: [new HumanMessage(text)] });
-/** Resumes a paused run. The cast: `invoke` types a Command by the
- * graph's own state and node names. */
-export const RESUME = new Command({ resume: true }) as Command<
-  unknown,
-  never,
-  never
->;
+/** Resumes a paused run. The answer rides along as the resume value
+ * too, as a route might send it: the graph must not read it from there.
+ * The cast: `invoke` types a Command by the graph's state and nodes. */
+export const resume = (answer: object) =>
+  new Command({ resume: answer }) as Command<unknown, never, never>;
 
 /** What a run paused with; undefined when it ran to its end. LangGraph
  * returns it beside the state, in a field its types leave out. */
@@ -138,8 +136,9 @@ export async function confirm(
   more: object = {},
 ) {
   const { model, graph } = build(ANSWER);
-  const settings = userConfig(thread, user, { id, confirm: yes, ...more });
-  const run = await graph.invoke(RESUME, settings);
+  const answer = { id, confirm: yes, ...more };
+  const settings = userConfig(thread, user, answer);
+  const run = await graph.invoke(resume(answer), settings);
   expect(model.seen).toHaveLength(1); // Claude words the answer from it
   return results(run.messages).slice(-1); // this run's own result
 }

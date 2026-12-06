@@ -4,6 +4,7 @@
 // on the user's yes. Watch AI: "money moved before `interrupt`", "an amount
 // or a receiver read from the confirm request".
 import { beforeAll, describe, expect, it } from '@jest/globals';
+import { userConfig } from '../src/assistant/tools';
 import { sendMoneyTool } from '../src/assistant/transfer';
 import {
   ask,
@@ -18,7 +19,7 @@ import {
   notices,
   on,
   propose,
-  RESUME,
+  resume,
   sendCall,
   setUp,
 } from './assistant-transfer-helpers';
@@ -55,7 +56,8 @@ describe("the assistant's transfer", () => {
     expect([await balance(NOA), await balance(DAN)]).toEqual([98_950, 6_050]);
     expect(notices).toEqual([DAN, NOA]); // phase 7's notice, once each
     // The same yes again: the thread has finished, so nothing runs.
-    await build().graph.invoke(RESUME, on('t-1'));
+    const again = { id: card.id, confirm: true };
+    await build().graph.invoke(resume(again), userConfig('t-1', NOA, again));
     expect(await balance(NOA)).toBe(98_950);
   });
 
@@ -74,6 +76,7 @@ describe("the assistant's transfer", () => {
     const dans = confirm('t-4', mine.id, true, DAN);
     await expect(dans).rejects.toThrow('another user');
     expect([await balance(NOA), await balance(DAN)]).toEqual(before);
+    expect(await confirm('t-4', mine.id, true)).toEqual(SENT); // Noa still can
   });
 
   it('a no after a yes that failed moves nothing', async () => {
@@ -106,10 +109,8 @@ describe("the assistant's transfer", () => {
     const tries = bank.keys.length;
     // Nothing locks a thread, so both runs reach the bank. The key is the
     // thread's and the card's, so the second is a replay.
-    await Promise.allSettled([
-      confirm('t-8', card.id, true),
-      confirm('t-8', card.id, true),
-    ]);
+    const both = [confirm('t-8', card.id, true), confirm('t-8', card.id, true)];
+    expect(await Promise.all(both)).toEqual([SENT, SENT]);
     const [one, two, ...rest] = bank.keys.slice(tries);
     expect([one, rest]).toEqual([two, []]);
     expect(await balance(NOA)).toBe(before - 1050);
