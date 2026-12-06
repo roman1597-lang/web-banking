@@ -1580,3 +1580,11 @@ questions an interviewer would ask about it, with the answer.
 - **"Why is a mixed reply refused whole?"** A transfer beside another call would pause half-way through a turn (D171). Every call of that reply gets `refused_mixed`, and none runs.
 - **"How is that tested?"** A scripted model, the real graph, the real MongoDBSaver and the bank's `sendMoney` on the in-memory MongoDB; each yes comes from a new graph object, as after a restart. 29 planted breaks each failed a test. Two reviews and a re-review of the fix: 1 high (the saved yes), fixed; 3 medium, 1 fixed and 2 filed.
 - **"What is not covered?"** The route and the page (D173 is open), the 409 for a busy thread and the cancel on a new message (the next box). Two cases the reviews found are filed in `PROGRESS.md`: a yes whose run died after the payment, then a no or a yes past the 5 minutes, is told "cancelled" or "expired" though the money moved; a refusal by Claude after a paid transfer takes the payment out of the thread. A wrong id cancels the waiting card. The try command has no transfer yet.
+
+## `feat/assistant-try-transfer`: the try command pauses for a typed yes (D163, D166, WB-176, 2026-12-06)
+
+- **What:** `assistant-try-cli` now offers the transfer. "Send 10.50 shekels to dan@example.com" pauses the run; the command prints the card our code built and asks `confirm? y/n`. The typed answer resumes the run, and the invented balance changes only on `y`.
+- **"Whose money moves?"** Nobody's. `inventedBank` (`assistant/invented-account.ts`) pays on its own copy of the invented account, in memory, once per key, and refuses more than the balance. The bank's `sendMoney` is not in this path.
+- **"How does the command see the pause?"** It reads the graph's steps (`streamMode: 'updates'`). A paused run ends with a step named `__interrupt__` that holds what `interrupt` was given: the card.
+- **"How does the answer go back?"** As in the route to come: a `Command({ resume })` on the same thread, with the id and the yes or no in the run's settings (`userConfig`).
+- **"How is that tested?"** The invented bank has a test (6 planted breaks each failed it). The command has none: a probe with a scripted model showed the steps it prints, and without a key it ends with one error line. Its first real run is the developer's.

@@ -4,6 +4,7 @@
 // example.com, a domain reserved for examples (the repo is public, D137).
 
 import type { AccountReader } from './tools';
+import type { Pay } from './transfer';
 
 /** The one user this account belongs to. */
 export const INVENTED_USER = 'noa@example.com';
@@ -37,3 +38,36 @@ export const readInvented: AccountReader = async (email) => {
   if (email !== INVENTED_USER) throw new Error('not the invented user');
   return account;
 };
+
+/** An invented bank that can also pay: the try command's. Each call
+ * starts from the account above, on its own copy, and keeps no file. */
+export function inventedBank(now: () => Date): {
+  read: AccountReader;
+  pay: Pay;
+} {
+  let balanceAgorot = account.balanceAgorot;
+  const transactions = [...account.transactions];
+  const paid = new Set<string>(); // the keys already paid (D64)
+  const mine = (email: string) => {
+    if (email !== INVENTED_USER) throw new Error('not the invented user');
+  };
+  return {
+    read: async (email) => {
+      mine(email);
+      return { balanceAgorot, transactions };
+    },
+    pay: async (fromEmail, { toEmail, amountAgorot }, key) => {
+      mine(fromEmail);
+      if (paid.has(key)) return { status: 'sent' }; // a replay
+      if (amountAgorot > balanceAgorot) {
+        return { status: 'refused', code: 'INSUFFICIENT_FUNDS' };
+      }
+      paid.add(key);
+      balanceAgorot -= amountAgorot;
+      const createdAt = now().toISOString();
+      const row = { amountAgorot: -amountAgorot, counterpartyEmail: toEmail };
+      transactions.unshift({ ...row, createdAt });
+      return { status: 'sent' };
+    },
+  };
+}
