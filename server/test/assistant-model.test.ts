@@ -38,7 +38,7 @@ function ask(...script: Parameters<typeof fakeClaude>) {
   });
   const input = { messages: [new HumanMessage('My balance?')] };
   const run = graph.invoke(input, { configurable: { thread_id: 't-1' } });
-  return { calls: fake.calls, model, run };
+  return { calls: fake.calls, graph, model, run };
 }
 
 afterEach(() => {
@@ -57,7 +57,7 @@ describe('createAssistantModel', () => {
     const call = { type: 'tool_use', id: 'toolu_1', name: 'get_balance' };
     toolUse.body.content.push({ ...call, input: {} } as never);
     const reply = claudeMessage('{"kind":"answered","answer":"₪5,234.00"}');
-    const { calls, model, run } = ask(toolUse, reply);
+    const { calls, graph, model, run } = ask(toolUse, reply);
     await run;
     expect(calls).toHaveLength(2);
     const schema = { required: ['kind', 'answer'] };
@@ -86,6 +86,13 @@ describe('createAssistantModel', () => {
       { role: 'assistant', content: toolUse.body.content },
       { role: 'user', content: [expect.objectContaining(result)] },
     ]);
+    // A later question: that turn goes back without its thinking blocks,
+    // since a new turn changes what stands before them.
+    const again = { messages: [new HumanMessage('And now?')] };
+    await graph.invoke(again, { configurable: { thread_id: 't-1' } });
+    const earlier = (calls[2]!.body.messages as object[]).slice(0, 4);
+    expect(earlier).toHaveLength(4); // question, tool call, result, answer
+    expect(JSON.stringify(earlier)).not.toContain('thinking');
     // Logging and the SDK's own traces stay off, as in phase 8's client.
     const quiet = { logLevel: 'warn', openTelemetry: false };
     expect(model.clientOptions).toMatchObject(quiet);

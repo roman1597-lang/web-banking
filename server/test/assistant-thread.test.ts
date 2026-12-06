@@ -30,6 +30,9 @@ const getBalance = tool(async () => '{"balanceAgorot":100}', {
   description: 'A test tool.',
   schema: z.object({}),
 });
+const broken = tool(async (): Promise<string> => {
+  throw new Error('down');
+}, { name: 'broken', description: 'A test tool.', schema: z.object({}) });
 const at = new Date('2026-12-06T10:00:00Z');
 /** A saved question and its answer, as phase 8 stores them. */
 function pair(text: string, refused?: true): ChatTurn[] {
@@ -59,7 +62,7 @@ afterAll(() => connection.close());
 /** A new graph on the shared saver, with a model that plays `script`. */
 function build(...script: AIMessage[]) {
   const model = new ScriptedModel(script);
-  const parts = { model, checkpointer, tools: [getBalance], system: RULES };
+  const parts = { model, checkpointer, tools: [getBalance, broken], system: RULES };
   return { model, graph: buildAssistantGraph(parts) };
 }
 
@@ -121,6 +124,15 @@ describe("the assistant's thread", () => {
       ...kept,
       'human:two',
     ]);
+  });
+
+  it('a refusal ends the run, after a run that failed too', async () => {
+    // The failed run left a tool call with no result (D169), which is the
+    // thread's last message again once the refused turn is gone.
+    const { graph } = build(toolCall('broken'), refusal());
+    await expect(graph.invoke(ask('one'), thread('t-4'))).rejects.toThrow();
+    const run = await graph.invoke(ask('bad'), thread('t-4'));
+    expect(run.refused).toBe(true); // and `broken` did not run again
   });
 
   it('an earlier turn goes back without its thinking blocks', async () => {

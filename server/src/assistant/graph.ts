@@ -4,6 +4,7 @@
 // `tools` runs them and `agent` runs again with the results; a reply with
 // no tool call ends the run. The state is the list of messages, and the
 // checkpointer saves it after each step under the run's `thread_id`.
+// A question Claude refuses is taken out of that list again (D147).
 
 import type {
   BaseLanguageModelInput,
@@ -12,6 +13,7 @@ import { type BaseMessage, SystemMessage } from '@langchain/core/messages';
 import type { Runnable } from '@langchain/core/runnables';
 import type { StructuredToolInterface } from '@langchain/core/tools';
 import {
+  Annotation,
   type BaseCheckpointSaver,
   END,
   MessagesAnnotation,
@@ -19,6 +21,17 @@ import {
   StateGraph,
 } from '@langchain/langgraph';
 import { ToolNode, toolsCondition } from '@langchain/langgraph/prebuilt';
+import { dropTurn, isRefusal, sent } from './context';
+
+// The state = what the checkpointer saves. `messages` is LangGraph's
+// ready-made list: the messages a node returns are appended to it, and a
+// RemoveMessage deletes one. `refused` holds the last value written.
+const AssistantState = Annotation.Root({
+  ...MessagesAnnotation.spec,
+  /** Claude refused this run's question (D147): the caller answers with
+   * our own decline, and the question is not in `messages`. */
+  refused: Annotation<boolean>,
+});
 
 /** Everything the graph uses is passed in, so the server, a test and the
  * eval each build it with their own parts. */
@@ -43,20 +56,30 @@ export function buildAssistantGraph(parts: AssistantParts) {
   // `tool_choice`: Claude decides whether to call one (never forced).
   const model = parts.model.bindTools(tools, { strict: true });
   const rules = new SystemMessage(parts.system);
-  // MessagesAnnotation = a ready-made state with one field, `messages`;
-  // the messages a node returns are appended to it.
-  return new StateGraph(MessagesAnnotation)
-    .addNode('agent', async (state) => ({
-      // The rules go first in each request and are never saved.
-      messages: [await model.invoke([rules, ...state.messages])],
-    }))
+  return new StateGraph(AssistantState)
+    .addNode('agent', async (state) => {
+      // The rules go first in each request and are never saved. `sent`
+      // picks the turns this call gets (context.ts).
+      const reply = await model.invoke([rules, ...sent(state.messages)]);
+      // Kept, a refused question would make Claude refuse the next ones
+      // too, so its whole turn goes, in the same step that saw the refusal.
+      if (isRefusal(reply)) {
+        return { messages: dropTurn(state.messages), refused: true };
+      }
+      return { messages: [reply], refused: false };
+    })
     // D169: a tool that throws fails the run. The default would hand the
     // model the error's text, which can name a host. A tool returns an
     // expected failure ("not enough money") as data; it never throws one.
     .addNode('tools', new ToolNode(tools, { handleToolErrors: false }))
     .addEdge(START, 'agent')
     // To `tools` when the model's last message has tool calls, else END.
-    .addConditionalEdges('agent', toolsCondition, ['tools', END])
+    // After a refusal the last message is an older turn's: always END.
+    .addConditionalEdges(
+      'agent',
+      (state) => (state.refused ? END : toolsCondition(state)),
+      ['tools', END],
+    )
     .addEdge('tools', 'agent')
     .compile({ checkpointer: parts.checkpointer });
 }
