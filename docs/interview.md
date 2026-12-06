@@ -1556,3 +1556,14 @@ questions an interviewer would ask about it, with the answer.
 - **"How is that tested?"** Five tests on the real saver and two checks on the real `ChatAnthropic` over a fake `fetch`. Thirteen planted breaks each failed a test.
 - **"What did the review find?"** An answer that was only thinking (cut off at the token cap) became an empty message once its thinking was cut, and Claude answers 400 to one. Such a message is now left out of what is sent.
 - **"What is not covered?"** Two first messages at once can both bring the saved turns in: the "one run per thread" task refuses the second. The state itself still grows, since only what is sent is cut: the "checkpoints stay small" task. Our decline text, the `refused` mark in `chats` and a reply cut off at the token cap (phase 8 answers 503 and saves nothing) are the `POST /chat` task's. A run whose model call fails leaves its question in the thread.
+
+## `feat/assistant-read-tools`: the balance and the transactions, as tools (D164, D166, D169, D171, WB-176, 2026-12-06)
+
+- **What:** `accountTools` (`assistant/tools.ts`) gives the graph `get_balance` and `get_recent_transactions`. They read through an `AccountReader`: the bank's is the dashboard's own service, and the eval's and the try command's is an invented account (`assistant/invented-account.ts`).
+- **"Whose account does a tool read?"** The run's user, which our code puts in the run's settings (`userConfig`), from the login. The tools take no argument, so Claude is never offered a way to name an account, and a name it sends anyway is dropped.
+- **"Why mask other people's emails?"** A stranger chose that text. Someone can sign up with an address that reads as an instruction and send one agora: the address is then in the victim's transactions, which the model reads. The model gets `i***@s***.com`.
+- **"Why the domain too?"** The plan kept it (`i***@example.com`). A domain is also text a stranger chose, and cheap to register, so only its first letter and its last label stay.
+- **"Why JSON results?"** Data inside JSON can't close a quote and pose as our words. Rows are built field by field, so a new stored field never reaches the model by itself.
+- **"What if no user is bound?"** The tool throws, the run fails (D169) and nothing is read. The user is not saved with the checkpoints: a probe found only the thread's id there.
+- **"How is that tested?"** A scripted model on the real graph, with accounts in the in-memory MongoDB: the test reads what the model received. Twelve planted breaks failed a test; a thirteenth changed no behaviour. The review found no defect and three test gaps, now closed.
+- **"What is not covered?"** The route that binds the user and the assistant's rules: the `POST /chat` task. Each tool reads the account by itself, so a transfer that lands between two calls of one reply gives a balance the rows don't add up to. A masked address tells the user little; the dashboard shows the full one.
