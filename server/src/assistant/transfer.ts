@@ -4,7 +4,8 @@
 // arguments with the transfer route's own rules and saves a card: the
 // receiver, the amount, when it expires, and an id. `confirm` pauses the
 // run (`interrupt`) with that card; the money moves after the pause, only
-// on the user's yes for that id, through the bank's `sendMoney`.
+// on the user's yes for that id, through the bank's `sendMoney`. The yes
+// is read from the answering run's own settings (`userConfig`).
 
 import { randomUUID } from 'node:crypto';
 import {
@@ -60,6 +61,7 @@ export const sendMoneyTool = tool(
 /** What the user confirms. Our code builds it from the tool call's
  * arguments; nothing in it is the model's sentence. */
 export interface ConfirmCard extends TransferInput {
+  fromEmail: string; // who asked: only this user's yes pays
   /** Names this proposal: a yes must carry it, and the payment's key is
    * made from it. */
   id: string;
@@ -135,7 +137,7 @@ export function refuseMixed(state: State) {
 /** Saves the card, a step before the pause: `confirm` runs again from
  * its top on resume, so a time read there would be the yes's own. */
 export function proposeNode(parts: TransferParts) {
-  return (state: State) => {
+  return (state: State, config: RunnableConfig) => {
     const [call] = asked(state.messages);
     if (!call) throw new Error('assistant: no transfer to propose');
     const input = TransferRequest.safeParse(call.args);
@@ -144,8 +146,9 @@ export function proposeNode(parts: TransferParts) {
       return { messages: [invalid], confirming: null };
     }
     const expiresAt = new Date(parts.now().getTime() + CONFIRM_LIFETIME_MS);
-    const card = { id: randomUUID(), ...input.data };
-    return { confirming: { ...card, expiresAt: expiresAt.toISOString() } };
+    const card = { id: randomUUID(), fromEmail: boundUser(config) };
+    const shown = { ...card, ...input.data };
+    return { confirming: { ...shown, expiresAt: expiresAt.toISOString() } };
   };
 }
 
@@ -156,24 +159,31 @@ export function confirmNode(parts: TransferParts) {
     const [call] = asked(state.messages);
     if (!card || !call) throw new Error('assistant: nothing to confirm');
     // The run stops here and the card goes to the caller. A resumed run
-    // starts this node again, and `interrupt` then returns the answer.
-    // Nothing above this line may have an effect; never wrap it in
-    // try/catch, which would swallow the pause.
-    const reply: unknown = interrupt(card);
-    const outcome = await settle(parts, card, reply, config);
+    // starts this node again and passes this line. Nothing above it may
+    // have an effect; never wrap it in try/catch, which would swallow the
+    // pause. Its return value is not used: LangGraph saves the first
+    // answer with a try that failed and returns it again, so after a yes
+    // whose payment threw, a later no would pay.
+    interrupt(card);
+    const outcome = await settle(parts, card, config);
     return { messages: [result(call, outcome)], confirming: null };
   };
 }
 
-/** The answer holds only an id and yes or no. What is paid is the saved
- * card: the amount and the receiver never come from the answer. */
+/** The answer holds only an id and yes or no, and is this run's own. What
+ * is paid is the saved card: the amount, the receiver and the sender
+ * never come from the answer. */
 async function settle(
   parts: TransferParts,
   card: ConfirmCard,
-  reply: unknown,
   config: RunnableConfig,
 ): Promise<Outcome> {
-  const { id, confirm } = Object(reply) as { id?: unknown; confirm?: unknown };
+  const user = boundUser(config);
+  if (user !== card.fromEmail) {
+    throw new Error('assistant: another user answered this card');
+  }
+  const answer: unknown = config.configurable?.transfer_answer;
+  const { id, confirm } = Object(answer) as { id?: unknown; confirm?: unknown };
   if (confirm !== true || id !== card.id) return { status: 'cancelled' };
   if (parts.now().getTime() > Date.parse(card.expiresAt)) {
     return { status: 'expired' };
@@ -183,5 +193,5 @@ async function settle(
   const thread = String(config.configurable?.thread_id);
   const key = `assistant:${thread}:${card.id}`;
   const { toEmail, amountAgorot } = card;
-  return parts.pay(boundUser(config), { toEmail, amountAgorot }, key);
+  return parts.pay(user, { toEmail, amountAgorot }, key);
 }

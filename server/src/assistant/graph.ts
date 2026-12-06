@@ -113,7 +113,7 @@ export function buildAssistantGraph(parts: AssistantParts) {
       ['tools', 'propose', 'refuse', END],
     )
     .addEdge('tools', 'agent')
-    // Arguments the route would refuse get a result at once: no pause.
+    // Arguments the route's schema refuses get a result at once: no pause.
     .addConditionalEdges(
       'propose',
       (state) => (state.confirming ? 'confirm' : 'agent'),

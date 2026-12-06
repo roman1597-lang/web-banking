@@ -8,11 +8,13 @@ import {
   HumanMessage,
 } from '@langchain/core/messages';
 import { Command } from '@langchain/langgraph';
+import { expect } from '@jest/globals';
 import { buildAssistantGraph } from '../src/assistant/graph';
 import { accountTools, bankAccount, userConfig } from '../src/assistant/tools';
 import {
   bankPay,
   type ConfirmCard,
+  type Pay,
   SEND_MONEY,
 } from '../src/assistant/transfer';
 import {
@@ -31,6 +33,9 @@ export const clock = new FakeClock();
 /** Who got phase 7's `transfer:received`, in order. */
 export const notices: string[] = [];
 const notifier = { transferReceived: (email: string) => notices.push(email) };
+/** The payer the graph gets: the bank's, watched. `keys` = the key of
+ * each try; `down` = the next tries throw, as a lost database does. */
+export const bank = { keys: [] as string[], down: false };
 
 let store: Store;
 let checkpointer: Checkpointers['account'];
@@ -76,12 +81,17 @@ export const sendCall = (args: object) => calls([SEND_MONEY, args]);
 export function build(...script: AIMessage[]) {
   const model = new ScriptedModel(script);
   const deps = { store, clock, notifier };
+  const pay: Pay = async (from, input, key) => {
+    bank.keys.push(key);
+    if (bank.down) throw new Error('the database is down');
+    return bankPay(deps)(from, input, key);
+  };
   const graph = buildAssistantGraph({
     model,
     checkpointer,
     tools: accountTools(bankAccount(deps)),
     system: 'Rules.',
-    transfer: { pay: bankPay(deps), now: () => clock.now() },
+    transfer: { pay, now: () => clock.now() },
   });
   return { model, graph };
 }
@@ -89,12 +99,13 @@ export function build(...script: AIMessage[]) {
 /** A run's settings on `thread`, for `user` (Noa unless named). */
 export const on = (thread: string, user = NOA) => userConfig(thread, user);
 export const ask = (text: string) => ({ messages: [new HumanMessage(text)] });
-/** The user's answer to a card: only its id, and yes or no. The cast:
- * `invoke` types a Command by the graph's own state and node names. */
-export function answer(id: string, confirm: boolean, more: object = {}) {
-  const resume = { id, confirm, ...more };
-  return new Command({ resume }) as Command<unknown, never, never>;
-}
+/** Resumes a paused run. The cast: `invoke` types a Command by the
+ * graph's own state and node names. */
+export const RESUME = new Command({ resume: true }) as Command<
+  unknown,
+  never,
+  never
+>;
 
 /** What a run paused with; undefined when it ran to its end. LangGraph
  * returns it beside the state, in a field its types leave out. */
@@ -117,14 +128,18 @@ export async function propose(thread: string, args: object, user = NOA) {
   const { graph } = build(sendCall(args));
   return cardOf(await graph.invoke(ask('Send it.'), on(thread, user)));
 }
-/** Answers `thread`'s card on a new graph; returns the run's tool results. */
+/** Answers `thread`'s card on a new graph, with the id and `yes` (and
+ * `more`, if a browser sent more); returns the run's tool result. */
 export async function confirm(
   thread: string,
   id: string,
-  yes: boolean,
+  yes: unknown,
   user = NOA,
+  more: object = {},
 ) {
-  const { graph } = build(ANSWER);
-  const run = await graph.invoke(answer(id, yes), on(thread, user));
-  return results(run.messages);
+  const { model, graph } = build(ANSWER);
+  const settings = userConfig(thread, user, { id, confirm: yes, ...more });
+  const run = await graph.invoke(RESUME, settings);
+  expect(model.seen).toHaveLength(1); // Claude words the answer from it
+  return results(run.messages).slice(-1); // this run's own result
 }

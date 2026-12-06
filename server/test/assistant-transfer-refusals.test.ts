@@ -47,9 +47,11 @@ describe("the assistant's transfer refuses", () => {
   });
 
   it('arguments the transfer route would refuse, with no pause', async () => {
-    for (const args of [{ ...TEN_FIFTY, amountAgorot: 0 }, { toEmail: 'x' }]) {
+    const amounts = [0, 10.5, '1050'];
+    const bad = amounts.map((n) => ({ ...TEN_FIFTY, amountAgorot: n }));
+    for (const [i, args] of [...bad, { toEmail: 'x' }].entries()) {
       const { graph } = build(sendCall(args), ANSWER);
-      const run = await graph.invoke(ask('Send.'), on(`r-3-${args.toEmail}`));
+      const run = await graph.invoke(ask('Send.'), on(`r-3-${i}`));
       expect(pause(run)).toBeUndefined();
       expect(results(run.messages)).toEqual(['{"status":"invalid"}']);
     }
