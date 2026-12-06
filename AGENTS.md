@@ -80,7 +80,8 @@ decisions.
    <branch> origin/main`, and `npm ci` there once. Link each untracked
    env file the task needs (such as `server/.env`) from this folder with
    `ln -s`; never read or copy one. Run every check (the commands above),
-   and fix until they pass. One endpoint per PR, at most 300 added lines.
+   and fix until they pass. One endpoint per PR, at most 500 added code
+   lines (D172).
    The branch is `<type>/<short-name>` with type `feat`, `fix`, `docs`, `test`
    or `chore`; commit with the brief in the message. Self-review the diff with
    `/check-diff`, push, and open a pull request whose description is the
