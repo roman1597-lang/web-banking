@@ -93,6 +93,12 @@ describe('createAssistantModel', () => {
     expect(JSON.stringify(model)).not.toContain(KEY);
   });
 
+  it("Claude's refusal is seen: the run is marked, nothing is kept", async () => {
+    // The real ChatAnthropic's reply, so the mark is read where it puts it.
+    const { run } = ask(claudeMessage('I cannot help.', 'refusal'));
+    expect(await run).toMatchObject({ refused: true, messages: [] });
+  });
+
   it('a failed call is tried once more, not six times', async () => {
     const { calls, run } = ask('down');
     await expect(run).rejects.toThrow();

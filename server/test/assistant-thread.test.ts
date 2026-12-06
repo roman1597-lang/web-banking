@@ -1,0 +1,145 @@
+// The assistant's thread (phase 9): what a run starts from and what each
+// model call gets. A thread with no checkpoint starts from phase 8's saved
+// turns, once (D142, D165); a question Claude refuses leaves the thread
+// (D147, D168); earlier turns go back whole, without their thinking. The
+// model is a scripted fake; the checkpointer is the real MongoDBSaver on
+// the in-memory replica set (D100).
+import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
+import {
+  AIMessage,
+  type BaseMessage,
+  HumanMessage,
+} from '@langchain/core/messages';
+import { tool } from '@langchain/core/tools';
+import type { Connection } from 'mongoose';
+import { z } from 'zod';
+import { buildAssistantGraph } from '../src/assistant/graph';
+import { runInput } from '../src/assistant/thread';
+import {
+  type Checkpointers,
+  openCheckpointers,
+} from '../src/store/mongo/checkpointers';
+import type { ChatTurn } from '../src/store/store';
+import { testDatabase } from './mongo';
+import { refusal, ScriptedModel, toolCall } from './scripted-model';
+
+const RULES = 'Rules.';
+const ANSWER = '{"kind":"answered","answer":"ok"}';
+const getBalance = tool(async () => '{"balanceAgorot":100}', {
+  name: 'get_balance',
+  description: 'A test tool.',
+  schema: z.object({}),
+});
+const at = new Date('2026-12-06T10:00:00Z');
+/** A saved question and its answer, as phase 8 stores them. */
+function pair(text: string, refused?: true): ChatTurn[] {
+  const mark = refused ? { refused } : {};
+  return [
+    { id: `q-${text}`, role: 'user', content: text, ...mark, at },
+    { id: `a-${text}`, role: 'assistant', content: `re ${text}`, ...mark, at },
+  ];
+}
+
+const thread = (id: string) => ({ configurable: { thread_id: id } });
+const ask = (text: string) => ({ messages: [new HumanMessage(text)] });
+/** Each message as "kind:text", such as "human:one". */
+const brief = (messages: BaseMessage[] = []) =>
+  messages.map((message) => `${message.getType()}:${message.text}`);
+
+let connection: Connection;
+let checkpointer: Checkpointers['account'];
+beforeAll(async () => {
+  connection = await testDatabase();
+  const savers = await openCheckpointers(connection);
+  if (!savers) throw new Error('no savers');
+  checkpointer = savers.account;
+});
+afterAll(() => connection.close());
+
+/** A new graph on the shared saver, with a model that plays `script`. */
+function build(...script: AIMessage[]) {
+  const model = new ScriptedModel(script);
+  const parts = { model, checkpointer, tools: [getBalance], system: RULES };
+  return { model, graph: buildAssistantGraph(parts) };
+}
+
+describe("the assistant's thread", () => {
+  it('starts from the saved turns once; then the checkpointer', async () => {
+    const turns = [
+      ...pair('zero'), // older than the turns a new thread takes
+      ...pair('one'),
+      ...pair('no', true), // refused in phase 8: never sent again (D147)
+      ...pair('two'),
+    ];
+    const first = build(new AIMessage(ANSWER));
+    const opening = await runInput(first.graph, 't-1', turns, 'three');
+    await first.graph.invoke(opening, thread('t-1'));
+    const seeded = ['human:one', 'ai:re one', 'human:two', 'ai:re two'];
+    expect(brief(first.model.seen[0])).toEqual([
+      `system:${RULES}`,
+      ...seeded,
+      'human:three',
+    ]);
+    // A new graph, as after a restart. The saved turns are passed again
+    // and not used: the checkpointer has the thread now.
+    const { model, graph } = build(new AIMessage(ANSWER));
+    const second = await runInput(graph, 't-1', turns, 'four');
+    await graph.invoke(second, thread('t-1'));
+    const third = ['human:three', `ai:${ANSWER}`];
+    const { values } = await graph.getState(thread('t-1'));
+    expect(brief(values.messages)).toEqual([
+      ...seeded, // once: nothing doubled
+      ...third,
+      'human:four',
+      `ai:${ANSWER}`,
+    ]);
+    // A call gets two earlier turns, whole, and the one in progress.
+    expect(brief(model.seen[0])).toEqual([
+      `system:${RULES}`,
+      'human:two',
+      'ai:re two',
+      ...third,
+      'human:four',
+    ]);
+  });
+
+  it('a refused question leaves the thread, mid-turn too', async () => {
+    // The second question gets a tool call, then Claude refuses.
+    const script = [new AIMessage(ANSWER), toolCall('get_balance'), refusal()];
+    const { graph } = build(...script);
+    await graph.invoke(ask('one'), thread('t-2'));
+    const run = await graph.invoke(ask('bad'), thread('t-2'));
+    expect(run.refused).toBe(true);
+    // The whole turn is gone: the question, the tool call and its result.
+    const kept = ['human:one', `ai:${ANSWER}`];
+    expect(brief(run.messages)).toEqual(kept);
+    const next = build(new AIMessage(ANSWER));
+    const after = await next.graph.invoke(ask('two'), thread('t-2'));
+    expect(after.refused).toBe(false);
+    expect(brief(next.model.seen[0])).toEqual([
+      `system:${RULES}`,
+      ...kept,
+      'human:two',
+    ]);
+  });
+
+  it('an earlier turn goes back without its thinking blocks', async () => {
+    const thinking = { type: 'thinking', thinking: 'hm', signature: 'sig' };
+    const text = { type: 'text', text: ANSWER };
+    const { model, graph } = build(
+      toolCall('get_balance', 'call-1', [thinking]),
+      new AIMessage({ content: [thinking, text] }),
+      new AIMessage(ANSWER),
+    );
+    await graph.invoke(ask('one'), thread('t-3'));
+    // In the turn in progress nothing changes: Claude needs its thinking
+    // back, beside the tool result.
+    expect(model.seen[1]![2]!.content).toEqual([thinking]);
+    await graph.invoke(ask('two'), thread('t-3'));
+    // system, human, ai (the tool call), tool, ai (the answer), human.
+    const [, , called, , answered] = model.seen[2]!;
+    expect(called!.content).toEqual([]);
+    expect(AIMessage.isInstance(called) && called.tool_calls).toHaveLength(1);
+    expect(answered!.content).toEqual([text]);
+  });
+});
