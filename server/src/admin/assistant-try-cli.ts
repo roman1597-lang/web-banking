@@ -81,12 +81,16 @@ async function main(): Promise<void> {
   const question = process.argv[2];
   if (question) return askOnce(graph, question);
   const lines = createInterface({ input: process.stdin, output: process.stdout });
-  for (;;) {
-    const line = (await lines.question('you> ')).trim();
-    if (!line) break;
-    await askOnce(graph, line);
+  try {
+    for (;;) {
+      const line = (await lines.question('you> ')).trim();
+      if (!line) break;
+      await askOnce(graph, line);
+    }
+  } finally {
+    // After an error too: an open readline keeps the process alive.
+    lines.close();
   }
-  lines.close();
 }
 
 main().catch((err: unknown) => {

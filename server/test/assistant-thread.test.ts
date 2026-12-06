@@ -107,14 +107,14 @@ describe("the assistant's thread", () => {
   });
 
   it('a refused question leaves the thread, mid-turn too', async () => {
-    // The second question gets a tool call, then Claude refuses.
-    const script = [new AIMessage(ANSWER), toolCall('get_balance'), refusal()];
-    const { graph } = build(...script);
-    await graph.invoke(ask('one'), thread('t-2'));
-    const run = await graph.invoke(ask('bad'), thread('t-2'));
+    // A thread that starts from a saved turn. Its first question gets a
+    // tool call, then Claude refuses.
+    const { graph } = build(toolCall('get_balance'), refusal());
+    const opening = await runInput(graph, 't-2', pair('one'), 'bad');
+    const run = await graph.invoke(opening, thread('t-2'));
     expect(run.refused).toBe(true);
     // The whole turn is gone: the question, the tool call and its result.
-    const kept = ['human:one', `ai:${ANSWER}`];
+    const kept = ['human:one', 'ai:re one'];
     expect(brief(run.messages)).toEqual(kept);
     const next = build(new AIMessage(ANSWER));
     const after = await next.graph.invoke(ask('two'), thread('t-2'));
@@ -135,23 +135,45 @@ describe("the assistant's thread", () => {
     expect(run.refused).toBe(true); // and `broken` did not run again
   });
 
+  it('a thread left empty by a refusal starts from the chat again', async () => {
+    const { model, graph } = build(refusal(), new AIMessage(ANSWER));
+    await graph.invoke(await runInput(graph, 't-5', [], 'bad'), thread('t-5'));
+    // The chat now holds the refused pair, marked (D147): not brought in.
+    const next = await runInput(graph, 't-5', pair('bad', true), 'two');
+    await graph.invoke(next, thread('t-5'));
+    expect(brief(model.seen[1])).toEqual([`system:${RULES}`, 'human:two']);
+  });
+
   it('an earlier turn goes back without its thinking blocks', async () => {
     const thinking = { type: 'thinking', thinking: 'hm', signature: 'sig' };
+    const hidden = { type: 'redacted_thinking', data: 'x' };
     const text = { type: 'text', text: ANSWER };
     const { model, graph } = build(
-      toolCall('get_balance', 'call-1', [thinking]),
+      toolCall('get_balance', 'call-1', [thinking, hidden]),
       new AIMessage({ content: [thinking, text] }),
+      new AIMessage({ content: [thinking] }), // cut off: thinking only
       new AIMessage(ANSWER),
     );
     await graph.invoke(ask('one'), thread('t-3'));
     // In the turn in progress nothing changes: Claude needs its thinking
     // back, beside the tool result.
-    expect(model.seen[1]![2]!.content).toEqual([thinking]);
+    expect(model.seen[1]![2]!.content).toEqual([thinking, hidden]);
     await graph.invoke(ask('two'), thread('t-3'));
     // system, human, ai (the tool call), tool, ai (the answer), human.
     const [, , called, , answered] = model.seen[2]!;
     expect(called!.content).toEqual([]);
     expect(AIMessage.isInstance(called) && called.tool_calls).toHaveLength(1);
     expect(answered!.content).toEqual([text]);
+    await graph.invoke(ask('three'), thread('t-3'));
+    // The second answer was only thinking: cut, it would be an empty
+    // message, which Claude answers 400 to, so it is not sent at all.
+    const first = ['human:one', 'ai:', 'tool:{"balanceAgorot":100}'];
+    expect(brief(model.seen[3])).toEqual([
+      `system:${RULES}`,
+      ...first,
+      `ai:${ANSWER}`,
+      'human:two',
+      'human:three',
+    ]);
   });
 });

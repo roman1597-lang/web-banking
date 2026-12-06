@@ -44,6 +44,13 @@ function withoutThinking(message: BaseMessage): BaseMessage {
   });
 }
 
+/** False for an AI message with no content and no tool call, such as a
+ * reply that was only thinking: Claude answers 400 to an empty one. */
+function hasContent(message: BaseMessage): boolean {
+  if (!AIMessage.isInstance(message)) return true;
+  return message.content.length > 0 || (message.tool_calls ?? []).length > 0;
+}
+
 /** The messages of one model call: the newest earlier turns, whole and
  * without thinking, then the turn in progress exactly as it is, since
  * Claude needs its own thinking back beside a tool result. */
@@ -54,7 +61,7 @@ export function sent(messages: BaseMessage[]): BaseMessage[] {
     .flatMap((m, index) => (HumanMessage.isInstance(m) ? [index] : []));
   const first = starts.at(-EARLIER_TURNS) ?? starts[0] ?? current;
   return [
-    ...messages.slice(first, current).map(withoutThinking),
+    ...messages.slice(first, current).map(withoutThinking).filter(hasContent),
     ...messages.slice(current),
   ];
 }
