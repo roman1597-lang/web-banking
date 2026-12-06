@@ -12,6 +12,7 @@ import { Types } from 'mongoose';
 import { buildAssistantGraph } from '../src/assistant/graph';
 import {
   INVENTED_USER,
+  inventedBank,
   readInvented,
 } from '../src/assistant/invented-account';
 import {
@@ -152,6 +153,28 @@ describe("the assistant's read-only tools", () => {
       expect(email).toMatch(/@example\.com$/);
     }
     await expect(readInvented(DAN)).rejects.toThrow(); // one account only
+  });
+
+  it('the invented bank pays once per key, on its own copy', async () => {
+    const now = () => new Date('2026-12-06T12:00:00.000Z');
+    const bank = inventedBank(now);
+    const to = { toEmail: DAN, amountAgorot: 1050 };
+    const sent = { status: 'sent' };
+    expect(await bank.pay(INVENTED_USER, to, 'k1')).toEqual(sent);
+    expect(await bank.pay(INVENTED_USER, to, 'k1')).toEqual(sent); // a replay
+    const { balanceAgorot, transactions } = await bank.read(INVENTED_USER);
+    expect(balanceAgorot).toBe(523_400 - 1050);
+    const row = { amountAgorot: -1050, counterpartyEmail: DAN };
+    expect(transactions).toHaveLength(4);
+    expect(transactions[0]).toEqual({ ...row, createdAt: now().toISOString() });
+    const much = { ...to, amountAgorot: 600_000 };
+    const refused = { status: 'refused', code: 'INSUFFICIENT_FUNDS' };
+    expect(await bank.pay(INVENTED_USER, much, 'k2')).toEqual(refused);
+    await expect(bank.pay(DAN, to, 'k3')).rejects.toThrow(); // one account
+    // The next bank, and the fixed account, start from the same numbers.
+    const fresh = await inventedBank(now).read(INVENTED_USER);
+    expect(fresh.balanceAgorot).toBe(523_400);
+    expect((await readInvented(INVENTED_USER)).transactions).toHaveLength(3);
   });
 
   it('maskEmail keeps two letters and the last label', () => {
