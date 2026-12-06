@@ -2,12 +2,27 @@
 // LangChain's chat-model type). It plays AI messages back in order and
 // records what each call received. No network, no Claude.
 import { BaseChatModel } from '@langchain/core/language_models/chat_models';
-import { AIMessage, type BaseMessage } from '@langchain/core/messages';
+import {
+  AIMessage,
+  type BaseMessage,
+  type MessageContent,
+} from '@langchain/core/messages';
 
-/** An AI message that asks for one tool, with no arguments. */
-export function toolCall(name: string, id = 'call-1'): AIMessage {
+/** An AI message that asks for one tool, with no arguments. `content` =
+ * what came with the call, such as a thinking block. */
+export function toolCall(
+  name: string,
+  id = 'call-1',
+  content: MessageContent = '',
+): AIMessage {
   const call = { name, args: {}, id, type: 'tool_call' as const };
-  return new AIMessage({ content: '', tool_calls: [call] });
+  return new AIMessage({ content, tool_calls: [call] });
+}
+
+/** What Claude sends when it refuses: `stop_reason` is `refusal`. */
+export function refusal(): AIMessage {
+  const response_metadata = { stop_reason: 'refusal' };
+  return new AIMessage({ content: '', response_metadata });
 }
 
 export class ScriptedModel extends BaseChatModel {
