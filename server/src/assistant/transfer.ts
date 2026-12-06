@@ -1,0 +1,197 @@
+// The assistant's transfer (phase 9; D163, D170, D171). Claude can only
+// ask for one: `send_money` is offered to the model but never run as a
+// tool. The graph handles the call in two steps. `propose` checks the
+// arguments with the transfer route's own rules and saves a card: the
+// receiver, the amount, when it expires, and an id. `confirm` pauses the
+// run (`interrupt`) with that card; the money moves after the pause, only
+// on the user's yes for that id, through the bank's `sendMoney`. The yes
+// is read from the answering run's own settings (`userConfig`).
+
+import { randomUUID } from 'node:crypto';
+import {
+  AIMessage,
+  type BaseMessage,
+  ToolMessage,
+} from '@langchain/core/messages';
+import type { ToolCall } from '@langchain/core/messages/tool';
+import type { RunnableConfig } from '@langchain/core/runnables';
+import { tool } from '@langchain/core/tools';
+import { interrupt } from '@langchain/langgraph';
+import type { Deps } from '../app';
+import { ApiError } from '../errors';
+import { sendMoney, type TransferInput } from '../services/transfer';
+import { TransferRequest } from '../validation';
+import { boundUser } from './tools';
+
+export const SEND_MONEY = 'send_money';
+/** How long a yes still pays a proposed transfer (D170). Not in
+ * limits.ts yet: every limit there must be a fact the help bot states
+ * (chat-rules.test.ts), and visitors can't use this before its route. */
+export const CONFIRM_LIFETIME_MS = 5 * 60_000;
+
+/** What Claude is offered. The fields are the transfer route's
+ * (`TransferRequest`), as plain types: a strict tool takes only part of
+ * JSON Schema, so `propose` checks the route's rules itself. There is no
+ * field for the sender: it is the run's user. */
+export const sendMoneyTool = tool(
+  () => {
+    throw new Error('send_money runs in the graph, after a confirmation');
+  },
+  {
+    name: SEND_MONEY,
+    description:
+      'Propose a transfer from the logged-in user to another account. ' +
+      'The app shows the user a card to confirm; the result says whether ' +
+      'the money was sent. Call it alone, never beside another tool.',
+    schema: {
+      type: 'object',
+      properties: {
+        toEmail: { type: 'string', description: "The receiver's email." },
+        amountAgorot: {
+          type: 'integer',
+          description: 'The amount in agorot: 1050 is 10.50 shekels.',
+        },
+      },
+      required: ['toEmail', 'amountAgorot'],
+      additionalProperties: false,
+    },
+  },
+);
+
+/** What the user confirms. Our code builds it from the tool call's
+ * arguments; nothing in it is the model's sentence. */
+export interface ConfirmCard extends TransferInput {
+  fromEmail: string; // who asked: only this user's yes pays
+  /** Names this proposal: a yes must carry it, and the payment's key is
+   * made from it. */
+  id: string;
+  expiresAt: string; // ISO time; a later yes moves nothing (D170)
+}
+
+/** A tool result's body: what happened to the transfer, as data. */
+export type Outcome =
+  | { status: 'sent' | 'cancelled' | 'expired' | 'invalid' | 'refused_mixed' }
+  | { status: 'refused'; code: string };
+
+/** Moves the money, at most once per `key` (D64). */
+export type Pay = (
+  fromEmail: string,
+  input: TransferInput,
+  key: string,
+) => Promise<Outcome>;
+
+/** The bank's payer: `sendMoney` itself, so its checks, the demo rule
+ * (D125) and phase 7's notice come with it. */
+export function bankPay(
+  deps: Pick<Deps, 'store' | 'clock' | 'notifier'>,
+): Pay {
+  return async (fromEmail, input, key) => {
+    try {
+      await sendMoney(deps, fromEmail, input, key);
+      return { status: 'sent' };
+    } catch (error) {
+      // What the bank refuses (422: not enough money, no such receiver)
+      // goes to Claude as a code. Anything else fails the run (D169).
+      if (!(error instanceof ApiError) || error.status !== 422) throw error;
+      return { status: 'refused', code: error.code };
+    }
+  };
+}
+
+export interface TransferParts {
+  pay: Pay;
+  now: () => Date;
+}
+
+/** The part of the graph's state these nodes use. */
+interface State {
+  messages: BaseMessage[];
+  confirming: ConfirmCard | null;
+}
+
+/** The tool calls of the model's newest reply. */
+function asked(messages: BaseMessage[]): ToolCall[] {
+  const last = messages.at(-1);
+  return AIMessage.isInstance(last) ? (last.tool_calls ?? []) : [];
+}
+
+function result(call: ToolCall, outcome: Outcome): ToolMessage {
+  const content = JSON.stringify(outcome);
+  return new ToolMessage({ content, tool_call_id: call.id ?? '' });
+}
+
+/** Where a reply that asks for a transfer goes; undefined when it asks
+ * for none. A transfer runs only alone in its reply (D171). */
+export function transferStep(messages: BaseMessage[]) {
+  const calls = asked(messages);
+  if (!calls.some((call) => call.name === SEND_MONEY)) return undefined;
+  return calls.length === 1 ? 'propose' : 'refuse';
+}
+
+/** Answers every call of a mixed reply; none of them runs. */
+export function refuseMixed(state: State) {
+  const refused = { status: 'refused_mixed' } as const;
+  return { messages: asked(state.messages).map((c) => result(c, refused)) };
+}
+
+/** Saves the card, a step before the pause: `confirm` runs again from
+ * its top on resume, so a time read there would be the yes's own. */
+export function proposeNode(parts: TransferParts) {
+  return (state: State, config: RunnableConfig) => {
+    const [call] = asked(state.messages);
+    if (!call) throw new Error('assistant: no transfer to propose');
+    const input = TransferRequest.safeParse(call.args);
+    if (!input.success) {
+      const invalid = result(call, { status: 'invalid' });
+      return { messages: [invalid], confirming: null };
+    }
+    const expiresAt = new Date(parts.now().getTime() + CONFIRM_LIFETIME_MS);
+    const card = { id: randomUUID(), fromEmail: boundUser(config) };
+    const shown = { ...card, ...input.data };
+    return { confirming: { ...shown, expiresAt: expiresAt.toISOString() } };
+  };
+}
+
+/** Pauses with the card, then acts on the user's answer. */
+export function confirmNode(parts: TransferParts) {
+  return async (state: State, config: RunnableConfig) => {
+    const card = state.confirming;
+    const [call] = asked(state.messages);
+    if (!card || !call) throw new Error('assistant: nothing to confirm');
+    // The run stops here and the card goes to the caller. A resumed run
+    // starts this node again and passes this line. Nothing above it may
+    // have an effect; never wrap it in try/catch, which would swallow the
+    // pause. Its return value is not used: LangGraph saves the first
+    // answer with a try that failed and returns it again, so after a yes
+    // whose payment threw, a later no would pay.
+    interrupt(card);
+    const outcome = await settle(parts, card, config);
+    return { messages: [result(call, outcome)], confirming: null };
+  };
+}
+
+/** The answer holds only an id and yes or no, and is this run's own. What
+ * is paid is the saved card: the amount, the receiver and the sender
+ * never come from the answer. */
+async function settle(
+  parts: TransferParts,
+  card: ConfirmCard,
+  config: RunnableConfig,
+): Promise<Outcome> {
+  const user = boundUser(config);
+  if (user !== card.fromEmail) {
+    throw new Error('assistant: another user answered this card');
+  }
+  const answer: unknown = config.configurable?.transfer_answer;
+  const { id, confirm } = Object(answer) as { id?: unknown; confirm?: unknown };
+  if (confirm !== true || id !== card.id) return { status: 'cancelled' };
+  if (parts.now().getTime() > Date.parse(card.expiresAt)) {
+    return { status: 'expired' };
+  }
+  // The same thread and card give the same key, so a node that runs
+  // twice (a resumed run, two yeses at once) replays the payment (D64).
+  const thread = String(config.configurable?.thread_id);
+  const key = `assistant:${thread}:${card.id}`;
+  const { toEmail, amountAgorot } = card;
+  return parts.pay(user, { toEmail, amountAgorot }, key);
+}

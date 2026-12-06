@@ -31,15 +31,17 @@ export function bankAccount(
   return (email) => getAccount(deps, email);
 }
 
-/** A run's settings: its thread, and the user its tools read. Only our
+/** A run's settings: its thread, the user its tools read and, in a run
+ * that answers a transfer's card, that answer (transfer.ts). Only our
  * code makes these; nothing in them comes from the chat. */
-export function userConfig(threadId: string, email: string) {
-  return { configurable: { thread_id: threadId, user_email: email } };
+export function userConfig(threadId: string, email: string, answer?: unknown) {
+  const run = { thread_id: threadId, user_email: email };
+  return { configurable: { ...run, transfer_answer: answer } };
 }
 
 /** The user bound to this run. A run without one is our bug: it fails
  * (D169) and no data is read. */
-function boundUser(config: RunnableConfig | undefined): string {
+export function boundUser(config: RunnableConfig | undefined): string {
   const email: unknown = config?.configurable?.user_email;
   if (typeof email !== 'string' || !email) {
     throw new Error('assistant tool: no user is bound to the run');
