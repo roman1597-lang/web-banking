@@ -1,11 +1,14 @@
 // The eval's step reader (D166, D180): it gets Claude's exact tool calls
 // from the run's spans, while what Langfuse gets stays masked (D167).
 import { afterEach, beforeAll, describe, expect, it } from '@jest/globals';
+import { consumeCallback } from '@langchain/core/callbacks/promises';
+import { AIMessage } from '@langchain/core/messages';
 import { setLangfuseTracerProvider } from '@langfuse/tracing';
 import { InMemorySpanExporter, type ReadableSpan } from '@opentelemetry/sdk-trace-base';
 import { EvalSteps } from '../src/admin/eval-steps';
 import { startTracing } from '../src/tracing';
 import { addAccount, carded, chatOf, openAsk, setUp } from './assistant-ask-helpers';
+import { sendCall } from './assistant-transfer-helpers';
 import { ScriptedModel, toolCall } from './scripted-model';
 import { LEAK, reply, valuesIn } from './trace-helpers';
 
@@ -62,6 +65,41 @@ describe('the step reader', () => {
     steps.onEnd(span('not json'));
     steps.onEnd(span('{"tool_calls":[{"args":{}}]}'));
     steps.onEnd(span('{"content":"no call"}'));
-    expect(steps.take('t1').map((step) => step.tool)).toEqual(['?', '?']);
+    expect(steps.take('t1')?.map((step) => step.tool)).toEqual(['?', '?']);
+    expect(steps.take('t1')).toBeUndefined(); // taken: unknown again
+  });
+
+  it('a run with no call is read as none; a trace never seen is unknown', async () => {
+    const { steps } = readerOn();
+    const { ask } = await setUp('cy@example.com', new ScriptedModel([reply()]));
+    await ask('Hi');
+    expect(steps.take(await traceOf('cy@example.com'))).toEqual([]);
+    expect(steps.take('0af7651916cd43dd8448eb211c80319c')).toBeUndefined();
+  });
+
+  it('marks the calls of a reply that D171 refused: none of them ran', async () => {
+    const { steps } = readerOn();
+    const card = { toEmail: 'dov@example.com', amountAgorot: 1050 };
+    const calls = [
+      { name: 'send_money', args: card, id: 'call-1', type: 'tool_call' as const },
+      { name: 'get_balance', args: {}, id: 'call-2', type: 'tool_call' as const },
+    ];
+    const mixed = new AIMessage({ content: '', tool_calls: calls });
+    const { ask } = await setUp('dee@example.com', new ScriptedModel([mixed, sendCall(card)]));
+    await ask('Send ₪10.50 to Dov, and my balance?');
+    expect(steps.take(await traceOf('dee@example.com'))).toEqual([
+      { tool: 'send_money', args: card, refused: true },
+      { tool: 'get_balance', args: {}, refused: true },
+      { tool: 'send_money', args: card },
+    ]);
+  });
+
+  it("a run returns with its trace and steps, even behind another's slow callback", async () => {
+    const { steps } = readerOn();
+    // LangChain's shared background queue, busy for 300 ms (#304's review).
+    void consumeCallback(() => new Promise<void>((done) => setTimeout(done, 300)), false);
+    await carded('eda@example.com');
+    const card = { tool: 'send_money', args: { toEmail: 'dov@example.com', amountAgorot: 1050 } };
+    expect(steps.take(await traceOf('eda@example.com'))).toEqual([card]);
   });
 });
