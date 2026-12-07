@@ -1,4 +1,5 @@
 // The chat's API types, and the parts of the chat panel that are not React.
+import { bannerText } from './errors';
 import type { components } from './schema';
 
 export type Chat = components['schemas']['Chat'];
@@ -11,7 +12,8 @@ type Outcome = components['schemas']['TransferOutcome'];
 /** The line under an answer that settled a transfer card (D173). */
 export function transferNote({ status, code }: Outcome): string {
   if (status === 'sent') return 'Transfer sent';
-  if (status === 'refused') return `Transfer refused by the bank (${code ?? 'no reason'}): nothing was sent`;
+  // The bank's code in words, as its banner says it (#298's review).
+  if (status === 'refused') return `Transfer refused by the bank. ${code ? `${bannerText(code)} ` : ''}Nothing was sent.`;
   if (status === 'expired') return 'Transfer expired: nothing was sent';
   return 'Transfer cancelled: nothing was sent';
 }

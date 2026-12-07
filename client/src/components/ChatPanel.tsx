@@ -36,6 +36,8 @@ export function ChatPanel(props: {
   const [error, setError] = useState<ApiError | null>(null);
 
   const toggleButton = useRef<HTMLButtonElement>(null);
+  const section = useRef<HTMLElement>(null);
+  const box = useRef<HTMLTextAreaElement>(null);
   // False once the panel is gone: an old panel's late error must not send
   // the next account to Login. Set in the effect, since Strict Mode runs
   // each effect, its cleanup, then the effect again.
@@ -56,7 +58,7 @@ export function ChatPanel(props: {
   // A visitor has no thumbs: the route needs a login (D145).
   const votes = useChatVotes({ turns, setTurns, hidden, here, fail, clearError });
   const onSent = () => onTransferSent?.();
-  const confirm = useConfirmCard({ setTurns, hidden, here, fail, clearError, onSent });
+  const confirm = useConfirmCard({ setTurns, hidden, here, section, box, fail, clearError, onSent });
   const { sending, send } = useChatSend({
     asker,
     hidden,
@@ -119,6 +121,7 @@ export function ChatPanel(props: {
         </Button>
         {open && (
           <Paper
+            ref={section}
             component="section"
             aria-label="Chat with the bank's bot"
             elevation={8}
@@ -168,6 +171,7 @@ export function ChatPanel(props: {
                 onDraft={setDraft}
                 busy={sending !== null || confirm.answering}
                 onSend={send}
+                inputRef={box}
               />
             )}
           </Paper>

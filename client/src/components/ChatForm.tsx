@@ -1,7 +1,7 @@
 // The chat's message box and its Send button. Enter sends; Shift+Enter
 // starts a new line.
 import { Box, Button, TextField } from '@mui/material';
-import type { KeyboardEvent, SubmitEvent } from 'react';
+import type { KeyboardEvent, Ref, SubmitEvent } from 'react';
 import { MAX_MESSAGE, messageLength } from '../api/chat';
 
 export function ChatForm(props: {
@@ -9,6 +9,7 @@ export function ChatForm(props: {
   onDraft: (text: string) => void;
   busy: boolean; // an answer is on its way
   onSend: () => void; // ignores one that is blank, too long, or sent while busy
+  inputRef?: Ref<HTMLTextAreaElement>; // to give the box focus
 }) {
   const length = messageLength(props.draft);
   const tooLong = length > MAX_MESSAGE;
@@ -32,6 +33,7 @@ export function ChatForm(props: {
     <Box component="form" onSubmit={onSubmit} sx={{ display: 'flex', gap: 1, alignItems: 'flex-end' }}>
       <TextField
         label="Your message"
+        inputRef={props.inputRef}
         size="small"
         multiline
         maxRows={4}
