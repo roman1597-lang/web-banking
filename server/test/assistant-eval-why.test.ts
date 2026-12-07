@@ -41,6 +41,7 @@ describe('anything else', () => {
     expect(whyFailed(new Error('the run left no trace'))).toEqual({ outcome: 'no_result' });
   });
   it('the cause is kept out of JSON, so no route can send it', () => {
-    expect(JSON.stringify(in503(new Error('secret')))).not.toContain('secret');
+    // A plain object, since JSON drops an Error's own message anyway.
+    expect(JSON.stringify(in503({ sent: 'secret' }))).not.toContain('secret');
   });
 });
