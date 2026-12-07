@@ -1643,3 +1643,13 @@ questions an interviewer would ask about it, with the answer.
 - **"Why a required part, not optional?"** A graph built without it would skip the check silently; required, the compiler found the one place #291 had added.
 - **"How is that tested?"** `assistant-transfer-receiver.test.ts` on the in-memory MongoDB: no account, not verified, an ended demo, one that ends after the card, the user's own address, and a demo sender (a real and an unknown address get one refusal; a demo receiver gets a card). Seven planted breaks each failed a test. `transfer-refusals`' demo case and its unverified sender moved before the card.
 - **"What is not covered?"** A transfer to the user's own address still shows a card and is refused on the yes. "Pay my first sender" asks for the address: the assistant sees others' addresses masked (D176).
+
+## `docs/chat-confirm-spec`: the confirm step's contract (D173, D174, D177, WB-176, 2026-12-07)
+
+- **What:** `docs/openapi.yaml` says how the assistant proposes a transfer and how the user answers. `POST /chat` may answer `kind: confirm` with a card (`confirmationId`, receiver, amount, expiry), or 409 `THREAD_BUSY`. `POST /chat/confirmations` takes only `{ confirmationId, confirm }` and returns the assistant's reply plus `transfer`, the outcome our code built.
+- **"Why a card our code builds?"** The model's sentence could say ₪10 while its tool call asks for ₪1,000. The user confirms the fields our code read from the call, checked by the transfer route's rules.
+- **"Why does the browser send only the id?"** If it sent the amount or the receiver, a script could change them between the card and the yes. The server pays the saved card.
+- **"Why is `transfer` apart from `answer`?"** After a payment the model writes the reply, and a refusal or a model failure must not hide that money moved. So the outcome comes from the bank's result, and the route answers 200 even when the model fails after the card was settled (D177).
+- **"Why 409, not a queue?"** D174: a queued message would run on a state the user never saw, such as a card that was just paid.
+- **"What changed in the client?"** Its generated types (CI diffs them against the spec) and one line so the new kind compiles. The card itself is the page's PR.
+- **"What is not covered?"** The two routes and the page (the next PRs). A reload drops a waiting card's buttons (D177).

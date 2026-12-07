@@ -258,17 +258,29 @@ export interface paths {
         get: operations["getChat"];
         put?: never;
         /**
-         * Ask the bank's bot a question, logged in
-         * @description D140-D143. Send only the new message: the server adds the newest
-         *     turns of the viewer's saved chat. No account data goes to the model
-         *     (D135). The question and its answer are saved together, with
-         *     emails and 6-digit codes masked, so the returned `answer` can show
-         *     what the saved one masks. Each message is counted before the model
-         *     is called (D10): for the account, then, if it is a demo account,
-         *     in the cap demo accounts and visitors share, then for the whole
-         *     site. A 429 uses up none of them; a message sent to the model
-         *     counts even if it ends in a 503. With chat switched off, the
-         *     answer is a 503 before any count.
+         * Ask the bank's assistant a question, logged in
+         * @description D140-D143; phase 9 (D163-D176). Send only the new message: the
+         *     server finds the viewer's chat by the login, never by an id from
+         *     the browser, and the assistant goes on with its thread (D165). It
+         *     reads the viewer's own balance and recent transactions through
+         *     tools, other people's emails masked (D164); no other account's
+         *     data reaches the model. The question and its answer are saved
+         *     together, with emails and 6-digit codes masked, so the returned
+         *     `answer` can show what the saved one masks. Each message is
+         *     counted once, however many model calls its answer takes, before
+         *     the model is called (D10): for the account, then, if it is a demo
+         *     account, in the cap demo accounts and visitors share, then for
+         *     the whole site. A 409 or 429 uses up none of them; a message sent
+         *     to the model counts even if it ends in a 503. With chat switched
+         *     off, the answer is a 503 before any count.
+         *
+         *     A transfer is only proposed here (D173): `kind` is `confirm`,
+         *     `confirmation` is the card our code built from the model's
+         *     request, and `answer` is our own sentence about it. No money moves
+         *     until `POST /chat/confirmations` answers yes. A new message
+         *     cancels a card still waiting, so its yes then gets a 404. One
+         *     message or answer runs on a chat at a time (D174): another one
+         *     meanwhile gets a 409, never a queue.
          */
         post: operations["sendChatMessage"];
         delete?: never;
@@ -298,6 +310,40 @@ export interface paths {
          *     it works while chat is off. Visitors can't vote.
          */
         post: operations["voteOnAnswer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/chat/confirmations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer a transfer the assistant proposed
+         * @description D173. Yes or no to the waiting card that `confirmationId` names in
+         *     the viewer's own chat. Only the id and the answer are sent: the
+         *     receiver and the amount are the saved card's, never the
+         *     request's. A yes before the card's `expiresAt` pays through the
+         *     transfer route's own checks (D163, D10, D125); a yes sent again
+         *     after a 503 pays once (D64). Then the assistant answers.
+         *     `transfer` is built by our code from the bank's result, never from
+         *     the model's wording; if the model fails or refuses after the card
+         *     was settled, the answer is still a 200, and `answer` is our own
+         *     sentence. The pair is saved like a message: the question is our
+         *     own `Yes, send it.` or `No, cancel it.`, and the answer keeps
+         *     `transfer` (`GET /chat`). It counts as one message in the same
+         *     caps as `POST /chat` (D10), since it calls the model; a 404, 409
+         *     or 429 counts nothing and changes nothing. One message or answer
+         *     runs on a chat at a time (D174).
+         */
+        post: operations["answerTransferConfirmation"];
         delete?: never;
         options?: never;
         head?: never;
@@ -417,6 +463,16 @@ export interface components {
              */
             message: string;
         };
+        /** @description Only the card's id and the answer (D173); never an amount or a receiver */
+        ConfirmationRequest: {
+            /**
+             * Format: uuid
+             * @description The card's id, from `ChatAnswer.confirmation`
+             */
+            confirmationId: string;
+            /** @description true sends the card's transfer; false cancels it */
+            confirm: boolean;
+        };
         VoteRequest: {
             /**
              * Format: uuid
@@ -433,17 +489,69 @@ export interface components {
              */
             id: string;
             /**
-             * @description A banking answer, a question outside banking, or one the bank's rules do not cover (D138)
+             * @description A banking answer, a question outside banking, or one the bank's
+             *     rules do not cover (D138); from the assistant only, `confirm`: a
+             *     proposed transfer that waits for the user's answer (D173)
              * @enum {string}
              */
-            kind: "answered" | "off_topic" | "unknown";
+            kind: "answered" | "off_topic" | "unknown" | "confirm";
             /**
-             * @description Plain text from a model; show it as text, never as HTML
+             * @description Plain text from a model, or our own sentence with `kind` `confirm`; show it as text, never as HTML
              * @example A passcode is valid for 5 minutes.
              */
             answer: string;
             /** @description Whether `POST /chat/votes` takes a vote on it, that is, it has a trace (D145); always false for a visitor's answer */
             votable: boolean;
+            confirmation?: components["schemas"]["ConfirmCard"];
+        };
+        /**
+         * @description With `kind` `confirm` only. A transfer from the viewer that the
+         *     assistant proposed, built by our code from the model's request and
+         *     checked by the transfer route's rules (D173, D175). Show these
+         *     fields, never the model's sentence. A reload does not bring a card
+         *     back: `GET /chat` shows its sentence only.
+         */
+        ConfirmCard: {
+            /**
+             * Format: uuid
+             * @description Names this card; `POST /chat/confirmations` sends it back
+             */
+            confirmationId: string;
+            toEmail: components["schemas"]["Email"];
+            /**
+             * Format: int64
+             * @example 1050
+             */
+            amountAgorot: number;
+            /**
+             * Format: date-time
+             * @description 5 minutes after the proposal (D170); a later yes moves nothing
+             */
+            expiresAt: string;
+        };
+        /**
+         * @description What happened to a card's transfer, built by our code from the
+         *     bank's result, never from the model (D173). On `ConfirmationAnswer`,
+         *     and on the saved answer to a confirmation in `GET /chat`.
+         */
+        TransferOutcome: {
+            /**
+             * @description `sent`: the money moved. `cancelled`: the answer was no.
+             *     `expired`: a yes after `expiresAt` (D170). `refused`: the bank
+             *     refused it, and `code` says why. A no or a late yes still reads
+             *     `sent` when an earlier try of the yes had paid (D64).
+             * @enum {string}
+             */
+            status: "sent" | "cancelled" | "expired" | "refused";
+            /**
+             * @description With `refused` only; the transfer route's 422 codes
+             * @enum {string}
+             */
+            code?: "INSUFFICIENT_FUNDS" | "RECEIVER_NOT_FOUND" | "SELF_TRANSFER" | "IDEMPOTENCY_KEY_REUSED" | "DEMO_RECEIVER_ONLY";
+        };
+        /** @description The assistant's reply once a card is settled, with the outcome (D173) */
+        ConfirmationAnswer: components["schemas"]["ChatAnswer"] & {
+            transfer: components["schemas"]["TransferOutcome"];
         };
         Chat: {
             /** @description Oldest first, question then answer; empty when nothing is saved */
@@ -460,10 +568,11 @@ export interface components {
              */
             content: string;
             /**
-             * @description What kind of answer it is (D138); on answers only
+             * @description What kind of answer it is (D138, D173); on answers only
              * @enum {string}
              */
-            kind?: "answered" | "off_topic" | "unknown";
+            kind?: "answered" | "off_topic" | "unknown" | "confirm";
+            transfer?: components["schemas"]["TransferOutcome"];
             /**
              * @description The viewer's vote (D145); on voted answers only
              * @enum {string}
@@ -500,7 +609,7 @@ export interface components {
              * @description Stable and machine-readable; the client switches on it
              * @enum {string}
              */
-            code: "VALIDATION_FAILED" | "EMAIL_TAKEN" | "EMAIL_UNDELIVERABLE" | "INVALID_PASSCODE" | "PASSCODE_EXPIRED" | "TOO_MANY_TRIES" | "RESEND_TOO_SOON" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "TOO_MANY_ATTEMPTS" | "TOO_MANY_DEMOS" | "NOT_LOGGED_IN" | "INVALID_REFRESH" | "INSUFFICIENT_FUNDS" | "RECEIVER_NOT_FOUND" | "SELF_TRANSFER" | "IDEMPOTENCY_KEY_REUSED" | "DEMO_RECEIVER_ONLY" | "TOO_MANY_MESSAGES" | "TOO_MANY_VOTES" | "ANSWER_NOT_FOUND" | "CHAT_UNAVAILABLE" | "FOREIGN_ORIGIN" | "NOT_FOUND" | "INTERNAL_ERROR";
+            code: "VALIDATION_FAILED" | "EMAIL_TAKEN" | "EMAIL_UNDELIVERABLE" | "INVALID_PASSCODE" | "PASSCODE_EXPIRED" | "TOO_MANY_TRIES" | "RESEND_TOO_SOON" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "TOO_MANY_ATTEMPTS" | "TOO_MANY_DEMOS" | "NOT_LOGGED_IN" | "INVALID_REFRESH" | "INSUFFICIENT_FUNDS" | "RECEIVER_NOT_FOUND" | "SELF_TRANSFER" | "IDEMPOTENCY_KEY_REUSED" | "DEMO_RECEIVER_ONLY" | "TOO_MANY_MESSAGES" | "TOO_MANY_VOTES" | "ANSWER_NOT_FOUND" | "CONFIRMATION_NOT_FOUND" | "THREAD_BUSY" | "CHAT_UNAVAILABLE" | "FOREIGN_ORIGIN" | "NOT_FOUND" | "INTERNAL_ERROR";
             /** @description For people; the wording may change */
             message: string;
             /** @description Only with `VALIDATION_FAILED`, one entry per bad field (D29) */
@@ -650,6 +759,44 @@ export interface components {
                  * @example {
                  *       "code": "ANSWER_NOT_FOUND",
                  *       "message": "This answer is not in your chat, or it takes no vote."
+                 *     }
+                 */
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /**
+         * @description No card with this id waits in the viewer's chat (D173): it was
+         *     already answered, a newer message cancelled it, or it is not this
+         *     chat's. Nothing is counted or changed.
+         */
+        ConfirmationNotFound: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "code": "CONFIRMATION_NOT_FOUND",
+                 *       "message": "This transfer is no longer waiting for an answer."
+                 *     }
+                 */
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /**
+         * @description Another message or answer is still running on this chat (D174);
+         *     nothing was counted or saved. Send it again once that answer
+         *     arrives.
+         */
+        ThreadBusy: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "code": "THREAD_BUSY",
+                 *       "message": "Your last message is still being answered. Try again in a moment."
                  *     }
                  */
                 "application/json": components["schemas"]["Error"];
@@ -1221,6 +1368,7 @@ export interface operations {
             400: components["responses"]["ValidationFailed"];
             401: components["responses"]["NotLoggedIn"];
             403: components["responses"]["ForeignOrigin"];
+            409: components["responses"]["ThreadBusy"];
             429: components["responses"]["TooManyMessages"];
             503: components["responses"]["ChatUnavailable"];
             default: components["responses"]["Unexpected"];
@@ -1251,6 +1399,56 @@ export interface operations {
             403: components["responses"]["ForeignOrigin"];
             404: components["responses"]["AnswerNotFound"];
             429: components["responses"]["TooManyVotes"];
+            default: components["responses"]["Unexpected"];
+        };
+    };
+    answerTransferConfirmation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmationRequest"];
+            };
+        };
+        responses: {
+            /** @description The card is settled; `transfer` says how, and `answer` is the reply */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfirmationAnswer"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["NotLoggedIn"];
+            403: components["responses"]["ForeignOrigin"];
+            404: components["responses"]["ConfirmationNotFound"];
+            409: components["responses"]["ThreadBusy"];
+            429: components["responses"]["TooManyMessages"];
+            /**
+             * @description Chat is off, or the run failed before the card was settled
+             *     (D169). The card still waits until its `expiresAt`: the same
+             *     answer may be sent again, and a yes never pays twice (D64).
+             */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "code": "CHAT_UNAVAILABLE",
+                     *       "message": "Chat is unavailable right now. The rest of the bank still works."
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
             default: components["responses"]["Unexpected"];
         };
     };

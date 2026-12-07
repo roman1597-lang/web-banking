@@ -39,7 +39,7 @@ tags:
   - name: Transfers
     description: Sending money to another user
   - name: Chat
-    description: Questions to the customer-service bot
+    description: Questions to the bank's bot; logged in, the assistant (phase 9)
   - name: Health
     description: Whether the API process is up, for the host's checks
 paths:
@@ -533,18 +533,30 @@ paths:
           $ref: '#/components/responses/Unexpected'
     post:
       tags: [Chat]
-      summary: Ask the bank's bot a question, logged in
+      summary: Ask the bank's assistant a question, logged in
       description: |
-        D140-D143. Send only the new message: the server adds the newest
-        turns of the viewer's saved chat. No account data goes to the model
-        (D135). The question and its answer are saved together, with
-        emails and 6-digit codes masked, so the returned `answer` can show
-        what the saved one masks. Each message is counted before the model
-        is called (D10): for the account, then, if it is a demo account,
-        in the cap demo accounts and visitors share, then for the whole
-        site. A 429 uses up none of them; a message sent to the model
-        counts even if it ends in a 503. With chat switched off, the
-        answer is a 503 before any count.
+        D140-D143; phase 9 (D163-D176). Send only the new message: the
+        server finds the viewer's chat by the login, never by an id from
+        the browser, and the assistant goes on with its thread (D165). It
+        reads the viewer's own balance and recent transactions through
+        tools, other people's emails masked (D164); no other account's
+        data reaches the model. The question and its answer are saved
+        together, with emails and 6-digit codes masked, so the returned
+        `answer` can show what the saved one masks. Each message is
+        counted once, however many model calls its answer takes, before
+        the model is called (D10): for the account, then, if it is a demo
+        account, in the cap demo accounts and visitors share, then for
+        the whole site. A 409 or 429 uses up none of them; a message sent
+        to the model counts even if it ends in a 503. With chat switched
+        off, the answer is a 503 before any count.
+
+        A transfer is only proposed here (D173): `kind` is `confirm`,
+        `confirmation` is the card our code built from the model's
+        request, and `answer` is our own sentence about it. No money moves
+        until `POST /chat/confirmations` answers yes. A new message
+        cancels a card still waiting, so its yes then gets a 404. One
+        message or answer runs on a chat at a time (D174): another one
+        meanwhile gets a 409, never a queue.
       operationId: sendChatMessage
       requestBody:
         required: true
@@ -565,6 +577,8 @@ paths:
           $ref: '#/components/responses/NotLoggedIn'
         '403':
           $ref: '#/components/responses/ForeignOrigin'
+        '409':
+          $ref: '#/components/responses/ThreadBusy'
         '429':
           $ref: '#/components/responses/TooManyMessages'
         '503':
@@ -604,6 +618,66 @@ paths:
           $ref: '#/components/responses/AnswerNotFound'
         '429':
           $ref: '#/components/responses/TooManyVotes'
+        default:
+          $ref: '#/components/responses/Unexpected'
+  /chat/confirmations:
+    post:
+      tags: [Chat]
+      summary: Answer a transfer the assistant proposed
+      description: |
+        D173. Yes or no to the waiting card that `confirmationId` names in
+        the viewer's own chat. Only the id and the answer are sent: the
+        receiver and the amount are the saved card's, never the
+        request's. A yes before the card's `expiresAt` pays through the
+        transfer route's own checks (D163, D10, D125); a yes sent again
+        after a 503 pays once (D64). Then the assistant answers.
+        `transfer` is built by our code from the bank's result, never from
+        the model's wording; if the model fails or refuses after the card
+        was settled, the answer is still a 200, and `answer` is our own
+        sentence. The pair is saved like a message: the question is our
+        own `Yes, send it.` or `No, cancel it.`, and the answer keeps
+        `transfer` (`GET /chat`). It counts as one message in the same
+        caps as `POST /chat` (D10), since it calls the model; a 404, 409
+        or 429 counts nothing and changes nothing. One message or answer
+        runs on a chat at a time (D174).
+      operationId: answerTransferConfirmation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfirmationRequest'
+      responses:
+        '200':
+          description: The card is settled; `transfer` says how, and `answer` is the reply
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConfirmationAnswer'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/NotLoggedIn'
+        '403':
+          $ref: '#/components/responses/ForeignOrigin'
+        '404':
+          $ref: '#/components/responses/ConfirmationNotFound'
+        '409':
+          $ref: '#/components/responses/ThreadBusy'
+        '429':
+          $ref: '#/components/responses/TooManyMessages'
+        '503':
+          description: |
+            Chat is off, or the run failed before the card was settled
+            (D169). The card still waits until its `expiresAt`: the same
+            answer may be sent again, and a yes never pays twice (D64).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: CHAT_UNAVAILABLE
+                message: Chat is unavailable right now. The rest of the bank still works.
         default:
           $ref: '#/components/responses/Unexpected'
   /chat/visitor:
@@ -826,6 +900,18 @@ components:
           maxLength: 1000
           description: The new question (D141), counted after the server trims it, so it cannot be blank
           example: How long is my passcode valid?
+    ConfirmationRequest:
+      type: object
+      required: [confirmationId, confirm]
+      description: Only the card's id and the answer (D173); never an amount or a receiver
+      properties:
+        confirmationId:
+          type: string
+          format: uuid
+          description: The card's id, from `ChatAnswer.confirmation`
+        confirm:
+          type: boolean
+          description: true sends the card's transfer; false cancels it
     VoteRequest:
       type: object
       required: [answerId, vote]
@@ -847,15 +933,80 @@ components:
           description: The saved answer's id; a vote names the answer by it (D145)
         kind:
           type: string
-          enum: [answered, off_topic, unknown]
-          description: A banking answer, a question outside banking, or one the bank's rules do not cover (D138)
+          enum: [answered, off_topic, unknown, confirm]
+          description: |
+            A banking answer, a question outside banking, or one the bank's
+            rules do not cover (D138); from the assistant only, `confirm`: a
+            proposed transfer that waits for the user's answer (D173)
         answer:
           type: string
-          description: Plain text from a model; show it as text, never as HTML
+          description: Plain text from a model, or our own sentence with `kind` `confirm`; show it as text, never as HTML
           example: A passcode is valid for 5 minutes.
         votable:
           type: boolean
           description: Whether `POST /chat/votes` takes a vote on it, that is, it has a trace (D145); always false for a visitor's answer
+        confirmation:
+          $ref: '#/components/schemas/ConfirmCard'
+    ConfirmCard:
+      type: object
+      required: [confirmationId, toEmail, amountAgorot, expiresAt]
+      description: |
+        With `kind` `confirm` only. A transfer from the viewer that the
+        assistant proposed, built by our code from the model's request and
+        checked by the transfer route's rules (D173, D175). Show these
+        fields, never the model's sentence. A reload does not bring a card
+        back: `GET /chat` shows its sentence only.
+      properties:
+        confirmationId:
+          type: string
+          format: uuid
+          description: Names this card; `POST /chat/confirmations` sends it back
+        toEmail:
+          $ref: '#/components/schemas/Email'
+        amountAgorot:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 9007199254740991
+          example: 1050
+        expiresAt:
+          type: string
+          format: date-time
+          description: 5 minutes after the proposal (D170); a later yes moves nothing
+    TransferOutcome:
+      type: object
+      required: [status]
+      description: |
+        What happened to a card's transfer, built by our code from the
+        bank's result, never from the model (D173). On `ConfirmationAnswer`,
+        and on the saved answer to a confirmation in `GET /chat`.
+      properties:
+        status:
+          type: string
+          enum: [sent, cancelled, expired, refused]
+          description: |
+            `sent`: the money moved. `cancelled`: the answer was no.
+            `expired`: a yes after `expiresAt` (D170). `refused`: the bank
+            refused it, and `code` says why. A no or a late yes still reads
+            `sent` when an earlier try of the yes had paid (D64).
+        code:
+          type: string
+          enum:
+            - INSUFFICIENT_FUNDS
+            - RECEIVER_NOT_FOUND
+            - SELF_TRANSFER
+            - IDEMPOTENCY_KEY_REUSED
+            - DEMO_RECEIVER_ONLY
+          description: With `refused` only; the transfer route's 422 codes
+    ConfirmationAnswer:
+      description: The assistant's reply once a card is settled, with the outcome (D173)
+      allOf:
+        - $ref: '#/components/schemas/ChatAnswer'
+        - type: object
+          required: [transfer]
+          properties:
+            transfer:
+              $ref: '#/components/schemas/TransferOutcome'
     Chat:
       type: object
       required: [turns]
@@ -882,8 +1033,10 @@ components:
           example: My code is [code], is it still valid?
         kind:
           type: string
-          enum: [answered, off_topic, unknown]
-          description: What kind of answer it is (D138); on answers only
+          enum: [answered, off_topic, unknown, confirm]
+          description: What kind of answer it is (D138, D173); on answers only
+        transfer:
+          $ref: '#/components/schemas/TransferOutcome'
         vote:
           type: string
           enum: [up, down]
@@ -955,6 +1108,8 @@ components:
             - TOO_MANY_MESSAGES
             - TOO_MANY_VOTES
             - ANSWER_NOT_FOUND
+            - CONFIRMATION_NOT_FOUND
+            - THREAD_BUSY
             - CHAT_UNAVAILABLE
             - FOREIGN_ORIGIN
             - NOT_FOUND
@@ -1068,6 +1223,30 @@ components:
           example:
             code: ANSWER_NOT_FOUND
             message: This answer is not in your chat, or it takes no vote.
+    ConfirmationNotFound:
+      description: |
+        No card with this id waits in the viewer's chat (D173): it was
+        already answered, a newer message cancelled it, or it is not this
+        chat's. Nothing is counted or changed.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: CONFIRMATION_NOT_FOUND
+            message: This transfer is no longer waiting for an answer.
+    ThreadBusy:
+      description: |
+        Another message or answer is still running on this chat (D174);
+        nothing was counted or saved. Send it again once that answer
+        arrives.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: THREAD_BUSY
+            message: Your last message is still being answered. Try again in a moment.
     ChatUnavailable:
       description: Chat is off, or the model did not answer (D143); the rest of the bank works
       content:
