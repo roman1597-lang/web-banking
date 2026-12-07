@@ -2,7 +2,7 @@
 // card 11): one signal for every model call of a run, its retries' waits
 // included. It never stops a transfer that started: the bank is awaited,
 // its result told, and the thread's lock (D174) held until then.
-import { beforeAll, describe, expect, it, jest } from '@jest/globals';
+import { afterEach, beforeAll, describe, expect, it, jest } from '@jest/globals';
 import { AIMessage, type BaseMessage, HumanMessage } from '@langchain/core/messages';
 import { MemorySaver } from '@langchain/langgraph';
 import { RUN_MS, withBudget } from '../src/assistant/budget';
@@ -16,6 +16,9 @@ import { ScriptedModel, toolCall } from './scripted-model';
 beforeAll(async () => {
   await openAsk();
   await addAccount('dov@example.com', 0);
+});
+afterEach(() => {
+  jest.restoreAllMocks(); // a spy never outlives its test
 });
 const logged = quietErrors();
 const CUT = 'Assistant: the run failed: TimeoutError';
@@ -101,15 +104,22 @@ describe('a transfer that started', () => {
     const confirmationId = String(shown.confirmation?.confirmationId);
     let open!: () => void;
     const gate = new Promise<void>((go) => (open = go));
+    let begun!: () => void;
+    const started = new Promise<void>((go) => (begun = go));
     const commit = store.transfer.bind(store);
     jest.spyOn(store, 'transfer').mockImplementationOnce(async (...args) => {
+      begun();
       await gate; // the bank is slow
       return commit(...args);
     });
     const tight = { ...parts.assistant, runMs: 100 };
     let settled = false;
     const yes = answerCard({ store }, tight, parts.asker, email, { confirmationId, confirm: true });
-    void yes.then(() => (settled = true));
+    void yes.then(() => (settled = true), () => (settled = true));
+    // Counted from the transfer's start, which comes after the budget's: a
+    // slow database before the run (a swap stall in the full suite) would
+    // start the budget late, and Claude would be asked after all.
+    await Promise.race([started, yes]); // a failure before the bank shows its own error
     await pause(300); // the budget is spent while the bank works
     expect(settled).toBe(false);
     await expect(parts.ask('Hi')).rejects.toMatchObject({ status: 409 });
