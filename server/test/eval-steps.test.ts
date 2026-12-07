@@ -69,6 +69,35 @@ describe('the step reader', () => {
     expect(steps.take('t1')).toBeUndefined(); // taken: unknown again
   });
 
+  it("counts every call's tokens, a failed one's too, for the eval's cost (D181); nothing clears them", () => {
+    const steps = new EvalSteps();
+    const span = (usage: string, level = 'DEFAULT') =>
+      ({
+        attributes: {
+          'langfuse.observation.type': 'generation',
+          'langfuse.observation.level': level,
+          'langfuse.observation.output': '{"content":"x"}',
+          'langfuse.observation.usage_details': usage,
+        },
+        spanContext: () => ({ traceId: 't2' }),
+      }) as unknown as ReadableSpan;
+    steps.onEnd(span('{"input":12,"output":3,"total":15}'));
+    steps.onEnd(span('{"input":5,"input_cache_read":100,"output":0}', 'ERROR'));
+    steps.onEnd(span('not json'));
+    steps.clear();
+    // A cache read counts as input at its full price: the cost errs high.
+    expect(steps.tokens()).toEqual({ inputTokens: 117, outputTokens: 3 });
+  });
+
+  it("reads the tokens Langfuse's handler records for a real run", async () => {
+    const { steps } = readerOn();
+    const usage = { input_tokens: 40, output_tokens: 7, total_tokens: 47 };
+    const answer = new AIMessage({ content: reply().content, usage_metadata: usage });
+    const { ask } = await setUp('cid@example.com', new ScriptedModel([answer]));
+    await ask('Hi');
+    expect(steps.tokens()).toEqual({ inputTokens: 40, outputTokens: 7 });
+  });
+
   it('a run with no call is read as none; a trace never seen is unknown', async () => {
     const { steps } = readerOn();
     const { ask } = await setUp('cy@example.com', new ScriptedModel([reply()]));
