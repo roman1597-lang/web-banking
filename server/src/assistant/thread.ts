@@ -11,20 +11,27 @@ import type { buildAssistantGraph } from './graph';
 import type { Paid } from './bank';
 import { answerLeft } from './transfer';
 
-/** The input of one run on `threadId`: the question, after the chat's
- * saved turns when the thread has no checkpoint. `turns` = the chat's
- * saved turns, oldest first; they are read only for a new thread.
- * `paid` tells whether a waiting card's payment went through. */
+/** The input of one run on `threadId` for `user`: the question, after
+ * the chat's saved turns when the thread has no checkpoint. `turns` = the
+ * chat's saved turns, oldest first; they are read only for a new thread.
+ * `paid` tells whether a waiting card's payment went through. A thread
+ * another user ran is refused: that is our bug, and nothing runs. */
 export async function runInput(
   graph: ReturnType<typeof buildAssistantGraph>,
   threadId: string,
   turns: ChatTurn[],
   question: string,
   paid: Paid,
+  user: string,
 ) {
   const { values } = await graph.getState({
     configurable: { thread_id: threadId },
   });
+  // A thread saved before `owner` existed has none: its card's sender
+  // names it, else the asker is trusted. That is safe only because the
+  // route takes thread ids from the asker's own saved chat (D142).
+  const owner = values.owner ?? values.confirming?.fromEmail ?? user;
+  if (owner !== user) throw new Error("assistant: another user's thread");
   // No checkpoint = no values at all. A thread whose every turn was
   // refused is empty too, and then its chat holds no turn to send either.
   const known = (values.messages ?? []).length > 0;
@@ -45,5 +52,5 @@ export async function runInput(
     ? await answerLeft(values.messages, card, threadId, paid)
     : [];
   const messages = [...saved, ...left, new HumanMessage(question)];
-  return { messages, confirming: null };
+  return { messages, confirming: null, owner: user };
 }

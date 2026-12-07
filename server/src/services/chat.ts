@@ -14,6 +14,7 @@ import { LlmCutOffError, type LlmReply, LlmUnavailableError } from '../llm';
 import { type Cap, type ChatLimits, sharedCap, siteCap } from './chat-caps';
 import { hasEnded } from './demo';
 import type { AttemptLimiter, Taken } from './limiter';
+import type { CardOutcome } from '../store/store';
 
 /** Who asks, in the only terms the service needs. */
 export interface Asker {
@@ -21,12 +22,14 @@ export interface Asker {
   caps: Cap[]; // checked in this order
   now: Date; // read once, before the model call: the service never rereads it
   expiresAt: Date; // the chat's end after this message
+  /** A demo account: the assistant keeps its thread 24 hours (D165). */
+  demo?: true;
 }
 
 /** A logged-in asker: 401 if the account is gone or has ended. Reads the
  * account only for its verified and demo flags and its end. */
 export async function accountAsker(
-  deps: Deps,
+  deps: Pick<Deps, 'store' | 'clock'>,
   limits: ChatLimits,
   email: string,
 ): Promise<Asker> {
@@ -44,6 +47,7 @@ export async function accountAsker(
   };
   return {
     owner: `account:${email}`,
+    ...(account.demo ? { demo: true as const } : {}),
     now,
     caps: [own, ...(account.demo ? [sharedCap(limits)] : []), siteCap(limits)],
     // A demo's chat ends with its account (D142). The demo receiver never
@@ -89,6 +93,8 @@ export async function readChat(deps: Deps, { owner, now }: Asker) {
       role: turn.role,
       content: turn.content,
       ...(turn.kind ? { kind: turn.kind } : {}), // answers only
+      // Answers that settled a card only (D173): the outcome, field by field.
+      ...(turn.transfer ? { transfer: outcome(turn.transfer) } : {}),
       // Answers only: a vote needs a trace and a login (D145).
       ...(turn.role === 'assistant'
         ? { votable: Boolean(turn.traceId) && owner.startsWith('account:') }
@@ -98,6 +104,11 @@ export async function readChat(deps: Deps, { owner, now }: Asker) {
       createdAt: turn.at.toISOString(),
     })),
   };
+}
+
+/** A card's outcome in the API's shape: `code` only with `refused`. */
+export function outcome({ status, code }: CardOutcome): CardOutcome {
+  return { status, ...(status === 'refused' && code ? { code } : {}) };
 }
 
 /** Counts one message in every cap, in order. A refusal or a database error
@@ -129,7 +140,7 @@ export async function countMessage(caps: Cap[], nowMs: number): Promise<void> {
   }
 }
 
-const unavailable = () =>
+export const unavailable = () =>
   new ApiError(
     503,
     'CHAT_UNAVAILABLE',

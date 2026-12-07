@@ -67,7 +67,7 @@ describe('a payment the bank committed before its run died', () => {
   it('then a new message: its call is answered sent', async () => {
     const { after } = await died('d-3');
     const { model, graph } = build(ANSWER);
-    const input = await runInput(graph, 'd-3', [], 'Did it go?', paid);
+    const input = await runInput(graph, 'd-3', [], 'Did it go?', paid, NOA);
     await graph.invoke(input, on('d-3'));
     expect(model.seen[0]?.at(-2)?.text).toBe('{"status":"sent"}');
     expect(await both()).toEqual(after);

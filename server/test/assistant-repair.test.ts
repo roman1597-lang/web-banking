@@ -36,7 +36,7 @@ const both = async () => [await balance(NOA), await balance(DAN)];
  * returns what Claude received, without the rules. */
 async function next(thread: string, text: string, user = NOA) {
   const { model, graph } = build(ANSWER);
-  const input = await runInput(graph, thread, [], text, paid);
+  const input = await runInput(graph, thread, [], text, paid, NOA);
   await graph.invoke(input, on(thread, user));
   return brief(model.seen[0]).slice(1);
 }

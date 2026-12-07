@@ -126,6 +126,6 @@ export async function createMongoStore(connection: Connection): Promise<Store> {
       return doc ? toTransfer(doc) : undefined;
     },
 
-    ...chats, // getChat, addToChat and setVote (chat.ts)
+    ...chats, // getChat, chatThread, addToChat and setVote (chat.ts)
   };
 }

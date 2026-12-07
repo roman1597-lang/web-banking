@@ -514,7 +514,7 @@ export interface components {
              */
             kind: "answered" | "off_topic" | "unknown" | "confirm";
             /**
-             * @description Plain text from a model, or our own sentence with `kind` `confirm`; show it as text, never as HTML
+             * @description Plain text from a model, or our own sentence (with `kind` `confirm`, or about a settled card when the model failed or refused); show it as text, never as HTML
              * @example A passcode is valid for 5 minutes.
              */
             answer: string;

@@ -7,6 +7,7 @@
 // `createServer` = Node's HTTP server: Express and Socket.IO share one.
 import { createServer } from 'node:http';
 import { createApp } from './app';
+import { createAssistant } from './assistant/wiring';
 import { createChatModel } from './chat-model';
 import { systemClock } from './clock';
 import { loadSettings } from './config';
@@ -58,8 +59,8 @@ async function main(): Promise<void> {
   // Phase 9 (D165): the assistant's checkpointers make their indexes on
   // this connection. If that fails, the assistant is off, a line in the
   // log says so, and the bank starts all the same (D143): this never
-  // throws. Nothing reads the result yet; the graph's task will.
-  await openCheckpointers(connection);
+  // throws. The assistant below needs them.
+  const checkpointers = await openCheckpointers(connection);
   // `settings.seed` exists only if the SEED_ variables were set (dev only).
   if (settings.seed) {
     // `await` waits for the seeding to finish before going on.
@@ -82,6 +83,7 @@ async function main(): Promise<void> {
   // D131: the Socket.IO server, with the same config and clock, so a
   // socket's login is checked exactly as a route's.
   const sockets = createSockets({ config, clock: systemClock });
+  const bank = { store, clock: systemClock, notifier: sockets.notifier };
   // Build the Express app from its dependencies (an object = "Deps").
   const app = createApp({
     store, // shorthand for `store: store`
@@ -100,6 +102,9 @@ async function main(): Promise<void> {
     scores: settings.tracing
       ? createScoreSink(settings.tracing, traceEnvironment(process.env))
       : undefined,
+    // Phase 9 (D177): POST /chat's assistant; undefined = it is off, with
+    // a start-up line, and the FAQ bot answers there too.
+    assistant: createAssistant(bank, settings.chatKey, checkpointers, process.env),
   });
   // One HTTP server for both (D81): Socket.IO takes the requests on its
   // path (/api/socket.io, D126), Express gets every other one.

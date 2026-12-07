@@ -95,7 +95,7 @@ describe('one run per thread', () => {
     const paying = alone(locks, 'r-1', resumed);
     const ask = async () => {
       const next = build(ANSWER).graph;
-      const input = await runInput(next, 'r-1', [], 'Never mind.', paid);
+      const input = await runInput(next, 'r-1', [], 'Never mind.', paid, NOA);
       return next.invoke(input, on('r-1'));
     };
     await entered.shut; // the yes is inside the payment now

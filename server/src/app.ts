@@ -11,6 +11,7 @@
 import express, { type Express } from 'express';
 // Each `import type` below brings a shape or type only; nothing is loaded
 // at runtime for them.
+import type { Assistant } from './assistant/run';
 import type { Clock } from './clock';
 import type { Config } from './config';
 // The two D7 steps: CORS for APP_ORIGIN, then the 403 for any other origin.
@@ -46,6 +47,9 @@ export interface Deps {
   // Undefined = tracing is off: a vote is saved, and no score is sent
   // (D160). Not `scores?`, for the same reason as `chat`.
   scores: ScoreSink | undefined;
+  // Undefined = the assistant is off and the FAQ bot answers POST /chat
+  // too (D177). Not `assistant?`, for the same reason as `chat`.
+  assistant: Assistant | undefined;
 }
 
 /** The chatbot's model and the rules it answers by (its system prompt).

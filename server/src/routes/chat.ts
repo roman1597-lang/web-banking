@@ -4,6 +4,7 @@
 import { randomBytes } from 'node:crypto';
 import { type Request, Router } from 'express';
 import type { Deps } from '../app';
+import { askAssistant } from '../assistant/run';
 import { requireLogin, viewerEmail } from '../auth';
 import { readCookie } from '../cookies';
 import { VISITOR_CHAT_LIFETIME_MS } from '../limits';
@@ -41,10 +42,17 @@ export function chatRoutes(deps: Deps): Router {
   });
   // A login is required, never optional: once the 15-minute cookie is gone,
   // an optional one would take a user for a visitor (D140).
+  // Phase 9 (D177): the assistant answers when it is on, else the FAQ bot.
   router.post('/chat', requireLogin(deps), async (req, res) => {
     const { message } = parseBody(ChatRequest, req.body);
-    const asker = await accountAsker(deps, limits, viewerEmail(res));
-    res.status(200).json(await answerChat(deps, asker, message));
+    const email = viewerEmail(res);
+    const asker = await accountAsker(deps, limits, email);
+    const { chat, assistant } = deps;
+    const answer =
+      chat && assistant
+        ? await askAssistant(deps, assistant, asker, email, message)
+        : await answerChat(deps, asker, message);
+    res.status(200).json(answer);
   });
   // Logged in only (D145): a vote names an answer, found only in the
   // caller's own chat. It needs no model, so it works while chat is off.
