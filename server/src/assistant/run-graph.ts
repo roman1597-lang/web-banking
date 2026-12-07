@@ -12,11 +12,27 @@ import type { RunTrace } from './trace';
  * Past it LangGraph throws, and the answer is a 503. */
 export const RUN_STEPS = 9;
 
+/** `err` with `cause` kept on it for the eval (assistant-eval-why.ts),
+ * which reruns only Claude's outages (D156). Not enumerable, so not in
+ * JSON; the error handler sends only the code and message. */
+export function withCause<E extends Error>(err: E, cause: unknown): E {
+  return Object.defineProperty(err, 'cause', { value: cause });
+}
+
+/** Why our code refused Claude's reply, as a 503's cause: the eval counts
+ * it as the model's miss, never as an outage (D144). */
+export class RefusedReply extends Error {
+  constructor(readonly outcome: 'cut_off' | 'bad_reply') {
+    super(`the reply was refused: ${outcome}`);
+    this.name = 'RefusedReply';
+  }
+}
+
 /** Any failure of the assistant's parts is a 503 (D169). The log gets
  * the error's name only: its message can hold what was sent. */
 export function failed(err: unknown): never {
   console.error(`Assistant: the run failed: ${(err as Error)?.name}`);
-  throw unavailable();
+  throw withCause(unavailable(), err);
 }
 
 /** Runs the graph, at most `RUN_STEPS` steps, its model calls within

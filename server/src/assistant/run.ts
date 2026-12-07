@@ -18,7 +18,7 @@ import type { SavedKind } from '../store/store';
 import type { Paid } from './bank';
 import { alone, ThreadBusyError, type ThreadLocks } from './busy';
 import type { buildAssistantGraph } from './graph';
-import { failed, runGraph } from './run-graph';
+import { failed, RefusedReply, runGraph, withCause } from './run-graph';
 import { saveTurn } from './save';
 import { runInput } from './thread';
 import { runTrace } from './trace';
@@ -78,7 +78,7 @@ export function replyOf(run: Run): Ending {
   const reply = Reply.safeParse(json);
   if (!reply.success) {
     console.error('Assistant: the run ended without a valid reply');
-    throw unavailable();
+    throw withCause(unavailable(), new RefusedReply(ended ? 'bad_reply' : 'cut_off'));
   }
   return reply.data;
 }
