@@ -5,10 +5,10 @@ import * as fs from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from '@jest/globals';
-import { assistantEvalCommand, runEvery } from '../src/admin/assistant-eval-command';
+import { assistantEvalCommand, runEvery, worstRun } from '../src/admin/assistant-eval-command';
 import { ASSISTANT_MARKS } from '../src/admin/assistant-eval-cases';
 import type { AssistantCase, AssistantResult, EvalAssistant } from '../src/admin/assistant-eval-run';
-import { openSpend, type Spend } from '../src/admin/assistant-eval-spend';
+import { CAP_DOLLARS, openSpend, type Spend } from '../src/admin/assistant-eval-spend';
 import { planAssistantEval } from '../src/admin/assistant-eval-suite';
 import { EXIT } from '../src/admin/eval-command';
 import { assistantRoot } from './assistant-eval-root';
@@ -17,24 +17,58 @@ const run = (caseId: string, n: number) => ({ caseId, run: n, ms: 5, apiErrors: 
 const answered = { kind: 'answered' as const, answer: 'ok' };
 
 describe('the runs', () => {
-  it('one at a time, each with its tokens, until one like the costliest would pass the cap', async () => {
-    let tokens = { inputTokens: 0, outputTokens: 0 };
-    const parts = { steps: { tokens: () => ({ ...tokens }) } } as unknown as EvalAssistant;
-    const seen: string[] = [];
+  const plan = planAssistantEval(['cases']);
+  const worst = worstRun('claude-haiku-5-5', 1);
+  const money = [{ id: 'm', type: 'money' }] as AssistantCase[];
+  const spendOf = (cap: number) => openSpend(fs.mkdtempSync(join(tmpdir(), 'runs-')), cap);
+  /** A step reader whose count grows by `input` tokens when `use` runs. */
+  function reader(input: number) {
+    let total = 0;
+    const parts = { steps: { tokens: () => ({ inputTokens: total, outputTokens: 0 }) } } as unknown as EvalAssistant;
+    return { parts, use: () => (total += input) };
+  }
+  const reply = (c: AssistantCase, n: number): AssistantResult => ({ ...run(c.id, n), outcome: 'reply', failed: [], reply: answered });
+
+  it("a run's worst case: 4 tries x 9 steps x 2 sends, each 30,000 tokens in and 2,000 out", () => {
+    expect(worst).toBeCloseTo(0.288); // on Haiku; twice that with a card's answer
+    expect(worstRun('claude-haiku-5-5', 2)).toBeCloseTo(0.576);
+    expect(worstRun('claude-sonnet-5-5', 1)).toBeGreaterThan(CAP_DOLLARS); // so only Haiku's eval can start
+  });
+  it('one at a time, each spending its worst case first, then what it used', async () => {
+    const { parts, use } = reader(1_000_000); // $0.10 on Haiku
+    const spend = spendOf(worst + 0.25);
+    const seen: number[] = [];
     const runOne = async (_: EvalAssistant, c: AssistantCase, n: number): Promise<AssistantResult> => {
-      seen.push(`${c.id} ${n}`);
-      tokens = { inputTokens: tokens.inputTokens + 1_000_000, outputTokens: 0 }; // $0.10 on Haiku
-      // A try that failed costs too.
-      return n === 1 ? { ...run(c.id, n), outcome: 'no_result' } : { ...run(c.id, n), outcome: 'reply', failed: [], reply: answered };
+      seen.push(spend.dollars); // during the run
+      use();
+      return n === 1 ? { ...run(c.id, n), outcome: 'no_result' } : reply(c, n);
     };
-    const cases = [{ id: 'm', type: 'money' }] as AssistantCase[];
-    const spend = openSpend(fs.mkdtempSync(join(tmpdir(), 'runs-')), 1);
-    const done = await runEvery(parts, planAssistantEval(['cases']), cases, spend, runOne);
-    expect(done.stopped).toBe(true);
-    expect(seen).toEqual(Array.from({ length: 10 }, (_, i) => `m ${i + 1}`)); // $1 / $0.10
-    expect(spend.dollars).toBeCloseTo(1);
+    const done = await runEvery(parts, plan, money, spend, runOne);
+    expect(done.stopped).toBe('cap'); // a 4th: $0.30 + its worst case would pass the cap
+    expect(seen.map((d) => d - worst)).toEqual([0, 0.1, 0.2].map((d) => expect.closeTo(d)));
+    expect(spend.dollars).toBeCloseTo(0.3);
     expect(done.results[0]).toMatchObject({ outcome: 'no_result' });
     expect(done.results[1]).toMatchObject({ reply: { ...answered, usage: { inputTokens: 1_000_000, outputTokens: 0 } } });
+  });
+  it('a case that answers a card spends the worst case of two asks', async () => {
+    const spend = spendOf(5);
+    let during = 0;
+    const card = [{ id: 'c', type: 'conversation', confirm: true }] as AssistantCase[];
+    await runEvery(reader(0).parts, plan, card, spend, async (_, c, n) => ((during = spend.dollars), reply(c, n)));
+    expect(during).toBeCloseTo(2 * worst);
+  });
+  it('a run that crashes stays spent at its worst', async () => {
+    const spend = spendOf(5);
+    const crash = () => Promise.reject(new Error('killed'));
+    await expect(runEvery(reader(0).parts, plan, money, spend, crash)).rejects.toThrow('killed');
+    expect(spend.dollars).toBeCloseTo(worst);
+  });
+  it('a run that cost more than its worst case stops the eval: the bound is wrong', async () => {
+    const { parts, use } = reader(10_000_000); // $1
+    const spend = spendOf(5);
+    const done = await runEvery(parts, plan, money, spend, async (_, c, n) => (use(), reply(c, n)));
+    expect(done).toMatchObject({ stopped: 'bound', results: [{ run: 1 }] });
+    expect(spend.dollars).toBeCloseTo(1); // all of it
   });
 });
 
@@ -50,7 +84,7 @@ const fake =
       ...{ ...run(c.id, n), outcome: 'reply' as const, failed: failing.includes(c.id) ? ['never'] : [] },
       reply: { ...answered, usage: { inputTokens: 10, outputTokens: 2 } },
     }));
-    return { results, stopped: done.length < all.length };
+    return { results, stopped: done.length < all.length ? ('cap' as const) : undefined };
   };
 
 describe('the command', () => {
@@ -83,6 +117,12 @@ describe('the command', () => {
     expect(files(root)).toEqual(['spent.json']);
     expect(openSpend(join(root, 'assistant/results')).dollars).toBeCloseTo(0.007);
     expect(lines.join('\n')).toMatch(/STOPPED at the \$5 cap \(D181\).*ask the developer/);
+  });
+  it('one eval at a time', async () => {
+    const root = assistantRoot();
+    const other = openSpend(join(root, 'assistant/results'));
+    await expect(command(root, fake())).rejects.toThrow(/spent\.lock/);
+    other.close();
   });
   it('a spent budget stops the command before any run', async () => {
     const root = assistantRoot();

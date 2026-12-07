@@ -53,30 +53,31 @@ describe('the spend, at most $5 in all (D181)', () => {
   const folder = () => fs.mkdtempSync(join(tmpdir(), 'spend-'));
   it("tokens cost the model's prices", () => {
     expect(CAP_DOLLARS).toBe(5);
-    // Haiku: $0.1 a million in, $0.5 out.
+    // Haiku 5.5, prompts up to 100,000 tokens: $0.10 a million in, $0.50 out.
     expect(dollarsOf('claude-haiku-5-5', { inputTokens: 1_000_000, outputTokens: 2_000_000 })).toBeCloseTo(1.1);
   });
-  it('kept in the folder, so every run, a dropped one too, counts', () => {
+  it('kept in the folder, so every run counts; one eval at a time', () => {
     const dir = folder();
-    openSpend(dir).add(1.25);
-    openSpend(dir).add(0.5);
+    const first = openSpend(dir);
+    first.add(1.25);
+    expect(() => openSpend(dir)).toThrow(/spent\.lock/);
+    first.close();
+    const second = openSpend(dir);
+    second.add(0.5);
+    second.close();
     expect(openSpend(dir).dollars).toBeCloseTo(1.75);
   });
-  it('a run fits only if one like the costliest so far stays under the cap', () => {
+  it("a run fits only if its worst case stays within the cap", () => {
     const spend = openSpend(folder(), 1);
-    expect(spend.fits()).toBe(true); // the first run is guessed at $0.05
-    spend.add(0.3);
-    spend.add(0.3);
-    expect(spend.fits()).toBe(true); // $0.60 + $0.30 = $0.90
-    spend.add(0.3);
-    expect(spend.fits()).toBe(false); // $0.90 + $0.30 would pass $1
-    const dir = folder();
-    openSpend(dir, 1).add(0.97);
-    expect(openSpend(dir, 1).fits()).toBe(false); // a new run, guessed at $0.05, would pass $1
+    spend.add(0.6);
+    expect(spend.fits(0.4)).toBe(true);
+    expect(spend.fits(0.41)).toBe(false);
   });
-  it('a broken spend file stops the eval', () => {
+  it('a broken spend file stops the eval, and frees the lock', () => {
     const dir = folder();
     fs.writeFileSync(join(dir, 'spent.json'), '{"dollars":-1}');
-    expect(() => openSpend(dir)).toThrow(/spent.json/);
+    expect(() => openSpend(dir)).toThrow(/spent\.json/);
+    fs.writeFileSync(join(dir, 'spent.json'), '{"dollars":1}');
+    expect(openSpend(dir).dollars).toBe(1);
   });
 });

@@ -5,6 +5,7 @@ import { consumeCallback } from '@langchain/core/callbacks/promises';
 import { AIMessage } from '@langchain/core/messages';
 import { setLangfuseTracerProvider } from '@langfuse/tracing';
 import { InMemorySpanExporter, type ReadableSpan } from '@opentelemetry/sdk-trace-base';
+import { WORST_CALL } from '../src/admin/assistant-eval-spend';
 import { EvalSteps } from '../src/admin/eval-steps';
 import { startTracing } from '../src/tracing';
 import { addAccount, carded, chatOf, openAsk, setUp } from './assistant-ask-helpers';
@@ -60,6 +61,7 @@ describe('the step reader', () => {
     const span = (output: string) =>
       ({
         attributes: { 'langfuse.observation.type': 'generation', 'langfuse.observation.output': output },
+        duration: [0, 0],
         spanContext: () => ({ traceId: 't1' }),
       }) as unknown as ReadableSpan;
     steps.onEnd(span('not json'));
@@ -69,9 +71,9 @@ describe('the step reader', () => {
     expect(steps.take('t1')).toBeUndefined(); // taken: unknown again
   });
 
-  it("counts every call's tokens, a failed one's too, for the eval's cost (D181); nothing clears them", () => {
+  it("counts every call's tokens for the eval's cost (D181), one it can't see at its worst; nothing clears them", () => {
     const steps = new EvalSteps();
-    const span = (usage: string, level = 'DEFAULT') =>
+    const span = (usage: string, level = 'DEFAULT', seconds = 1) =>
       ({
         attributes: {
           'langfuse.observation.type': 'generation',
@@ -79,14 +81,23 @@ describe('the step reader', () => {
           'langfuse.observation.output': '{"content":"x"}',
           'langfuse.observation.usage_details': usage,
         },
+        duration: [seconds, 0],
         spanContext: () => ({ traceId: 't2' }),
       }) as unknown as ReadableSpan;
     steps.onEnd(span('{"input":12,"output":3,"total":15}'));
-    steps.onEnd(span('{"input":5,"input_cache_read":100,"output":0}', 'ERROR'));
-    steps.onEnd(span('not json'));
+    // A cache read counts at the full input price, a write at twice it: the cost errs high.
+    steps.onEnd(span('{"input":5,"input_cache_read":100,"input_cache_creation":10,"output":0}', 'ERROR'));
+    steps.onEnd(span('not json')); // no usage and no error: nothing was sent
     steps.clear();
-    // A cache read counts as input at its full price: the cost errs high.
-    expect(steps.tokens()).toEqual({ inputTokens: 117, outputTokens: 3 });
+    expect(steps.tokens()).toEqual({ inputTokens: 137, outputTokens: 3 });
+    const worst = (n: number) => ({
+      inputTokens: 137 + n * WORST_CALL.inputTokens,
+      outputTokens: 3 + n * WORST_CALL.outputTokens,
+    });
+    steps.onEnd(span('not json', 'ERROR')); // failed with no usage: both its sends may be billed
+    expect(steps.tokens()).toEqual(worst(2));
+    steps.onEnd(span('{"input":0,"output":0}', 'DEFAULT', 13)); // over a try's 12 s: a retry hid a try
+    expect(steps.tokens()).toEqual(worst(3));
   });
 
   it("reads the tokens Langfuse's handler records for a real run", async () => {
