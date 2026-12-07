@@ -23,6 +23,7 @@ import {
   StateGraph,
 } from '@langchain/langgraph';
 import { ToolNode, toolsCondition } from '@langchain/langgraph/prebuilt';
+import type { Outcome } from './bank';
 import { dropTurn, isRefusal, sent } from './context';
 import {
   type ConfirmCard,
@@ -48,6 +49,9 @@ const AssistantState = Annotation.Root({
   /** The user whose thread this is, set by each run's input (thread.ts),
    * which refuses a run for anyone else. */
   owner: Annotation<string | undefined>,
+  /** The last card the user answered, and how the bank settled it: the
+   * confirmation route's outcome, kept apart from Claude's words (D177). */
+  settled: Annotation<{ id: string; outcome: Outcome } | undefined>,
 });
 
 /** Everything the graph uses is passed in, so the server, a test and the

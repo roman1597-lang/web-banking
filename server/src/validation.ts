@@ -130,6 +130,13 @@ export const VoteRequest = z.object({
   vote: z.enum(['up', 'down'], 'Vote up or down.'),
 });
 
+/** Spec `ConfirmationRequest` (D173): the card's id and yes or no, never
+ * an amount or a receiver. Any other field is dropped. */
+export const ConfirmationRequest = z.object({
+  confirmationId: z.uuid('Name the card by its id.'),
+  confirm: z.boolean('Answer true to send or false to cancel.'),
+});
+
 /** Spec `ChatRequest` (D141): 1-1,000 characters after a trim, so it cannot
  * be blank. Any other field, such as a role or a history, is dropped: the
  * server writes those (D142). */

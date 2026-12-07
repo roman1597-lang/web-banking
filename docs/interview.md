@@ -1672,3 +1672,13 @@ questions an interviewer would ask about it, with the answer.
 - **"How is that tested?"** A scripted model on the real graph, savers and bank: 14 tests; 21 of 22 planted breaks fail one. The 22nd removes the retry after a duplicate key, which the race test never reached.
 - **"What did review catch?"** A new message settled a paid card, then the model failed: a 503 hid the payment, so our own sentence now answers. Also: a chat ending mid-run lost its thread, and 6 steps could not fit two tool rounds and a card. The re-review: "cancelled" was told even when the thread never saved it, so a later yes could pay.
 - **"What is not covered?"** Traces and votes for the assistant's answers, the confirm route, the page's card, a cut reply's turn leaving the thread.
+
+## `feat/chat-confirmations`: `POST /chat/confirmations` answers a transfer card (D173, D177, WB-176, 2026-12-07)
+
+- **What:** the user's yes or no to the assistant's card. Only the card's id and the answer come in; the amount and receiver are the saved card's (`assistant/confirm.ts`).
+- **"When is a card still waiting?"** The thread holds it in `confirming`, and its `confirm` step is still a task. A try that failed is left out of LangGraph's `next`, so `next` alone would call it gone.
+- **"Where does the outcome come from?"** The confirm step saves `settled: { id, outcome }` beside its tool result. The route reads it by the card's id, from the run or from the thread after a failed run. Claude's words never decide it.
+- **"What if the bank paid and the run died?"** Nothing settled: a 503, and the card waits. The yes again replays the payment by its key (D64): `sent`, money moved once.
+- **"What did review catch?"** Failures after the bank acted: a failed save, or a thread that can't be read, ended in a 500 or 503 and then a 404, so a payment went untold; a refusal after a yes erased the payment from the thread, and Claude could propose it again. Now: the answer goes out unsaved, the bank is asked, and the payment's turn stays.
+- **"How is that tested?"** 14 tests on the real graph, savers and bank, two through the route (a yes with a smuggled amount pays the card's). 15 of 16 planted breaks fail one; the re-review caught my first fix keeping every refused transfer turn, which broke D147; the 16th lets extra body fields in, which nothing reads.
+- **"What is not covered?"** The page's card; traces and votes for these answers; a retry after the thread and the bank's lookup both failed gets a 404.

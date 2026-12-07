@@ -156,7 +156,8 @@ export function confirmNode(parts: TransferParts) {
     // whose payment threw, a later no would pay.
     interrupt(card);
     const outcome = await settle(parts, card, config);
-    return { messages: [result(call, outcome)], confirming: null };
+    const settled = { id: card.id, outcome };
+    return { messages: [result(call, outcome)], confirming: null, settled };
   };
 }
 
@@ -187,6 +188,12 @@ async function settle(
   return parts.pay(user, shown, key);
 }
 
+/** The bank's answer: did `card`'s payment go through (D64)? */
+export function cardPaid(paid: Paid, threadId: string, card: ConfirmCard) {
+  const { toEmail, amountAgorot } = card;
+  return paid(card.fromEmail, paymentKey(threadId, card), { toEmail, amountAgorot });
+}
+
 /** Results for the calls the thread's last run left with none, which
  * Claude would refuse: a waiting card's call is "cancelled", or "sent"
  * when its payment went through before its run died; a call of a run
@@ -201,9 +208,7 @@ export async function answerLeft(
     if (call.name !== SEND_MONEY || !card) {
       return result(call, { status: 'failed' });
     }
-    const { toEmail, amountAgorot } = card;
-    const key = paymentKey(threadId, card);
-    const sent = await paid(card.fromEmail, key, { toEmail, amountAgorot });
+    const sent = await cardPaid(paid, threadId, card);
     return result(call, { status: sent ? 'sent' : 'cancelled' });
   }));
 }

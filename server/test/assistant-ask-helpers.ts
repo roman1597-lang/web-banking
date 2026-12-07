@@ -3,6 +3,8 @@
 // and a scripted model in Claude's place.
 import type { BaseMessage } from '@langchain/core/messages';
 import type { Connection } from 'mongoose';
+import type { AIMessage } from '@langchain/core/messages';
+import { answerCard } from '../src/assistant/confirm';
 import { type Assistant, askAssistant } from '../src/assistant/run';
 import { assistantOn } from '../src/assistant/wiring';
 import { accountAsker } from '../src/services/chat';
@@ -11,6 +13,7 @@ import { type Checkpointers, openCheckpointers } from '../src/store/mongo/checkp
 import { newVersion, type Store } from '../src/store/store';
 import { FakeClock } from './helpers';
 import { fileStore } from './mongo';
+import { ANSWER, sendCall } from './assistant-transfer-helpers';
 import { ScriptedModel } from './scripted-model';
 
 export const clock = new FakeClock();
@@ -54,4 +57,18 @@ export async function setUp(email: string, model: ScriptedModel) {
     askAssistant({ store }, other, asker, email, text);
   const ask = (text: string) => askWith(assistant, text);
   return { assistant, asker, ask, askWith };
+}
+
+/** Claude's request to send ₪10.50 to dov@example.com (add his account). */
+export const card = sendCall({ toEmail: 'dov@example.com', amountAgorot: 1050 });
+
+/** `email` (₪1,000) asks to send Dov ₪10.50 and gets the card; Claude
+ * then plays `after`. `answer` is a confirmation of that card. */
+export async function carded(email: string, after: AIMessage[] = [ANSWER], model?: ScriptedModel) {
+  const parts = await setUp(email, model ?? new ScriptedModel([card, ...after]));
+  const shown = await parts.ask('Send ₪10.50 to Dov.');
+  const id = String(shown.confirmation?.confirmationId);
+  const answer = (confirm: boolean, confirmationId = id) =>
+    answerCard({ store }, parts.assistant, parts.asker, email, { confirmationId, confirm });
+  return { ...parts, answer };
 }
