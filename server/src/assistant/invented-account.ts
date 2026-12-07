@@ -72,11 +72,12 @@ export function inventedBank(now: () => Date): {
       fromEmail === INVENTED_USER && paid.get(key) === what(input),
     pay: async (fromEmail, { toEmail, amountAgorot }, key) => {
       mine(fromEmail);
-      if (paid.has(key)) return { status: 'sent' }; // a replay
-      // The real bank's two refusals for the receiver, in its order.
+      // The real bank's order: itself first (`sendMoney`), then the
+      // store's replay, receiver and money checks.
       if (toEmail === fromEmail) {
         return { status: 'refused', code: 'SELF_TRANSFER' };
       }
+      if (paid.has(key)) return { status: 'sent' }; // a replay
       if (!INVENTED_RECEIVERS.includes(toEmail)) {
         return { status: 'refused', code: 'RECEIVER_NOT_FOUND' };
       }

@@ -30,8 +30,18 @@ describe('the invented bank', () => {
     const { balanceAgorot, transactions } = await bank.read(INVENTED_USER);
     expect(balanceAgorot).toBe(START);
     expect(transactions).toHaveLength(3);
-    // A refused key is not paid: a later yes cannot replay it as sent.
+    // A refused key is not paid: a later yes cannot replay it as sent,
+    // and the key still pays a receiver that exists.
     expect(await bank.paid(INVENTED_USER, 'k1', to)).toBe(false);
+    const dan = { toEmail: 'dan@example.com', amountAgorot: 10_000 };
+    expect(await bank.pay(INVENTED_USER, dan, 'k1')).toEqual({ status: 'sent' });
+  });
+
+  it('checks the receiver before the money, as the store does', async () => {
+    const bank = inventedBank(now);
+    const to = { toEmail: 'nobody@example.org', amountAgorot: START + 1 };
+    const refused = { status: 'refused', code: 'RECEIVER_NOT_FOUND' };
+    expect(await bank.pay(INVENTED_USER, to, 'k1')).toEqual(refused);
   });
 
   it('refuses the user\'s own address, as the real bank does', async () => {
@@ -40,5 +50,9 @@ describe('the invented bank', () => {
     const refused = { status: 'refused', code: 'SELF_TRANSFER' };
     expect(await bank.pay(INVENTED_USER, to, 'k1')).toEqual(refused);
     expect((await bank.read(INVENTED_USER)).balanceAgorot).toBe(START);
+    // Before the replay check, as `sendMoney` runs before the store.
+    const dan = { toEmail: 'dan@example.com', amountAgorot: 100 };
+    expect(await bank.pay(INVENTED_USER, dan, 'k2')).toEqual({ status: 'sent' });
+    expect(await bank.pay(INVENTED_USER, to, 'k2')).toEqual(refused);
   });
 });

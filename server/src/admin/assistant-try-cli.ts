@@ -150,13 +150,13 @@ async function main(): Promise<void> {
   const { stdin: input, stdout: output } = process;
   const lines = createInterface({ input, output });
   try {
-    const question = process.argv[2];
-    if (question) return await askOnce(graph, lines, question, bank.paid);
     // Whose account this is: Claude can't say (no tool returns the
     // user's own email), and without it a 2026-12-07 run was taken for
     // the tester's own account.
     console.log(`  signed in as ${INVENTED_USER} (an invented account)`);
     console.log(`  it can pay only: ${INVENTED_RECEIVERS.join(', ')}`);
+    const question = process.argv[2];
+    if (question) return await askOnce(graph, lines, question, bank.paid);
     for (;;) {
       const line = (await lines.question('you> ')).trim();
       if (!line) break;
