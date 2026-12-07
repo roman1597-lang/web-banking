@@ -76,15 +76,25 @@ export function isRefusal(reply: BaseMessage): boolean {
   return metadata?.stop_reason === 'refusal';
 }
 
+/** A transfer's result that says the money moved. */
+function paidIn(m: BaseMessage): boolean {
+  if (!ToolMessage.isInstance(m) || m.name !== SEND_MONEY) return false;
+  try {
+    return (JSON.parse(m.text) as { status?: unknown }).status === 'sent';
+  } catch {
+    return false;
+  }
+}
+
 /** Removes the turn in progress from the saved thread. LangGraph's
  * message list deletes the message whose id a RemoveMessage names. A turn
- * that holds a transfer's result stays whole: it is the thread's record
- * of what the bank did, and without it Claude could propose the same
- * transfer again (#297's review). Only the refused reply, never saved,
- * goes then. */
+ * whose transfer went through stays whole: it is the thread's record of
+ * the payment, and without it Claude could propose it again (#297's
+ * review). Only the refused reply, never saved, goes then. Any other
+ * refused turn goes whole (D147), a refused transfer's too: no money
+ * moved there (#297's re-review). */
 export function dropTurn(messages: BaseMessage[]): RemoveMessage[] {
   const turn = messages.slice(turnStart(messages));
-  const settled = (m: BaseMessage) => ToolMessage.isInstance(m) && m.name === SEND_MONEY;
-  if (turn.some(settled)) return [];
+  if (turn.some(paidIn)) return [];
   return turn.flatMap((m) => (m.id ? [new RemoveMessage({ id: m.id })] : []));
 }
