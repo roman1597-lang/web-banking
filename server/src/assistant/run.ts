@@ -135,7 +135,8 @@ export async function endingOf(
  * `tidy` runs once `work` settled, a failure too, still inside the lock,
  * so no run of the thread is in progress (D179). A failed `tidy` costs
  * no answer: after a payment a 503 would hide it (D177), and the next
- * run's `tidy` deletes what this one left. */
+ * run's `tidy` deletes what this one left. A stalled database delays the
+ * answer by up to the driver's 10 s, the thread locked (#300's review). */
 export async function onThread<T>(
   locks: ThreadLocks,
   threadId: string,

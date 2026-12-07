@@ -9,7 +9,7 @@ import { AIMessage, type BaseMessage, HumanMessage } from '@langchain/core/messa
 import { processLocks } from '../src/assistant/busy';
 import { onThread } from '../src/assistant/run';
 import { CHECKPOINT_COLLECTIONS } from '../src/store/mongo/checkpointers';
-import { addAccount, carded, chatOf, connection, openAsk, setUp, store } from './assistant-ask-helpers';
+import { addAccount, carded, chatOf, connection, openAsk, savers, setUp, store } from './assistant-ask-helpers';
 import { on } from './assistant-transfer-helpers';
 import { ScriptedModel, toolCall } from './scripted-model';
 
@@ -90,6 +90,14 @@ describe('after each run', () => {
     expect(before).toBeGreaterThan(1);
     expect(await ask('Hi.')).toMatchObject({ kind: 'answered' });
     expect((await saved('kai-other')).checkpoints).toHaveLength(before);
+    // A delete cut off halfway, older checkpoints gone but their writes
+    // left: the next one deletes those writes too.
+    const [latest] = (await saved('kai-other')).checkpoints.sort((a, b) => (a.checkpoint_id < b.checkpoint_id ? 1 : -1));
+    const older = { thread_id: 'kai-other', checkpoint_id: { $lt: latest?.checkpoint_id } };
+    await connection.collection(CHECKPOINT_COLLECTIONS.account.checkpoints).deleteMany(older);
+    await savers.account.keepLatest('kai-other');
+    const { writes } = await saved('kai-other');
+    expect(writes.every((w) => w.checkpoint_id === latest?.checkpoint_id)).toBe(true);
   });
 });
 
@@ -108,6 +116,10 @@ describe('the delete itself', () => {
     }, after);
     await expect(failing).rejects.toThrow('boom');
     expect(seen).toEqual(['run', 'after; lock held: true', 'run', 'after; lock held: true']);
+    // A run refused with a 409 deletes nothing: another run is in progress.
+    locks.take('t-1');
+    await expect(onThread(locks, 't-1', async () => 'answer', after)).rejects.toMatchObject({ status: 409 });
+    expect(seen).toHaveLength(4);
   });
 
   it('a failed delete costs no answer, and its log names only the error', async () => {

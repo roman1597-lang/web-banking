@@ -44,6 +44,11 @@ export class Saver extends MongoDBSaver {
    * `checkpoint_id` (ids sort by time). Call it only between runs: inside
    * the thread's lock (D174), once the run settled. Our graph has no
    * subgraphs, so every document is in the root namespace, `''`.
+   * Safe only while each checkpoint holds every channel's whole value, as
+   * ours do (`MessagesAnnotation`): a delta channel (LangGraph's
+   * experimental `MessagesDeltaValue`) rebuilds its value from older
+   * writes, which this deletes (#300's review). `db` is the saver's own
+   * protected field: a library that renames it fails the typecheck.
    */
   async keepLatest(threadId: string): Promise<void> {
     const thread = { thread_id: threadId, checkpoint_ns: '' };
