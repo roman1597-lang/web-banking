@@ -122,12 +122,12 @@ export function buildAssistantGraph(parts: AssistantParts) {
     .addEdge(START, 'agent')
     // To `tools` when the model's last message has tool calls, else END;
     // a call for a transfer goes to `propose`, or to `refuse` when it is
-    // not alone (D171). After a refusal or a cut the last message is an
-    // older turn's: always END.
+    // not alone (D171). After a refusal the last message is an older
+    // turn's: always END. A cut reply is never added, so the same holds.
     .addConditionalEdges(
       'agent',
       (state) => {
-        if (state.refused || state.cut) return END;
+        if (state.refused) return END;
         const step = transfer && transferStep(state.messages);
         return step || toolsCondition(state);
       },
