@@ -1693,3 +1693,9 @@ questions an interviewer would ask about it, with the answer.
 - **"What did review catch?"** A yes that paid but lost its answer, then a second yes, got a 404 with no outcome: a 404 now shows the saved chat. Also: the bank's code shown raw, and keyboard focus dropped to the page after an answer.
 - **"How is that tested?"** 5 panel tests, one dock test, one `Notices` test; 16 of 16 planted breaks fail one. Two passed every test at first: the buttons stayed live while a message was out, and a no's new card was lost.
 - **"What is not covered?"** A reload does not bring a waiting card back (D177: its sentence shows, the next message settles it); a real browser waits for phase 13's E2E.
+
+## `docs/phase9-factory-and-src`: two phase 9 boxes ticked with their proof (WB-185, 2026-12-07)
+
+- **What:** the graph-factory box, by the tests and his first real run (Claude's JSON output works beside strict tools); the box that keeps server code in `server/src/`.
+- **"How do you know nothing outside `src` deploys?"** The Docker allowlist and Render's filter pass `server/src` only. Phase 9 changed only `package.json` outside it, every imported package is a runtime dependency, and the build config emits only `src/`.
+- **"Why tick with a real run?"** The scripted fake can't show that Anthropic accepts JSON output beside strict tools: only a real call can.
