@@ -54,6 +54,10 @@ describe('one run per thread', () => {
       throw new Error('down');
     });
     await expect(fails).rejects.toThrow('down');
+    const throws = () => {
+      throw new Error('at once'); // before any promise exists
+    };
+    await expect(alone(locks, 't-1', throws)).rejects.toThrow('at once');
     await expect(alone(locks, 't-1', async () => 4)).resolves.toBe(4);
   });
 
@@ -65,7 +69,9 @@ describe('one run per thread', () => {
     if (!savers) throw new Error('no savers');
     const deps = { store, clock, notifier: { transferReceived: () => {} } };
     const held = gate();
+    const entered = gate(); // opens when the payment has started
     const pay: Pay = async (from, input, key) => {
+      entered.open();
       await held.shut; // the payment is in flight
       return bankPay(deps)(from, input, key);
     };
@@ -86,6 +92,7 @@ describe('one run per thread', () => {
       const input = await runInput(next, 'r-1', [], 'Never mind.', paid);
       return next.invoke(input, on('r-1'));
     };
+    await entered.shut; // the yes is inside the payment now
     await expect(alone(locks, 'r-1', ask)).rejects.toThrow(BUSY);
     held.open();
     expect(results((await paying).messages).at(-1)).toBe('{"status":"sent"}');

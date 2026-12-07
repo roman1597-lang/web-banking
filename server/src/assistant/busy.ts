@@ -40,8 +40,10 @@ export function processLocks(): ThreadLocks {
 /** Runs `run` alone on `threadId`, or throws `ThreadBusyError`. `take`
  * checks and marks in one step with no await between, and Node runs one
  * piece of JavaScript at a time, so two calls cannot both pass. The mark
- * is freed when the run ends, by an error too. A run that never ends
- * holds its thread: the time budget's task ends such runs. */
+ * is freed when `run`'s promise settles, by an error too: so `run` must
+ * settle only after its last effect (await the graph; read a stream
+ * inside it). A run that never settles holds its thread until a restart;
+ * the time budget's task ends a model call that hangs. */
 export async function alone<T>(
   locks: ThreadLocks,
   threadId: string,
