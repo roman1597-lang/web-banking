@@ -1,11 +1,13 @@
-// The assistant asks the bank whether the receiver has an account before
-// it shows a card (his pick, 2026-12-07, D175). Before, a transfer to an
-// address with no account paused for a yes and was refused only after it
-// (his try-command run). The check is the store's own receiver filter:
-// verified, and not a demo whose 24 hours are over (WB-164). The bank
-// still checks again when it pays: an account can end between the card
-// and the yes. Watch AI: "a tool that moves money without `sendMoney`'s
-// checks".
+// The assistant asks the bank whether the receiver can take the money
+// before it shows a card (his pick, 2026-12-07, D175). Before, a transfer
+// to an address with no account paused for a yes and was refused only
+// after it (his try-command run). The check is `sendMoney`'s own: a demo
+// sender's rule first (D125: any non-demo address, real or unknown, gets
+// the same refusal, so a visitor learns nothing about who has an account;
+// #292's review), then the store's receiver filter, verified and not an
+// ended demo (WB-164). The bank still checks again when it pays: an
+// account can end between the card and the yes. Watch AI: "a tool that
+// moves money without `sendMoney`'s checks".
 import { beforeAll, describe, expect, it } from '@jest/globals';
 import {
   addAccount,
@@ -16,6 +18,7 @@ import {
   build,
   clock,
   confirm,
+  DAN,
   NOA,
   on,
   pause,
@@ -26,17 +29,25 @@ import {
 } from './assistant-transfer-helpers';
 
 beforeAll(setUp);
-const NOT_FOUND = '{"status":"refused","code":"RECEIVER_NOT_FOUND"}';
+const refused = (code: string) => `{"status":"refused","code":"${code}"}`;
+const NOT_FOUND = refused('RECEIVER_NOT_FOUND');
+const DEMO_ONLY = refused('DEMO_RECEIVER_ONLY');
 const MINUTE = 60_000;
 
-/** Asks for ₪10.50 to `toEmail` on `thread`; the run must not pause. */
-async function refusedBeforeCard(thread: string, toEmail: string) {
+/** `user` asks for ₪10.50 to `toEmail` on `thread`; the run must end
+ * with the refusal `outcome` and no pause. */
+async function refusedBeforeCard(
+  thread: string,
+  toEmail: string,
+  outcome = NOT_FOUND,
+  user = NOA,
+) {
   const tries = bank.keys.length;
   const asked = sendCall({ toEmail, amountAgorot: 1050 });
   const { model, graph } = build(asked, ANSWER);
-  const run = await graph.invoke(ask('Send it.'), on(thread));
+  const run = await graph.invoke(ask('Send it.'), on(thread, user));
   expect(pause(run)).toBeUndefined(); // no card, no yes asked
-  expect(results(run.messages)).toEqual([NOT_FOUND]);
+  expect(results(run.messages)).toEqual([outcome]);
   expect(bank.keys).toHaveLength(tries); // the bank was never asked to pay
   expect(model.seen).toHaveLength(2); // Claude words the refusal
 }
@@ -67,5 +78,25 @@ describe("the assistant's card needs a receiver with an account", () => {
     clock.advance(3 * MINUTE); // the card lives 5 minutes; the account 2
     expect(await confirm('v-3', card.id, true)).toEqual([NOT_FOUND]);
     expect([await balance(NOA), await balance(email)]).toEqual([100_000, 0]);
+  });
+
+  it("the user's own address: a card, and the yes is refused", async () => {
+    const card = await propose('v-4', { toEmail: NOA, amountAgorot: 1050 });
+    expect(await confirm('v-4', card.id, true)).toEqual([
+      refused('SELF_TRANSFER'),
+    ]);
+  });
+
+  it('a demo sender: one refusal, real address or unknown', async () => {
+    const demo = 'demo-me@example.com';
+    const ends = new Date(clock.now().getTime() + 60 * MINUTE);
+    await addAccount(demo, 5_000, { demo: true, expiresAt: ends });
+    await refusedBeforeCard('v-5', DAN, DEMO_ONLY, demo); // a real account
+    await refusedBeforeCard('v-6', 'nobody@example.org', DEMO_ONLY, demo);
+    // Another demo account can take it: the card shows.
+    const live = { demo: true, expiresAt: ends };
+    await addAccount('demo-you@example.com', 0, live);
+    const to = { toEmail: 'demo-you@example.com', amountAgorot: 1050 };
+    expect((await propose('v-7', to, demo)).toEmail).toBe(to.toEmail);
   });
 });

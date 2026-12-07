@@ -28,8 +28,9 @@ describe('the invented bank', () => {
     const refused = { status: 'refused', code: 'RECEIVER_NOT_FOUND' };
     expect(await bank.pay(INVENTED_USER, to, 'k1')).toEqual(refused);
     // Asked before the card (D175): no account, so no card either.
-    expect(await bank.receives(to.toEmail)).toBe(false);
-    expect(await bank.receives('payroll@example.com')).toBe(true);
+    const asked = (email: string) => bank.receiver(INVENTED_USER, email);
+    expect(await asked(to.toEmail)).toBe('RECEIVER_NOT_FOUND');
+    expect(await asked('payroll@example.com')).toBeNull();
     const { balanceAgorot, transactions } = await bank.read(INVENTED_USER);
     expect(balanceAgorot).toBe(START);
     expect(transactions).toHaveLength(3);
@@ -52,7 +53,7 @@ describe('the invented bank', () => {
     const to = { toEmail: INVENTED_USER, amountAgorot: 100 };
     const refused = { status: 'refused', code: 'SELF_TRANSFER' };
     // The user has an account: the card shows, and the yes is refused.
-    expect(await bank.receives(INVENTED_USER)).toBe(true);
+    expect(await bank.receiver(INVENTED_USER, INVENTED_USER)).toBeNull();
     expect(await bank.pay(INVENTED_USER, to, 'k1')).toEqual(refused);
     expect((await bank.read(INVENTED_USER)).balanceAgorot).toBe(START);
     // Before the replay check, as `sendMoney` runs before the store.
