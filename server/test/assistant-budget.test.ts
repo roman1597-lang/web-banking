@@ -101,8 +101,11 @@ describe('a transfer that started', () => {
     const confirmationId = String(shown.confirmation?.confirmationId);
     let open!: () => void;
     const gate = new Promise<void>((go) => (open = go));
+    let begun!: () => void;
+    const started = new Promise<void>((go) => (begun = go));
     const commit = store.transfer.bind(store);
     jest.spyOn(store, 'transfer').mockImplementationOnce(async (...args) => {
+      begun();
       await gate; // the bank is slow
       return commit(...args);
     });
@@ -110,6 +113,10 @@ describe('a transfer that started', () => {
     let settled = false;
     const yes = answerCard({ store }, tight, parts.asker, email, { confirmationId, confirm: true });
     void yes.then(() => (settled = true));
+    // Counted from the transfer's start, which comes after the budget's: a
+    // slow database before the run (a swap stall in the full suite) would
+    // start the budget late, and Claude would be asked after all.
+    await started;
     await pause(300); // the budget is spent while the bank works
     expect(settled).toBe(false);
     await expect(parts.ask('Hi')).rejects.toMatchObject({ status: 409 });
