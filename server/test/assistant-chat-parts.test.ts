@@ -2,7 +2,7 @@
 // server turns it off, and how a chat's thread id is made before the
 // first run (`chatThread`).
 import { beforeAll, describe, expect, it } from '@jest/globals';
-import { createAssistant, LEAKY_SETTINGS } from '../src/assistant/wiring';
+import { createAssistant } from '../src/assistant/wiring';
 import {
   type Checkpointers,
   openCheckpointers,
@@ -28,16 +28,17 @@ describe('createAssistant', () => {
   it('off, with a line, while LangChain would log; off with no key or no savers', () => {
     const lines: string[] = [];
     const warn = (line: string) => lines.push(line);
-    for (const name of LEAKY_SETTINGS) {
+    // Written out, so a name dropped from the list fails here.
+    const names = ['LANGCHAIN_VERBOSE', 'LANGCHAIN_TRACING_V2', 'LANGSMITH_TRACING',
+      'LANGSMITH_TRACING_V2', 'LANGCHAIN_TRACING'];
+    for (const name of names) {
       // Any value, "false" too: only the name is read.
       expect(createAssistant(bank(), KEY, savers, { [name]: 'false' }, warn)).toBeUndefined();
     }
-    expect(lines).toEqual(
-      LEAKY_SETTINGS.map((name) => `The assistant is off: ${name} would log every prompt`),
-    );
+    expect(lines).toEqual(names.map((name) => `The assistant is off: ${name} would log every prompt`));
     expect(createAssistant(bank(), undefined, savers, {}, warn)).toBeUndefined();
     expect(createAssistant(bank(), KEY, undefined, {}, warn)).toBeUndefined();
-    expect(lines).toHaveLength(3); // the other two have their own lines
+    expect(lines).toHaveLength(5); // the other two have their own lines
     const on = createAssistant(bank(), KEY, savers, {}, warn);
     expect(on?.graphs.account).not.toBe(on?.graphs.demo);
   });

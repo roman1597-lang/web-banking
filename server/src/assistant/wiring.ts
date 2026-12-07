@@ -15,8 +15,11 @@ import { ASSISTANT_RULES } from './rules';
 import type { Assistant } from './run';
 import { accountTools, bankAccount } from './tools';
 
-/** LangChain's settings that log or send a run's whole content. */
-export const LEAKY_SETTINGS = ['LANGCHAIN_VERBOSE', 'LANGCHAIN_TRACING_V2', 'LANGSMITH_TRACING'];
+/** LangChain's settings that log or send a run's whole content: the
+ * verbose log, and the four names `isTracingEnabled` reads in
+ * @langchain/core 1.5 (`dist/utils/callbacks.js`). */
+export const LEAKY_SETTINGS = ['LANGCHAIN_VERBOSE', 'LANGCHAIN_TRACING_V2', 'LANGSMITH_TRACING',
+  'LANGSMITH_TRACING_V2', 'LANGCHAIN_TRACING'];
 
 /** The assistant, or undefined when it is off. No key and no checkpoints
  * have their own start-up lines (config.ts, checkpointers.ts); a leaky
