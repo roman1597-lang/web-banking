@@ -12,8 +12,13 @@ import { type Asker, countMessage, unavailable } from '../services/chat';
 import { CARD_STATUSES, type CardOutcome } from '../store/store';
 import type { Outcome } from './bank';
 import { type Assistant, endingOf, failed, onThread, runGraph, shownCard } from './run';
+import { saveTurn } from './save';
 import { userConfig } from './tools';
+import { cardPaid, type ConfirmCard } from './transfer';
 import { outcomeSentence } from './words';
+
+/** The confirm step's saved result (graph.ts). */
+type Settled = { id: string; outcome: Outcome };
 
 const gone = () =>
   new ApiError(404, 'CONFIRMATION_NOT_FOUND', 'This transfer is no longer waiting for an answer.');
@@ -23,6 +28,24 @@ function cardOutcome(outcome: Outcome): CardOutcome {
   const status = CARD_STATUSES.find((name) => name === outcome.status);
   if (!status) throw new Error(`assistant: a card settled as ${outcome.status}`);
   return 'code' in outcome ? { status, code: outcome.code } : { status };
+}
+
+/** The card's outcome: from the run, else from the thread a failed run
+ * left, by the card's own id, so an older card's outcome never counts.
+ * Not settled there: a 503, and the card still waits (a yes replays,
+ * D64). Only a thread that can't be read asks the bank, so a payment is
+ * still told (#297's review). */
+async function outcomeOf(
+  run: { settled?: Settled } | undefined,
+  card: ConfirmCard,
+  thread: () => Promise<{ values: { settled?: Settled } }>,
+  { paid }: Assistant,
+  threadId: string,
+): Promise<CardOutcome> {
+  const state = run ?? (await thread().catch(() => undefined))?.values;
+  if (state?.settled?.id === card.id) return cardOutcome(state.settled.outcome);
+  if (!state && (await cardPaid(paid, threadId, card).catch(() => false))) return { status: 'sent' };
+  throw unavailable();
 }
 
 /** Answers the card `confirmationId` names with `confirm`, for `email`
@@ -54,11 +77,7 @@ export async function answerCard(
     // The cast: `invoke` types a Command by the graph's state and nodes.
     const resume = new Command({ resume: confirm }) as Command<unknown, never, never>;
     const run = await runGraph(graph, resume, config).catch(() => undefined);
-    // From the run, else from the thread a failed run left: by the card's
-    // own id, so an older card's outcome never counts.
-    const { settled } = run ?? (await graph.getState(config).catch(failed)).values;
-    if (settled?.id !== card.id) throw unavailable(); // the card still waits
-    const transfer = cardOutcome(settled.outcome);
+    const transfer = await outcomeOf(run, card, () => graph.getState(config), assistant, threadId);
     const ran = async () => {
       if (!run) throw unavailable(); // Claude failed after the card settled
       return run;
@@ -67,7 +86,7 @@ export async function answerCard(
     const { kind, answer, card: another, refused } = ending;
     const question = confirm ? 'Yes, send it.' : 'No, cancel it.';
     const exchange = { question, answer, kind, refused, transfer, threadId };
-    const turn = await deps.store.addToChat(owner, exchange, now, expiresAt);
+    const turn = await saveTurn(deps, owner, exchange, now, expiresAt);
     const shown = another ? { confirmation: shownCard(another) } : {};
     return { id: turn.id, kind, answer, votable: false, transfer, ...shown };
   });

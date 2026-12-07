@@ -9,8 +9,10 @@ import {
   type BaseMessage,
   HumanMessage,
   RemoveMessage,
+  ToolMessage,
 } from '@langchain/core/messages';
 import { CHAT_TURNS_SENT } from '../limits';
+import { SEND_MONEY } from './transfer';
 
 // Phase 8 counts a question and its answer as two turns; here they are one.
 const EARLIER_TURNS = CHAT_TURNS_SENT / 2;
@@ -75,9 +77,14 @@ export function isRefusal(reply: BaseMessage): boolean {
 }
 
 /** Removes the turn in progress from the saved thread. LangGraph's
- * message list deletes the message whose id a RemoveMessage names. */
+ * message list deletes the message whose id a RemoveMessage names. A turn
+ * that holds a transfer's result stays whole: it is the thread's record
+ * of what the bank did, and without it Claude could propose the same
+ * transfer again (#297's review). Only the refused reply, never saved,
+ * goes then. */
 export function dropTurn(messages: BaseMessage[]): RemoveMessage[] {
-  return messages
-    .slice(turnStart(messages))
-    .flatMap((m) => (m.id ? [new RemoveMessage({ id: m.id })] : []));
+  const turn = messages.slice(turnStart(messages));
+  const settled = (m: BaseMessage) => ToolMessage.isInstance(m) && m.name === SEND_MONEY;
+  if (turn.some(settled)) return [];
+  return turn.flatMap((m) => (m.id ? [new RemoveMessage({ id: m.id })] : []));
 }

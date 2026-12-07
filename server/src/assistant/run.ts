@@ -19,6 +19,7 @@ import type { SavedKind } from '../store/store';
 import type { Paid } from './bank';
 import { alone, ThreadBusyError, type ThreadLocks } from './busy';
 import type { buildAssistantGraph } from './graph';
+import { saveTurn } from './save';
 import { runInput } from './thread';
 import { userConfig } from './tools';
 import { type ConfirmCard, SEND_MONEY } from './transfer';
@@ -174,7 +175,7 @@ export async function askAssistant(
     // The thread id goes with the turn: had the chat ended during the
     // run, a new one would get another id, away from this checkpoint.
     const exchange = { question: message, answer, kind, refused, transfer, threadId };
-    const turn = await deps.store.addToChat(owner, exchange, now, expiresAt);
+    const turn = await saveTurn(deps, owner, exchange, now, expiresAt);
     return {
       id: turn.id,
       kind,

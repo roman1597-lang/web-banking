@@ -18,7 +18,7 @@ const confirmation = (app: Express, cookie: string, body: object) =>
   request(app).post('/api/chat/confirmations').set('Cookie', cookie).send(body);
 
 describe('POST /api/chat/confirmations', () => {
-  it('a no through the route: 200 with the outcome; the reply is saved', async () => {
+  it('a yes through the route pays the saved card, never the body; the reply is saved', async () => {
     const script: AIMessage[] = []; // filled once the receiver exists
     const built = await buildApp({}, chat, undefined, (bank) => assistantOn(bank, new ScriptedModel(script), savers));
     const ana = await demoLogin(built.app);
@@ -26,12 +26,17 @@ describe('POST /api/chat/confirmations', () => {
     script.push(sendCall({ toEmail: bo.email, amountAgorot: 100 }), ANSWER);
     const shown = await postChat(built.app, ana.cookie, 'Send ₪1 to Bo.');
     const { confirmationId } = (shown.body as { confirmation: { confirmationId: string } }).confirmation;
-    const res = await confirmation(built.app, ana.cookie, { confirmationId, confirm: false, amountAgorot: 9 });
+    const balance = async (email: string) => (await built.store.getAccount(email))?.balanceAgorot ?? 0;
+    const before = [await balance(ana.email), await balance(bo.email)];
+    // An amount and a receiver in the body are dropped: only the card counts.
+    const smuggled = { amountAgorot: 9, toEmail: ana.email };
+    const res = await confirmation(built.app, ana.cookie, { confirmationId, confirm: true, ...smuggled });
     expect(res.status).toBe(200);
-    const transfer = { status: 'cancelled' };
+    expect([await balance(ana.email), await balance(bo.email)]).toEqual([before[0]! - 100, before[1]! + 100]);
+    const transfer = { status: 'sent' };
     expect(res.body).toEqual({ id: expect.any(String), kind: 'answered', answer: 'ok', votable: false, transfer });
     const saved = await request(built.app).get('/api/chat').set('Cookie', ana.cookie);
-    expect((saved.body as { turns: { content: string }[] }).turns.at(-2)?.content).toBe('No, cancel it.');
+    expect((saved.body as { turns: { content: string }[] }).turns.at(-2)?.content).toBe('Yes, send it.');
   });
 
   it('400 without a yes or no; 503 while the assistant is off (no FAQ bot here)', async () => {
