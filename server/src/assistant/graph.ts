@@ -25,7 +25,7 @@ import {
 import { ToolNode, toolsCondition } from '@langchain/langgraph/prebuilt';
 import type { Outcome } from './bank';
 import { modelSignal } from './budget';
-import { dropTurn, isRefusal, sent } from './context';
+import { dropTurn, isCut, isRefusal, sent } from './context';
 import {
   type ConfirmCard,
   confirmNode,
@@ -44,6 +44,9 @@ const AssistantState = Annotation.Root({
   /** Claude refused this run's question (D147): the caller answers with
    * our own decline, and the question is not in `messages`. */
   refused: Annotation<boolean>,
+  /** Claude's reply was cut off (box 93): a 503, and its turn is gone
+   * from `messages`, as a refused one's is. */
+  cut: Annotation<boolean>,
   /** The transfer that waits for the user's answer, saved before the
    * pause (D170); null when none waits. */
   confirming: Annotation<ConfirmCard | null>,
@@ -101,9 +104,13 @@ export function buildAssistantGraph(parts: AssistantParts) {
       // Kept, a refused question would make Claude refuse the next ones
       // too, so its whole turn goes, in the same step that saw the refusal.
       if (isRefusal(reply)) {
-        return { messages: dropTurn(state.messages), refused: true };
+        return { messages: dropTurn(state.messages), refused: true, cut: false };
       }
-      return { messages: [reply], refused: false };
+      // Cut off, it is a 503 (run.ts): its turn goes too, so Claude never
+      // reads a question whose answer the user never saw, and a tool call
+      // it was still writing never runs.
+      if (isCut(reply)) return { messages: dropTurn(state.messages), refused: false, cut: true };
+      return { messages: [reply], refused: false, cut: false };
     })
     // D169: a tool that throws fails the run. The default would hand the
     // model the error's text, which can name a host. A tool returns an
@@ -115,12 +122,12 @@ export function buildAssistantGraph(parts: AssistantParts) {
     .addEdge(START, 'agent')
     // To `tools` when the model's last message has tool calls, else END;
     // a call for a transfer goes to `propose`, or to `refuse` when it is
-    // not alone (D171). After a refusal the last message is an older
-    // turn's: always END.
+    // not alone (D171). After a refusal or a cut the last message is an
+    // older turn's: always END.
     .addConditionalEdges(
       'agent',
       (state) => {
-        if (state.refused) return END;
+        if (state.refused || state.cut) return END;
         const step = transfer && transferStep(state.messages);
         return step || toolsCondition(state);
       },

@@ -68,6 +68,10 @@ export function replyOf(run: Run): Ending {
   // From this run's result, never getState: a failed run leaves the last
   // run's value there (#283's review).
   if (run.refused) return { kind: 'off_topic', answer: DECLINE, refused: true };
+  if (run.cut) {
+    console.error('Assistant: the reply was cut off');
+    throw withCause(unavailable(), new RefusedReply('cut_off'));
+  }
   const last: BaseMessage | undefined = run.messages.at(-1);
   const meta = last?.response_metadata as { stop_reason?: unknown };
   const ended = meta?.stop_reason === undefined || meta.stop_reason === 'end_turn';
