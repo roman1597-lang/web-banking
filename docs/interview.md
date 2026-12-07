@@ -1669,5 +1669,6 @@ questions an interviewer would ask about it, with the answer.
 - **"Whose data does the run read?"** The login's email, bound into the run's settings. `runInput` also refuses a thread another user ran: the state keeps its `owner`.
 - **"What does the page get?"** A pause becomes `kind: confirm` with our card and our sentence; a message that settled a waiting card adds `transfer`. A reply cut off at `max_tokens`, or not our JSON, is a 503: counted, nothing saved.
 - **"What if the assistant can't start?"** No key, no checkpoints, or a LangChain logging variable set (it would print every prompt): the FAQ bot answers instead (D177).
-- **"How is that tested?"** A scripted model on the real graph, savers and bank: 9 tests; 12 of 13 planted breaks fail one. The 13th removes the retry after a duplicate key, which the race test never reached.
+- **"How is that tested?"** A scripted model on the real graph, savers and bank: 14 tests; 19 of 20 planted breaks fail one. The 20th removes the retry after a duplicate key, which the race test never reached.
+- **"What did review catch?"** A new message settled a paid card, then the model failed: a 503 hid the payment, so our own sentence now answers. Also: a chat ending mid-run lost its thread, and 6 steps could not fit two tool rounds and a card.
 - **"What is not covered?"** Traces and votes for the assistant's answers, the confirm route, the page's card, a cut reply's turn leaving the thread.
