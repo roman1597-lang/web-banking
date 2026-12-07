@@ -3,7 +3,7 @@
 // is lost, and a new message that lands while a yes is paying is told
 // "cancelled" though the money moves (#289's reviews). So a run takes
 // its thread's busy mark first; a second one meanwhile is refused at
-// once, never queued, and the route answers 409.
+// once, never queued; the route will answer 409 (D173).
 
 /** The threads with a run in progress. */
 export interface ThreadLocks {

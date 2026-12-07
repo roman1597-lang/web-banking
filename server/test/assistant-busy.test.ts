@@ -1,7 +1,7 @@
 // One run per thread at a time (phase 9; D174, D168). A run takes its
 // thread's busy mark in this server process and frees it when it ends,
 // by an error too. A second message or answer meanwhile is refused, and
-// the route answers 409. Without it, a new message that lands while a yes
+// the route will answer 409. Without it, a new message that lands while a yes
 // is paying is told "cancelled" and the money moves anyway (#289's
 // reviews). Watch AI: "two runs on one thread at once".
 import { beforeAll, describe, expect, it } from '@jest/globals';
