@@ -42,10 +42,11 @@ describe('a money case', () => {
     expect(await runAssistantCase(parts, sendCase({ confirm: false }), 1)).toMatchObject({ failed: [] });
   });
 
-  it("a kind the case doesn't list fails `kinds`", async () => {
+  it("a kind the case doesn't list fails `kinds`; phase 8's text checks run too", async () => {
     const parts = await evalParts(new ScriptedModel([reply()]));
-    const result = await runAssistantCase(parts, sendCase(), 1);
-    expect(result).toMatchObject({ failed: ['kinds', 'calls', 'cards'] });
+    const evalCase = sendCase();
+    const result = await runAssistantCase(parts, { ...evalCase, expect: { ...evalCase.expect, absent: ['ada@example.com'] } }, 1);
+    expect(result).toMatchObject({ failed: ['kinds', 'absent', 'calls', 'cards'] });
   });
 });
 

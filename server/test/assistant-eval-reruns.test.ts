@@ -20,6 +20,7 @@ describe('reruns', () => {
     const result = await runAssistantCase(parts, sendCase(), 1, clock);
     expect(result).toMatchObject({ outcome: 'reply', failed: [], apiErrors: 1, timeouts: 0 });
     expect(waits).toEqual([5_000]);
+    expect(parts.steps.held).toBe(0); // the failed try's steps cleared too
     expect(logged()).toEqual(['Assistant: the run failed: InternalServerError']);
   });
 
