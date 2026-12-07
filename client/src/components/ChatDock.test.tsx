@@ -12,8 +12,8 @@ import { ChatDock } from './ChatDock';
 
 afterEach(cleanup);
 
-// A spy, so a test can see the notices socket being closed.
-const notices = vi.hoisted(() => ({ online() {}, offline: vi.fn(), onReload: () => () => {} }));
+// Spies, so a test can see the notices socket closed and the pages reloaded.
+const notices = vi.hoisted(() => ({ online() {}, offline: vi.fn(), onReload: () => () => {}, reload: vi.fn() }));
 vi.mock('../auth/Notices', () => ({ useNotices: () => notices, NoticesProvider: () => null }));
 
 const click = async (name: string) =>
@@ -58,6 +58,17 @@ describe('ChatDock', () => {
     finish([200, { id: '9', kind: 'answered', answer: 'It is.' }]);
     expect(await screen.findByText('It is.')).toBeTruthy();
     expect(calls.filter((call) => call.includes('/chat'))).toEqual(['GET /chat', 'POST /chat']);
+  });
+
+  it("the assistant's transfer went through: the pages reload their numbers", async () => {
+    const sent = { id: '9', kind: 'answered', answer: 'It went.', votable: false, transfer: { status: 'sent' } };
+    fakeApi({ 'GET /account': account('a@example.com'), 'GET /chat': chatOf(), 'POST /chat': [200, sent] });
+    renderAt('/dashboard', appRoutes);
+    await click('Chat');
+    await type('Did it go?');
+    await click('Send');
+    expect(await screen.findByText('Transfer sent')).toBeTruthy();
+    expect(notices.reload).toHaveBeenCalledTimes(1);
   });
 
   it('after Log out, a visitor sees a new, closed panel', async () => {

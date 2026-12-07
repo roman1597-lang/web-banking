@@ -1682,3 +1682,14 @@ questions an interviewer would ask about it, with the answer.
 - **"What did review catch?"** Failures after the bank acted: a failed save, or a thread that can't be read, ended in a 500 or 503 and then a 404, so a payment went untold; a refusal after a yes erased the payment from the thread, and Claude could propose it again. Now: the answer goes out unsaved, the bank is asked, and the payment's turn stays.
 - **"How is that tested?"** 14 tests on the real graph, savers and bank, two through the route (a yes with a smuggled amount pays the card's). 15 of 16 planted breaks fail one; the re-review caught my first fix keeping every refused transfer turn, which broke D147; the 16th lets extra body fields in, which nothing reads.
 - **"What is not covered?"** The page's card; traces and votes for these answers; a retry after the thread and the bank's lookup both failed gets a 404.
+
+## `feat/chat-confirm-card`: the chat panel's transfer card (D173, D177, WB-176, 2026-12-07)
+
+- **What:** the buttons under the assistant's transfer question. The card shows the server's amount, receiver and answer-by time; Confirm or Cancel sends `{ confirmationId, confirm }` only (`ConfirmCard.tsx`, `useConfirmCard.ts`).
+- **"Could an edited page send another amount?"** The browser never sends one: the server pays the card it saved (#297's route test smuggles an amount; the card's moves).
+- **"What happens to the card on an error?"** A 404 means it no longer waits, so it goes. Any other error keeps it: the server still waits, and a yes again replays by its key (D64).
+- **"A new message while a card waits?"** The server settles the card first (D177). The page keeps the card until that message's answer arrives, since a failed message left it waiting.
+- **"How do the pages learn that money moved?"** A `sent` outcome calls `Notices.reload`, so `RequireLogin` refetches the account. The bank's socket notice reloads the sender's tabs too (D131): this is the fallback for a socket that is down, and the second fetch is dropped as stale.
+- **"What did review catch?"** A yes that paid but lost its answer, then a second yes, got a 404 with no outcome: a 404 now shows the saved chat. Also: the bank's code shown raw, and keyboard focus dropped to the page after an answer.
+- **"How is that tested?"** 5 panel tests, one dock test, one `Notices` test; 16 of 16 planted breaks fail one. Two passed every test at first: the buttons stayed live while a message was out, and a no's new card was lost.
+- **"What is not covered?"** A reload does not bring a waiting card back (D177: its sentence shows, the next message settles it); a real browser waits for phase 13's E2E.

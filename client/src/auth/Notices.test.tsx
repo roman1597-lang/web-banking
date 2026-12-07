@@ -3,7 +3,7 @@
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useEffect } from 'react';
-import { NoticesProvider, useNotices } from './Notices';
+import { type Notices, NoticesProvider, useNotices } from './Notices';
 
 // The socket logic as spies: each start returns its own `stop`.
 const started = vi.hoisted(() => ({ emails: [] as string[], stops: [] as Array<() => void> }));
@@ -43,6 +43,21 @@ describe('NoticesProvider', () => {
     // and a's was closed before b's opened.
     expect(started.stops[0]).toHaveBeenCalledTimes(1);
     expect(started.stops[1]).not.toHaveBeenCalled();
+  });
+
+  it("reload calls each page's reload, until that page unsubscribes", () => {
+    let notices: Notices | undefined;
+    function Grab() {
+      notices = useNotices();
+      return null;
+    }
+    render(<NoticesProvider><Grab /></NoticesProvider>);
+    const page = vi.fn();
+    const stop = notices?.onReload(page);
+    notices?.reload(); // the assistant moved money (phase 9)
+    stop?.();
+    notices?.reload();
+    expect(page).toHaveBeenCalledTimes(1);
   });
 
   it('unmount closes the socket', () => {

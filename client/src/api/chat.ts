@@ -1,8 +1,22 @@
 // The chat's API types, and the parts of the chat panel that are not React.
+import { bannerText } from './errors';
 import type { components } from './schema';
 
 export type Chat = components['schemas']['Chat'];
 export type ChatAnswer = components['schemas']['ChatAnswer'];
+export type ConfirmationAnswer = components['schemas']['ConfirmationAnswer'];
+/** A transfer card the assistant proposed (D173), as the API shows it. */
+export type ShownCard = components['schemas']['ConfirmCard'];
+type Outcome = components['schemas']['TransferOutcome'];
+
+/** The line under an answer that settled a transfer card (D173). */
+export function transferNote({ status, code }: Outcome): string {
+  if (status === 'sent') return 'Transfer sent';
+  // The bank's code in words, as its banner says it (#298's review).
+  if (status === 'refused') return `Transfer refused by the bank. ${code ? `${bannerText(code)} ` : ''}Nothing was sent.`;
+  if (status === 'expired') return 'Transfer expired: nothing was sent';
+  return 'Transfer cancelled: nothing was sent';
+}
 /** What the panel shows of a turn; `createdAt` is not shown. */
 export type ShownTurn = Omit<components['schemas']['ChatTurn'], 'createdAt'>;
 

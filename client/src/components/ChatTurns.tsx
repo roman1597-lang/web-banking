@@ -2,7 +2,7 @@
 // it, so a model's answer can never become HTML.
 import { Box, IconButton, Typography } from '@mui/material';
 import { useEffect, useRef } from 'react';
-import { KIND_NOTE, type ShownTurn, type VoteValue } from '../api/chat';
+import { KIND_NOTE, type ShownTurn, transferNote, type VoteValue } from '../api/chat';
 
 /** Called with an answer's id and a vote; absent = no thumbs (a visitor). */
 type OnVote = (answerId: string, vote: VoteValue) => void;
@@ -16,7 +16,7 @@ const THUMBS = [
 ] as const;
 
 function Message(props: { turn: ShownTurn; voting?: Voting }) {
-  const { id, role, content, kind, vote, votable } = props.turn;
+  const { id, role, content, kind, vote, votable, transfer } = props.turn;
   const { voting } = props;
   const mine = role === 'user';
   const note = kind && KIND_NOTE[kind];
@@ -39,6 +39,12 @@ function Message(props: { turn: ShownTurn; voting?: Voting }) {
       {note && (
         <Typography variant="caption" component="p">
           {note}
+        </Typography>
+      )}
+      {/* What a transfer card's answer did, from our code (D173). */}
+      {transfer && (
+        <Typography variant="caption" component="p">
+          {transferNote(transfer)}
         </Typography>
       )}
       {/* Answers only (D145). `aria-pressed` says which one is the vote. */}
