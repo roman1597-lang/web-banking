@@ -38,7 +38,7 @@ const BANNER_TEXT: Record<string, string> = {
   INSUFFICIENT_FUNDS: 'The amount is more than your balance.',
   RECEIVER_NOT_FOUND: 'No verified account has that email.',
   SELF_TRANSFER: 'You cannot send money to yourself.',
-  DEMO_RECEIVER_ONLY: `A demo account can send only to ${DEMO_RECEIVER}.`,
+  DEMO_RECEIVER_ONLY: `A demo account can send only to a demo account, such as ${DEMO_RECEIVER}.`,
   TOO_MANY_MESSAGES: 'Too many messages were sent. Try again later.',
   TOO_MANY_VOTES: 'Too many votes. Try again later.',
   ANSWER_NOT_FOUND: 'This answer takes no vote.',
@@ -47,6 +47,11 @@ const BANNER_TEXT: Record<string, string> = {
   CONFIRMATION_NOT_FOUND: 'This transfer is no longer waiting for an answer.',
   INTERNAL_ERROR: OOPS,
 };
+
+/** The text for a code this page knows, else undefined. */
+export function knownText(code: string): string | undefined {
+  return Object.hasOwn(BANNER_TEXT, code) ? BANNER_TEXT[code] : undefined;
+}
 
 /** The text for an error code; an unknown code gets the 500 text. */
 export function bannerText(code: string): string {

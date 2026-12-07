@@ -27,6 +27,7 @@ describe('after the card settled', () => {
     const email = `${name}@example.com`;
     const { answer, assistant } = await carded(email, after);
     expect(await answer(confirm)).toEqual(reply(words, status));
+    expect(logged()).toEqual(name === 'fails' ? ['Assistant: the run failed: Error'] : []);
     // A refusal drops its turn (D147), but never a payment's.
     const thread = { configurable: { thread_id: (await chatOf(email))?.threadId } };
     const { messages } = (await assistant.graphs.account.getState(thread)).values;
@@ -42,8 +43,10 @@ describe('after the card settled', () => {
       throw new Error('died after the commit');
     });
     await expect(answer(true)).rejects.toMatchObject({ status: 503 });
+    expect(logged()).toEqual(['Assistant: the run failed: Error']); // never 'died after the commit'
     const why = 'Your earlier yes had already sent ₪10.50 to dov@example.com, so it could not be cancelled.';
     expect(await answer(false)).toEqual(reply(why, 'sent'));
+    expect(logged()).toEqual(['Assistant: the run failed: Error']); // Claude had no reply left
   });
 
   it('a refused transfer is no payment: a refusal after it drops the turn (D147)', async () => {

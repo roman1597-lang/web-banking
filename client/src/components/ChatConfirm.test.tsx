@@ -112,6 +112,17 @@ describe('the transfer card', () => {
     expect(await screen.findByText('Hi.')).toBeTruthy();
   });
 
+  it("a reload: a no's answer that reads sent still says why; an unknown code is left out", async () => {
+    const odd = { status: 'refused', code: 'SOMETHING_NEW' };
+    const turns = [turn('1', 'user', 'No, cancel it.'), turn('2', 'assistant', 'Done.', { kind: 'answered', transfer: { status: 'sent' } }),
+      turn('3', 'user', 'Yes, send it.'), turn('4', 'assistant', 'No.', { kind: 'answered', transfer: odd })];
+    fakeFetch([{ status: 200, body: { turns } }]);
+    render(<ChatPanel asker="account" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Chat' }));
+    expect(await screen.findByText('Transfer sent: your earlier yes had already paid, so it could not be cancelled')).toBeTruthy();
+    expect(screen.getByText('Transfer refused by the bank. Nothing was sent.')).toBeTruthy();
+  });
+
   it('a reload shows the outcome under its answer, and no card', async () => {
     const refused = { status: 'refused', code: 'INSUFFICIENT_FUNDS' };
     fakeFetch([{ status: 200, body: { turns: [turn('1', 'user', 'Yes, send it.'), turn('2', 'assistant', 'No.', { kind: 'answered', transfer: refused })] } }]);

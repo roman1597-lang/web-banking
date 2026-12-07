@@ -15,7 +15,7 @@ import { type Assistant, endingOf, failed, onThread, runGraph, shownCard } from 
 import { saveTurn } from './save';
 import { userConfig } from './tools';
 import { cardPaid, type ConfirmCard } from './transfer';
-import { outcomeSentence } from './words';
+import { CARD_QUESTIONS, outcomeSentence } from './words';
 
 /** The confirm step's saved result (graph.ts). */
 type Settled = { id: string; outcome: Outcome };
@@ -85,7 +85,7 @@ export async function answerCard(
     };
     const ending = await endingOf(ran, outcomeSentence(card, transfer, confirm));
     const { kind, answer, card: another, refused } = ending;
-    const question = confirm ? 'Yes, send it.' : 'No, cancel it.';
+    const question = confirm ? CARD_QUESTIONS.yes : CARD_QUESTIONS.no;
     const exchange = { question, answer, kind, refused, transfer, threadId };
     const turn = await saveTurn(deps, owner, exchange, now, expiresAt);
     const shown = another ? { confirmation: shownCard(another) } : {};

@@ -24,6 +24,10 @@ export const SETTLED_WORDS = {
   cancelled: 'Your earlier transfer was cancelled. Nothing was sent.',
 };
 
+/** The questions a card's answer saves (D177). The page reads the no to
+ * say why it reads sent (client/src/api/chat.ts, `CARD_ANSWERS`). */
+export const CARD_QUESTIONS = { yes: 'Yes, send it.', no: 'No, cancel it.' } as const;
+
 /** The bank's refusals in words, as `sendMoney` says them
  * (services/transfer.ts), never the raw code (#298's review). A Map, so
  * no code can reach an object's built-in names. */
@@ -32,7 +36,7 @@ const REFUSED = new Map([
   ['RECEIVER_NOT_FOUND', 'No verified account has that email.'],
   ['SELF_TRANSFER', 'You cannot send money to yourself.'],
   ['DEMO_RECEIVER_ONLY', `A demo account can send only to a demo account, such as ${DEMO_RECEIVER}.`],
-  ['IDEMPOTENCY_KEY_REUSED', 'Its key was already used for another transfer.'],
+  ['IDEMPOTENCY_KEY_REUSED', 'This transfer was already sent with other details.'],
 ]);
 
 /** What the user's answer (`confirm`: yes or no) did to `card`. A no

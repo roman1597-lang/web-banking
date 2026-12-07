@@ -76,20 +76,30 @@ export async function carded(email: string, after: AIMessage[] = [ANSWER], model
 
 /** An expected log line: "Assistant: <what happened>", then at most the
  * error's name, never its message, which can hold what was sent. */
-export const NAME_ONLY = /^Assistant: [a-z ]+(: [A-Za-z]+)?$/;
+export const NAME_ONLY = /^Assistant: [a-z ]+(: (Error|TypeError|ApiError|MongoServerError|MongoNetworkError))?$/;
 
-/** Silences console.error in each test of the file and checks every line
- * it got against NAME_ONLY (his pick, WB-193). `logged()` = this test's
- * lines. */
+/** Silences console.error in each test of the file (his pick, WB-193).
+ * A test reads its lines with `logged()`, which checks each against
+ * NAME_ONLY and clears them; a line no test read fails that test. Every
+ * argument is kept, so a message passed second is seen too (#301's
+ * review). */
 export function quietErrors() {
   let lines: string[] = [];
   beforeEach(() => {
     lines = [];
-    jest.spyOn(console, 'error').mockImplementation((line) => void lines.push(String(line)));
+    jest.spyOn(console, 'error').mockImplementation((...args) => void lines.push(args.map(String).join(' ')));
   });
   afterEach(() => {
-    for (const line of lines) expect(line).toMatch(NAME_ONLY);
-    jest.restoreAllMocks();
+    try {
+      expect(lines).toEqual([]); // every line was read and checked
+    } finally {
+      jest.restoreAllMocks();
+    }
   });
-  return () => lines;
+  return () => {
+    const read = lines;
+    lines = [];
+    for (const line of read) expect(line).toMatch(NAME_ONLY);
+    return read;
+  };
 }
