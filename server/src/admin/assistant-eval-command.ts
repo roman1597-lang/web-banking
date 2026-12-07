@@ -13,17 +13,9 @@ import { openRun } from './eval-results';
 import { markOf, score } from './eval-score';
 
 /** A run as scored: a reply brings the tokens its run spent. */
-export type ScoredResult =
-  | Exclude<AssistantResult, { outcome: 'reply' }>
-  | (Extract<AssistantResult, { outcome: 'reply' }> & {
-      reply: { usage: Tokens };
-    });
-
-export type RunAll = (
-  plan: Plan,
-  cases: AssistantCase[],
-  spend: Spend,
-) => Promise<{ results: ScoredResult[]; stopped: boolean }>;
+type Reply = Extract<AssistantResult, { outcome: 'reply' }>;
+export type ScoredResult = Exclude<AssistantResult, Reply> | (Reply & { reply: { usage: Tokens } });
+export type RunAll = (plan: Plan, cases: AssistantCase[], spend: Spend) => ReturnType<typeof runEvery>;
 
 /** Runs each case's runs one at a time, each with what it spent, a
  * failed try's tokens too. It stops before a run that may not fit. */

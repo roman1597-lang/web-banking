@@ -58,10 +58,8 @@ describe('the spend, at most $5 in all (D181)', () => {
   });
   it('kept in the folder, so every run, a dropped one too, counts', () => {
     const dir = folder();
-    const spend = openSpend(dir);
-    expect(spend.dollars).toBe(0);
-    spend.add(1.25);
-    spend.add(0.5);
+    openSpend(dir).add(1.25);
+    openSpend(dir).add(0.5);
     expect(openSpend(dir).dollars).toBeCloseTo(1.75);
   });
   it('a run fits only if one like the costliest so far stays under the cap', () => {

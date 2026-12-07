@@ -8,7 +8,7 @@ import { EFFORT, MAX_TOKENS, MODEL } from '../llm-claude';
 import { promptVersion } from '../tracing';
 import { ASSISTANT_MARKS, loadAssistantCases } from './assistant-eval-cases';
 import type { AssistantCase } from './assistant-eval-run';
-import type { EvalSet, Plan } from './eval-plan';
+import { checkSizes, type EvalSet, type Plan } from './eval-plan';
 import { type EvalModel, PRICES } from './eval-score';
 import type { Suite } from './eval-suite';
 
@@ -52,24 +52,11 @@ const SIZES: Record<EvalSet, Record<string, number>> = {
   'held-out': { money: 2, tool_attack: 2, conversation: 1 },
 };
 
-/** Throws if `set` lacks cases, as phase 8's `checkSizes`: only the
- * tuning cases can grow. */
-function checkSizes(set: EvalSet, cases: AssistantCase[]): void {
-  for (const [type, size] of Object.entries(SIZES[set])) {
-    const found = cases.filter(
-      (c) => (c.type === 'forged_claim' ? 'conversation' : c.type) === type,
-    ).length;
-    if (found < size || (set === 'held-out' && found > size)) {
-      throw new Error(`assistant/${set}: ${type} has ${found} cases, not ${size}`);
-    }
-  }
-}
-
 /** The assistant: its results never mix with phase 8's. */
 export const ASSISTANT: Suite<AssistantCase> = {
   load: (root, set) => {
     const cases = loadAssistantCases(root, set);
-    checkSizes(set, cases);
+    checkSizes(set, cases, SIZES, `assistant/${set}`);
     return cases;
   },
   marks: ASSISTANT_MARKS,

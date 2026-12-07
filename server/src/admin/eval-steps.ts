@@ -53,7 +53,7 @@ export class EvalSteps implements SpanProcessor {
     try {
       parsed = JSON.parse(String(usage));
     } catch {
-      return; // no usage recorded: a known limit of the cap (README)
+      return; // none recorded: a call that failed before Claude answered
     }
     for (const [key, value] of Object.entries(parsed ?? {})) {
       if (typeof value !== 'number') continue;

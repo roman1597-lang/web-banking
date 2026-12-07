@@ -40,16 +40,12 @@ export function openSpend(dir: string, cap = CAP_DOLLARS): Spend {
   const file = join(dir, 'spent.json');
   let saved = { dollars: 0, costliest: 0 };
   if (fs.existsSync(file)) {
-    let read: unknown;
     try {
-      read = JSON.parse(fs.readFileSync(file, 'utf8'));
+      saved = { costliest: 0, ...Saved.parse(JSON.parse(fs.readFileSync(file, 'utf8'))) };
     } catch {
-      read = undefined;
+      // Never guess a spend: a person checks the file first.
+      throw new Error(`${file} is not a spend: no run starts`);
     }
-    const parsed = Saved.safeParse(read);
-    // Never guess a spend: a person checks the file first.
-    if (!parsed.success) throw new Error(`${file} is not a spend: no run starts`);
-    saved = { costliest: 0, ...parsed.data };
   }
   return {
     get dollars() {
