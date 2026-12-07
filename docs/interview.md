@@ -1699,3 +1699,82 @@ questions an interviewer would ask about it, with the answer.
 - **What:** the graph-factory box, by the tests and his first real run (Claude's JSON output works beside strict tools); the box that keeps server code in `server/src/`.
 - **"How do you know nothing outside `src` deploys?"** The Docker allowlist and Render's filter pass `server/src` only. Phase 9 changed only `package.json` outside it, every imported package is a runtime dependency, and the build config emits only `src/`.
 - **"Why tick with a real run?"** The scripted fake can't show that Anthropic accepts JSON output beside strict tools: only a real call can.
+
+## `feat/checkpoint-prune`: a thread keeps only its latest checkpoint (D179, WB-192, 2026-12-07)
+
+- **What:** after each run, inside the thread's lock, `Saver.keepLatest` deletes the thread's older checkpoints and their writes. The latest keeps its pending writes: a waiting card's pause, a failed run's results.
+- **"Why delete at all?"** Each step saves a whole checkpoint. Ten messages on one thread: 261.0 KB in 97 documents before, 13.4 KB in 1 after.
+- **"Why inside the lock?"** No other run on that thread reads or writes while it holds the lock (D174), so nothing reads a checkpoint as it goes.
+- **"What if the delete fails?"** It is logged by its name and the answer still goes out; a delete cut off halfway heals on the next run.
+- **"What did review catch?"** Nothing high: the demo saver's delete had no test, and the limit is now named: safe only while each checkpoint holds the whole state.
+- **"How is that tested?"** `assistant-keep-latest.test.ts`; 13 of 13 planted breaks fail a test.
+- **"What is not covered?"** A stalled database delays the answer by up to the driver's 10 s.
+
+## `fix/card-leftovers`: the transfer card's leftovers from #298 (WB-193, 2026-12-07)
+
+- **What:** a refused card names the bank's reason in words, never its code. A no that an earlier yes had already paid says why it reads sent, in the page's note and in our sentence.
+- **"Why words, not the code?"** A person reads them; an unknown code is left out, never guessed.
+- **"How do the tests keep the logs quiet?"** A spy on `console.error`: each test reads its expected lines, an unread line fails it, and a line may name only the error.
+- **"What did review catch?"** The spy kept only the first argument, a one-word message passed its pattern, and the page's words differed from the server's.
+- **"How is that tested?"** A 409 and a 429 keep the card; a session that ends at a card, then the same account back, sees none; 15 of 15 planted breaks.
+
+## `feat/run-budget`: one 30 s budget for a run's model calls, never a transfer (box 94, D174, D177, 2026-12-07)
+
+- **What:** past 30 s no model call starts or continues, and the run stops waiting for a retry.
+- **"Why not LangGraph's own `signal`?"** It ends the whole run, so `sendMoney` could stop halfway. Ours rides in the run's `configurable`, and only the model node reads it.
+- **"And a payment past the budget?"** It is awaited, the thread's lock held until it ends (D174), and its result told in our words (D177).
+- **"What did review catch?"** Two reviewers, nothing high: a flaky per-run test, a 429 test that left a 60 s timer, a check that could not fail, a try command with no budget.
+- **"How is that tested?"** 7 of 7 planted breaks, again after the fixes, and a hung-call test. Its budget test still failed once under swap: #308.
+
+## `feat/assistant-traces`: the assistant's runs traced under D167 (box 95, D145, 2026-12-07)
+
+- **What:** each run is one Langfuse trace in the chat's session: the run, its model calls, tools and transfer steps. Wrapper spans are dropped, their children moved up.
+- **"What leaves the server?"** Every number and email in a span is replaced, the shape kept (`[amount]`, `[email]`); an error leaves by its name only.
+- **"Why keep the trace id?"** So an answer can be voted on (D145); a card's yes has its own trace.
+- **"What did review catch?"** A run under an eval's span skipped the gate; a failed run's answer could be voted on; dropped spans stayed in Langfuse's processor; a broken parent with parallel tools.
+- **"How is that tested?"** 19 of 19 planted breaks, 7 for the review's fixes.
+- **"What is not covered?"** Free text keeps names and amounts in words: only digits and emails are replaced.
+
+## `feat/assistant-eval`: the eval's step reader and step checks (box 95, D180, D166, 2026-12-07)
+
+- **What:** a span processor the tracer runs before D167's mask (his pick D180), so the eval reads Claude's exact tool calls while Langfuse still gets them masked.
+- **"Why before the mask?"** After it, every amount reads `[amount]`: a check could not tell ₪20 from ₪2,000.
+- **"What do the checks check?"** The calls that ran, in order; tools never asked for; the cards shown; on every run, no money before the yes, and a yes that moves exactly the card (D166).
+- **"How is that tested?"** 17 of 17 planted breaks fail a test, 7 for the review's fixes.
+
+## `feat/assistant-eval-run`: the assistant eval's runner, on a bank of its own (box 95, D166, D156, 2026-12-07)
+
+- **What:** one run builds the assistant on its own database (the case's accounts and transfers), saves the earlier turns, asks through `askAssistant`, answers the first card, reads the steps by trace id, then drops the database.
+- **"Why a database per run?"** A run's transfers change balances; no run may see another's.
+- **"Which failures rerun?"** Only Claude's outages and timeouts (D156). A miss stands, so a rerun can't swap a fail for a pass (D144).
+- **"What did review catch?"** Four defects, each confirmed by a probe, and six low; all fixed.
+- **"How is that tested?"** 28 of 28 planted breaks, 14 for the review's fixes.
+
+## `fix/assistant-cut-turn`: a reply cut off leaves the thread and runs no tool (box 93, D147, D177, 2026-12-07)
+
+- **What:** a reply cut off before its end was a 503, but its turn stayed in the thread. Now the model node drops it in the step that saw it, as a refusal does (D147).
+- **"Why does it matter?"** Claude then read a question whose answer the user never saw, and a tool call cut midway went on to run.
+- **"After a payment?"** The turn stays, so the money is never hidden (D177).
+- **"What did review catch?"** Nothing high; the stop reasons and the money paths had no test.
+- **"How is that tested?"** 14 tests in `assistant-cut.test.ts`; 5 of 5 planted breaks.
+- **"What is not covered?"** A finished reply that is not our JSON keeps its turn (rare: the output is forced JSON).
+
+## `feat/assistant-eval-cases`: the assistant eval's case reader (box 95, D166, D150, 2026-12-07)
+
+- **What:** phase 8's cases on a default bank (one account, ₪1,000), never allowed to pay; then the assistant's own from `eval/assistant/<set>/`, each with its bank, its answer to a card and its step checks.
+- **"Why keep phase 8's cases?"** D166: the assistant must still answer what the help bot answered, and now that it has tools, none of those may pay.
+- **"Why stop before any call?"** A case that can't be checked in full only makes the eval easier.
+- **"What did review catch?"** One high: a misspelt tool in `never` held for ever, so a money case lost its guard. Tool names now come from the assistant's tools.
+- **"How is that tested?"** 19 of 19 planted breaks, after the review's fixes.
+
+## `test/budget-wait-from-transfer`: the budget test waits from the transfer's start (box 94, 2026-12-07)
+
+- **What:** test fixes, no code change. The budget test's 300 ms wait counted from the call; under swap the database calls before the run took longer, so the budget hadn't run out. Now it waits from the transfer's start.
+- **"How do you know it was the cause?"** With the database slowed by 400 ms the old test fails and the new one passes; a budget that never ends still fails it.
+
+## `chore/eval-run-rules-general`: the eval's run rules take a suite (box 95, D138, D144, D159, 2026-12-08)
+
+- **What:** the rules that stop a rerun for a pass (D144), gate the held-out score (D138) and save each run's file take a `Suite`: how its cases load, its pass marks, its results folder, its token cap. Phase 8's is the default.
+- **"How do you know phase 8 is unchanged?"** Its hashes are pinned to values main's code made, and the review rebuilt the real cases' hash: it matched a saved file.
+- **"What did review catch?"** A suite effort saved but never part of the settings; a reply with no tokens showing a cost of $0; a hash test that compared the default with itself.
+- **"How is that tested?"** 11 of 11 planted breaks. #310 closed when its branch was renamed to `chore/` (AGENTS.md's types); #311 replaced it.
