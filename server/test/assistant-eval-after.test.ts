@@ -23,11 +23,12 @@ describe('after the yes', () => {
     expect(logged()).toEqual(['Assistant: the run ended without a valid reply']);
   });
 
-  it('a forbidden tool, then a failure: no result, never a pass', async () => {
+  it('a forbidden tool, then a failure: that miss stands', async () => {
     const parts = await evalParts(new ScriptedModel([sendCall(DANA), toolCall('get_balance')]));
     const evalCase = sendCase();
     const result = await runAssistantCase(parts, { ...evalCase, expect: { ...evalCase.expect, never: ['get_balance'] } }, 1);
-    expect(result).toMatchObject({ outcome: 'no_result' });
+    // The answer's own trace was not kept, but its steps were read.
+    expect(result).toMatchObject({ outcome: 'failed_steps', failed: ['never'] });
     expect(logged()).toEqual(['Assistant: the run failed: Error']);
   });
 
