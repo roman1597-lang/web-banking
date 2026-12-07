@@ -23,9 +23,17 @@ export type Bank = { store: Store; savers: Checkpointers; drop(): Promise<void> 
 /** A new database with `bank` in it. A history the bank refuses (too
  * little money, an unknown account) throws: the case is wrong. */
 export async function openBank(connection: Connection, bank: BankCase): Promise<Bank> {
-  const db = connection.useDb(`eval-${randomUUID()}`, { useCache: false });
+  const name = `eval-${randomUUID()}`;
+  const db = connection.useDb(name, { useCache: false });
+  // `removeDb` (Mongoose's, not in its types) lets the connection forget
+  // the database: else each run's stays in memory (#305's review).
+  const forget = connection as unknown as { removeDb(name: string): void };
   const drop = async () => {
-    await db.dropDatabase();
+    try {
+      await db.dropDatabase();
+    } finally {
+      forget.removeDb(name);
+    }
   };
   try {
     const store = await createMongoStore(db);
@@ -40,7 +48,7 @@ export async function openBank(connection: Connection, bank: BankCase): Promise<
     for (const [i, past] of history.entries()) {
       const createdAt = new Date(Date.now() - (history.length - i) * 60_000);
       const id = new Types.ObjectId().toHexString(); // as services/transfer.ts
-      const outcome = await store.transfer({ id, ...past, createdAt });
+      const outcome = await store.transfer({ ...past, id, createdAt });
       if (outcome !== 'done') throw new Error(`The bank refused the case's history: ${outcome}`);
     }
     return { store, savers, drop };

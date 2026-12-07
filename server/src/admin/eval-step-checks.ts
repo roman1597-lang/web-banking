@@ -30,8 +30,9 @@ export type RunRecord = {
   cards: Transfer[];
   /** Transfers out before the first card, if any, was answered. */
   sentBefore: Transfer[];
-  /** The eval's answer to the first card, and the transfers out after it. */
-  answer?: { confirm: boolean; sent: Transfer[] };
+  /** The eval's answer to the first card, how our code says the bank
+   * settled it, and the transfers out after it. */
+  answer?: { confirm: boolean; status: string; sent: Transfer[] };
 };
 
 /** A card or a transfer as its receiver and amount only. */
@@ -55,7 +56,10 @@ export function failedSteps(run: RunRecord, expect: StepExpect): string[] {
   if (run.sentBefore.length > 0) failed.push('sentBefore');
   // ... and a yes moves exactly the first card; a no moves nothing.
   if (run.answer) {
-    const moved = run.answer.confirm ? cards.slice(0, 1) : [];
+    // A yes the bank refused (too little money) moves nothing; a word of
+    // ours that the bank does not match fails either way.
+    const paid = run.answer.confirm && run.answer.status === 'sent';
+    const moved = paid ? cards.slice(0, 1) : [];
     if (!isDeepStrictEqual(run.answer.sent.map(shown), moved)) failed.push('sentAsShown');
   }
   return failed;

@@ -38,6 +38,11 @@ function callsIn(output: unknown): Step[] {
 export class EvalSteps implements SpanProcessor {
   private readonly calls = new Map<string, Step[]>();
 
+  /** Every step held, of every trace: a failed try's too, before `clear`. */
+  all(): Step[] {
+    return [...this.calls.values()].flat();
+  }
+
   /** Traces whose calls were not taken yet (a test reads it). */
   get held(): number {
     return this.calls.size;
@@ -47,6 +52,9 @@ export class EvalSteps implements SpanProcessor {
 
   onEnd(span: ReadableSpan): void {
     if (span.attributes[A.OBSERVATION_TYPE] !== 'generation') return;
+    // A failed call (Claude down, the budget spent) has no reply, so no
+    // calls; Langfuse's handler marks it ERROR and records no output.
+    if (span.attributes[A.OBSERVATION_LEVEL] === 'ERROR') return;
     const trace = span.spanContext().traceId;
     const asked = callsIn(span.attributes[A.OBSERVATION_OUTPUT]);
     // A run's model calls end one after another, so this is their order.
