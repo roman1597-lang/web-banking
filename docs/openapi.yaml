@@ -539,7 +539,7 @@ paths:
         server finds the viewer's chat by the login, never by an id from
         the browser, and the assistant goes on with its thread (D165). It
         reads the viewer's own balance and recent transactions through
-        tools, other people's emails masked (D164); no other account's
+        tools (D164), other people's emails masked; no other account's
         data reaches the model. When the assistant is off (its checkpoints
         could not be set up, or LangChain's own logging or tracing is
         switched on), the FAQ bot answers instead, as for visitors: no
@@ -556,8 +556,9 @@ paths:
         A transfer is only proposed here (D173): `kind` is `confirm`,
         `confirmation` is the card our code built from the model's
         request, and `answer` is our own sentence about it. No money moves
-        until `POST /chat/confirmations` answers yes. A new message
-        settles a card still waiting before the assistant reads it: the
+        until `POST /chat/confirmations` answers yes. While the assistant
+        is on, a new message settles a card still waiting before it reads
+        the message: the
         answer's `transfer` says `cancelled`, or `sent` when an earlier
         try of its yes had paid (D64), and the card's yes then gets a 404.
         One message or answer runs on a chat at a time (D174): another
@@ -648,7 +649,8 @@ paths:
         `No, cancel it.`, and the answer keeps `transfer` (`GET /chat`).
 
         Checked in this order, each step only after the one before:
-        login (401), body (400), chat off (503), another run on the chat
+        origin (403), login (401), body (400), chat or the assistant off
+        (503; no FAQ bot here), another run on the chat
         (409), the card (404), the caps (429), then the run. It counts as
         one message in the same caps as `POST /chat` (D10), since it calls
         the model, a no too: past a cap even a no gets a 429, and the card
@@ -1246,7 +1248,7 @@ components:
     ConfirmationNotFound:
       description: |
         No card with this id waits in the viewer's chat (D173): it was
-        already answered, a newer message cancelled it, or it is not this
+        already answered, a newer message settled it, or it is not this
         chat's. Nothing is counted or changed.
       content:
         application/json:
