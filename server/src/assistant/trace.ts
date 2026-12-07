@@ -1,10 +1,12 @@
 // The assistant's traces in Langfuse (phase 9, box 95; D167, exports/249
 // card 12). Langfuse's LangChain handler makes a span for every step of a
 // run, and a node's span holds the whole state, so one balance would
-// leave in each. Every span passes `AssistantSpans` on its way out: it
-// keeps the run, its model calls, its tools and the transfer steps,
-// replaces every number and email in them, sends an error by its name,
-// and gives the run the chat's thread as its session.
+// leave in each. Every span passes `AssistantSpans` first. In a run (a
+// span named `assistant-turn`, at the top or under an eval's span) it
+// marks the wrappers so they are never sent, moves their children up,
+// replaces every number and email in each input and output, keeps an
+// error's name only, and gives the run the chat's thread as its session.
+// Metadata values are hidden after it, by phase 8's mask (tracing.ts).
 
 import { LangfuseOtelSpanAttributes as A } from '@langfuse/core';
 import { CallbackHandler } from '@langfuse/langchain';
@@ -51,13 +53,22 @@ function threadOf(metadata: unknown): string | undefined {
   }
 }
 
-/** Sits before Langfuse's processor. Only the assistant's traces change;
- * phase 8's pass as they are. */
+/** The attribute that keeps a wrapper out of the export (tracing.ts).
+ * The span still reaches Langfuse's processor, which holds each span it
+ * saw start until it ends (#303's review). */
+export const DROPPED = 'web_banking.dropped';
+
+/** A span inside a run: the next span kept above it, worked out when it
+ * starts, while all above it are open; and whether it is a wrapper. */
+type Step = { kept: string; wrapper: boolean };
+
+/** Sits before Langfuse's processor and hands it every span. Only the
+ * assistant's runs change; phase 8's spans, and an eval's own, pass as
+ * they are. */
 export class AssistantSpans implements SpanProcessor {
-  /** The trace ids of the assistant's runs under way. */
+  /** The runs' own spans under way. */
   private readonly runs = new Set<string>();
-  /** Each span of such a run: its parent's id, and whether it is sent. */
-  private readonly steps = new Map<string, { parent: string; wrapper: boolean }>();
+  private readonly steps = new Map<string, Step>();
 
   constructor(private readonly next: SpanProcessor) {}
 
@@ -67,37 +78,45 @@ export class AssistantSpans implements SpanProcessor {
   }
 
   onStart(span: Span, context: Context): void {
-    const parent = span.parentSpanContext?.spanId;
-    const traceId = span.spanContext().traceId;
-    if (!parent && span.name === RUN_NAME) this.runs.add(traceId);
-    if (parent && this.runs.has(traceId)) {
-      this.steps.set(span.spanContext().spanId, { parent, wrapper: WRAPPERS.has(span.name) });
+    const id = span.spanContext().spanId;
+    const parent = span.parentSpanContext?.spanId ?? '';
+    const above = this.steps.get(parent);
+    if (above || this.runs.has(parent)) {
+      const kept = above?.wrapper ? above.kept : parent;
+      this.steps.set(id, { kept, wrapper: WRAPPERS.has(span.name) });
+    } else if (span.name === RUN_NAME) {
+      this.runs.add(id);
     }
     this.next.onStart(span, context);
   }
 
   onEnd(span: ReadableSpan): void {
-    const traceId = span.spanContext().traceId;
-    if (!this.runs.has(traceId)) return this.next.onEnd(span);
-    const step = this.steps.get(span.spanContext().spanId);
-    this.steps.delete(span.spanContext().spanId); // its children ended first
-    if (step?.wrapper) return;
-    // Changed in place, as Langfuse's own mask does after this.
+    const id = span.spanContext().spanId;
+    const step = this.steps.get(id);
+    const run = this.runs.delete(id);
+    this.steps.delete(id);
+    if (step || run) this.clean(span, step);
+    this.next.onEnd(span);
+  }
+
+  /** Changes `span` in place, as Langfuse's own mask does after this. */
+  private clean(span: ReadableSpan, step: Step | undefined): void {
     const attributes = span.attributes as Record<string, unknown>;
+    if (step?.wrapper) {
+      attributes[DROPPED] = true;
+      return;
+    }
     if (step) {
-      let { parent } = step;
-      while (this.steps.get(parent)?.wrapper) parent = this.steps.get(parent)?.parent ?? parent;
-      const moved = { ...span.parentSpanContext, spanId: parent } as SpanContext;
+      // The exporter reads only the parent's id.
+      const moved = { ...span.parentSpanContext, spanId: step.kept } as SpanContext;
       Object.assign(span, { parentSpanContext: moved });
     } else {
       const thread = threadOf(attributes[THREAD]);
       if (thread) attributes[A.TRACE_SESSION_ID] = thread;
-      this.runs.delete(traceId);
     }
     for (const key of MASKED) if (key in attributes) attributes[key] = maskShape(attributes[key]);
     const status = A.OBSERVATION_STATUS_MESSAGE;
     if (status in attributes) attributes[status] = nameOnly(attributes[status]);
-    this.next.onEnd(span);
   }
 
   forceFlush(): Promise<void> {

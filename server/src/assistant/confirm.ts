@@ -87,12 +87,12 @@ export async function answerCard(
       return run;
     };
     const ending = await endingOf(ran, outcomeSentence(card, transfer, confirm));
-    const { kind, answer, card: another, refused } = ending;
+    const { kind, answer, card: another, refused, fallback } = ending;
     const question = confirm ? CARD_QUESTIONS.yes : CARD_QUESTIONS.no;
-    const traceId = trace.id();
+    const traceId = fallback ? undefined : trace.id();
     const exchange = { question, answer, kind, refused, transfer, threadId, traceId };
     const turn = await saveTurn(deps, owner, exchange, now, expiresAt);
     const shown = another ? { confirmation: shownCard(another) } : {};
-    return { id: turn.id, kind, answer, votable: Boolean(traceId), transfer, ...shown };
+    return { id: turn.id, kind, answer, votable: Boolean(traceId) && !turn.unsaved, transfer, ...shown };
   }, tidy);
 }

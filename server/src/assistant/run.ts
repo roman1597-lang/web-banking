@@ -29,7 +29,8 @@ import { cardSentence, SETTLED_WORDS } from './words';
 export type AssistantGraph = ReturnType<typeof buildAssistantGraph>;
 export type Run = Awaited<ReturnType<AssistantGraph['invoke']>>;
 /** How a run ended, as our answer. */
-type Ending = { kind: SavedKind; answer: string; card?: ConfirmCard; refused?: true };
+/** `fallback`: our words after a failed run, which no trace shows. */
+type Ending = { kind: SavedKind; answer: string; card?: ConfirmCard; refused?: true; fallback?: true };
 
 /** What the routes need: a graph per saver, the locks, the bank's
  * answer to "did this card's payment go through?" (D64), and the delete
@@ -109,7 +110,7 @@ export async function endingOf(
     return ending.refused ? declined : ending;
   } catch (error) {
     if (!(await stands())) throw error;
-    return ours;
+    return { ...ours, fallback: true };
   }
 }
 
@@ -169,17 +170,18 @@ export async function askAssistant(
       transfer?.status === 'sent' ||
       graph.getState(config).then(({ values }) => values.confirming === null, () => false);
     const words = transfer && SETTLED_WORDS[transfer.status];
-    const { kind, answer, card, refused } = await endingOf(run, words, stands);
+    const { kind, answer, card, refused, fallback } = await endingOf(run, words, stands);
     // The thread id goes with the turn: had the chat ended during the
     // run, a new one would get another id, away from this checkpoint.
-    const traceId = trace.id(); // the answer's link to its trace (D145)
+    // The answer's link to its trace (D145), unless a failed run left our words.
+    const traceId = fallback ? undefined : trace.id();
     const exchange = { question: message, answer, kind, refused, transfer, threadId, traceId };
     const turn = await saveTurn(deps, owner, exchange, now, expiresAt);
     return {
       id: turn.id,
       kind,
       answer,
-      votable: Boolean(traceId),
+      votable: Boolean(traceId) && !turn.unsaved,
       ...(card ? { confirmation: shownCard(card) } : {}),
       ...(transfer ? { transfer } : {}),
     };
