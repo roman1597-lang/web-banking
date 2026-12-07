@@ -69,6 +69,7 @@ export interface AssistantParts {
 
 const TRANSFERS_OFF: TransferParts = {
   pay: () => Promise.reject(new Error('assistant: transfers are off')),
+  paid: async () => false,
   now: () => new Date(0),
 };
 

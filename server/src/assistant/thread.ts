@@ -1,21 +1,26 @@
 // What a run of the assistant starts from (phase 9; D142, D165). The
 // graph's memory is its checkpointer, found by `thread_id`. A chat that
 // began in phase 8 has saved turns and no checkpoint yet, so its first
-// run brings those turns in; every later run adds only the new question.
+// run brings those turns in; every later run adds only the new question,
+// after a result for each tool call the last run left without one.
 
 import { AIMessage, HumanMessage } from '@langchain/core/messages';
 import { CHAT_TURNS_SENT } from '../limits';
 import type { ChatTurn } from '../store/store';
 import type { buildAssistantGraph } from './graph';
+import type { Paid } from './bank';
+import { answerLeft } from './transfer';
 
 /** The input of one run on `threadId`: the question, after the chat's
  * saved turns when the thread has no checkpoint. `turns` = the chat's
- * saved turns, oldest first; they are read only for a new thread. */
+ * saved turns, oldest first; they are read only for a new thread.
+ * `paid` tells whether a waiting card's payment went through. */
 export async function runInput(
   graph: ReturnType<typeof buildAssistantGraph>,
   threadId: string,
   turns: ChatTurn[],
   question: string,
+  paid: Paid,
 ) {
   const { values } = await graph.getState({
     configurable: { thread_id: threadId },
@@ -33,5 +38,11 @@ export async function runInput(
         .map(({ role, content }) =>
           role === 'user' ? new HumanMessage(content) : new AIMessage(content),
         );
-  return { messages: [...saved, new HumanMessage(question)] };
+  // A card still waiting, or a run that failed, left calls with no
+  // result. The new message drops the card: its yes then moves nothing.
+  const left = known
+    ? await answerLeft(values.messages, values.confirming ?? null, threadId, paid)
+    : [];
+  const messages = [...saved, ...left, new HumanMessage(question)];
+  return { messages, confirming: null };
 }

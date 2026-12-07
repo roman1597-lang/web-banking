@@ -4,7 +4,7 @@
 // example.com, a domain reserved for examples (the repo is public, D137).
 
 import type { AccountReader } from './tools';
-import type { Pay } from './transfer';
+import type { Paid, Pay } from './bank';
 
 /** The one user this account belongs to. */
 export const INVENTED_USER = 'noa@example.com';
@@ -44,6 +44,7 @@ export const readInvented: AccountReader = async (email) => {
 export function inventedBank(now: () => Date): {
   read: AccountReader;
   pay: Pay;
+  paid: Paid;
 } {
   let balanceAgorot = account.balanceAgorot;
   const transactions = [...account.transactions];
@@ -56,6 +57,7 @@ export function inventedBank(now: () => Date): {
       mine(email);
       return { balanceAgorot, transactions: [...transactions] };
     },
+    paid: async (fromEmail, key) => fromEmail === INVENTED_USER && paid.has(key),
     pay: async (fromEmail, { toEmail, amountAgorot }, key) => {
       mine(fromEmail);
       if (paid.has(key)) return { status: 'sent' }; // a replay

@@ -55,6 +55,8 @@ describe('the next message after a pause or a failure', () => {
       'human:Never mind.',
     ]);
     // The card is gone: its yes now moves nothing.
+    const { values } = await build().graph.getState(on('w-1'));
+    expect(values.confirming).toBeNull();
     const yes = { id: card.id, confirm: true };
     await build(ANSWER).graph.invoke(resume(yes), userConfig('w-1', NOA, yes));
     expect(await both()).toEqual(before);

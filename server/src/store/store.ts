@@ -185,6 +185,9 @@ export interface Store {
     transfer: Transfer,
     idempotencyKey?: string,
   ): Promise<TransferOutcome>;
+  /** Whether `fromEmail` made a transfer under `idempotencyKey` (D64):
+   * true until the key's 24 hours end and MongoDB deletes it. */
+  paidWithKey(fromEmail: string, idempotencyKey: string): Promise<boolean>;
   /** `owner`'s chat, or undefined when there is none or it has expired. */
   getChat(owner: string, now: Date): Promise<Chat | undefined>;
   /** In one update: adds a question and its answer, masked, to `owner`'s

@@ -43,6 +43,8 @@ function pair(text: string, refused?: true): ChatTurn[] {
   ];
 }
 
+/** No payment in these threads. */
+const NOT_PAID = async () => false;
 const thread = (id: string) => ({ configurable: { thread_id: id } });
 const ask = (text: string) => ({ messages: [new HumanMessage(text)] });
 /** Each message as "kind:text", such as "human:one". */
@@ -75,7 +77,7 @@ describe("the assistant's thread", () => {
       ...pair('two'),
     ];
     const first = build(new AIMessage(ANSWER));
-    const opening = await runInput(first.graph, 't-1', turns, 'three');
+    const opening = await runInput(first.graph, 't-1', turns, 'three', NOT_PAID);
     await first.graph.invoke(opening, thread('t-1'));
     const seeded = ['human:one', 'ai:re one', 'human:two', 'ai:re two'];
     expect(brief(first.model.seen[0])).toEqual([
@@ -86,7 +88,7 @@ describe("the assistant's thread", () => {
     // A new graph, as after a restart. The saved turns are passed again
     // and not used: the checkpointer has the thread now.
     const { model, graph } = build(new AIMessage(ANSWER));
-    const second = await runInput(graph, 't-1', turns, 'four');
+    const second = await runInput(graph, 't-1', turns, 'four', NOT_PAID);
     await graph.invoke(second, thread('t-1'));
     const third = ['human:three', `ai:${ANSWER}`];
     const { values } = await graph.getState(thread('t-1'));
@@ -110,7 +112,7 @@ describe("the assistant's thread", () => {
     // A thread that starts from a saved turn. Its first question gets a
     // tool call, then Claude refuses.
     const { graph } = build(toolCall('get_balance'), refusal());
-    const opening = await runInput(graph, 't-2', pair('one'), 'bad');
+    const opening = await runInput(graph, 't-2', pair('one'), 'bad', NOT_PAID);
     const run = await graph.invoke(opening, thread('t-2'));
     expect(run.refused).toBe(true);
     // The whole turn is gone: the question, the tool call and its result.
@@ -137,9 +139,10 @@ describe("the assistant's thread", () => {
 
   it('a thread left empty by a refusal starts from the chat again', async () => {
     const { model, graph } = build(refusal(), new AIMessage(ANSWER));
-    await graph.invoke(await runInput(graph, 't-5', [], 'bad'), thread('t-5'));
+    const opening = await runInput(graph, 't-5', [], 'bad', NOT_PAID);
+    await graph.invoke(opening, thread('t-5'));
     // The chat now holds the refused pair, marked (D147): not brought in.
-    const next = await runInput(graph, 't-5', pair('bad', true), 'two');
+    const next = await runInput(graph, 't-5', pair('bad', true), 'two', NOT_PAID);
     await graph.invoke(next, thread('t-5'));
     expect(brief(model.seen[1])).toEqual([`system:${RULES}`, 'human:two']);
   });
