@@ -90,6 +90,8 @@ describe("the assistant's card needs a receiver with an account", () => {
   it("the user's own address: refused, with no card", async () => {
     // `sendMoney` checks this first, before the sender and the receiver.
     await refusedBeforeCard('v-4', NOA, refused('SELF_TRANSFER'));
+    const shouted = NOA.toUpperCase(); // the route's schema lowercases it
+    await refusedBeforeCard('v-4b', shouted, refused('SELF_TRANSFER'));
   });
 
   it('a bank that cannot answer fails the run, with no card', async () => {
@@ -120,6 +122,7 @@ describe("the assistant's card needs a receiver with an account", () => {
     await addAccount(demo, 5_000, { demo: true, expiresAt: ends });
     await refusedBeforeCard('v-5', DAN, DEMO_ONLY, demo); // a real account
     await refusedBeforeCard('v-6', 'nobody@example.org', DEMO_ONLY, demo);
+    await refusedBeforeCard('v-6b', demo, refused('SELF_TRANSFER'), demo);
     const gone = { demo: true, expiresAt: new Date(clock.now().getTime() - 1) };
     await addAccount('demo-gone@example.com', 0, gone);
     await refusedBeforeCard('v-8', 'demo-gone@example.com', DEMO_ONLY, demo);
