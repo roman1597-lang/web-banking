@@ -34,6 +34,18 @@ describe('after the card settled', () => {
     expect(JSON.parse(result?.text ?? '{}')).toEqual({ status });
   });
 
+  it("a no after a dead run's paid yes, then Claude fails: our words say why it reads sent", async () => {
+    const { answer } = await carded('una@example.com', []);
+    const commit = store.transfer.bind(store);
+    jest.spyOn(store, 'transfer').mockImplementationOnce(async (...args) => {
+      await commit(...args);
+      throw new Error('died after the commit');
+    });
+    await expect(answer(true)).rejects.toMatchObject({ status: 503 });
+    const why = 'Your earlier yes had already sent ₪10.50 to dov@example.com, so it could not be cancelled.';
+    expect(await answer(false)).toEqual(reply(why, 'sent'));
+  });
+
   it('a refused transfer is no payment: a refusal after it drops the turn (D147)', async () => {
     const mixed = calls([SEND_MONEY, { toEmail: 'dov@example.com', amountAgorot: 100 }], ['get_balance', {}]);
     const { ask, assistant } = await setUp('uri@example.com', new ScriptedModel([mixed, refusal()]));

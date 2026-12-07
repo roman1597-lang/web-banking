@@ -2,7 +2,7 @@
 // it, so a model's answer can never become HTML.
 import { Box, IconButton, Typography } from '@mui/material';
 import { useEffect, useRef } from 'react';
-import { KIND_NOTE, type ShownTurn, transferNote, type VoteValue } from '../api/chat';
+import { CARD_ANSWERS, KIND_NOTE, type ShownTurn, transferNote, type VoteValue } from '../api/chat';
 
 /** Called with an answer's id and a vote; absent = no thumbs (a visitor). */
 type OnVote = (answerId: string, vote: VoteValue) => void;
@@ -15,7 +15,8 @@ const THUMBS = [
   ['down', 'Not helpful', '👎'],
 ] as const;
 
-function Message(props: { turn: ShownTurn; voting?: Voting }) {
+/** `afterNo`: the turn answers the user's no to a card. */
+function Message(props: { turn: ShownTurn; voting?: Voting; afterNo: boolean }) {
   const { id, role, content, kind, vote, votable, transfer } = props.turn;
   const { voting } = props;
   const mine = role === 'user';
@@ -44,7 +45,7 @@ function Message(props: { turn: ShownTurn; voting?: Voting }) {
       {/* What a transfer card's answer did, from our code (D173). */}
       {transfer && (
         <Typography variant="caption" component="p">
-          {transferNote(transfer)}
+          {transferNote(transfer, props.afterNo)}
         </Typography>
       )}
       {/* Answers only (D145). `aria-pressed` says which one is the vote. */}
@@ -97,8 +98,8 @@ export function ChatTurns(props: {
       {shown.length === 0 && (
         <Typography variant="body2">No messages yet. Ask how the bank works.</Typography>
       )}
-      {shown.map((turn) => (
-        <Message key={turn.id} turn={turn} voting={voting} />
+      {shown.map((turn, i) => (
+        <Message key={turn.id} turn={turn} voting={voting} afterNo={shown[i - 1]?.content === CARD_ANSWERS.no} />
       ))}
       {sending && <Typography variant="body2">The bot is answering…</Typography>}
     </Box>

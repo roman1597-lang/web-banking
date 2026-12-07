@@ -83,7 +83,7 @@ export async function answerCard(
       if (!run) throw unavailable(); // Claude failed after the card settled
       return run;
     };
-    const ending = await endingOf(ran, outcomeSentence(card, transfer));
+    const ending = await endingOf(ran, outcomeSentence(card, transfer, confirm));
     const { kind, answer, card: another, refused } = ending;
     const question = confirm ? 'Yes, send it.' : 'No, cancel it.';
     const exchange = { question, answer, kind, refused, transfer, threadId };

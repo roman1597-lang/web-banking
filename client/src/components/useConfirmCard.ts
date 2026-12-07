@@ -3,7 +3,7 @@
 // Only the card's id and the answer go to the server; what is paid is the
 // card the server saved.
 import { type Dispatch, type RefObject, type SetStateAction, useState } from 'react';
-import type { Chat, ChatAnswer, ConfirmationAnswer, ShownCard, ShownTurn } from '../api/chat';
+import { CARD_ANSWERS, type Chat, type ChatAnswer, type ConfirmationAnswer, type ShownCard, type ShownTurn } from '../api/chat';
 import { ApiError, api } from '../api/http';
 
 /** What an answer needs from the panel. */
@@ -35,7 +35,7 @@ export function useConfirmCard(panel: Panel) {
       });
       if (!here.current) return;
       // The server saves the same pair (`GET /chat` after a reload).
-      const question = confirm ? 'Yes, send it.' : 'No, cancel it.';
+      const question = confirm ? CARD_ANSWERS.yes : CARD_ANSWERS.no;
       const { id, kind, answer: content, votable, transfer } = reply;
       setTurns((prev) => [
         ...(prev ?? []),
