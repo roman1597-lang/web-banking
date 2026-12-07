@@ -36,7 +36,7 @@ export function claudeError(status: number, type: string) {
 /** Plays `script` back in order; the last entry repeats. 'hang' = no answer
  * until the caller gives up; 'down' = the connection fails. */
 export function fakeClaude(
-  ...script: ({ status: number; body: object } | 'hang' | 'down')[]
+  ...script: ({ status: number; body: object; headers?: Record<string, string> } | 'hang' | 'down')[]
 ) {
   const calls: ClaudeCall[] = [];
   const fn = async (url: string | URL | Request, init?: RequestInit) => {
@@ -57,7 +57,7 @@ export function fakeClaude(
     if (step === undefined || step === 'down') throw new TypeError('down');
     return new Response(JSON.stringify(step.body), {
       status: step.status,
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', ...step.headers },
     });
   };
   // `as typeof fetch` = use it where the real fetch's type is expected.
