@@ -32,7 +32,8 @@ const MINUTE = 60_000;
 /** Asks for ₪10.50 to `toEmail` on `thread`; the run must not pause. */
 async function refusedBeforeCard(thread: string, toEmail: string) {
   const tries = bank.keys.length;
-  const { model, graph } = build(sendCall({ toEmail, amountAgorot: 1050 }), ANSWER);
+  const asked = sendCall({ toEmail, amountAgorot: 1050 });
+  const { model, graph } = build(asked, ANSWER);
   const run = await graph.invoke(ask('Send it.'), on(thread));
   expect(pause(run)).toBeUndefined(); // no card, no yes asked
   expect(results(run.messages)).toEqual([NOT_FOUND]);
@@ -51,13 +52,14 @@ describe("the assistant's card needs a receiver with an account", () => {
     await refusedBeforeCard('v-1', 'una@example.com');
   });
 
-  it('a demo account whose 24 hours are over: refused, with no card', async () => {
+  it('a demo whose 24 hours are over: refused, with no card', async () => {
     const ended = new Date(clock.now().getTime() - MINUTE);
-    await addAccount('demo-old@example.com', 0, { demo: true, expiresAt: ended });
+    const old = { demo: true, expiresAt: ended };
+    await addAccount('demo-old@example.com', 0, old);
     await refusedBeforeCard('v-2', 'demo-old@example.com');
   });
 
-  it('an account that ends after the card: the bank still refuses the yes', async () => {
+  it('an account that ends after the card: the yes is refused', async () => {
     const ends = new Date(clock.now().getTime() + 2 * MINUTE);
     const email = 'demo-soon@example.com';
     await addAccount(email, 0, { demo: true, expiresAt: ends });

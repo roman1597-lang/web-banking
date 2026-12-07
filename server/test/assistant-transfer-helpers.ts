@@ -11,7 +11,13 @@ import { Command } from '@langchain/langgraph';
 import { expect } from '@jest/globals';
 import { buildAssistantGraph } from '../src/assistant/graph';
 import { accountTools, bankAccount, userConfig } from '../src/assistant/tools';
-import { bankPaid, bankPay, type Paid, type Pay } from '../src/assistant/bank';
+import {
+  bankPaid,
+  bankPay,
+  bankReceives,
+  type Paid,
+  type Pay,
+} from '../src/assistant/bank';
 import { type ConfirmCard, SEND_MONEY } from '../src/assistant/transfer';
 import {
   type Checkpointers,
@@ -91,7 +97,12 @@ export function build(...script: AIMessage[]) {
     checkpointer,
     tools: accountTools(bankAccount(deps)),
     system: 'Rules.',
-    transfer: { pay, paid, now: () => clock.now() },
+    transfer: {
+      pay,
+      paid,
+      receives: bankReceives(deps),
+      now: () => clock.now(),
+    },
   });
   return { model, graph };
 }

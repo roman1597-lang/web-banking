@@ -36,6 +36,23 @@ export type Paid = (
   input: TransferInput,
 ) => Promise<boolean>;
 
+/** Whether `toEmail` can receive money: asked before the card (D175),
+ * so a transfer nobody can receive pauses for no yes. */
+export type Receives = (toEmail: string) => Promise<boolean>;
+
+/** The store's own receiver filter (`store/mongo/transfer.ts`), read
+ * outside the payment: verified, and not a demo whose 24 hours are over
+ * (WB-164). The payment checks again, since an account can end between
+ * the card and the yes. */
+export function bankReceives(deps: Pick<Deps, 'store' | 'clock'>): Receives {
+  return async (toEmail) => {
+    const account = await deps.store.getAccount(toEmail);
+    if (!account?.verified) return false;
+    const { expiresAt } = account;
+    return !expiresAt || expiresAt.getTime() > deps.clock.now().getTime();
+  };
+}
+
 /** The bank's own answer: the transfer recorded under the key. */
 export function bankPaid(deps: Pick<Deps, 'store'>): Paid {
   return async (fromEmail, key, { toEmail, amountAgorot }) => {
