@@ -82,7 +82,7 @@ export function replyOf(run: Run): Ending {
   const reply = Reply.safeParse(json);
   if (!reply.success) {
     console.error('Assistant: the run ended without a valid reply');
-    throw withCause(unavailable(), new RefusedReply(ended ? 'bad_reply' : 'cut_off'));
+    throw withCause(unavailable(), new RefusedReply('bad_reply')); // a cut ends above
   }
   return reply.data;
 }

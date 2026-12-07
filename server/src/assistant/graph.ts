@@ -38,7 +38,7 @@ import {
 
 // The state = what the checkpointer saves. `messages` is LangGraph's
 // ready-made list: the messages a node returns are appended to it, and a
-// RemoveMessage deletes one. `refused` holds the last value written.
+// RemoveMessage deletes one. `refused` and `cut` hold the last value written.
 const AssistantState = Annotation.Root({
   ...MessagesAnnotation.spec,
   /** Claude refused this run's question (D147): the caller answers with
@@ -122,8 +122,9 @@ export function buildAssistantGraph(parts: AssistantParts) {
     .addEdge(START, 'agent')
     // To `tools` when the model's last message has tool calls, else END;
     // a call for a transfer goes to `propose`, or to `refuse` when it is
-    // not alone (D171). After a refusal the last message is an older
-    // turn's: always END. A cut reply is never added, so the same holds.
+    // not alone (D171). A refused or cut reply is never added, so the last
+    // message is an older turn's, or after a payment this turn's result:
+    // neither has a tool call, so END.
     .addConditionalEdges(
       'agent',
       (state) => {

@@ -72,6 +72,7 @@ async function run(
       if ('refused' in update && update.refused) {
         console.log('  refused: the turn left the thread');
       }
+      if ('cut' in update && update.cut) console.log('  cut off: the turn left the thread');
       for (const message of (update.messages ?? []) as BaseMessage[]) {
         if (RemoveMessage.isInstance(message)) continue;
         const calls = AIMessage.isInstance(message) ? message.tool_calls : [];

@@ -68,16 +68,18 @@ export function sent(messages: BaseMessage[]): BaseMessage[] {
   ];
 }
 
-/** Claude refused (D147). ChatAnthropic copies the API's `stop_reason`
- * into `response_metadata`. */
 /** A reply Claude did not finish: stopped at `max_tokens`, or for any
- * reason but its end, a tool call or a refusal. A reply with no reason,
- * as a fake model's, is finished. */
+ * reason but its end, a tool call or a refusal. A reply with no
+ * `stop_reason` key, as a fake model's, is finished. Read, as `isRefusal`
+ * reads it, where `invoke` puts it: a streamed reply keeps it elsewhere
+ * (`additional_kwargs`), so a stream would need both changed. */
 export function isCut(reply: BaseMessage): boolean {
   const { stop_reason: stop } = (reply.response_metadata ?? {}) as { stop_reason?: unknown };
   return stop !== undefined && !['end_turn', 'tool_use', 'refusal'].includes(String(stop));
 }
 
+/** Claude refused (D147). ChatAnthropic copies the API's `stop_reason`
+ * into `response_metadata`. */
 export function isRefusal(reply: BaseMessage): boolean {
   // `as` = the type here; LangChain types this field as unknown keys.
   const metadata = reply.response_metadata as { stop_reason?: unknown };
