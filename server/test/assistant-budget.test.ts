@@ -17,7 +17,9 @@ beforeAll(async () => {
   await openAsk();
   await addAccount('dov@example.com', 0);
 });
-afterEach(() => jest.restoreAllMocks()); // a spy never outlives its test
+afterEach(() => {
+  jest.restoreAllMocks(); // a spy never outlives its test
+});
 const logged = quietErrors();
 const CUT = 'Assistant: the run failed: TimeoutError';
 const pause = (ms: number) => new Promise((go) => setTimeout(go, ms));
