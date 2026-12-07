@@ -135,12 +135,14 @@ describe('the assistant behind POST /chat', () => {
 
   it('503 CHAT_UNAVAILABLE for a failed run or a reply that is not our JSON', async () => {
     const words = new AIMessage('Your balance is fine.');
-    const { ask } = await setUp('fay@example.com', new ScriptedModel([words]));
-    for (const text of ['one', 'two']) {
-      // The first reply is not JSON; the second call finds no script left.
+    const metadata = { stop_reason: 'max_tokens' }; // our JSON, but cut off
+    const cut = new AIMessage({ content: ANSWER.text, response_metadata: metadata });
+    const { ask } = await setUp('fay@example.com', new ScriptedModel([words, cut]));
+    for (const text of ['one', 'two', 'three']) {
+      // The third call finds no script left: the model throws.
       await expect(ask(text)).rejects.toMatchObject({ status: 503, code: 'CHAT_UNAVAILABLE' });
     }
-    expect(await counted('chat:account:fay@example.com')).toBe(2);
+    expect(await counted('chat:account:fay@example.com')).toBe(3);
     expect((await chatOf('fay@example.com'))?.turns).toEqual([]);
   });
 
