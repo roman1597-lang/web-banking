@@ -19,7 +19,7 @@ import { tool } from '@langchain/core/tools';
 import { interrupt } from '@langchain/langgraph';
 import type { TransferInput } from '../services/transfer';
 import { TransferRequest } from '../validation';
-import type { Outcome, Paid, Pay } from './bank';
+import type { Outcome, Paid, Pay, ReceiverCheck } from './bank';
 import { boundUser } from './tools';
 
 export const SEND_MONEY = 'send_money';
@@ -76,6 +76,7 @@ function paymentKey(threadId: unknown, card: ConfirmCard): string {
 export interface TransferParts {
   pay: Pay;
   paid: Paid;
+  receiver: ReceiverCheck;
   now: () => Date;
 }
 
@@ -111,9 +112,11 @@ export function refuseMixed(state: State) {
 }
 
 /** Saves the card, a step before the pause: `confirm` runs again from
- * its top on resume, so a time read there would be the yes's own. */
+ * its top on resume, so a time read there would be the yes's own. A
+ * receiver the bank would refuse gets that refusal here, with no card
+ * (D175). */
 export function proposeNode(parts: TransferParts) {
-  return (state: State, config: RunnableConfig) => {
+  return async (state: State, config: RunnableConfig) => {
     const [call] = asked(state.messages);
     if (!call) throw new Error('assistant: no transfer to propose');
     const input = TransferRequest.safeParse(call.args);
@@ -121,8 +124,14 @@ export function proposeNode(parts: TransferParts) {
       const invalid = result(call, { status: 'invalid' });
       return { messages: [invalid], confirming: null };
     }
+    const user = boundUser(config);
+    const code = await parts.receiver(user, input.data.toEmail);
+    if (code) {
+      const refused = result(call, { status: 'refused', code });
+      return { messages: [refused], confirming: null };
+    }
     const expiresAt = new Date(parts.now().getTime() + CONFIRM_LIFETIME_MS);
-    const card = { id: randomUUID(), fromEmail: boundUser(config) };
+    const card = { id: randomUUID(), fromEmail: user };
     const shown = { ...card, ...input.data };
     return { confirming: { ...shown, expiresAt: expiresAt.toISOString() } };
   };

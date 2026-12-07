@@ -67,14 +67,9 @@ describe("the assistant's transfer refuses", () => {
     expect(await confirm('r-5', self.id, true)).toEqual(
       refused('SELF_TRANSFER'),
     );
-    // D125: a demo account's assistant cannot pay a real account.
-    const demo = 'demo-1@example.com';
-    await addAccount(demo, 5_000, { demo: true });
-    const real = await propose('r-6', TEN_FIFTY, demo);
-    expect(await confirm('r-6', real.id, true, demo)).toEqual(
-      refused('DEMO_RECEIVER_ONLY'),
-    );
-    expect([await balance(NOA), await balance(demo)]).toEqual([100_000, 5_000]);
+    // D125's DEMO_RECEIVER_ONLY now comes before the card (D175):
+    // assistant-transfer-receiver.test.ts.
+    expect(await balance(NOA)).toBe(100_000);
   });
 
   it("a sender named in the call: the run's user still pays", async () => {
@@ -88,9 +83,9 @@ describe("the assistant's transfer refuses", () => {
   it('an account that is not verified fails the run (D169)', async () => {
     const email = 'uma@example.com';
     await addAccount(email, 5_000, { verified: false });
-    const card = await propose('r-8', TEN_FIFTY, email);
-    const yes = confirm('r-8', card.id, true, email);
-    await expect(yes).rejects.toMatchObject({ status: 401 });
+    // Before the card now (D175): the check asks the sender first.
+    const run = propose('r-8', TEN_FIFTY, email);
+    await expect(run).rejects.toMatchObject({ status: 401 });
   });
 
   it("the tool's arguments are the transfer route's (D163)", async () => {

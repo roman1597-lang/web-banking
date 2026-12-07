@@ -145,7 +145,12 @@ async function main(): Promise<void> {
     checkpointer: new MemorySaver(),
     tools: accountTools(bank.read),
     system: RULES,
-    transfer: { pay: bank.pay, paid: bank.paid, now: () => new Date() },
+    transfer: {
+      pay: bank.pay,
+      paid: bank.paid,
+      receiver: bank.receiver,
+      now: () => new Date(),
+    },
   });
   const { stdin: input, stdout: output } = process;
   const lines = createInterface({ input, output });
