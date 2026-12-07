@@ -45,6 +45,9 @@ const AssistantState = Annotation.Root({
   /** The transfer that waits for the user's answer, saved before the
    * pause (D170); null when none waits. */
   confirming: Annotation<ConfirmCard | null>,
+  /** The user whose thread this is, set by each run's input (thread.ts),
+   * which refuses a run for anyone else. */
+  owner: Annotation<string>,
 });
 
 /** Everything the graph uses is passed in, so the server, a test and the

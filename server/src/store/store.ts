@@ -11,7 +11,7 @@
 // says "built in, not from npm"). randomUUID makes a random unique id.
 // `{ randomUUID }` picks one function out of the module.
 import { randomUUID } from 'node:crypto';
-import type { ReplyKind } from '../llm';
+import { REPLY_KINDS } from '../llm';
 
 /** A version token no other write has used (see Account.version). */
 // `export function` = usable from other files. `: string` = it returns text.
@@ -91,8 +91,12 @@ export interface ChatTurn {
   id: string; // made by the server; a vote names an answer by it (D145)
   role: 'user' | 'assistant';
   content: string;
-  /** Answers only: what kind of answer it is (D138). */
-  kind?: ReplyKind;
+  /** Answers only: what kind of answer it is (D138), or the assistant's
+   * card (`confirm`, D173). */
+  kind?: SavedKind;
+  /** Answers only: what the message or confirmation did to a transfer
+   * card (D173, D177), built by our code. */
+  transfer?: CardOutcome;
   /** Answers only: the Langfuse trace (D145), absent when tracing was off. */
   traceId?: string;
   /** On a refused question and its answer: neither is sent in a later
@@ -120,11 +124,23 @@ export interface Chat {
   expiresAt: Date;
 }
 
+/** What a saved answer can be: a reply's kind, or `confirm`, the
+ * assistant's transfer card, which only our code makes (D173). */
+export const SAVED_KINDS = [...REPLY_KINDS, 'confirm'] as const;
+export type SavedKind = (typeof SAVED_KINDS)[number];
+
+/** What happened to a transfer card (D173): the bank's result. */
+export interface CardOutcome {
+  status: 'sent' | 'cancelled' | 'expired' | 'refused';
+  code?: string; // with `refused` only: the transfer route's 422 code
+}
+
 /** A question and its answer, as they come in: the store masks both. */
 export interface Exchange {
   question: string;
   answer: string;
-  kind: ReplyKind;
+  kind: SavedKind;
+  transfer?: CardOutcome;
   traceId?: string;
   refused?: true; // marks both turns (D147)
   /** Used only if this starts a new chat; absent = the store makes one. */
@@ -193,6 +209,10 @@ export interface Store {
   ): Promise<Transfer | undefined>;
   /** `owner`'s chat, or undefined when there is none or it has expired. */
   getChat(owner: string, now: Date): Promise<Chat | undefined>;
+  /** The thread id of `owner`'s live chat, made with an empty chat ending
+   * at `expiresAt` when there is none, in one step: two first messages at
+   * once get the same id, so one run's lock refuses the other (D174). */
+  chatThread(owner: string, now: Date, expiresAt: Date): Promise<string>;
   /** In one update: adds a question and its answer, masked, to `owner`'s
    * chat (a new one when there is none, or it has expired), keeps the
    * newest 20 turns, and moves its end to `expiresAt` if that is later

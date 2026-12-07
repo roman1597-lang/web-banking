@@ -33,7 +33,7 @@ const TRY_MS = 12_000;
 const TOTAL_MS = 20_000;
 
 /** The decline a user gets when Claude refuses (stop_reason `refusal`). */
-const DECLINE = 'I can only help with banking here.';
+export const DECLINE = 'I can only help with banking here.';
 
 // The shape we ask for. The API promises valid JSON, not every rule: it may
 // return `Answered` or a blank text, so Reply.parse checks again below.

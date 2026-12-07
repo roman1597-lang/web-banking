@@ -4,9 +4,15 @@
 import { randomUUID } from 'node:crypto';
 import { type Connection, type Model, Schema } from 'mongoose';
 import { CHAT_TURNS_KEPT } from '../../limits';
-import { REPLY_KINDS } from '../../llm';
 import { maskPrivate } from '../../mask';
-import type { Chat, ChatTurn, Store, Vote } from '../store';
+import {
+  type CardOutcome,
+  type Chat,
+  type ChatTurn,
+  SAVED_KINDS,
+  type Store,
+  type Vote,
+} from '../store';
 import { isDuplicateKey } from './models';
 
 // A vote on an answer (D160). `_id: false` = Mongoose adds no id of its own.
@@ -18,13 +24,27 @@ const voteSchema = new Schema<Vote>(
   { _id: false, strict: 'throw' },
 );
 
+// What a message or a confirmation did to a transfer card (D173).
+const outcomeSchema = new Schema<CardOutcome>(
+  {
+    status: {
+      type: String,
+      required: true,
+      enum: ['sent', 'cancelled', 'expired', 'refused'],
+    },
+    code: { type: String },
+  },
+  { _id: false, strict: 'throw' },
+);
+
 // `_id: false` = Mongoose adds no id of its own to each nested turn.
 const turnSchema = new Schema<ChatTurn>(
   {
     id: { type: String, required: true },
     role: { type: String, required: true, enum: ['user', 'assistant'] },
     content: { type: String, required: true },
-    kind: { type: String, enum: REPLY_KINDS },
+    kind: { type: String, enum: SAVED_KINDS },
+    transfer: { type: outcomeSchema },
     traceId: { type: String },
     refused: { type: Boolean },
     vote: { type: voteSchema },
@@ -62,7 +82,7 @@ const TRIES = 3;
 /** The store's chat methods. `Pick` = only these of Store's methods. */
 export async function mongoChats(
   connection: Connection,
-): Promise<Pick<Store, 'getChat' | 'addToChat' | 'setVote'>> {
+): Promise<Pick<Store, 'getChat' | 'chatThread' | 'addToChat' | 'setVote'>> {
   const chats = await chatModel(connection);
 
   return {
@@ -74,6 +94,33 @@ export async function mongoChats(
       return found ?? undefined;
     },
 
+    async chatThread(owner, now, expiresAt) {
+      if (!owner || !(expiresAt > now)) {
+        throw new Error('chatThread: needs an owner and an end after now');
+      }
+      for (let tries = 1; ; tries += 1) {
+        try {
+          // Finds the live chat or makes an empty one, atomically. The end
+          // is set only on a new chat: only a saved message extends one.
+          const chat = await chats
+            .findOneAndUpdate(
+              { owner, expiresAt: { $gt: now } },
+              { $setOnInsert: { threadId: randomUUID(), turns: [], expiresAt } },
+              { upsert: true, returnDocument: 'after', projection: { _id: 0 } },
+            )
+            .lean<Chat>();
+          if (!chat) throw new Error('chatThread: the upsert returned none');
+          return chat.threadId;
+        } catch (error) {
+          // As in addToChat: an expired chat on disk, or a new one made by
+          // another request a moment earlier.
+          if (!isDuplicateKey(error)) throw error;
+          if (tries === TRIES) throw new Error('chatThread: E11000 every try');
+          await chats.deleteOne({ owner, expiresAt: { $lte: now } });
+        }
+      }
+    },
+
     async addToChat(owner, exchange, now, expiresAt) {
       // Mongoose checks neither the filter's fields nor `$max`. A chat saved
       // with no end would match no later save and never be cleaned up; one
@@ -83,7 +130,7 @@ export async function mongoChats(
       if (!owner || !(expiresAt > now)) {
         throw new Error('addToChat: needs an owner and an end after now');
       }
-      const { question, answer, kind, traceId, refused } = exchange;
+      const { question, answer, kind, traceId, refused, transfer } = exchange;
       const threadId = exchange.threadId ?? randomUUID();
       // On both turns or on neither, so a pair is never sent in half.
       const mark = refused ? { refused } : {};
@@ -101,7 +148,8 @@ export async function mongoChats(
         role: 'assistant',
         content: maskPrivate(answer),
         kind,
-        // The spread leaves the field out when there is no trace.
+        // Each spread leaves its field out when there is none.
+        ...(transfer ? { transfer } : {}),
         ...(traceId ? { traceId } : {}),
         ...mark,
         at: now,

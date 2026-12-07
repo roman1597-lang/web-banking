@@ -94,7 +94,9 @@ function asked(messages: BaseMessage[]): ToolCall[] {
 
 function result(call: ToolCall, outcome: Outcome): ToolMessage {
   const content = JSON.stringify(outcome);
-  return new ToolMessage({ content, tool_call_id: call.id ?? '' });
+  // The tool's name too, so the route can find a card's result (run.ts).
+  const id = call.id ?? '';
+  return new ToolMessage({ content, tool_call_id: id, name: call.name });
 }
 
 /** Where a reply that asks for a transfer goes; undefined when it asks
