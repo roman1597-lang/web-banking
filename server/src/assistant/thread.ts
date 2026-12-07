@@ -40,8 +40,9 @@ export async function runInput(
         );
   // A card still waiting, or a run that failed, left calls with no
   // result. The new message drops the card: its yes then moves nothing.
+  const card = values.confirming ?? null;
   const left = known
-    ? await answerLeft(values.messages, values.confirming ?? null, threadId, paid)
+    ? await answerLeft(values.messages, card, threadId, paid)
     : [];
   const messages = [...saved, ...left, new HumanMessage(question)];
   return { messages, confirming: null };

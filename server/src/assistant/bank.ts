@@ -27,12 +27,21 @@ export type Pay = (
   key: string,
 ) => Promise<Outcome>;
 
-/** Whether the bank holds a payment by `fromEmail` under `key` (D64). */
-export type Paid = (fromEmail: string, key: string) => Promise<boolean>;
+/** Whether the bank holds this payment by `fromEmail` under `key` (D64):
+ * the same receiver and amount, so a key reused for another transfer
+ * (`POST /transfers` takes any key) does not count. */
+export type Paid = (
+  fromEmail: string,
+  key: string,
+  input: TransferInput,
+) => Promise<boolean>;
 
-/** The bank's own answer: its record of the payment's key. */
+/** The bank's own answer: the transfer recorded under the key. */
 export function bankPaid(deps: Pick<Deps, 'store'>): Paid {
-  return (fromEmail, key) => deps.store.paidWithKey(fromEmail, key);
+  return async (fromEmail, key, { toEmail, amountAgorot }) => {
+    const done = await deps.store.transferByKey(fromEmail, key);
+    return done?.toEmail === toEmail && done.amountAgorot === amountAgorot;
+  };
 }
 
 /** The bank's payer: `sendMoney` itself, so its checks, the demo rule

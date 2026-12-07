@@ -97,7 +97,8 @@ export function build(...script: AIMessage[]) {
 }
 
 /** Whether the bank holds a payment by this sender under this key. */
-export const paid: Paid = (from, key) => bankPaid({ store })(from, key);
+export const paid: Paid = (from, key, input) =>
+  bankPaid({ store })(from, key, input);
 
 /** A run's settings on `thread`, for `user` (Noa unless named). */
 export const on = (thread: string, user = NOA) => userConfig(thread, user);

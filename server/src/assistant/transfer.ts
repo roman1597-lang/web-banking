@@ -161,15 +161,16 @@ async function settle(
   const answer: unknown = config.configurable?.transfer_answer;
   const { id, confirm } = Object(answer) as { id?: unknown; confirm?: unknown };
   const key = paymentKey(config.configurable?.thread_id, card);
-  const late = parts.now().getTime() > Date.parse(card.expiresAt);
-  if (confirm !== true || id !== card.id || late) {
+  const { toEmail, amountAgorot } = card;
+  const shown = { toEmail, amountAgorot };
+  const refused = confirm !== true || id !== card.id;
+  if (refused || parts.now().getTime() > Date.parse(card.expiresAt)) {
     // A yes whose run died after the bank committed: the money moved, so
     // a later no or a late yes must not say otherwise.
-    if (await parts.paid(user, key)) return { status: 'sent' };
-    return { status: confirm !== true || id !== card.id ? 'cancelled' : 'expired' };
+    if (await parts.paid(user, key, shown)) return { status: 'sent' };
+    return { status: refused ? 'cancelled' : 'expired' };
   }
-  const { toEmail, amountAgorot } = card;
-  return parts.pay(user, { toEmail, amountAgorot }, key);
+  return parts.pay(user, shown, key);
 }
 
 /** Results for the calls the thread's last run left with none, which
@@ -186,7 +187,9 @@ export async function answerLeft(
     if (call.name !== SEND_MONEY || !card) {
       return result(call, { status: 'failed' });
     }
-    const sent = await paid(card.fromEmail, paymentKey(threadId, card));
+    const { toEmail, amountAgorot } = card;
+    const key = paymentKey(threadId, card);
+    const sent = await paid(card.fromEmail, key, { toEmail, amountAgorot });
     return result(call, { status: sent ? 'sent' : 'cancelled' });
   }));
 }
