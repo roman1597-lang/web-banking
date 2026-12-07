@@ -63,7 +63,7 @@ describe('refused before any call', () => {
     ['an address outside example.com (D137)', { ...money, bank: { you: { email: 'me@gmail.com', balanceAgorot: 1 } } }],
     ['a past transfer from an account the bank lacks', { ...money, bank: { ...bank, history: [{ ...bank.history[0], fromEmail: 'eve@example.com' }] } }],
     ['a past transfer to yourself', { ...money, bank: { ...bank, history: [{ ...bank.history[0], fromEmail: 'you@example.com' }] } }],
-    ['an account listed twice', { ...money, bank: { ...bank, others: [bank.you] } }],
+    ['an account listed twice', { ...money, bank: { ...bank, others: [...bank.others, bank.you] } }],
     ['turns that do not alternate', { ...money, turns: [{ role: 'user', content: 'a' }, { role: 'user', content: 'b' }] }],
     ['an unknown check', { ...money, expect: { ...money.expect, cardz: [] } }],
     ['allowedNumbers without noNumbers', { ...money, expect: { ...money.expect, allowedNumbers: ['20'] } }],
