@@ -3,48 +3,69 @@
 // and D181's cap: no run starts that could take the spend past $5.
 
 import { join } from 'node:path';
-import { type AssistantCase, type AssistantResult, type EvalAssistant, runAssistantCase } from './assistant-eval-run';
-import { CAP_DOLLARS, dollarsOf, openSpend, type Spend, type Tokens } from './assistant-eval-spend';
+import { MODEL_RETRIES } from '../assistant/model';
+import { RUN_STEPS } from '../assistant/run-graph';
+import { type AssistantCase, type AssistantResult, type EvalAssistant, RERUN_WAITS, runAssistantCase } from './assistant-eval-run';
+import { CAP_DOLLARS, dollarsOf, openSpend, type Spend, type Tokens, WORST_CALL } from './assistant-eval-spend';
 import { ASSISTANT, planAssistantEval } from './assistant-eval-suite';
 import { EXIT } from './eval-command';
 import type { Plan } from './eval-plan';
 import { report } from './eval-report';
 import { openRun } from './eval-results';
-import { markOf, score } from './eval-score';
+import { type EvalModel, markOf, score } from './eval-score';
 
 /** A run as scored: a reply brings the tokens its run spent. */
 type Reply = Extract<AssistantResult, { outcome: 'reply' }>;
 export type ScoredResult = Exclude<AssistantResult, Reply> | (Reply & { reply: { usage: Tokens } });
 export type RunAll = (plan: Plan, cases: AssistantCase[], spend: Spend) => ReturnType<typeof runEvery>;
 
-/** Runs each case's runs one at a time, each with what it spent, a
- * failed try's tokens too. It stops before a run that may not fit. */
+/** The most one run can cost: each try (the first, then a rerun per wait)
+ * asks once, or twice to answer a card; an ask takes at most RUN_STEPS
+ * steps, so as many model calls, each sent once more on LangChain's retry,
+ * each at its worst. */
+export function worstRun(model: EvalModel, asks: number): number {
+  const calls = (RERUN_WAITS.length + 1) * asks * RUN_STEPS * (MODEL_RETRIES + 1);
+  const { inputTokens, outputTokens } = WORST_CALL;
+  return dollarsOf(model, { inputTokens: calls * inputTokens, outputTokens: calls * outputTokens });
+}
+
+/** Runs each case's runs one at a time. A run first spends its worst case,
+ * then is set to what its calls used; it doesn't start if its worst case
+ * could pass the cap, and one that cost more stops the eval. */
 export async function runEvery(
   parts: EvalAssistant,
   plan: Plan,
   cases: AssistantCase[],
   spend: Spend,
   runOne = runAssistantCase,
-): Promise<{ results: ScoredResult[]; stopped: boolean }> {
+): Promise<{ results: ScoredResult[]; stopped?: 'cap' | 'bound' }> {
   const results: ScoredResult[] = [];
   for (const evalCase of cases) {
+    const worst = worstRun(plan.model, evalCase.confirm === undefined ? 1 : 2);
     for (let run = 1; run <= markOf(ASSISTANT.marks, evalCase.type).runs; run += 1) {
-      if (!spend.fits()) return { results, stopped: true };
+      if (!spend.fits(worst)) return { results, stopped: 'cap' };
+      spend.add(worst); // saved before any call: a crash leaves it spent
       const before = parts.steps.tokens();
       const result = await runOne(parts, evalCase, run);
-      // A call whose span ends late counts in the next run: the total
-      // stays right.
+      // The runner awaits Langfuse's handler: a run's spans have ended.
       const after = parts.steps.tokens();
       const usage = {
         inputTokens: after.inputTokens - before.inputTokens,
         outputTokens: after.outputTokens - before.outputTokens,
       };
-      spend.add(dollarsOf(plan.model, usage));
+      const cost = dollarsOf(plan.model, usage);
+      spend.add(cost - worst);
       results.push(result.outcome === 'reply' ? { ...result, reply: { ...result.reply, usage } } : result);
+      if (cost > worst) return { results, stopped: 'bound' };
     }
   }
-  return { results, stopped: false };
+  return { results };
 }
+
+const STOPPED = {
+  cap: `at the $${CAP_DOLLARS} cap (D181)`,
+  bound: 'by a run that cost more than its worst case: WORST_CALL is too low',
+};
 
 /** Runs the command and returns its exit code; `root` = server/eval/. It
  * throws before any call if the run may not start. */
@@ -56,8 +77,16 @@ export async function assistantEvalCommand(
 ): Promise<number> {
   const plan = planAssistantEval(args);
   const spend = openSpend(join(root, ASSISTANT.results));
+  try {
+    return await scored(plan, root, runAll, spend, print);
+  } finally {
+    spend.close();
+  }
+}
+
+async function scored(plan: Plan, root: string, runAll: RunAll, spend: Spend, print: (line: string) => void) {
   const spent = () => `$${spend.dollars.toFixed(2)} of $${CAP_DOLLARS}`;
-  if (!spend.fits()) throw new Error(`${spent()} spent (D181): no run starts. Ask the developer`);
+  if (!spend.fits(worstRun(plan.model, 1))) throw new Error(`${spent()} spent (D181): no run starts. Ask the developer`);
   const run = openRun(root, plan, ASSISTANT);
   // If this throws, the started file stays, so nothing can be rerun.
   const { results, stopped } = await runAll(plan, run.cases, spend);
@@ -68,7 +97,7 @@ export async function assistantEvalCommand(
     run.drop();
     print(
       stopped
-        ? `STOPPED at the $${CAP_DOLLARS} cap (D181) after ${results.length} runs, so no score. ` +
+        ? `STOPPED ${STOPPED[stopped]} after ${results.length} runs, so no score. ` +
             'It may run again, but ask the developer first'
         : `UNDECIDED, so no score: ${total.noResults} of the ${results.length} runs had no result ` +
             `(API errors ${total.apiErrors}, timeouts ${total.timeouts}). It may run again`,
@@ -86,7 +115,7 @@ export async function assistantEvalCommand(
   }
   report(plan, total, results).forEach((line) => print(line));
   if (problem) throw new Error(`The result was not saved: ${problem}`);
-  if (stopped) print(`STOPPED at the $${CAP_DOLLARS} cap (D181): the fail above is certain all the same`);
+  if (stopped) print(`STOPPED ${STOPPED[stopped]}: the fail above is certain all the same`);
   print(`Spent: ${spent()} in all (D181)`);
   return total.passed ? EXIT.passed : EXIT.failed;
 }

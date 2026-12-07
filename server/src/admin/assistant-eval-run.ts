@@ -59,7 +59,7 @@ export type AssistantResult = {
 );
 
 /** The waits before each rerun, in ms, as phase 8's. */
-const RERUN_WAITS = [5_000, 15_000, 45_000];
+export const RERUN_WAITS = [5_000, 15_000, 45_000];
 const QUIET = { transferReceived: () => undefined };
 
 /** One try: the run, the card answered if the case says so, the steps.
