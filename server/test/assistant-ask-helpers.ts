@@ -76,7 +76,7 @@ export async function carded(email: string, after: AIMessage[] = [ANSWER], model
 
 /** An expected log line: "Assistant: <what happened>", then at most the
  * error's name, never its message, which can hold what was sent. */
-export const NAME_ONLY = /^Assistant: [a-z ]+(: (Error|TypeError|ApiError|MongoServerError|MongoNetworkError))?$/;
+export const NAME_ONLY = /^Assistant: [a-z ]+(: (Error|TypeError|TimeoutError|AbortError|ApiError|MongoServerError|MongoNetworkError))?$/;
 
 /** Silences console.error in each test of the file (his pick, WB-193).
  * A test reads its lines with `logged()`, which checks each against

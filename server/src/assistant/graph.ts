@@ -24,6 +24,7 @@ import {
 } from '@langchain/langgraph';
 import { ToolNode, toolsCondition } from '@langchain/langgraph/prebuilt';
 import type { Outcome } from './bank';
+import { modelSignal } from './budget';
 import { dropTurn, isRefusal, sent } from './context';
 import {
   type ConfirmCard,
@@ -89,10 +90,14 @@ export function buildAssistantGraph(parts: AssistantParts) {
   const model = parts.model.bindTools(offered, { strict: true });
   const rules = new SystemMessage(parts.system);
   return new StateGraph(AssistantState)
-    .addNode('agent', async (state) => {
+    .addNode('agent', async (state, config) => {
+      // The run's budget (budget.ts): spent while a tool or the bank
+      // worked, no new call starts; spent during one, the call ends.
+      const signal = modelSignal(config);
+      signal?.throwIfAborted();
       // The rules go first in each request and are never saved. `sent`
       // picks the turns this call gets (context.ts).
-      const reply = await model.invoke([rules, ...sent(state.messages)]);
+      const reply = await model.invoke([rules, ...sent(state.messages)], { signal });
       // Kept, a refused question would make Claude refuse the next ones
       // too, so its whole turn goes, in the same step that saw the refusal.
       if (isRefusal(reply)) {

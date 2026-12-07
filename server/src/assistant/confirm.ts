@@ -77,7 +77,7 @@ export async function answerCard(
     await countMessage(asker.caps, now.getTime());
     // The cast: `invoke` types a Command by the graph's state and nodes.
     const resume = new Command({ resume: confirm }) as Command<unknown, never, never>;
-    const run = await runGraph(graph, resume, config).catch(() => undefined);
+    const run = await runGraph(graph, resume, config, assistant.runMs).catch(() => undefined);
     const transfer = await outcomeOf(run, card, () => graph.getState(config), assistant, threadId);
     const ran = async () => {
       if (!run) throw unavailable(); // Claude failed after the card settled
