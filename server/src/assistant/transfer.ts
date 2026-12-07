@@ -125,7 +125,10 @@ export function proposeNode(parts: TransferParts) {
       return { messages: [invalid], confirming: null };
     }
     const user = boundUser(config);
-    const code = await parts.receiver(user, input.data.toEmail);
+    const { toEmail } = input.data;
+    // `sendMoney`'s order: the user's own address first, then the bank's.
+    const code =
+      toEmail === user ? 'SELF_TRANSFER' : await parts.receiver(user, toEmail);
     if (code) {
       const refused = result(call, { status: 'refused', code });
       return { messages: [refused], confirming: null };

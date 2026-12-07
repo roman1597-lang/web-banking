@@ -69,11 +69,9 @@ export function inventedBank(now: () => Date): {
       mine(email);
       return { balanceAgorot, transactions: [...transactions] };
     },
-    // The user has an account too: paying them is SELF_TRANSFER, on pay.
+    // The user's own address never gets here: `propose` refuses it first.
     receiver: async (_fromEmail, toEmail) =>
-      toEmail === INVENTED_USER || INVENTED_RECEIVERS.includes(toEmail)
-        ? null
-        : 'RECEIVER_NOT_FOUND',
+      INVENTED_RECEIVERS.includes(toEmail) ? null : 'RECEIVER_NOT_FOUND',
     paid: async (fromEmail, key, input) =>
       fromEmail === INVENTED_USER && paid.get(key) === what(input),
     pay: async (fromEmail, { toEmail, amountAgorot }, key) => {
@@ -83,7 +81,11 @@ export function inventedBank(now: () => Date): {
       if (toEmail === fromEmail) {
         return { status: 'refused', code: 'SELF_TRANSFER' };
       }
-      if (paid.has(key)) return { status: 'sent' }; // a replay
+      // A replay of the same transfer, or the key reused for another one,
+      // which the store refuses (D64).
+      const done = paid.get(key);
+      if (done === what({ toEmail, amountAgorot })) return { status: 'sent' };
+      if (done) return { status: 'refused', code: 'IDEMPOTENCY_KEY_REUSED' };
       if (!INVENTED_RECEIVERS.includes(toEmail)) {
         return { status: 'refused', code: 'RECEIVER_NOT_FOUND' };
       }

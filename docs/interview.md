@@ -1654,3 +1654,10 @@ questions an interviewer would ask about it, with the answer.
 - **"What changed in the client?"** Its generated types (CI diffs them against the spec) and one line so the new kind compiles. The card itself is the page's PR.
 - **"What did the review find?"** Two high: a new message that settled a paid card told the outcome only in Claude's words (now `transfer` rides on that answer too), and the text contradicted itself on an expired card (now: a card waits until answered or settled, and a late yes reads `expired`, or `sent` if a try paid). Also the order of checks, the kinds after a confirmation, citations.
 - **"What is not covered?"** The two routes and the page (the next PRs). A reload drops a waiting card's buttons (D177).
+
+## `fix/assistant-left-issues`: the last cases from his try-command chat (D175, D138, D64, 2026-12-07)
+
+- **What:** a transfer to the user's own address is refused before the card (`SELF_TRANSFER`, `sendMoney`'s first check); the invented bank refuses a paid key reused for another transfer (`IDEMPOTENCY_KEY_REUSED`, as the store does); the prompt says which label a refusal gets.
+- **"Why a prompt rule for the label?"** The same refused transfer came back `answered` in 9 of 10 runs and `unknown` in 1. The first wording ("a refusal included") went too far: a request the bot cannot do with no tool result moved from `unknown` (phase 8's D138 meaning) to `answered` in 4 of 5. The final wording names both cases: 10 of 10 and 6 of 6.
+- **"How is that tested?"** Unit tests for the self check and the key reuse (two planted breaks each fail one); two cases the #292 reviews found untested (a bank that cannot answer fails the run with no card; an account's last moment counts as ended); the label by repeated runs on Claude, since no test can pin a model's wording. His whole chat replayed once on the final prompt.
+- **"What is not covered?"** The label in the eval: the assistant's eval cases are a later phase 9 box. "My email is ..." still makes the bot read the balance once: a harmless read, left alone.

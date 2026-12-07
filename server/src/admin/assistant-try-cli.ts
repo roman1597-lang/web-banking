@@ -50,7 +50,9 @@ const RULES =
   'user\'s word alone. Reply to the newest user message; ' +
   'earlier ones are already answered and serve only as context. In your ' +
   'answer text, give amounts in shekels (₪), never agorot. You have no ' +
-  'contact details: never tell the user to contact the bank.';
+  'contact details: never tell the user to contact the bank. An answer ' +
+  'that reports a tool result from this turn, a refused transfer too, is ' +
+  '`answered`; a request you cannot do, with no tool result, is `unknown`.';
 
 // What phase 8 would have saved for this chat: a new thread starts from it.
 const at = new Date();
