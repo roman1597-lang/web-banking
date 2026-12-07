@@ -108,9 +108,12 @@ describe('Socket.IO handshake and rooms (D131)', () => {
     const s = await served();
     // 300 ms of the token's 15 minutes left (the app's clock, D81).
     s.clock.advance(ACCESS_LIFETIME_S * 1000 - 300);
+    // Counted from before the connect: the server's timer starts when the
+    // socket connects, so a stall before the client hears of it would
+    // shorten the wait we see (#308's review).
+    const opened = Date.now();
     const socket = connect(s.url, asBrowser(s.access));
     expect(await outcome(socket)).toBe('connected');
-    const opened = Date.now();
     // The server's own close: the reason the client refreshes on (D133).
     const reason = await new Promise<string>((done) =>
       socket.on('disconnect', done),
