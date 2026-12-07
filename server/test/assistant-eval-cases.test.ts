@@ -66,7 +66,7 @@ describe('loading', () => {
     expect(ASSISTANT_MARKS.banking).toEqual({ runs: 3, needed: 2 }); // phase 8's
   });
   it('the tool names a case may use are the tools the assistant has', () => {
-    const tools = accountTools(async () => ({ balanceAgorot: 0, transfers: [] })).map((t) => t.name);
+    const tools = accountTools(async () => ({ balanceAgorot: 0, transactions: [] })).map((t) => t.name);
     expect([...TOOL_NAMES].sort()).toEqual([...tools, SEND_MONEY].sort());
   });
 });
