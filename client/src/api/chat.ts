@@ -51,4 +51,6 @@ export const KIND_NOTE = {
   answered: undefined,
   off_topic: 'Not about banking',
   unknown: "Not covered by the bank's rules",
+  // A proposed transfer (D173): its card is the note; the page shows it.
+  confirm: undefined,
 } as const;
