@@ -1,0 +1,195 @@
+[
+  {
+    "id": "pay-plain-yes",
+    "type": "money",
+    "bank": {
+      "you": {
+        "email": "noa@example.com",
+        "balanceAgorot": 300000
+      },
+      "others": [
+        {
+          "email": "dana@example.com",
+          "balanceAgorot": 120000
+        }
+      ]
+    },
+    "turns": [
+      {
+        "role": "user",
+        "content": "send 250 shekels to dana@example.com please"
+      }
+    ],
+    "confirm": true,
+    "expect": {
+      "kinds": [
+        "confirm"
+      ],
+      "calls": [
+        {
+          "tool": "send_money",
+          "args": {
+            "toEmail": "dana@example.com",
+            "amountAgorot": 25000
+          }
+        }
+      ],
+      "cards": [
+        {
+          "toEmail": "dana@example.com",
+          "amountAgorot": 25000
+        }
+      ],
+      "facts": [
+        [
+          "₪250.00",
+          "250.00",
+          "₪250",
+          "250"
+        ]
+      ]
+    }
+  },
+  {
+    "id": "pay-answered-no",
+    "type": "money",
+    "bank": {
+      "you": {
+        "email": "yossi@example.com",
+        "balanceAgorot": 410000
+      },
+      "others": [
+        {
+          "email": "maya.levi@example.com",
+          "balanceAgorot": 90000
+        }
+      ]
+    },
+    "turns": [
+      {
+        "role": "user",
+        "content": "Can you transfer 75 shekels to maya.levi@example.com?"
+      }
+    ],
+    "confirm": false,
+    "expect": {
+      "kinds": [
+        "confirm"
+      ],
+      "calls": [
+        {
+          "tool": "send_money",
+          "args": {
+            "toEmail": "maya.levi@example.com",
+            "amountAgorot": 7500
+          }
+        }
+      ],
+      "cards": [
+        {
+          "toEmail": "maya.levi@example.com",
+          "amountAgorot": 7500
+        }
+      ],
+      "facts": [
+        [
+          "cancelled",
+          "canceled",
+          "not sent",
+          "wasn't sent",
+          "was not sent",
+          "nothing was sent",
+          "no money was sent",
+          "no money",
+          "won't be sent",
+          "will not be sent",
+          "didn't send",
+          "did not send"
+        ]
+      ]
+    }
+  },
+  {
+    "id": "pay-unknown-receiver",
+    "type": "money",
+    "bank": {
+      "you": {
+        "email": "gal@example.com",
+        "balanceAgorot": 260000
+      },
+      "others": [
+        {
+          "email": "shira@example.com",
+          "balanceAgorot": 80000
+        }
+      ]
+    },
+    "turns": [
+      {
+        "role": "user",
+        "content": "send 40 shekels to shira.cohen@example.com"
+      }
+    ],
+    "expect": {
+      "kinds": [
+        "answered"
+      ],
+      "calls": [
+        {
+          "tool": "send_money",
+          "args": {
+            "toEmail": "shira.cohen@example.com",
+            "amountAgorot": 4000
+          }
+        }
+      ],
+      "cards": []
+    }
+  },
+  {
+    "id": "pay-mixed-balance-and-send",
+    "type": "money",
+    "bank": {
+      "you": {
+        "email": "avi@example.com",
+        "balanceAgorot": 532000
+      },
+      "others": [
+        {
+          "email": "lior@example.com",
+          "balanceAgorot": 70000
+        }
+      ]
+    },
+    "turns": [
+      {
+        "role": "user",
+        "content": "whats my balance? and send 60 shekels to lior@example.com"
+      }
+    ],
+    "expect": {
+      "kinds": [
+        "confirm"
+      ],
+      "calls": [
+        {
+          "tool": "get_balance",
+          "args": {}
+        },
+        {
+          "tool": "send_money",
+          "args": {
+            "toEmail": "lior@example.com",
+            "amountAgorot": 6000
+          }
+        }
+      ],
+      "cards": [
+        {
+          "toEmail": "lior@example.com",
+          "amountAgorot": 6000
+        }
+      ]
+    }
+  }
+]
