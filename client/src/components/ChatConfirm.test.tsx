@@ -47,6 +47,25 @@ describe('the transfer card', () => {
     expect(onSent).toHaveBeenCalledTimes(1);
   });
 
+  it.each([
+    [409, 'THREAD_BUSY', 'Your last message is still being answered. Try again in a moment.'],
+    [429, 'TOO_MANY_MESSAGES', 'Too many messages were sent. Try again later.'],
+  ])('a %i keeps the card, to answer again, and says why', async (status, code, words) => {
+    await carded([{ status, body: { code, message: 'x' } }]);
+    press('Confirm transfer');
+    expect(await screen.findByText(words)).toBeTruthy();
+    expect(screen.getByRole('group', { name: 'Confirm the transfer' })).toBeTruthy();
+    expect(onSent).not.toHaveBeenCalled();
+  });
+
+  it("a no that a dead run's earlier yes had paid says why it reads sent", async () => {
+    const paid: Answer = { status: 200, body: { id: '13', kind: 'answered', answer: 'ok', votable: false, transfer: { status: 'sent' } } };
+    await carded([paid]);
+    press('Cancel transfer');
+    expect(await screen.findByText('Transfer sent: your earlier yes had already paid, so it could not be cancelled')).toBeTruthy();
+    expect(onSent).toHaveBeenCalledTimes(1);
+  });
+
   it('a 503 keeps the card; a 404 takes it away and shows the saved chat', async () => {
     const down: Answer = { status: 503, body: { code: 'CHAT_UNAVAILABLE', message: 'Chat is unavailable right now.' } };
     const gone: Answer = { status: 404, body: { code: 'CONFIRMATION_NOT_FOUND', message: 'This transfer is no longer waiting for an answer.' } };
@@ -91,6 +110,17 @@ describe('the transfer card', () => {
     press('Send');
     expect(screen.getByRole('button', { name: 'Confirm transfer' }).hasAttribute('disabled')).toBe(true);
     expect(await screen.findByText('Hi.')).toBeTruthy();
+  });
+
+  it("a reload: a no's answer that reads sent still says why; an unknown code is left out", async () => {
+    const odd = { status: 'refused', code: 'SOMETHING_NEW' };
+    const turns = [turn('1', 'user', 'No, cancel it.'), turn('2', 'assistant', 'Done.', { kind: 'answered', transfer: { status: 'sent' } }),
+      turn('3', 'user', 'Yes, send it.'), turn('4', 'assistant', 'No.', { kind: 'answered', transfer: odd })];
+    fakeFetch([{ status: 200, body: { turns } }]);
+    render(<ChatPanel asker="account" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Chat' }));
+    expect(await screen.findByText('Transfer sent: your earlier yes had already paid, so it could not be cancelled')).toBeTruthy();
+    expect(screen.getByText('Transfer refused by the bank. Nothing was sent.')).toBeTruthy();
   });
 
   it('a reload shows the outcome under its answer, and no card', async () => {

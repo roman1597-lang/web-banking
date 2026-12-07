@@ -1,6 +1,7 @@
 // What the assistant's POST /chat tests share (phase 9): the real store
 // and savers on the in-memory MongoDB (D100), the bank's tools and payer,
 // and a scripted model in Claude's place.
+import { afterEach, beforeEach, expect, jest } from '@jest/globals';
 import type { BaseMessage } from '@langchain/core/messages';
 import type { Connection } from 'mongoose';
 import type { AIMessage } from '@langchain/core/messages';
@@ -71,4 +72,34 @@ export async function carded(email: string, after: AIMessage[] = [ANSWER], model
   const answer = (confirm: boolean, confirmationId = id) =>
     answerCard({ store }, parts.assistant, parts.asker, email, { confirmationId, confirm });
   return { ...parts, answer };
+}
+
+/** An expected log line: "Assistant: <what happened>", then at most the
+ * error's name, never its message, which can hold what was sent. */
+export const NAME_ONLY = /^Assistant: [a-z ]+(: (Error|TypeError|ApiError|MongoServerError|MongoNetworkError))?$/;
+
+/** Silences console.error in each test of the file (his pick, WB-193).
+ * A test reads its lines with `logged()`, which checks each against
+ * NAME_ONLY and clears them; a line no test read fails that test. Every
+ * argument is kept, so a message passed second is seen too (#301's
+ * review). */
+export function quietErrors() {
+  let lines: string[] = [];
+  beforeEach(() => {
+    lines = [];
+    jest.spyOn(console, 'error').mockImplementation((...args) => void lines.push(args.map(String).join(' ')));
+  });
+  afterEach(() => {
+    try {
+      expect(lines).toEqual([]); // every line was read and checked
+    } finally {
+      jest.restoreAllMocks();
+    }
+  });
+  return () => {
+    const read = lines;
+    lines = [];
+    for (const line of read) expect(line).toMatch(NAME_ONLY);
+    return read;
+  };
 }

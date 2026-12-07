@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, it, jest } from '@jest/globals';
 import { type BaseMessage, ToolMessage } from '@langchain/core/messages';
 import { SEND_MONEY } from '../src/assistant/transfer';
 import { DECLINE } from '../src/llm-claude';
-import { addAccount, carded, chatOf, openAsk, setUp, store } from './assistant-ask-helpers';
+import { addAccount, carded, chatOf, openAsk, quietErrors, setUp, store } from './assistant-ask-helpers';
 import { calls } from './assistant-transfer-helpers';
 import { refusal, ScriptedModel } from './scripted-model';
 
@@ -13,6 +13,8 @@ beforeAll(async () => {
   await openAsk();
   await addAccount('dov@example.com', 0);
 });
+// The expected failure logs, silenced and checked (his pick, WB-193).
+const logged = quietErrors();
 const SENT = 'Sent ₪10.50 to dov@example.com.';
 const reply = (answer: string, status: string) =>
   ({ id: expect.any(String), kind: 'answered', answer, votable: false, transfer: { status } });
@@ -25,11 +27,26 @@ describe('after the card settled', () => {
     const email = `${name}@example.com`;
     const { answer, assistant } = await carded(email, after);
     expect(await answer(confirm)).toEqual(reply(words, status));
+    expect(logged()).toEqual(name === 'fails' ? ['Assistant: the run failed: Error'] : []);
     // A refusal drops its turn (D147), but never a payment's.
     const thread = { configurable: { thread_id: (await chatOf(email))?.threadId } };
     const { messages } = (await assistant.graphs.account.getState(thread)).values;
     const result = messages.find((m: BaseMessage) => ToolMessage.isInstance(m) && m.name === SEND_MONEY);
     expect(JSON.parse(result?.text ?? '{}')).toEqual({ status });
+  });
+
+  it("a no after a dead run's paid yes, then Claude fails: our words say why it reads sent", async () => {
+    const { answer } = await carded('una@example.com', []);
+    const commit = store.transfer.bind(store);
+    jest.spyOn(store, 'transfer').mockImplementationOnce(async (...args) => {
+      await commit(...args);
+      throw new Error('died after the commit');
+    });
+    await expect(answer(true)).rejects.toMatchObject({ status: 503 });
+    expect(logged()).toEqual(['Assistant: the run failed: Error']); // never 'died after the commit'
+    const why = 'Your earlier yes had already sent ₪10.50 to dov@example.com, so it could not be cancelled.';
+    expect(await answer(false)).toEqual(reply(why, 'sent'));
+    expect(logged()).toEqual(['Assistant: the run failed: Error']); // Claude had no reply left
   });
 
   it('a refused transfer is no payment: a refusal after it drops the turn (D147)', async () => {
@@ -46,6 +63,7 @@ describe('after the card settled', () => {
     jest.spyOn(store, 'addToChat').mockRejectedValueOnce(new Error('down'));
     expect(await answer(true)).toEqual(reply('ok', 'sent'));
     expect((await chatOf('sam@example.com'))?.turns).toHaveLength(saved ?? -1);
+    expect(logged()).toEqual(['Assistant: the answer was not saved: Error']); // never 'down'
   });
 
   it("the run fails and the thread can't be read: the bank's answer, sent", async () => {
@@ -56,5 +74,6 @@ describe('after the card settled', () => {
     jest.spyOn(graph, 'getState').mockImplementationOnce(read).mockRejectedValueOnce(new Error('down'));
     expect(await answer(true)).toEqual(reply(SENT, 'sent'));
     expect((await store.getAccount('tal@example.com'))?.balanceAgorot).toBe(100_000 - 1050);
+    expect(logged()).toEqual(['Assistant: the run failed: Error']);
   });
 });

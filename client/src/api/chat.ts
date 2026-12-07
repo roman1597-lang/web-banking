@@ -1,5 +1,5 @@
 // The chat's API types, and the parts of the chat panel that are not React.
-import { bannerText } from './errors';
+import { knownText } from './errors';
 import type { components } from './schema';
 
 export type Chat = components['schemas']['Chat'];
@@ -10,13 +10,19 @@ export type ShownCard = components['schemas']['ConfirmCard'];
 type Outcome = components['schemas']['TransferOutcome'];
 
 /** The line under an answer that settled a transfer card (D173). */
-export function transferNote({ status, code }: Outcome): string {
+export function transferNote({ status, code }: Outcome, afterNo = false): string {
+  // A no that reads sent: a dead run's earlier yes had paid (#298's review).
+  if (status === 'sent' && afterNo) return 'Transfer sent: your earlier yes had already paid, so it could not be cancelled';
   if (status === 'sent') return 'Transfer sent';
   // The bank's code in words, as its banner says it (#298's review).
-  if (status === 'refused') return `Transfer refused by the bank. ${code ? `${bannerText(code)} ` : ''}Nothing was sent.`;
+  // A code this page has no words for is left out, never told as our fault.
+  const why = code ? knownText(code) : undefined;
+  if (status === 'refused') return `Transfer refused by the bank. ${why ? `${why} ` : ''}Nothing was sent.`;
   if (status === 'expired') return 'Transfer expired: nothing was sent';
   return 'Transfer cancelled: nothing was sent';
 }
+/** The questions a card's answer saves, as the server saves them (D177). */
+export const CARD_ANSWERS = { yes: 'Yes, send it.', no: 'No, cancel it.' } as const;
 /** What the panel shows of a turn; `createdAt` is not shown. */
 export type ShownTurn = Omit<components['schemas']['ChatTurn'], 'createdAt'>;
 

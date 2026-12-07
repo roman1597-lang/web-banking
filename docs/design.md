@@ -56,7 +56,7 @@ One board per response: two codes never share a board.
 | Transfer | 5b | `POST /transfers` | 422 | INSUFFICIENT_FUNDS | The amount is more than your balance. | spec | under "Amount (₪)" |
 | Transfer | 5b | `POST /transfers` | 422 | RECEIVER_NOT_FOUND | No verified account has that email. | spec | under "To (email)" |
 | Transfer | 5b | `POST /transfers` | 422 | SELF_TRANSFER | You cannot send money to yourself. | spec | under "To (email)" |
-| Transfer | D125 | `POST /transfers` | 422 | DEMO_RECEIVER_ONLY | A demo account can send only to demo-receiver@example.com. | spec | under "To (email)"; a demo session opens with that email filled in |
+| Transfer | D125 | `POST /transfers` | 422 | DEMO_RECEIVER_ONLY | A demo account can send only to a demo account, such as demo-receiver@example.com. | spec | under "To (email)"; a demo session opens with that email filled in |
 | Transfer | 5a | `POST /transfers` | 500 | INTERNAL_ERROR | Something went wrong on our side. | spec | error banner with Retry: resends the same `Idempotency-Key` (D64) |
 | Chat panel | D141 | `POST /chat`, `POST /chat/visitor` | 429 | TOO_MANY_MESSAGES | Too many messages were sent. Try again later. | client | banner above the box, with the wait in minutes; the message goes back in the box |
 | Chat panel | D143 | `POST /chat`, `POST /chat/visitor` | 503 | CHAT_UNAVAILABLE | Chat is unavailable right now. The rest of the bank still works. | spec | banner above the box; the message goes back in the box |

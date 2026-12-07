@@ -82,7 +82,7 @@ describe('Try the demo', () => {
     fireEvent.change(screen.getByLabelText('Amount (₪)'), { target: { value: '1' } });
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
     expect(
-      await screen.findByText(`A demo account can send only to ${RECEIVER}.`),
+      await screen.findByText(`A demo account can send only to a demo account, such as ${RECEIVER}.`),
     ).toBeTruthy();
     expect(screen.queryByRole('alert')).toBeNull();
   });

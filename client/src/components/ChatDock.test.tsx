@@ -89,6 +89,28 @@ describe('ChatDock', () => {
     expect(calls.at(-1)).toBe('GET /chat/visitor');
   });
 
+  it('the session ends at a card: Login; the same account back sees no card (D177)', async () => {
+    const card = { confirmationId: 'c1', toEmail: 'ben@example.com', amountAgorot: 1050, expiresAt: '2100-01-01T12:05:00.000Z' };
+    const proposed = { id: '9', kind: 'confirm', answer: 'Send?', votable: false, confirmation: card };
+    const { replies } = fakeApi({ 'GET /account': account('a@example.com'), 'GET /chat': chatOf(), 'POST /chat': [200, proposed] });
+    renderAt('/dashboard', appRoutes);
+    await click('Chat');
+    await type('Send Ben ₪10.50');
+    await click('Send');
+    await screen.findByRole('group', { name: 'Confirm the transfer' });
+    replies['POST /chat/confirmations'] = out; // its refresh fails too: a 500
+    await click('Confirm transfer');
+    expect(await screen.findByText('Log in again.')).toBeTruthy();
+    replies['POST /auth/login'] = [204];
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'a@example.com' } });
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'a-good-password' } });
+    await click('Log in');
+    await screen.findByText('Recent transactions'); // the dashboard, not Login's chat
+    await click('Chat');
+    await box();
+    expect(screen.queryByRole('group', { name: 'Confirm the transfer' })).toBeNull();
+  });
+
   it('a reload that finds another account starts a new panel', async () => {
     const Reload = () => <button onClick={useSession().reload}>Reload</button>;
     const { replies } = fakeApi({
