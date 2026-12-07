@@ -5,7 +5,8 @@
 // is paying is told "cancelled" and the money moves anyway (#289's
 // reviews). Watch AI: "two runs on one thread at once".
 import { beforeAll, describe, expect, it } from '@jest/globals';
-import { bankPaid, bankPay, type Pay } from '../src/assistant/bank';
+import { bankPaid, bankPay, bankReceives } from '../src/assistant/bank';
+import type { Pay } from '../src/assistant/bank';
 import { alone, processLocks, ThreadBusyError } from '../src/assistant/busy';
 import { buildAssistantGraph } from '../src/assistant/graph';
 import { runInput } from '../src/assistant/thread';
@@ -80,7 +81,12 @@ describe('one run per thread', () => {
       checkpointer: savers.account,
       tools: accountTools(bankAccount(deps)),
       system: 'Rules.',
-      transfer: { pay, paid: bankPaid(deps), now: () => clock.now() },
+      transfer: {
+        pay,
+        paid: bankPaid(deps),
+        receives: bankReceives(deps),
+        now: () => clock.now(),
+      },
     });
     const locks = processLocks();
     const yes = { id: card.id, confirm: true };
