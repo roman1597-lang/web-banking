@@ -16,6 +16,7 @@ import {
   BasicTracerProvider,
   type SpanExporter,
 } from '@opentelemetry/sdk-trace-base';
+import { AssistantSpans, DROPPED } from './assistant/trace';
 import type { TracingSettings } from './config-chat';
 import { type Llm, LlmCutOffError, LlmUnavailableError } from './llm';
 import { maskJson } from './mask';
@@ -45,7 +46,9 @@ export function startTracing(
     // the exporter throw, and stop the server's start (D143).
     timeout: 5,
     mask: ({ data }: { data: unknown }) => maskJson(data),
-    shouldExportSpan: ({ otelSpan }) => isLangfuseSpan(otelSpan),
+    // A wrapper of the assistant's runs is marked, never sent (D167).
+    shouldExportSpan: ({ otelSpan }) =>
+      isLangfuseSpan(otelSpan) && otelSpan.attributes[DROPPED] !== true,
     // On by default: it would upload a file typed as a `data:` address, and
     // the mask cannot see inside one.
     mediaUploadEnabled: false,
@@ -59,7 +62,8 @@ export function startTracing(
     new BasicTracerProvider({
       // Set here, so OTEL_TRACES_SAMPLER cannot switch traces off.
       sampler: new AlwaysOnSampler(),
-      spanProcessors: [processor],
+      // The assistant's spans pass its gate first (D167).
+      spanProcessors: [new AssistantSpans(processor)],
     }),
   );
   return processor;

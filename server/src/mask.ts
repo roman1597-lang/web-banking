@@ -49,3 +49,31 @@ export function maskJson(data: unknown): string {
     return HIDDEN;
   }
 }
+
+/** What replaces a number in the assistant's traces (D167). */
+const AMOUNT = '[amount]';
+
+// A number as text: digits, with `,` or `.` between groups (`5,234.00`).
+const NUMBER = /\d+(?:[.,]\d+)*/g;
+
+/** D167's mask, for the assistant's traces: the shape stays, its values
+ * go. Every number, alone or inside text, becomes `[amount]`, and every
+ * email `[email]`; keys, tool names, true, false and null stay. A tool's
+ * input comes as JSON inside a JSON string, so that string is opened.
+ * Anything else that is not an object or array is hidden whole. */
+export function maskShape(data: unknown): string {
+  if (typeof data !== 'string') return HIDDEN;
+  try {
+    const parsed: unknown = JSON.parse(data);
+    if (typeof parsed === 'string') return maskShape(parsed);
+    if (typeof parsed !== 'object' || parsed === null) return HIDDEN;
+    // JSON.stringify calls this for each value, keys never.
+    return JSON.stringify(parsed, (_key, value: unknown) => {
+      if (typeof value === 'number') return AMOUNT;
+      if (typeof value !== 'string') return value;
+      return value.replace(EMAIL, '[email]').replace(NUMBER, AMOUNT);
+    });
+  } catch {
+    return HIDDEN;
+  }
+}

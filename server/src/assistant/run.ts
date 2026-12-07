@@ -10,26 +10,27 @@ import {
   type BaseMessage,
   ToolMessage,
 } from '@langchain/core/messages';
-import type { RunnableConfig } from '@langchain/core/runnables';
 import type { Deps } from '../app';
 import { ApiError } from '../errors';
 import { DECLINE, Reply } from '../llm-claude';
 import { type Asker, countMessage, unavailable } from '../services/chat';
 import type { SavedKind } from '../store/store';
 import type { Paid } from './bank';
-import { withBudget } from './budget';
 import { alone, ThreadBusyError, type ThreadLocks } from './busy';
 import type { buildAssistantGraph } from './graph';
+import { failed, runGraph } from './run-graph';
 import { saveTurn } from './save';
 import { runInput } from './thread';
+import { runTrace } from './trace';
 import { userConfig } from './tools';
 import { type ConfirmCard, SEND_MONEY } from './transfer';
 import { cardSentence, SETTLED_WORDS } from './words';
 
 export type AssistantGraph = ReturnType<typeof buildAssistantGraph>;
-type Run = Awaited<ReturnType<AssistantGraph['invoke']>>;
+export type Run = Awaited<ReturnType<AssistantGraph['invoke']>>;
 /** How a run ended, as our answer. */
-type Ending = { kind: SavedKind; answer: string; card?: ConfirmCard; refused?: true };
+/** `fallback`: our words after a failed run, which no trace shows. */
+type Ending = { kind: SavedKind; answer: string; card?: ConfirmCard; refused?: true; fallback?: true };
 
 /** What the routes need: a graph per saver, the locks, the bank's
  * answer to "did this card's payment go through?" (D64), and the delete
@@ -44,11 +45,6 @@ export interface Assistant {
   runMs: number;
 }
 
-/** At most 9 graph steps a run: 5 model calls with tools between them,
- * or 3 tool rounds and then a card (`propose` and `confirm`, 2 steps).
- * Past it LangGraph throws, and the answer is a 503. */
-export const RUN_STEPS = 9;
-
 /** What a new message did to a card that still waited (D177). */
 type Settled = { status: 'sent' | 'cancelled' };
 
@@ -56,24 +52,6 @@ type Settled = { status: 'sent' | 'cancelled' };
 export function shownCard(card: ConfirmCard) {
   const { id, toEmail, amountAgorot, expiresAt } = card;
   return { confirmationId: id, toEmail, amountAgorot, expiresAt };
-}
-
-/** Any failure of the assistant's parts is a 503 (D169). The log gets
- * the error's name only: its message can hold what was sent. */
-export function failed(err: unknown): never {
-  console.error(`Assistant: the run failed: ${(err as Error)?.name}`);
-  throw unavailable();
-}
-
-/** Runs the graph, at most `RUN_STEPS` steps, its model calls within
- * `runMs` in all (box 94); a failure is a 503. */
-export function runGraph(
-  graph: AssistantGraph,
-  input: Parameters<AssistantGraph['invoke']>[0],
-  config: RunnableConfig,
-  runMs: number,
-): Promise<Run> {
-  return graph.invoke(input, { ...withBudget(config, runMs), recursionLimit: RUN_STEPS }).catch(failed);
 }
 
 /** The card a run paused with; LangGraph returns it beside the state. */
@@ -132,7 +110,7 @@ export async function endingOf(
     return ending.refused ? declined : ending;
   } catch (error) {
     if (!(await stands())) throw error;
-    return ours;
+    return { ...ours, fallback: true };
   }
 }
 
@@ -184,23 +162,26 @@ export async function askAssistant(
     await countMessage(asker.caps, now.getTime());
     const transfer = settledCard(input.messages);
     const config = userConfig(threadId, email);
-    const run = () => runGraph(graph, input, config, assistant.runMs);
+    const trace = runTrace();
+    const run = () => runGraph(graph, input, config, assistant.runMs, trace);
     // "Sent" is the bank's word. "Cancelled" is true only once the thread
     // saved it: an unsaved one leaves the card waiting, and a yes pays.
     const stands = async () =>
       transfer?.status === 'sent' ||
       graph.getState(config).then(({ values }) => values.confirming === null, () => false);
     const words = transfer && SETTLED_WORDS[transfer.status];
-    const { kind, answer, card, refused } = await endingOf(run, words, stands);
+    const { kind, answer, card, refused, fallback } = await endingOf(run, words, stands);
     // The thread id goes with the turn: had the chat ended during the
     // run, a new one would get another id, away from this checkpoint.
-    const exchange = { question: message, answer, kind, refused, transfer, threadId };
+    // The answer's link to its trace (D145), unless a failed run left our words.
+    const traceId = fallback ? undefined : trace.id();
+    const exchange = { question: message, answer, kind, refused, transfer, threadId, traceId };
     const turn = await saveTurn(deps, owner, exchange, now, expiresAt);
     return {
       id: turn.id,
       kind,
       answer,
-      votable: false, // no trace until the tracing task (D145)
+      votable: Boolean(traceId) && !turn.unsaved,
       ...(card ? { confirmation: shownCard(card) } : {}),
       ...(transfer ? { transfer } : {}),
     };

@@ -14,12 +14,12 @@ export async function saveTurn(
   exchange: Exchange,
   now: Date,
   expiresAt: Date,
-): Promise<{ id: string }> {
+): Promise<{ id: string; unsaved?: true }> {
   try {
     return await deps.store.addToChat(owner, exchange, now, expiresAt);
   } catch (error) {
     if (!exchange.transfer) throw error;
     console.error(`Assistant: the answer was not saved: ${(error as Error)?.name}`);
-    return { id: randomUUID() };
+    return { id: randomUUID(), unsaved: true }; // no vote can find it
   }
 }
