@@ -4,7 +4,7 @@
 import { beforeAll, describe, expect, it, jest } from '@jest/globals';
 import { AIMessage, type BaseMessage } from '@langchain/core/messages';
 import { answerCard } from '../src/assistant/confirm';
-import { addAccount, card, carded, chatOf, clock, connection, openAsk, store } from './assistant-ask-helpers';
+import { addAccount, card, carded, chatOf, clock, connection, openAsk, quietErrors, store } from './assistant-ask-helpers';
 import { ANSWER, sendCall } from './assistant-transfer-helpers';
 import { counted, fillCap } from './chat-helpers';
 import { ScriptedModel } from './scripted-model';
@@ -13,6 +13,8 @@ beforeAll(async () => {
   await openAsk();
   await addAccount('dov@example.com', 0);
 });
+// The expected failure logs, silenced and checked (his pick, WB-193).
+const logged = quietErrors();
 const balanceOf = async (email: string) => (await store.getAccount(email))?.balanceAgorot;
 const cap = (email: string) => counted(`chat:account:${email}`);
 
@@ -96,6 +98,7 @@ describe('the answer to a transfer card', () => {
       throw new Error('died after the commit');
     });
     await expect(reply(true)).rejects.toMatchObject({ status: 503, code: 'CHAT_UNAVAILABLE' });
+    expect(logged()).toEqual(['Assistant: the run failed: Error']); // never 'died after the commit'
     expect(await balanceOf('oli@example.com')).toBe(100_000 - 1050);
     expect(await reply(false)).toMatchObject({ transfer: { status: 'sent' } }); // the key's replay
     expect(await balanceOf('oli@example.com')).toBe(100_000 - 1050);

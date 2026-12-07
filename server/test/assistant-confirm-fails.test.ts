@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, it, jest } from '@jest/globals';
 import { type BaseMessage, ToolMessage } from '@langchain/core/messages';
 import { SEND_MONEY } from '../src/assistant/transfer';
 import { DECLINE } from '../src/llm-claude';
-import { addAccount, carded, chatOf, openAsk, setUp, store } from './assistant-ask-helpers';
+import { addAccount, carded, chatOf, openAsk, quietErrors, setUp, store } from './assistant-ask-helpers';
 import { calls } from './assistant-transfer-helpers';
 import { refusal, ScriptedModel } from './scripted-model';
 
@@ -13,6 +13,8 @@ beforeAll(async () => {
   await openAsk();
   await addAccount('dov@example.com', 0);
 });
+// The expected failure logs, silenced and checked (his pick, WB-193).
+const logged = quietErrors();
 const SENT = 'Sent ₪10.50 to dov@example.com.';
 const reply = (answer: string, status: string) =>
   ({ id: expect.any(String), kind: 'answered', answer, votable: false, transfer: { status } });
@@ -46,6 +48,7 @@ describe('after the card settled', () => {
     jest.spyOn(store, 'addToChat').mockRejectedValueOnce(new Error('down'));
     expect(await answer(true)).toEqual(reply('ok', 'sent'));
     expect((await chatOf('sam@example.com'))?.turns).toHaveLength(saved ?? -1);
+    expect(logged()).toEqual(['Assistant: the answer was not saved: Error']); // never 'down'
   });
 
   it("the run fails and the thread can't be read: the bank's answer, sent", async () => {
@@ -56,5 +59,6 @@ describe('after the card settled', () => {
     jest.spyOn(graph, 'getState').mockImplementationOnce(read).mockRejectedValueOnce(new Error('down'));
     expect(await answer(true)).toEqual(reply(SENT, 'sent'));
     expect((await store.getAccount('tal@example.com'))?.balanceAgorot).toBe(100_000 - 1050);
+    expect(logged()).toEqual(['Assistant: the run failed: Error']);
   });
 });

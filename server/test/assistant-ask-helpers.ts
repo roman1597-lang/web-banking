@@ -1,6 +1,7 @@
 // What the assistant's POST /chat tests share (phase 9): the real store
 // and savers on the in-memory MongoDB (D100), the bank's tools and payer,
 // and a scripted model in Claude's place.
+import { afterEach, beforeEach, expect, jest } from '@jest/globals';
 import type { BaseMessage } from '@langchain/core/messages';
 import type { Connection } from 'mongoose';
 import type { AIMessage } from '@langchain/core/messages';
@@ -71,4 +72,24 @@ export async function carded(email: string, after: AIMessage[] = [ANSWER], model
   const answer = (confirm: boolean, confirmationId = id) =>
     answerCard({ store }, parts.assistant, parts.asker, email, { confirmationId, confirm });
   return { ...parts, answer };
+}
+
+/** An expected log line: "Assistant: <what happened>", then at most the
+ * error's name, never its message, which can hold what was sent. */
+export const NAME_ONLY = /^Assistant: [a-z ]+(: [A-Za-z]+)?$/;
+
+/** Silences console.error in each test of the file and checks every line
+ * it got against NAME_ONLY (his pick, WB-193). `logged()` = this test's
+ * lines. */
+export function quietErrors() {
+  let lines: string[] = [];
+  beforeEach(() => {
+    lines = [];
+    jest.spyOn(console, 'error').mockImplementation((line) => void lines.push(String(line)));
+  });
+  afterEach(() => {
+    for (const line of lines) expect(line).toMatch(NAME_ONLY);
+    jest.restoreAllMocks();
+  });
+  return () => lines;
 }
