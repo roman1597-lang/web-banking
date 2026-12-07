@@ -16,6 +16,7 @@ import {
   BasicTracerProvider,
   type SpanExporter,
 } from '@opentelemetry/sdk-trace-base';
+import { AssistantSpans } from './assistant/trace';
 import type { TracingSettings } from './config-chat';
 import { type Llm, LlmCutOffError, LlmUnavailableError } from './llm';
 import { maskJson } from './mask';
@@ -59,7 +60,8 @@ export function startTracing(
     new BasicTracerProvider({
       // Set here, so OTEL_TRACES_SAMPLER cannot switch traces off.
       sampler: new AlwaysOnSampler(),
-      spanProcessors: [processor],
+      // The assistant's spans pass its gate first (D167).
+      spanProcessors: [new AssistantSpans(processor)],
     }),
   );
   return processor;

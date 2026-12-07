@@ -11,7 +11,9 @@ import { ApiError } from '../errors';
 import { type Asker, countMessage, unavailable } from '../services/chat';
 import { CARD_STATUSES, type CardOutcome } from '../store/store';
 import type { Outcome } from './bank';
-import { type Assistant, endingOf, failed, onThread, runGraph, shownCard } from './run';
+import { type Assistant, endingOf, onThread, shownCard } from './run';
+import { failed, runGraph } from './run-graph';
+import { runTrace } from './trace';
 import { saveTurn } from './save';
 import { userConfig } from './tools';
 import { cardPaid, type ConfirmCard } from './transfer';
@@ -77,7 +79,8 @@ export async function answerCard(
     await countMessage(asker.caps, now.getTime());
     // The cast: `invoke` types a Command by the graph's state and nodes.
     const resume = new Command({ resume: confirm }) as Command<unknown, never, never>;
-    const run = await runGraph(graph, resume, config, assistant.runMs).catch(() => undefined);
+    const trace = runTrace(); // the resume's own trace, in the thread's session
+    const run = await runGraph(graph, resume, config, assistant.runMs, trace).catch(() => undefined);
     const transfer = await outcomeOf(run, card, () => graph.getState(config), assistant, threadId);
     const ran = async () => {
       if (!run) throw unavailable(); // Claude failed after the card settled
@@ -86,9 +89,10 @@ export async function answerCard(
     const ending = await endingOf(ran, outcomeSentence(card, transfer, confirm));
     const { kind, answer, card: another, refused } = ending;
     const question = confirm ? CARD_QUESTIONS.yes : CARD_QUESTIONS.no;
-    const exchange = { question, answer, kind, refused, transfer, threadId };
+    const traceId = trace.id();
+    const exchange = { question, answer, kind, refused, transfer, threadId, traceId };
     const turn = await saveTurn(deps, owner, exchange, now, expiresAt);
     const shown = another ? { confirmation: shownCard(another) } : {};
-    return { id: turn.id, kind, answer, votable: false, transfer, ...shown };
+    return { id: turn.id, kind, answer, votable: Boolean(traceId), transfer, ...shown };
   }, tidy);
 }

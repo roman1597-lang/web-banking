@@ -4,7 +4,7 @@
 // chat that ended mid-run, another user's thread.
 import { beforeAll, describe, expect, it, jest } from '@jest/globals';
 import type { BaseMessage } from '@langchain/core/messages';
-import { RUN_STEPS } from '../src/assistant/run';
+import { RUN_STEPS } from '../src/assistant/run-graph';
 import { DECLINE } from '../src/llm-claude';
 import { addAccount, chatOf, connection, openAsk, savers, setUp, store } from './assistant-ask-helpers';
 import { ANSWER, sendCall } from './assistant-transfer-helpers';

@@ -70,11 +70,12 @@ describe('one trace a run', () => {
       Object.entries(span.attributes).filter(([key]) => VALUES.test(key)).map(([, value]) => String(value)),
     );
     expect(values.length).toBeGreaterThan(8);
-    for (const value of values) expect(value).not.toMatch(/\d|@/);
+    // No digit, and no email (a key such as "@langchain/core" stays).
+    for (const value of values) expect(value).not.toMatch(/\d|\w@\w/);
     const tool = spans.find((span) => span.name === 'get_balance');
     expect(String(tool?.attributes[A.OBSERVATION_OUTPUT])).toContain('balanceAgorot\\":[amount]');
     const root = spans.find(isRoot);
-    expect(String(root?.attributes[A.OBSERVATION_INPUT])).toContain('I am [email], code [amount].');
+    expect(String(root?.attributes[A.OBSERVATION_INPUT])).toContain('I am [email] code [amount].') // the comma goes with the email (mask.ts);
   });
 
   it("a tool that throws: its error leaves by its name, never its text", async () => {
