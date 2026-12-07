@@ -1689,6 +1689,7 @@ questions an interviewer would ask about it, with the answer.
 - **"Could an edited page send another amount?"** The browser never sends one: the server pays the card it saved (#297's route test smuggles an amount; the card's moves).
 - **"What happens to the card on an error?"** A 404 means it no longer waits, so it goes. Any other error keeps it: the server still waits, and a yes again replays by its key (D64).
 - **"A new message while a card waits?"** The server settles the card first (D177). The page keeps the card until that message's answer arrives, since a failed message left it waiting.
-- **"How do the pages learn that money moved?"** A `sent` outcome calls `Notices.reload`, the reload the bank's socket notice already triggers (D131): `RequireLogin` refetches the account.
-- **"How is that tested?"** 5 panel tests, one dock test, one `Notices` test; 12 of 12 planted breaks fail one. Two passed every test at first: the buttons stayed live while a message was out, and a no's new card was lost.
+- **"How do the pages learn that money moved?"** A `sent` outcome calls `Notices.reload`, so `RequireLogin` refetches the account. The bank's socket notice reloads the sender's tabs too (D131): this is the fallback for a socket that is down, and the second fetch is dropped as stale.
+- **"What did review catch?"** A yes that paid but lost its answer, then a second yes, got a 404 with no outcome: a 404 now shows the saved chat. Also: the bank's code shown raw, and keyboard focus dropped to the page after an answer.
+- **"How is that tested?"** 5 panel tests, one dock test, one `Notices` test; 16 of 16 planted breaks fail one. Two passed every test at first: the buttons stayed live while a message was out, and a no's new card was lost.
 - **"What is not covered?"** A reload does not bring a waiting card back (D177: its sentence shows, the next message settles it); a real browser waits for phase 13's E2E.
