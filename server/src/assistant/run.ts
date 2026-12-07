@@ -15,7 +15,7 @@ import type { Deps } from '../app';
 import { ApiError } from '../errors';
 import { DECLINE, Reply } from '../llm-claude';
 import { type Asker, countMessage, unavailable } from '../services/chat';
-import type { CardOutcome, SavedKind } from '../store/store';
+import type { SavedKind } from '../store/store';
 import type { Paid } from './bank';
 import { alone, ThreadBusyError, type ThreadLocks } from './busy';
 import type { buildAssistantGraph } from './graph';
@@ -36,9 +36,18 @@ export interface Assistant {
   paid: Paid;
 }
 
-/** At most 6 graph steps a run: model, tools, model, tools, model leaves
- * one to spare. Past it LangGraph throws, and the answer is a 503. */
-export const RUN_STEPS = 6;
+/** At most 9 graph steps a run: 5 model calls with tools between them,
+ * or 3 tool rounds and then a card (`propose` and `confirm`, 2 steps).
+ * Past it LangGraph throws, and the answer is a 503. */
+export const RUN_STEPS = 9;
+
+/** What a new message did to a card that still waited (D177). */
+type Settled = { status: 'sent' | 'cancelled' };
+/** Our words for it, when Claude's can't tell it. */
+const SETTLED_WORDS = {
+  sent: 'Your earlier transfer went through.',
+  cancelled: 'Your earlier transfer was cancelled. Nothing was sent.',
+};
 
 /** The card as the API shows it (`ConfirmCard` in the spec). */
 export function shownCard(card: ConfirmCard) {
@@ -54,19 +63,20 @@ function cardSentence({ toEmail, amountAgorot }: ConfirmCard): string {
   return `Send ₪${shekels}.${cents} to ${toEmail}? Confirm or cancel within ${minutes} minutes.`;
 }
 
-/** Runs the graph; any failure is a 503 (D169). The log gets the error's
- * name only: its message can hold what was sent. */
-export async function runGraph(
+/** Any failure of the assistant's parts is a 503 (D169). The log gets
+ * the error's name only: its message can hold what was sent. */
+function failed(err: unknown): never {
+  console.error(`Assistant: the run failed: ${(err as Error)?.name}`);
+  throw unavailable();
+}
+
+/** Runs the graph, at most `RUN_STEPS` steps; a failure is a 503. */
+export function runGraph(
   graph: AssistantGraph,
   input: Parameters<AssistantGraph['invoke']>[0],
   config: RunnableConfig,
 ): Promise<Run> {
-  try {
-    return await graph.invoke(input, { ...config, recursionLimit: RUN_STEPS });
-  } catch (err) {
-    console.error(`Assistant: the run failed: ${(err as Error)?.name}`);
-    throw unavailable();
-  }
+  return graph.invoke(input, { ...config, recursionLimit: RUN_STEPS }).catch(failed);
 }
 
 /** The card a run paused with; LangGraph returns it beside the state. */
@@ -100,12 +110,25 @@ export function replyOf(run: Run): Ending {
 
 /** What the new message did to a card still waiting (D177): the result
  * `runInput` gave its call. Undefined when no card waited. */
-function settledCard(messages: BaseMessage[]): CardOutcome | undefined {
+function settledCard(messages: BaseMessage[]): Settled | undefined {
   const left = messages.find(
     (m) => ToolMessage.isInstance(m) && m.name === SEND_MONEY,
   );
   const { status } = left ? (JSON.parse(left.text) as { status?: unknown }) : {};
   return status === 'sent' || status === 'cancelled' ? { status } : undefined;
+}
+
+/** A run's answer. Once a card is settled, a failed or refused run is
+ * told in our words: a 503 would hide a payment (D177). */
+async function endingOf(run: Promise<Run>, settled?: Settled): Promise<Ending> {
+  if (!settled) return replyOf(await run);
+  const ours = { kind: 'answered', answer: SETTLED_WORDS[settled.status] } as const;
+  try {
+    const ending = replyOf(await run);
+    return ending.refused ? { ...ours, refused: true } : ending;
+  } catch {
+    return ours;
+  }
 }
 
 /** Runs `work` alone on the thread; another run there is a 409 (D174). */
@@ -140,12 +163,14 @@ export async function askAssistant(
     // Read before counting: if the database fails here, nothing counts.
     const turns = chat?.turns ?? [];
     const { paid } = assistant;
-    const input = await runInput(graph, threadId, turns, message, paid, email);
+    const input = await runInput(graph, threadId, turns, message, paid, email).catch(failed);
     await countMessage(asker.caps, now.getTime());
-    const run = await runGraph(graph, input, userConfig(threadId, email));
-    const { kind, answer, card, refused } = replyOf(run);
     const transfer = settledCard(input.messages);
-    const exchange = { question: message, answer, kind, refused, transfer };
+    const run = runGraph(graph, input, userConfig(threadId, email));
+    const { kind, answer, card, refused } = await endingOf(run, transfer);
+    // The thread id goes with the turn: had the chat ended during the
+    // run, a new one would get another id, away from this checkpoint.
+    const exchange = { question: message, answer, kind, refused, transfer, threadId };
     const turn = await deps.store.addToChat(owner, exchange, now, expiresAt);
     return {
       id: turn.id,

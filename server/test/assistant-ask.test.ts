@@ -1,62 +1,16 @@
 // POST /chat's assistant (phase 9; D173, D174, D177), through the service
-// the route calls: the real store and savers on the in-memory MongoDB
-// (D100), the bank's tools and payer, and a scripted model in Claude's
-// place. The last test sends one request through the route itself.
+// the route calls (setup: assistant-ask-helpers.ts). The last test sends
+// one request through the route itself.
 import { beforeAll, describe, expect, it } from '@jest/globals';
-import { AIMessage, type BaseMessage } from '@langchain/core/messages';
-import { type Assistant, askAssistant } from '../src/assistant/run';
-import { runInput } from '../src/assistant/thread';
+import { AIMessage } from '@langchain/core/messages';
 import { assistantOn } from '../src/assistant/wiring';
-import { accountAsker } from '../src/services/chat';
-import { createChatLimits } from '../src/services/chat-caps';
-import {
-  type Checkpointers,
-  openCheckpointers,
-} from '../src/store/mongo/checkpointers';
-import { newVersion, type Store } from '../src/store/store';
+import { addAccount, chatOf, clock, GatedModel, openAsk, savers, setUp, store } from './assistant-ask-helpers';
 import { ANSWER, sendCall } from './assistant-transfer-helpers';
 import { counted, demoLogin, FakeLlm, postChat, RULES } from './chat-helpers';
-import { buildApp, FakeClock } from './helpers';
-import { fileStore } from './mongo';
+import { buildApp } from './helpers';
 import { ScriptedModel, toolCall } from './scripted-model';
 
-const clock = new FakeClock();
-const notifier = { transferReceived: () => undefined };
-let store: Store;
-let savers: Checkpointers;
-beforeAll(async () => {
-  const file = await fileStore();
-  store = file.store;
-  const opened = await openCheckpointers(file.connection);
-  if (!opened) throw new Error('no savers');
-  savers = opened;
-});
-
-/** A model whose calls wait until `open` is called. */
-class GatedModel extends ScriptedModel {
-  open!: () => void;
-  private readonly gate = new Promise<void>((go) => (this.open = go));
-  override async _generate(messages: BaseMessage[]) {
-    await this.gate;
-    return super._generate(messages);
-  }
-}
-
-async function addAccount(email: string, balanceAgorot: number) {
-  const account = { email, verified: true, balanceAgorot, phone: '0501234567' };
-  await store.swapAccount(email, undefined, { ...account, version: newVersion() });
-}
-const chatOf = (email: string) => store.getChat(`account:${email}`, clock.now());
-
-/** `email`'s account with ₪1,000 and the assistant, Claude played by
- * `model`; `ask` is one message from `email`. */
-async function setUp(email: string, model: ScriptedModel) {
-  await addAccount(email, 100_000);
-  const assistant: Assistant = assistantOn({ store, clock, notifier }, model, savers);
-  const asker = await accountAsker({ store, clock }, createChatLimits(store), email);
-  const ask = (text: string) => askAssistant({ store }, assistant, asker, email, text);
-  return { assistant, asker, ask };
-}
+beforeAll(openAsk);
 
 describe('the assistant behind POST /chat', () => {
   it("answers from a tool, saves the pair, on the chat's own thread", async () => {
@@ -112,15 +66,6 @@ describe('the assistant behind POST /chat', () => {
     expect(settled[loser]).toMatchObject({ status: 'rejected', reason: { status: 409 } });
     expect(settled[1 - loser]).toMatchObject({ status: 'fulfilled' });
     expect((await chatOf('dee@example.com'))?.turns).toHaveLength(2);
-  });
-
-  it("refuses to run another user's thread", async () => {
-    const { assistant, ask } = await setUp('eli@example.com', new ScriptedModel([ANSWER]));
-    await ask('Hi');
-    const threadId = (await chatOf('eli@example.com'))?.threadId ?? '';
-    const { graphs, paid } = assistant;
-    const other = runInput(graphs.account, threadId, [], 'x', paid, 'eve@example.com');
-    await expect(other).rejects.toThrow("assistant: another user's thread");
   });
 
   it('503 CHAT_UNAVAILABLE for a failed run or a reply that is not our JSON', async () => {

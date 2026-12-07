@@ -47,7 +47,7 @@ const AssistantState = Annotation.Root({
   confirming: Annotation<ConfirmCard | null>,
   /** The user whose thread this is, set by each run's input (thread.ts),
    * which refuses a run for anyone else. */
-  owner: Annotation<string>,
+  owner: Annotation<string | undefined>,
 });
 
 /** Everything the graph uses is passed in, so the server, a test and the

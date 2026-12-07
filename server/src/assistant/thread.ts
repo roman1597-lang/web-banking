@@ -27,6 +27,9 @@ export async function runInput(
   const { values } = await graph.getState({
     configurable: { thread_id: threadId },
   });
+  // A thread saved before `owner` existed has none: its card's sender
+  // names it, else the asker is trusted. That is safe only because the
+  // route takes thread ids from the asker's own saved chat (D142).
   const owner = values.owner ?? values.confirming?.fromEmail ?? user;
   if (owner !== user) throw new Error("assistant: another user's thread");
   // No checkpoint = no values at all. A thread whose every turn was
