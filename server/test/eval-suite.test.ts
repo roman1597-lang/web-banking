@@ -87,7 +87,8 @@ describe('a suite of its own', () => {
     const run = openRun(root, plan(), own);
     run.save(score(run.cases, runsOf(run.cases, own.marks), own.marks));
     expect(openRun(root, planEval(['held-out']), own).cases).toBe(HELD);
-    expect(files('own/results')).toContain('held-out-1.json');
+    const held = JSON.parse(fs.readFileSync(join(root, 'own/results/held-out-1.json'), 'utf8'));
+    expect(held).toMatchObject({ set: 'held-out', effort: 'low', maxTokens: 1234, ran: ranHash(HELD, own) });
   });
 });
 
