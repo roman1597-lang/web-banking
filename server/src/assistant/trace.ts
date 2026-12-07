@@ -31,6 +31,11 @@ const THREAD = `${A.OBSERVATION_METADATA}.thread_id`;
  * once the run settled, its trace id; undefined while tracing is off. */
 export function runTrace() {
   const handler = new CallbackHandler();
+  // LangChain runs a handler in the background by default, so a run could
+  // return before its spans and trace id exist: an answer then had no
+  // trace and no vote, and the eval no steps (#304's review). Awaited,
+  // they are complete when the run returns.
+  handler.awaitHandlers = true;
   // Off = OpenTelemetry's no-op tracer, whose ids are all zeros.
   const id = () => handler.last_trace_id ?? '';
   return {

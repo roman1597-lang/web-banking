@@ -15,6 +15,7 @@ import {
   AlwaysOnSampler,
   BasicTracerProvider,
   type SpanExporter,
+  type SpanProcessor,
 } from '@opentelemetry/sdk-trace-base';
 import { AssistantSpans, DROPPED } from './assistant/trace';
 import type { TracingSettings } from './config-chat';
@@ -27,6 +28,7 @@ import { maskJson } from './mask';
 export function startTracing(
   settings: TracingSettings & { environment?: string },
   exporter?: SpanExporter,
+  first?: SpanProcessor,
 ): LangfuseSpanProcessor {
   // LANGFUSE_DEBUG=true would log each whole span, the chat's text included.
   configureGlobalLogger({ level: LogLevel.WARN });
@@ -62,8 +64,9 @@ export function startTracing(
     new BasicTracerProvider({
       // Set here, so OTEL_TRACES_SAMPLER cannot switch traces off.
       sampler: new AlwaysOnSampler(),
-      // The assistant's spans pass its gate first (D167).
-      spanProcessors: [new AssistantSpans(processor)],
+      // The assistant's spans pass its gate first (D167). `first`: the
+      // eval's step reader, which must see them before the mask (D180).
+      spanProcessors: [...(first ? [first] : []), new AssistantSpans(processor)],
     }),
   );
   return processor;
