@@ -99,12 +99,16 @@ function result(call: ToolCall, outcome: Outcome): ToolMessage {
   return new ToolMessage({ content, tool_call_id: id, name: call.name });
 }
 
+/** Whether a reply with calls to these tools is refused whole: a
+ * transfer runs only alone in its reply (D171). The eval reads it too. */
+export const isMixed = (names: string[]) => names.includes(SEND_MONEY) && names.length > 1;
+
 /** Where a reply that asks for a transfer goes; undefined when it asks
- * for none. A transfer runs only alone in its reply (D171). */
+ * for none. */
 export function transferStep(messages: BaseMessage[]) {
-  const calls = asked(messages);
-  if (!calls.some((call) => call.name === SEND_MONEY)) return undefined;
-  return calls.length === 1 ? 'propose' : 'refuse';
+  const names = asked(messages).map((call) => call.name);
+  if (!names.includes(SEND_MONEY)) return undefined;
+  return isMixed(names) ? 'refuse' : 'propose';
 }
 
 /** Answers every call of a mixed reply; none of them runs. */
