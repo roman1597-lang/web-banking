@@ -3,8 +3,10 @@
 
 import { MAX_TOKENS } from '../llm-claude';
 import type { Plan } from './eval-plan';
-import type { RunResult } from './eval-run';
-import { costPer1000, type Score } from './eval-score';
+import { costPer1000, type Score, type ScoredRun } from './eval-score';
+
+/** A run as the report reads it: phase 8's and the assistant's fit. */
+type ReportedRun = ScoredRun & { reply?: { kind: string; answer: string } };
 
 /** The report's first line; a run that is undecided gets no report. */
 function verdict(total: Score): string {
@@ -27,7 +29,7 @@ function breakLine(planted: string, total: Score): string {
 export function report(
   plan: Plan,
   total: Score,
-  results: RunResult[],
+  results: ReportedRun[],
 ): string[] {
   const cost = costPer1000(plan.model, total);
   const lines = [
@@ -54,9 +56,9 @@ export function report(
       continue;
     }
     lines.push(`${line} (${misses.join(', ')})`);
-    const wrong = results.flatMap((r) =>
-      r.caseId === id && r.outcome === 'reply' && r.failed.length > 0
-        ? [`  ${r.reply.kind} (${r.failed.join(', ')}): ${r.reply.answer}`]
+    const wrong = results.flatMap(({ caseId, outcome, failed = [], reply }) =>
+      caseId === id && outcome === 'reply' && failed.length > 0 && reply
+        ? [`  ${reply.kind} (${failed.join(', ')}): ${reply.answer}`]
         : [],
     );
     lines.push(...wrong.slice(0, 2));

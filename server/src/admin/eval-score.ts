@@ -36,7 +36,7 @@ export type ScoredRun = {
 type ScoredCase = { id: string; type: string };
 
 /** A type's mark; a type without one stops the score. */
-function markOf(marks: Marks, type: string): Mark {
+export function markOf(marks: Marks, type: string): Mark {
   const mark = marks[type];
   if (!mark) throw new Error(`No pass mark for ${type}`);
   return mark;
