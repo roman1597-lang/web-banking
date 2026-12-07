@@ -21,11 +21,14 @@ describe('the runs', () => {
   const worst = worstRun('claude-haiku-5-5', 1);
   const money = [{ id: 'm', type: 'money' }] as AssistantCase[];
   const spendOf = (cap: number) => openSpend(fs.mkdtempSync(join(tmpdir(), 'runs-')), cap);
-  /** A step reader whose count grows by `input` tokens when `use` runs. */
-  function reader(input: number) {
+  /** A step reader whose count grows by `input` tokens, and `unseen`
+   * calls it couldn't see, when `use` runs; each run's largest call wrote 7. */
+  function reader(input: number, unseen = 0) {
     let total = 0;
-    const parts = { steps: { tokens: () => ({ inputTokens: total, outputTokens: 0 }) } } as unknown as EvalAssistant;
-    return { parts, use: () => (total += input) };
+    let calls = 0;
+    const tokens = () => ({ inputTokens: total, outputTokens: 0, unseen: calls });
+    const parts = { steps: { tokens, takeMostOutput: () => 7 } } as unknown as EvalAssistant;
+    return { parts, use: () => ((total += input), (calls += unseen)) };
   }
   const reply = (c: AssistantCase, n: number): AssistantResult => ({ ...run(c.id, n), outcome: 'reply', failed: [], reply: answered });
 
@@ -54,8 +57,21 @@ describe('the runs', () => {
     const spend = spendOf(5);
     let during = 0;
     const card = [{ id: 'c', type: 'conversation', confirm: true }] as AssistantCase[];
-    await runEvery(reader(0).parts, plan, card, spend, async (_, c, n) => ((during = spend.dollars), reply(c, n)));
+    const { parts, use } = reader(1_000);
+    await runEvery(parts, plan, card, spend, async (_, c, n) => ((during = spend.dollars), use(), reply(c, n)));
     expect(during).toBeCloseTo(2 * worst);
+  });
+  it('a run whose calls it never saw stays spent at its worst, so the cap still binds', async () => {
+    const spend = spendOf(5);
+    const done = await runEvery(reader(0).parts, plan, money, spend, async (_, c, n) => reply(c, n));
+    expect(done).toMatchObject({ stopped: 'cap', results: Array(Math.floor(5 / worst)).fill({}) });
+  });
+  it("calls it couldn't see cost their worst, but stay out of the run's usage", async () => {
+    const { parts, use } = reader(1_000, 1); // and one unseen call a run: $0.004 on Haiku
+    const spend = spendOf(5);
+    const done = await runEvery(parts, plan, money, spend, async (_, c, n) => (use(), reply(c, n)));
+    expect(spend.dollars).toBeCloseTo(20 * (0.0001 + 0.004));
+    expect(done.results[0]).toMatchObject({ reply: { usage: { inputTokens: 1_000, outputTokens: 0, mostOutput: 7 } } });
   });
   it('a run that crashes stays spent at its worst', async () => {
     const spend = spendOf(5);
@@ -82,7 +98,7 @@ const fake =
     done.forEach(() => spend.add(0.001));
     const results = done.map(({ c, n }) => ({
       ...{ ...run(c.id, n), outcome: 'reply' as const, failed: failing.includes(c.id) ? ['never'] : [] },
-      reply: { ...answered, usage: { inputTokens: 10, outputTokens: 2 } },
+      reply: { ...answered, usage: { inputTokens: 10, outputTokens: 2, mostOutput: 1 } },
     }));
     return { results, stopped: done.length < all.length ? ('cap' as const) : undefined };
   };
@@ -102,6 +118,7 @@ describe('the command', () => {
     expect(files(root)).toEqual([expect.stringMatching(/^cases_claude-haiku-5-5_/), 'spent.json']);
     expect(fs.existsSync(join(root, 'results'))).toBe(false); // phase 8's untouched
     expect(lines[0]).toMatch(/^PASSED: assistant_cases_/);
+    expect(lines).toContainEqual(expect.stringMatching(/^Most output tokens 1 of /)); // one call's, not a run's
     expect(lines.at(-1)).toMatch(/^Spent: \$0\.\d+ of \$5 in all \(D181\)$/);
     await expect(command(root, fake())).rejects.toThrow(/Never rerun/);
   });
@@ -123,6 +140,10 @@ describe('the command', () => {
     const other = openSpend(join(root, 'assistant/results'));
     await expect(command(root, fake())).rejects.toThrow(/spent\.lock/);
     other.close();
+  });
+  it("a model whose one run could pass the cap can't start", async () => {
+    const sonnet = ['cases', '--model', 'claude-sonnet-5-5'];
+    await expect(command(assistantRoot(), fake(), sonnet)).rejects.toThrow(/one claude-sonnet-5-5 run could cost \$5\.76: over the \$5 cap \(D181\)/);
   });
   it('a spent budget stops the command before any run', async () => {
     const root = assistantRoot();

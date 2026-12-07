@@ -5,7 +5,6 @@ import { consumeCallback } from '@langchain/core/callbacks/promises';
 import { AIMessage } from '@langchain/core/messages';
 import { setLangfuseTracerProvider } from '@langfuse/tracing';
 import { InMemorySpanExporter, type ReadableSpan } from '@opentelemetry/sdk-trace-base';
-import { WORST_CALL } from '../src/admin/assistant-eval-spend';
 import { EvalSteps } from '../src/admin/eval-steps';
 import { startTracing } from '../src/tracing';
 import { addAccount, carded, chatOf, openAsk, setUp } from './assistant-ask-helpers';
@@ -71,7 +70,7 @@ describe('the step reader', () => {
     expect(steps.take('t1')).toBeUndefined(); // taken: unknown again
   });
 
-  it("counts every call's tokens for the eval's cost (D181), one it can't see at its worst; nothing clears them", () => {
+  it("counts every call's tokens for the eval's cost (D181), and apart, the calls it can't see; nothing clears them", () => {
     const steps = new EvalSteps();
     const span = (usage: string, level = 'DEFAULT', seconds = 1) =>
       ({
@@ -89,15 +88,13 @@ describe('the step reader', () => {
     steps.onEnd(span('{"input":5,"input_cache_read":100,"input_cache_creation":10,"output":0}', 'ERROR'));
     steps.onEnd(span('not json')); // no usage and no error: nothing was sent
     steps.clear();
-    expect(steps.tokens()).toEqual({ inputTokens: 137, outputTokens: 3 });
-    const worst = (n: number) => ({
-      inputTokens: 137 + n * WORST_CALL.inputTokens,
-      outputTokens: 3 + n * WORST_CALL.outputTokens,
-    });
+    expect(steps.tokens()).toEqual({ inputTokens: 137, outputTokens: 3, unseen: 0 });
     steps.onEnd(span('not json', 'ERROR')); // failed with no usage: both its sends may be billed
-    expect(steps.tokens()).toEqual(worst(2));
-    steps.onEnd(span('{"input":0,"output":0}', 'DEFAULT', 13)); // over a try's 12 s: a retry hid a try
-    expect(steps.tokens()).toEqual(worst(3));
+    steps.onEnd(span('{"input":500,"output":120}', 'DEFAULT', 13)); // over a try's 12 s: a retry hid a try
+    expect(steps.tokens()).toEqual({ inputTokens: 637, outputTokens: 123, unseen: 3 });
+    // The most one call wrote since the last take (D159's cap is per call).
+    expect(steps.takeMostOutput()).toBe(120);
+    expect(steps.takeMostOutput()).toBe(0);
   });
 
   it("reads the tokens Langfuse's handler records for a real run", async () => {
@@ -106,7 +103,7 @@ describe('the step reader', () => {
     const answer = new AIMessage({ content: reply().content, usage_metadata: usage });
     const { ask } = await setUp('cid@example.com', new ScriptedModel([answer]));
     await ask('Hi');
-    expect(steps.tokens()).toEqual({ inputTokens: 40, outputTokens: 7 });
+    expect(steps.tokens()).toEqual({ inputTokens: 40, outputTokens: 7, unseen: 0 });
   });
 
   it('a run with no call is read as none; a trace never seen is unknown', async () => {
