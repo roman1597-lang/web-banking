@@ -4,6 +4,7 @@
 import { randomBytes } from 'node:crypto';
 import { type Request, Router } from 'express';
 import type { Deps } from '../app';
+import { answerCard } from '../assistant/confirm';
 import { askAssistant } from '../assistant/run';
 import { requireLogin, viewerEmail } from '../auth';
 import { readCookie } from '../cookies';
@@ -12,12 +13,13 @@ import {
   accountAsker,
   answerChat,
   readChat,
+  unavailable,
   visitorAsker,
 } from '../services/chat';
 import { createChatLimits } from '../services/chat-caps';
 import { createVoteLimit, voteOnAnswer } from '../services/chat-votes';
 import { warnIfUntrustedProxy } from '../trusted-proxies';
-import { ChatRequest, parseBody, VoteRequest } from '../validation';
+import { ChatRequest, ConfirmationRequest, parseBody, VoteRequest } from '../validation';
 
 const VISITOR_COOKIE = 'chat_visitor';
 
@@ -53,6 +55,16 @@ export function chatRoutes(deps: Deps): Router {
         ? await askAssistant(deps, assistant, asker, email, message)
         : await answerChat(deps, asker, message);
     res.status(200).json(answer);
+  });
+  // Phase 9 (D173): the answer to a transfer card. With the assistant off
+  // it is a 503: the FAQ bot never proposes a transfer.
+  router.post('/chat/confirmations', requireLogin(deps), async (req, res) => {
+    const answer = parseBody(ConfirmationRequest, req.body);
+    const { chat, assistant } = deps;
+    if (!chat || !assistant) throw unavailable();
+    const email = viewerEmail(res);
+    const asker = await accountAsker(deps, limits, email);
+    res.status(200).json(await answerCard(deps, assistant, asker, email, answer));
   });
   // Logged in only (D145): a vote names an answer, found only in the
   // caller's own chat. It needs no model, so it works while chat is off.

@@ -21,7 +21,8 @@ import { alone, ThreadBusyError, type ThreadLocks } from './busy';
 import type { buildAssistantGraph } from './graph';
 import { runInput } from './thread';
 import { userConfig } from './tools';
-import { CONFIRM_LIFETIME_MS, type ConfirmCard, SEND_MONEY } from './transfer';
+import { type ConfirmCard, SEND_MONEY } from './transfer';
+import { cardSentence, SETTLED_WORDS } from './words';
 
 export type AssistantGraph = ReturnType<typeof buildAssistantGraph>;
 type Run = Awaited<ReturnType<AssistantGraph['invoke']>>;
@@ -43,11 +44,6 @@ export const RUN_STEPS = 9;
 
 /** What a new message did to a card that still waited (D177). */
 type Settled = { status: 'sent' | 'cancelled' };
-/** Our words for it, when Claude's can't tell it. */
-const SETTLED_WORDS = {
-  sent: 'Your earlier transfer went through.',
-  cancelled: 'Your earlier transfer was cancelled. Nothing was sent.',
-};
 
 /** The card as the API shows it (`ConfirmCard` in the spec). */
 export function shownCard(card: ConfirmCard) {
@@ -55,17 +51,9 @@ export function shownCard(card: ConfirmCard) {
   return { confirmationId: id, toEmail, amountAgorot, expiresAt };
 }
 
-/** Our sentence for a card: amounts in whole agorot, never a float. */
-function cardSentence({ toEmail, amountAgorot }: ConfirmCard): string {
-  const cents = String(amountAgorot % 100).padStart(2, '0');
-  const shekels = Math.floor(amountAgorot / 100).toLocaleString('en-US');
-  const minutes = CONFIRM_LIFETIME_MS / 60_000;
-  return `Send ₪${shekels}.${cents} to ${toEmail}? Confirm or cancel within ${minutes} minutes.`;
-}
-
 /** Any failure of the assistant's parts is a 503 (D169). The log gets
  * the error's name only: its message can hold what was sent. */
-function failed(err: unknown): never {
+export function failed(err: unknown): never {
   console.error(`Assistant: the run failed: ${(err as Error)?.name}`);
   throw unavailable();
 }
@@ -118,24 +106,23 @@ function settledCard(messages: BaseMessage[]): Settled | undefined {
   return status === 'sent' || status === 'cancelled' ? { status } : undefined;
 }
 
-/** A run's answer. Once a card is settled, a failed or refused run is
- * told in our words: a 503 would hide a payment (D177). `cancelled()`
- * says whether the thread holds the cancel. */
-async function endingOf(
+/** A run's answer. `words`, when given, tell a settled card: a failed
+ * or refused run is told in them, since a 503 would hide a payment
+ * (D177), but only while `stands()` says the thread holds what they
+ * tell. */
+export async function endingOf(
   run: () => Promise<Run>,
-  settled: Settled | undefined,
-  cancelled: () => Promise<boolean>,
+  words?: string,
+  stands: () => Promise<boolean> = async () => true,
 ): Promise<Ending> {
-  if (!settled) return replyOf(await run());
-  const ours = { kind: 'answered', answer: SETTLED_WORDS[settled.status] } as const;
+  if (words === undefined) return replyOf(await run());
+  const ours = { kind: 'answered', answer: words } as const;
   try {
     const ending = replyOf(await run());
-    const declined = { ...ours, answer: `${ours.answer} ${DECLINE}`, refused: true } as const;
+    const declined = { ...ours, answer: `${words} ${DECLINE}`, refused: true } as const;
     return ending.refused ? declined : ending;
   } catch (error) {
-    // "Sent" is the bank's word. "Cancelled" is true only once the thread
-    // saved it: an unsaved one leaves the card waiting, and a yes pays.
-    if (settled.status === 'cancelled' && !(await cancelled())) throw error;
+    if (!(await stands())) throw error;
     return ours;
   }
 }
@@ -177,9 +164,13 @@ export async function askAssistant(
     const transfer = settledCard(input.messages);
     const config = userConfig(threadId, email);
     const run = () => runGraph(graph, input, config);
-    const cancelled = () =>
+    // "Sent" is the bank's word. "Cancelled" is true only once the thread
+    // saved it: an unsaved one leaves the card waiting, and a yes pays.
+    const stands = async () =>
+      transfer?.status === 'sent' ||
       graph.getState(config).then(({ values }) => values.confirming === null, () => false);
-    const { kind, answer, card, refused } = await endingOf(run, transfer, cancelled);
+    const words = transfer && SETTLED_WORDS[transfer.status];
+    const { kind, answer, card, refused } = await endingOf(run, words, stands);
     // The thread id goes with the turn: had the chat ended during the
     // run, a new one would get another id, away from this checkpoint.
     const exchange = { question: message, answer, kind, refused, transfer, threadId };

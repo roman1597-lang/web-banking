@@ -2,10 +2,10 @@
 // through the service the route calls (setup: assistant-ask-helpers.ts):
 // the real store, savers and bank, Claude played by a scripted model.
 import { beforeAll, describe, expect, it, jest } from '@jest/globals';
-import type { AIMessage, BaseMessage } from '@langchain/core/messages';
+import { AIMessage, type BaseMessage } from '@langchain/core/messages';
 import { answerCard } from '../src/assistant/confirm';
 import { DECLINE } from '../src/llm-claude';
-import { addAccount, chatOf, clock, openAsk, savers, setUp, store } from './assistant-ask-helpers';
+import { addAccount, chatOf, clock, openAsk, setUp, store } from './assistant-ask-helpers';
 import { ANSWER, sendCall } from './assistant-transfer-helpers';
 import { counted, fillCap } from './chat-helpers';
 import { refusal, ScriptedModel } from './scripted-model';
@@ -69,7 +69,9 @@ describe('the answer to a transfer card', () => {
         return super._generate(messages);
       }
     }
-    const model = new SlowAfterPay([card, ANSWER, ANSWER]);
+    // A fresh reply for 'Hi': the same message object twice on one thread
+    // keeps one id, and LangGraph's reducer replaces it, not appends.
+    const model = new SlowAfterPay([card, ANSWER, new AIMessage(ANSWER.text)]);
     const { answer, ask } = await carded('max@example.com', [], model);
     const yes = answer(true);
     while ((await balanceOf('max@example.com')) === 100_000) await new Promise((go) => setTimeout(go, 5));
@@ -88,15 +90,24 @@ describe('the answer to a transfer card', () => {
     expect(await balanceOf('ned@example.com')).toBe(100_000);
   });
 
-  it('a 503 before the card settled: it waits, and the yes again pays once (D64)', async () => {
-    const { answer } = await carded('oli@example.com');
-    const down = jest.spyOn(savers.account, 'put').mockRejectedValue(new Error('down'));
-    try {
-      await expect(answer(true)).rejects.toMatchObject({ status: 503, code: 'CHAT_UNAVAILABLE' });
-    } finally {
-      down.mockRestore();
-    }
-    expect(await answer(true)).toMatchObject({ transfer: { status: 'sent' } });
+  it('the bank paid, then the run died: a 503, the card waits; the yes again is sent, paid once', async () => {
+    // A first card answered no: the thread keeps that older outcome, which
+    // must never be told for the second card.
+    const again = sendCall({ toEmail: 'dov@example.com', amountAgorot: 1050 });
+    const model = new ScriptedModel([card, ANSWER, again, new AIMessage(ANSWER.text)]);
+    const { answer, ask, assistant, asker } = await carded('oli@example.com', [], model);
+    expect(await answer(false)).toMatchObject({ transfer: { status: 'cancelled' } });
+    const { confirmation } = await ask('Send it after all.');
+    const confirmationId = String(confirmation?.confirmationId);
+    const yes = () => answerCard({ store }, assistant, asker, 'oli@example.com', { confirmationId, confirm: true });
+    const commit = store.transfer.bind(store);
+    jest.spyOn(store, 'transfer').mockImplementationOnce(async (...args) => {
+      await commit(...args);
+      throw new Error('died after the commit');
+    });
+    await expect(yes()).rejects.toMatchObject({ status: 503, code: 'CHAT_UNAVAILABLE' });
+    expect(await balanceOf('oli@example.com')).toBe(100_000 - 1050);
+    expect(await yes()).toMatchObject({ transfer: { status: 'sent' } }); // D64's replay
     expect(await balanceOf('oli@example.com')).toBe(100_000 - 1050);
   });
 

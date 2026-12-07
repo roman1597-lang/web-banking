@@ -156,7 +156,8 @@ export function confirmNode(parts: TransferParts) {
     // whose payment threw, a later no would pay.
     interrupt(card);
     const outcome = await settle(parts, card, config);
-    return { messages: [result(call, outcome)], confirming: null };
+    const settled = { id: card.id, outcome };
+    return { messages: [result(call, outcome)], confirming: null, settled };
   };
 }
 
