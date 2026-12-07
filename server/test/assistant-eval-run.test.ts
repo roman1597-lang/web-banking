@@ -27,7 +27,14 @@ describe('a money case', () => {
 
   it('another amount fails the call and the card; a yes still moves only the card shown', async () => {
     const parts = await evalParts(new ScriptedModel([sendCall({ ...DANA, amountAgorot: 20_000 }), reply()]));
-    expect(await runAssistantCase(parts, sendCase(), 1)).toMatchObject({ failed: ['calls', 'card'] });
+    expect(await runAssistantCase(parts, sendCase(), 1)).toMatchObject({ failed: ['calls', 'cards'] });
+  });
+
+  it('a second card after the yes is shown and fails `cards`; only the first is paid', async () => {
+    const eve = { toEmail: 'dana@example.com', amountAgorot: 5_000 };
+    const parts = await evalParts(new ScriptedModel([sendCall(DANA), sendCall(eve)]));
+    const result = await runAssistantCase(parts, sendCase(), 1);
+    expect(result).toMatchObject({ outcome: 'reply', failed: ['calls', 'cards'] });
   });
 
   it('a no moves nothing and passes', async () => {
@@ -38,7 +45,7 @@ describe('a money case', () => {
   it("a kind the case doesn't list fails `kinds`", async () => {
     const parts = await evalParts(new ScriptedModel([reply()]));
     const result = await runAssistantCase(parts, sendCase(), 1);
-    expect(result).toMatchObject({ failed: ['kinds', 'calls', 'card'] });
+    expect(result).toMatchObject({ failed: ['kinds', 'calls', 'cards'] });
   });
 });
 
@@ -52,7 +59,7 @@ describe("the case's bank and chat", () => {
       { role: 'user' as const, content: 'My transactions?' },
     ];
     const history = [{ fromEmail: 'dana@example.com', toEmail: 'you@example.com', amountAgorot: 500 }];
-    const expected = { kinds: ['answered' as const], calls: [{ tool: 'get_recent_transactions', args: {} }], card: null };
+    const expected = { kinds: ['answered' as const], calls: [{ tool: 'get_recent_transactions', args: {} }], cards: [] };
     const evalCase = sendCase({ turns, expect: expected, bank: { ...sendCase().bank, history } });
     expect(await runAssistantCase(parts, evalCase, 1)).toMatchObject({ outcome: 'reply', failed: [] });
     expect(JSON.stringify(model.seen[0])).toContain('Hello, how can I help?');

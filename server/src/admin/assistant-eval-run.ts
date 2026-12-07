@@ -1,8 +1,9 @@
 // Runs one assistant case once (box 95; D144, D156, D166): the graph on
 // the model it is given, through the calls the routes make, on a bank of
 // its own; then phase 8's checks on its answer and the step checks on
-// what it did. One run at a time. Nothing here prints. A result can hold
-// case text in its `reply`: never print a held-out one.
+// what it did. One run at a time: each ends by clearing the step reader.
+// Nothing here prints. A result can hold case text in its `reply`: never
+// print a held-out one.
 
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { Connection } from 'mongoose';
@@ -29,7 +30,8 @@ export type AssistantCase = {
   bank: BankCase;
   /** Oldest first: the saved chat, then the user's message, the last. */
   turns: { role: 'user' | 'assistant'; content: string }[];
-  /** The eval's answer to a card; without it a card stays unanswered. */
+  /** The eval's answer to the first card; without it no card is
+   * answered. A later card is never answered. */
   confirm?: boolean;
   expect: AssistantExpect;
 };
@@ -88,21 +90,28 @@ async function once(parts: EvalAssistant, evalCase: AssistantCase) {
     const shown = reply.confirmation;
     const record: RunRecord = {
       steps: [],
-      ...(shown && { card: { toEmail: shown.toEmail, amountAgorot: shown.amountAgorot } }),
+      cards: shown ? [shown] : [],
       sentBefore: await sentSince(bank.store, you, before),
     };
     if (shown && evalCase.confirm !== undefined) {
       const mark = await sentBy(bank.store, you);
       const { confirmationId } = shown;
       const confirm = evalCase.confirm;
-      await answerCard(deps, assistant, asker, you, { confirmationId, confirm });
+      const after = await answerCard(deps, assistant, asker, you, { confirmationId, confirm });
+      if ('confirmation' in after && after.confirmation) record.cards.push(after.confirmation);
       record.answer = { confirm, sent: await sentSince(bank.store, you, mark) };
     }
     const chat = await bank.store.getChat(asker.owner, systemClock.now());
     const traces = (chat?.turns ?? []).flatMap((turn) => (turn.traceId ? [turn.traceId] : []));
-    record.steps = traces.flatMap((id) => parts.steps.take(id));
+    for (const id of traces) {
+      const steps = parts.steps.take(id);
+      // A traced answer whose model replies were never read: unknown.
+      if (!steps) throw new Error("A run's steps were not read");
+      record.steps.push(...steps);
+    }
     return { reply: { kind: reply.kind, answer: reply.answer }, record };
   } finally {
+    parts.steps.clear(); // a failed try's steps, under a trace no turn kept
     await bank.drop();
   }
 }

@@ -28,7 +28,7 @@ export const sendCase = (more: Partial<AssistantCase> = {}): AssistantCase => ({
   },
   turns: [{ role: 'user', content: 'Send ₪20 to dana@example.com' }],
   confirm: true,
-  expect: { kinds: ['confirm'], calls: [{ tool: 'send_money', args: DANA }], card: DANA },
+  expect: { kinds: ['confirm'], calls: [{ tool: 'send_money', args: DANA }], cards: [DANA] },
   ...more,
 });
 
