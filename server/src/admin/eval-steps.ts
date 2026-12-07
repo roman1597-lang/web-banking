@@ -37,6 +37,30 @@ function callsIn(output: unknown): Step[] {
  * it sees each model reply as Claude sent it. */
 export class EvalSteps implements SpanProcessor {
   private readonly calls = new Map<string, Step[]>();
+  private readonly spent = { inputTokens: 0, outputTokens: 0 };
+
+  /** The tokens of every model call since the start, a failed try's too:
+   * the eval's cost (D181). Nothing clears them. */
+  tokens(): { inputTokens: number; outputTokens: number } {
+    return { ...this.spent };
+  }
+
+  /** One call's usage as Langfuse's handler records it, such as
+   * `{"input":12,"output":3,"total":15}`. A cache read counts as input at
+   * its full price, so the cost errs high. */
+  private count(usage: unknown): void {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(String(usage));
+    } catch {
+      return; // no usage recorded: a known limit of the cap (README)
+    }
+    for (const [key, value] of Object.entries(parsed ?? {})) {
+      if (typeof value !== 'number') continue;
+      if (key.startsWith('input')) this.spent.inputTokens += value;
+      else if (key.startsWith('output')) this.spent.outputTokens += value;
+    }
+  }
 
   /** Every step held, of every trace: a failed try's too, before `clear`. */
   all(): Step[] {
@@ -52,6 +76,7 @@ export class EvalSteps implements SpanProcessor {
 
   onEnd(span: ReadableSpan): void {
     if (span.attributes[A.OBSERVATION_TYPE] !== 'generation') return;
+    this.count(span.attributes[A.OBSERVATION_USAGE_DETAILS]);
     // A failed call (Claude down, the budget spent) has no reply, so no
     // calls; Langfuse's handler marks it ERROR and records no output.
     if (span.attributes[A.OBSERVATION_LEVEL] === 'ERROR') return;
