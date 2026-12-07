@@ -65,6 +65,9 @@ One board per response: two codes never share a board.
 | Chat panel | D145 | `POST /chat/votes` | 404 | ANSWER_NOT_FOUND | This answer takes no vote. | client | banner above the box; the old thumb stays |
 | Chat panel | D145 | `POST /chat/votes` | 429 | TOO_MANY_VOTES | Too many votes. Try again later. | client | banner above the box; the old thumb stays |
 | Chat panel | D145 | `POST /chat/votes` | 500, or no answer | INTERNAL_ERROR | Something went wrong on our side. | spec | banner above the box; the old thumb stays |
+| Chat panel | D174 | `POST /chat`, `POST /chat/confirmations` | 409 | THREAD_BUSY | Your last message is still being answered. Try again in a moment. | spec | banner above the box; the message goes back in the box, a card stays |
+| Chat panel | D177 | `POST /chat/confirmations` | 404 | CONFIRMATION_NOT_FOUND | This transfer is no longer waiting for an answer. | spec | banner above the box; the card goes (a reload shows how it ended) |
+| Chat panel | D177 | `POST /chat/confirmations` | 429, 503, 500 or no answer | TOO_MANY_MESSAGES, CHAT_UNAVAILABLE, INTERNAL_ERROR | as for `POST /chat` | spec | banner above the box; the card stays, to answer again (a yes replays, D64) |
 | none | 3a | `GET /account` | 401 | NOT_LOGGED_IN | You are not logged in. | spec | no board: the client calls refresh, then retries once |
 | none | 5a | `POST /transfers` | 401 | NOT_LOGGED_IN | You are not logged in. | spec | no board: refresh, retry once; a failed refresh shows Login's INVALID_REFRESH board |
 | none | 5a | `POST /transfers` | 422 | IDEMPOTENCY_KEY_REUSED | This Idempotency-Key was already used for another transfer. | spec | no board: the client makes a new key per transfer and reuses it only on Retry of the same body, so only a client bug gets it (D64) |

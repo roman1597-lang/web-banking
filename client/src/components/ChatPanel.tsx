@@ -8,21 +8,15 @@
 // chat until a reload of the page's account succeeds.
 import { Box, Button, CircularProgress, Paper, Typography } from '@mui/material';
 import { useEffect, useRef, useState } from 'react';
-import {
-  type Asker,
-  type Chat,
-  type ChatAnswer,
-  MAX_MESSAGE,
-  type ShownTurn,
-  chatNotice,
-  chatPath,
-  messageLength,
-} from '../api/chat';
+import { type Asker, type Chat, type ShownTurn, chatNotice, chatPath } from '../api/chat';
 import { ApiError, SessionEnded, api } from '../api/http';
 import { ChatForm } from './ChatForm';
 import { ChatTurns } from './ChatTurns';
+import { ConfirmCard } from './ConfirmCard';
 import { ErrorBanner } from './ErrorBanner';
+import { useChatSend } from './useChatSend';
 import { useChatVotes } from './useChatVotes';
+import { useConfirmCard } from './useConfirmCard';
 
 // Above the Y2K pop-ups (1200), which use both bottom corners, so none can
 // cover the message box; below MUI's toasts (1400).
@@ -32,13 +26,13 @@ export function ChatPanel(props: {
   asker: Asker;
   onSessionEnded?: () => void; // logged in only: a visitor has no session
   hidden?: boolean; // hidden by CSS, which does not stop every key press
+  onTransferSent?: () => void; // the assistant moved money: pages reload
 }) {
-  const { asker, onSessionEnded, hidden } = props;
+  const { asker, onSessionEnded, hidden, onTransferSent } = props;
   const [open, setOpen] = useState(false);
   const [turns, setTurns] = useState<ShownTurn[] | null>(null); // null = not loaded
   const [attempt, setAttempt] = useState(0); // bumped by Retry
   const [draft, setDraft] = useState('');
-  const [sending, setSending] = useState<ShownTurn | null>(null); // the question being answered
   const [error, setError] = useState<ApiError | null>(null);
 
   const toggleButton = useRef<HTMLButtonElement>(null);
@@ -58,8 +52,22 @@ export function ChatPanel(props: {
     else setError(err instanceof ApiError ? err : new ApiError(0, 'INTERNAL_ERROR'));
   }
 
+  const clearError = () => setError(null);
   // A visitor has no thumbs: the route needs a login (D145).
-  const votes = useChatVotes({ turns, setTurns, hidden, here, fail, clearError: () => setError(null) });
+  const votes = useChatVotes({ turns, setTurns, hidden, here, fail, clearError });
+  const onSent = () => onTransferSent?.();
+  const confirm = useConfirmCard({ setTurns, hidden, here, fail, clearError, onSent });
+  const { sending, send } = useChatSend({
+    asker,
+    hidden,
+    draft,
+    setDraft,
+    setTurns,
+    fail,
+    clearError,
+    answering: confirm.answering,
+    onReply: confirm.afterMessage,
+  });
 
   const loaded = turns !== null;
   // Nothing loads until the panel is first opened.
@@ -81,35 +89,6 @@ export function ChatPanel(props: {
     toggleButton.current?.focus();
     setError(null);
     setAttempt((n) => n + 1);
-  }
-
-  async function send() {
-    const message = draft.trim(); // as the server does, before it counts
-    const length = messageLength(message);
-    // As the panel hides, Chrome can leave the focus in its box for a
-    // moment, and Enter there would still get here.
-    if (hidden || length === 0 || length > MAX_MESSAGE || sending) return;
-    // Its key here only; GET gives the saved question its real id.
-    const question: ShownTurn = { id: crypto.randomUUID(), role: 'user', content: message };
-    setSending(question);
-    setDraft('');
-    setError(null);
-    try {
-      // Only the new message: the server holds the chat (D142).
-      const { id, kind, answer, votable } = await api<ChatAnswer>(chatPath(asker), {
-        method: 'POST',
-        json: { message },
-      });
-      setTurns((prev) => [
-        ...(prev ?? []),
-        question,
-        { id, role: 'assistant', content: answer, kind, votable },
-      ]);
-    } catch (err) {
-      setDraft(message); // back in the box, to send again
-      fail(err);
-    }
-    setSending(null);
   }
 
   function toggle() {
@@ -180,8 +159,16 @@ export function ChatPanel(props: {
                 }
               />
             )}
+            {confirm.card && (
+              <ConfirmCard card={confirm.card} busy={confirm.answering || sending !== null} onAnswer={confirm.answer} />
+            )}
             {turns && (
-              <ChatForm draft={draft} onDraft={setDraft} busy={sending !== null} onSend={() => void send()} />
+              <ChatForm
+                draft={draft}
+                onDraft={setDraft}
+                busy={sending !== null || confirm.answering}
+                onSend={send}
+              />
             )}
           </Paper>
         )}

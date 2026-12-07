@@ -27,10 +27,13 @@ export interface Notices {
   offline(): void; // close it (Log out, session over)
   /** Call `reload` on each notice and connect; returns the unsubscribe. */
   onReload(reload: () => void): () => void;
+  /** Calls every registered reload: money moved outside a page (the
+   * assistant's transfer, phase 9). */
+  reload(): void;
 }
 
 // Outside the provider (a page test renders pages alone): do nothing.
-const noop: Notices = { online() {}, offline() {}, onReload: () => () => {} };
+const noop: Notices = { online() {}, offline() {}, onReload: () => () => {}, reload() {} };
 const NoticesContext = createContext<Notices>(noop);
 
 /** The tab's notices; a no-op outside NoticesProvider. */
@@ -70,6 +73,7 @@ export function NoticesProvider(props: { children: ReactNode }) {
         running.current?.stop();
         running.current = null;
       },
+      reload: reloadAll,
       onReload(reload) {
         reloads.current.add(reload);
         return () => {

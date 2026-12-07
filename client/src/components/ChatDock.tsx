@@ -61,6 +61,7 @@ export function ChatDock() {
             asker={who.asker}
             hidden={!known}
             onSessionEnded={onSessionEnded}
+            onTransferSent={() => notices.reload()}
           />
         </Box>
       )}

@@ -43,6 +43,8 @@ const BANNER_TEXT: Record<string, string> = {
   TOO_MANY_VOTES: 'Too many votes. Try again later.',
   ANSWER_NOT_FOUND: 'This answer takes no vote.',
   CHAT_UNAVAILABLE: 'Chat is unavailable right now. The rest of the bank still works.',
+  THREAD_BUSY: 'Your last message is still being answered. Try again in a moment.',
+  CONFIRMATION_NOT_FOUND: 'This transfer is no longer waiting for an answer.',
   INTERNAL_ERROR: OOPS,
 };
 
