@@ -1616,3 +1616,13 @@ questions an interviewer would ask about it, with the answer.
 - **"Why raise it?"** Phase 9's units are graph parts, not endpoints. The graph factory needed about 445 lines, 240 of them tests, and was split into #280 and #281 by the count. A split costs a second CI run, review, card and description, and the first half can merge code nothing calls yet.
 - **"What does a size cap buy at all?"** A diff that is read in one sitting, a bound on how far the AI runs before a check, and a small revert. It is a proxy for "one idea per PR", so it works as a tripwire.
 - **"What is not covered?"** A task over 500 lines: it is asked in a dialog before any split. The file cap (150 code lines) and the per-endpoint test cap are unchanged.
+
+## `feat/assistant-lock`: one run per thread at a time (D174, D173, WB-176, 2026-12-07)
+
+- **What:** `alone(locks, threadId, run)` in `assistant/busy.ts` runs a graph run only while no other run holds the same thread. A second one meanwhile gets `ThreadBusyError` at once; the route will answer 409. The PR also writes his picks D173 and D174 into the Decided list.
+- **"Why lock at all?"** Two runs on one thread both read the same checkpoint, and the last to save wins. A review's probe showed the worst case: a new message landed while a yes was paying, was told "cancelled", and then the money moved.
+- **"Why a mark in memory, not in MongoDB?"** His pick D174: Render Free runs one server process, and a restart ends its runs too, so nothing outlives the mark. A MongoDB lock would serve several servers, but costs a write per message, and a crashed run blocks its thread until the lock expires. The interface (`take`, `free`) lets that version replace this one.
+- **"Can two calls slip through together?"** No. `take` checks and marks in one step with no `await` between, and Node runs one piece of JavaScript at a time.
+- **"Why refuse, not queue?"** D168: a queued second message would run on a state the user never saw. A 409 tells the page to wait.
+- **"How is that tested?"** The second run refused while the first is held, another thread not refused, the mark freed after success and after an error, and the race: a yes held inside the payment, a new message refused, the yes reported `sent`, the money moved once. 6 of 7 planted breaks failed a test; the seventh (an `await` before `take`) changes nothing, since `take` itself has no `await`.
+- **"What is not covered?"** The 409 itself, in the spec and the route (D173's PRs). A run that never ends holds its thread until the time budget's task ends it.

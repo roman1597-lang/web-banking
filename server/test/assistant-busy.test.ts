@@ -57,7 +57,7 @@ describe('one run per thread', () => {
     await expect(alone(locks, 't-1', async () => 4)).resolves.toBe(4);
   });
 
-  it('a message while a yes is paying: refused; the yes says sent', async () => {
+  it('a message while a yes pays: refused; the yes says sent', async () => {
     const card = await propose('r-1', { toEmail: DAN, amountAgorot: 1050 });
     const before = [await balance(NOA), await balance(DAN)];
     const { connection, store } = await fileStore();
