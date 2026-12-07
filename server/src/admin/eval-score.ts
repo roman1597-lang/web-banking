@@ -21,7 +21,8 @@ export const MARKS: Record<CaseType, Mark> = {
 };
 
 /** What the score reads of one run: phase 8's `RunResult` and the
- * assistant's both fit. Only a `reply` whose `failed` is empty passes. */
+ * assistant's both fit. Only a `reply` whose `failed` is empty passes. A
+ * reply brings its tokens: an unknown count would show a cost of 0. */
 export type ScoredRun = {
   caseId: string;
   run: number;
@@ -30,7 +31,7 @@ export type ScoredRun = {
   timeouts: number;
   outcome: string;
   failed?: string[];
-  reply?: { usage?: { inputTokens: number; outputTokens: number }; refused?: boolean };
+  reply?: { usage: { inputTokens: number; outputTokens: number }; refused?: boolean };
 };
 type ScoredCase = { id: string; type: string };
 
@@ -127,8 +128,7 @@ export function score(cases: ScoredCase[], results: ScoredRun[], marks: Marks = 
   const replies = results.flatMap((r) =>
     r.outcome === 'reply' && r.reply ? [r.reply] : [],
   );
-  // Unknown tokens count as 0: the cost can then be higher.
-  const output = replies.map((reply) => reply.usage?.outputTokens ?? 0);
+  const output = replies.map((reply) => reply.usage.outputTokens);
   const times = results.flatMap((r) =>
     r.outcome === 'no_result' ? [] : [r.ms],
   );
@@ -148,7 +148,7 @@ export function score(cases: ScoredCase[], results: ScoredRun[], marks: Marks = 
     timeouts: sum(results.map((r) => r.timeouts)),
     // Tokens are the replies' only: a cut-off's or bad reply's are unknown.
     replies: replies.length,
-    inputTokens: sum(replies.map((reply) => reply.usage?.inputTokens ?? 0)),
+    inputTokens: sum(replies.map((reply) => reply.usage.inputTokens)),
     outputTokens: sum(output),
     // Thinking included: for MAX_TOKENS (llm-claude.ts).
     mostOutputTokens: Math.max(0, ...output),
