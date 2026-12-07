@@ -30,12 +30,15 @@ type Run = Awaited<ReturnType<AssistantGraph['invoke']>>;
 /** How a run ended, as our answer. */
 type Ending = { kind: SavedKind; answer: string; card?: ConfirmCard; refused?: true };
 
-/** What the routes need: a graph per saver, the locks, and the bank's
- * answer to "did this card's payment go through?" (D64). */
+/** What the routes need: a graph per saver, the locks, the bank's
+ * answer to "did this card's payment go through?" (D64), and the delete
+ * of a thread's older checkpoints, by the saver the asker's graph uses
+ * (D179). */
 export interface Assistant {
   graphs: { account: AssistantGraph; demo: AssistantGraph };
   locks: ThreadLocks;
   paid: Paid;
+  keepLatest(threadId: string, demo: boolean): Promise<void>;
 }
 
 /** At most 9 graph steps a run: 5 model calls with tools between them,
@@ -128,14 +131,29 @@ export async function endingOf(
   }
 }
 
-/** Runs `work` alone on the thread; another run there is a 409 (D174). */
+/** Runs `work` alone on the thread; another run there is a 409 (D174).
+ * `tidy` runs once `work` settled, a failure too, still inside the lock,
+ * so no run of the thread is in progress (D179). A failed `tidy` costs
+ * no answer: after a payment a 503 would hide it (D177), and the next
+ * run's `tidy` deletes what this one left. */
 export async function onThread<T>(
   locks: ThreadLocks,
   threadId: string,
   work: () => Promise<T>,
+  tidy: () => Promise<void>,
 ): Promise<T> {
+  const tidied = async () => {
+    try {
+      return await work();
+    } finally {
+      await tidy().catch((err: unknown) =>
+        // The name only: the driver's message can name the host.
+        console.error(`Assistant: older checkpoints stay: ${(err as Error)?.name}`),
+      );
+    }
+  };
   try {
-    return await alone(locks, threadId, work);
+    return await alone(locks, threadId, tidied);
   } catch (err) {
     if (!(err instanceof ThreadBusyError)) throw err;
     const busy = 'Your last message is still being answered. Try again in a moment.';
@@ -156,6 +174,7 @@ export async function askAssistant(
   const threadId =
     chat?.threadId ?? (await deps.store.chatThread(owner, now, expiresAt));
   const graph = asker.demo ? assistant.graphs.demo : assistant.graphs.account;
+  const tidy = () => assistant.keepLatest(threadId, Boolean(asker.demo));
   return onThread(assistant.locks, threadId, async () => {
     // Read before counting: if the database fails here, nothing counts.
     const turns = chat?.turns ?? [];
@@ -184,5 +203,5 @@ export async function askAssistant(
       ...(card ? { confirmation: shownCard(card) } : {}),
       ...(transfer ? { transfer } : {}),
     };
-  });
+  }, tidy);
 }

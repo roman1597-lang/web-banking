@@ -58,5 +58,7 @@ export function assistantOn(
     buildAssistantGraph({ model, checkpointer, tools, system, transfer });
   const { account, demo } = checkpointers;
   const graphs = { account: graph(account), demo: graph(demo) };
-  return { graphs, locks: processLocks(), paid };
+  const keepLatest = (threadId: string, isDemo: boolean) =>
+    (isDemo ? demo : account).keepLatest(threadId);
+  return { graphs, locks: processLocks(), paid, keepLatest };
 }

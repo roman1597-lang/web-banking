@@ -5,7 +5,7 @@
 // the latest stays with its pending writes, which a waiting card and a
 // failed run's repair read (#297). Setup: assistant-ask-helpers.ts.
 import { afterEach, beforeAll, describe, expect, it, jest } from '@jest/globals';
-import { AIMessage, HumanMessage } from '@langchain/core/messages';
+import { AIMessage, type BaseMessage, HumanMessage } from '@langchain/core/messages';
 import { processLocks } from '../src/assistant/busy';
 import { onThread } from '../src/assistant/run';
 import { CHECKPOINT_COLLECTIONS } from '../src/store/mongo/checkpointers';
@@ -17,7 +17,9 @@ beforeAll(async () => {
   await openAsk();
   await addAccount('dov@example.com', 0);
 });
-afterEach(() => jest.restoreAllMocks());
+afterEach(() => {
+  jest.restoreAllMocks();
+});
 
 /** A fresh reply each time: LangGraph files a message by its id. */
 const reply = (n: number) => new AIMessage(JSON.stringify({ kind: 'answered', answer: `ok ${n}` }));
@@ -46,7 +48,8 @@ describe('after each run', () => {
     // The one checkpoint left still holds every turn, in order.
     const thread = on(await threadOf('ivy@example.com'), 'ivy@example.com');
     const { messages } = (await assistant.graphs.account.getState(thread)).values;
-    const asked = messages.filter((m) => m.getType() === 'human').map((m) => m.text);
+    const human = (m: BaseMessage) => m.getType() === 'human';
+    const asked = messages.filter(human).map((m: BaseMessage) => m.text);
     expect(asked).toEqual(['Hi.', 'My balance?', 'Thanks.']);
   });
 
