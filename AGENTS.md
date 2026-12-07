@@ -19,7 +19,7 @@ Nodemailer in dev (D3, D67), Resend's HTTPS API when deployed (D112).
   (D41, D68), then the client's Vitest; every one must pass. A `todo`
   names its decision (D92). Each workspace's tests run through
   `scripts/heavy.sh` (plan 142): in a memory-capped scope of their own
-  (server 2200M, client 600M, swap off), one heavy run at a time across
+  (server 2600M, client 600M, swap off), one heavy run at a time across
   sessions (a shared lock that waits up to 10 min), so a runaway test is
   killed alone, not VS Code with every session. A run the cap kills exits
   137 and says so: raise the cap in that `package.json`, or run with
