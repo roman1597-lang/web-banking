@@ -8,6 +8,10 @@
 // as long as their chat (7 days after the last write), a demo's 24 hours,
 // so a demo's checkpoints end at most a day after its account. MongoDB
 // deletes them itself, through a TTL index; no cleanup job.
+//
+// Each checkpoint repeats the whole state, so a thread grew with the
+// square of its length (261 KB after 10 messages). After each run, its
+// older checkpoints go (D179): `keepLatest`.
 
 import {
   MongoDBSaver,
@@ -29,10 +33,42 @@ export const CHECKPOINT_COLLECTIONS = {
   // `as const` = the names are fixed text, not just "some string".
 } as const;
 
+/** LangGraph's MongoDB saver, plus the delete of a thread's older
+ * checkpoints (D179). */
+export class Saver extends MongoDBSaver {
+  /**
+   * Deletes `threadId`'s checkpoints older than its latest, and their
+   * writes. The latest stays with its pending writes: a waiting card's
+   * pause and a failed run's results live there (#297). LangGraph reads
+   * only the latest, found as the saver finds it: the greatest
+   * `checkpoint_id` (ids sort by time). Call it only between runs: inside
+   * the thread's lock (D174), once the run settled. Our graph has no
+   * subgraphs, so every document is in the root namespace, `''`.
+   * Safe only while each checkpoint holds every channel's whole value, as
+   * ours do (`MessagesAnnotation`): a delta channel (LangGraph's
+   * experimental `MessagesDeltaValue`) rebuilds its value from older
+   * writes, which this deletes (#300's review). `db` is the saver's own
+   * protected field: a library that renames it fails the typecheck.
+   */
+  async keepLatest(threadId: string): Promise<void> {
+    const thread = { thread_id: threadId, checkpoint_ns: '' };
+    const checkpoints = this.db.collection(this.checkpointCollectionName);
+    const [latest] = await checkpoints
+      .find(thread, { projection: { checkpoint_id: 1 } })
+      .sort('checkpoint_id', -1)
+      .limit(1)
+      .toArray();
+    if (!latest) return;
+    const older = { ...thread, checkpoint_id: { $lt: latest.checkpoint_id } };
+    await checkpoints.deleteMany(older);
+    await this.db.collection(this.checkpointWritesCollectionName).deleteMany(older);
+  }
+}
+
 /** One saver per kind of account; the graph is compiled with one. */
 export interface Checkpointers {
-  account: MongoDBSaver;
-  demo: MongoDBSaver;
+  account: Saver;
+  demo: Saver;
 }
 
 /**
@@ -51,7 +87,7 @@ export async function openCheckpointers(
     const client =
       connection.getClient() as unknown as MongoDBSaverParams['client'];
     const saver = (kind: keyof Checkpointers, lifetimeMs: number) =>
-      new MongoDBSaver({
+      new Saver({
         client,
         dbName: connection.name, // the database the app already uses
         checkpointCollectionName: CHECKPOINT_COLLECTIONS[kind].checkpoints,

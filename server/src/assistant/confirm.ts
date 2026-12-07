@@ -65,6 +65,7 @@ export async function answerCard(
   // The answer rides in the run's settings; `confirm` reads it there
   // (transfer.ts), never from the resume value.
   const config = userConfig(threadId, email, { id: confirmationId, confirm });
+  const tidy = () => assistant.keepLatest(threadId, Boolean(asker.demo));
   return onThread(assistant.locks, threadId, async () => {
     const { values, tasks } = await graph.getState(config).catch(failed);
     const card = values.confirming;
@@ -89,5 +90,5 @@ export async function answerCard(
     const turn = await saveTurn(deps, owner, exchange, now, expiresAt);
     const shown = another ? { confirmation: shownCard(another) } : {};
     return { id: turn.id, kind, answer, votable: false, transfer, ...shown };
-  });
+  }, tidy);
 }

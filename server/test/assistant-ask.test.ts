@@ -4,7 +4,8 @@
 import { beforeAll, describe, expect, it } from '@jest/globals';
 import { AIMessage } from '@langchain/core/messages';
 import { assistantOn } from '../src/assistant/wiring';
-import { addAccount, chatOf, clock, GatedModel, openAsk, savers, setUp, store } from './assistant-ask-helpers';
+import { CHECKPOINT_COLLECTIONS } from '../src/store/mongo/checkpointers';
+import { addAccount, chatOf, clock, connection, GatedModel, openAsk, savers, setUp, store } from './assistant-ask-helpers';
 import { ANSWER, sendCall } from './assistant-transfer-helpers';
 import { counted, demoLogin, FakeLlm, postChat, RULES } from './chat-helpers';
 import { buildApp } from './helpers';
@@ -82,7 +83,7 @@ describe('the assistant behind POST /chat', () => {
   });
 
   it('POST /api/chat: a demo account gets the assistant on the demo saver', async () => {
-    const model = new ScriptedModel([ANSWER]);
+    const model = new ScriptedModel([ANSWER, new AIMessage(ANSWER.text)]);
     const chat = { llm: new FakeLlm(), rules: RULES };
     const built = await buildApp({}, chat, undefined, (bank) => assistantOn(bank, model, savers));
     const { email, cookie } = await demoLogin(built.app);
@@ -93,5 +94,9 @@ describe('the assistant behind POST /chat', () => {
     const thread = { configurable: { thread_id: saved?.threadId } };
     expect(await savers.demo.getTuple(thread)).toBeDefined();
     expect(await savers.account.getTuple(thread)).toBeUndefined();
+    // A second message: the demo saver keeps one checkpoint too (D179).
+    expect((await postChat(built.app, cookie, 'Again')).status).toBe(200);
+    const kept = { thread_id: saved?.threadId };
+    expect(await connection.collection(CHECKPOINT_COLLECTIONS.demo.checkpoints).countDocuments(kept)).toBe(1);
   });
 });
