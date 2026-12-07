@@ -3,15 +3,15 @@
 // eval-results.ts has checked the rest: these settings (D159) never failed,
 // so a second score has a new prompt, model or effort.
 
-import type { EvalCase } from './eval-cases';
 import { caseHash, questionHash, type Result } from './eval-files';
+import type { SuiteCase } from './eval-suite';
 
 // Two fixed names, so two runs at once can't both be the second score.
 const [FIRST, SECOND] = ['held-out-1.json', 'held-out-2.json'];
 
 /** Throws unless a second score may follow `first`, as far as that can be
  * checked without reading the held-out cases. */
-function checkMoved(first: Result, tuning: EvalCase[]): void {
+function checkMoved(first: Result, tuning: SuiteCase[]): void {
   // A pass needs no second score. A first one that crashed may have been
   // about to fail, so the developer decides about its file.
   if (first.failed !== true) {
@@ -28,8 +28,8 @@ function checkMoved(first: Result, tuning: EvalCase[]): void {
  * replaced by a case of its type: its type sets its mark (D144). */
 function checkReplaced(
   first: Result,
-  tuning: EvalCase[],
-  cases: EvalCase[],
+  tuning: SuiteCase[],
+  cases: SuiteCase[],
 ): void {
   const failed = new Set(first.failedHashes);
   const held = new Set(cases.map(caseHash));
@@ -39,7 +39,7 @@ function checkReplaced(
       'Held-out: the failed cases must go, and the others must stay',
     );
   }
-  const types = (list: EvalCase[]) => list.map((c) => c.type).sort().join();
+  const types = (list: SuiteCase[]) => list.map((c) => c.type).sort().join();
   const old = tuning.filter((c) => failed.has(caseHash(c)));
   const added = cases.filter((c) => !first.cases.includes(caseHash(c)));
   if (types(old) !== types(added)) {
@@ -50,7 +50,7 @@ function checkReplaced(
 /** Throws if a question isn't new to tuning, or is there twice. `seen` =
  * the question hashes of every saved tuning run; an undecided run isn't
  * saved. */
-function checkUnseen(cases: EvalCase[], seen: Set<string>): void {
+function checkUnseen(cases: SuiteCase[], seen: Set<string>): void {
   const questions = cases.map(questionHash);
   if (questions.some((q) => seen.has(q))) {
     throw new Error(
@@ -68,12 +68,12 @@ function checkUnseen(cases: EvalCase[], seen: Set<string>): void {
  * has passed on `tuning`. `read` gives a result file, if there is one;
  * `load` reads the held-out cases, so every check that doesn't need them
  * comes first. */
-export function openHeldOut(
-  tuning: EvalCase[],
+export function openHeldOut<C extends SuiteCase>(
+  tuning: SuiteCase[],
   seen: Set<string>,
   read: (name: string) => Result | undefined,
-  load: () => EvalCase[],
-): { name: string; cases: EvalCase[] } {
+  load: () => C[],
+): { name: string; cases: C[] } {
   if (read(SECOND)) {
     throw new Error('Held-out was scored twice: now the developer decides');
   }
