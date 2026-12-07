@@ -8,7 +8,8 @@
 // With no question it is a chat on one thread: type questions, and an
 // empty line ends it. The thread starts from two invented saved turns.
 // "Send 10.50 shekels to dan@example.com" pauses the run: the card our
-// code built is printed, and the money (invented) moves only on `y`.
+// code built is printed, and the money (invented) moves only on `y`, and
+// only to someone in the invented account's transactions.
 
 import { createInterface } from 'node:readline/promises';
 import {
@@ -20,7 +21,11 @@ import {
 import { Command, MemorySaver } from '@langchain/langgraph';
 import { sent } from '../assistant/context';
 import { buildAssistantGraph } from '../assistant/graph';
-import { INVENTED_USER, inventedBank } from '../assistant/invented-account';
+import {
+  INVENTED_RECEIVERS,
+  INVENTED_USER,
+  inventedBank,
+} from '../assistant/invented-account';
 import { createAssistantModel } from '../assistant/model';
 import { runInput } from '../assistant/thread';
 import { accountTools, userConfig } from '../assistant/tools';
@@ -145,6 +150,11 @@ async function main(): Promise<void> {
   const { stdin: input, stdout: output } = process;
   const lines = createInterface({ input, output });
   try {
+    // Whose account this is: Claude can't say (no tool returns the
+    // user's own email), and without it a 2026-12-07 run was taken for
+    // the tester's own account.
+    console.log(`  signed in as ${INVENTED_USER} (an invented account)`);
+    console.log(`  it can pay only: ${INVENTED_RECEIVERS.join(', ')}`);
     const question = process.argv[2];
     if (question) return await askOnce(graph, lines, question, bank.paid);
     for (;;) {

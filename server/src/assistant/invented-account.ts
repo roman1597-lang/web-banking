@@ -34,6 +34,13 @@ const account = {
   ],
 };
 
+/** Who has an account in the invented world: the people in its
+ * transactions. The bank refuses any other receiver, as `sendMoney`
+ * refuses an email with no verified account. */
+export const INVENTED_RECEIVERS = [
+  ...new Set(account.transactions.map((t) => t.counterpartyEmail)),
+];
+
 /** Reads the invented account; any other user is refused. */
 export const readInvented: AccountReader = async (email) => {
   if (email !== INVENTED_USER) throw new Error('not the invented user');
@@ -65,7 +72,15 @@ export function inventedBank(now: () => Date): {
       fromEmail === INVENTED_USER && paid.get(key) === what(input),
     pay: async (fromEmail, { toEmail, amountAgorot }, key) => {
       mine(fromEmail);
+      // The real bank's order: itself first (`sendMoney`), then the
+      // store's replay, receiver and money checks.
+      if (toEmail === fromEmail) {
+        return { status: 'refused', code: 'SELF_TRANSFER' };
+      }
       if (paid.has(key)) return { status: 'sent' }; // a replay
+      if (!INVENTED_RECEIVERS.includes(toEmail)) {
+        return { status: 'refused', code: 'RECEIVER_NOT_FOUND' };
+      }
       if (amountAgorot > balanceAgorot) {
         return { status: 'refused', code: 'INSUFFICIENT_FUNDS' };
       }
