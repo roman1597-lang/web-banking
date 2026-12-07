@@ -1679,5 +1679,6 @@ questions an interviewer would ask about it, with the answer.
 - **"When is a card still waiting?"** The thread holds it in `confirming`, and its `confirm` step is still a task. A try that failed is left out of LangGraph's `next`, so `next` alone would call it gone.
 - **"Where does the outcome come from?"** The confirm step saves `settled: { id, outcome }` beside its tool result. The route reads it by the card's id, from the run or from the thread after a failed run. Claude's words never decide it.
 - **"What if the bank paid and the run died?"** Nothing settled: a 503, and the card waits. The yes again replays the payment by its key (D64): `sent`, money moved once.
-- **"How is that tested?"** 11 tests on the real graph, savers and bank, two through the route. 9 of 10 planted breaks fail one; the 10th lets extra body fields in, which nothing reads.
+- **"What did review catch?"** Failures after the bank acted: a failed save, or a thread that can't be read, ended in a 500 or 503 and then a 404, so a payment went untold; a refusal after a yes erased the payment from the thread, and Claude could propose it again. Now: the answer goes out unsaved, the bank is asked, and the payment's turn stays.
+- **"How is that tested?"** 13 tests on the real graph, savers and bank, two through the route (a yes with a smuggled amount pays the card's). 13 of 14 planted breaks fail one; the 14th lets extra body fields in, which nothing reads.
 - **"What is not covered?"** The page's card; traces and votes for these answers.
