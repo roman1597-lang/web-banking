@@ -93,10 +93,27 @@ describe("the assistant's card needs a receiver with an account", () => {
     await addAccount(demo, 5_000, { demo: true, expiresAt: ends });
     await refusedBeforeCard('v-5', DAN, DEMO_ONLY, demo); // a real account
     await refusedBeforeCard('v-6', 'nobody@example.org', DEMO_ONLY, demo);
+    const gone = { demo: true, expiresAt: new Date(clock.now().getTime() - 1) };
+    await addAccount('demo-gone@example.com', 0, gone);
+    await refusedBeforeCard('v-8', 'demo-gone@example.com', DEMO_ONLY, demo);
     // Another demo account can take it: the card shows.
     const live = { demo: true, expiresAt: ends };
     await addAccount('demo-you@example.com', 0, live);
     const to = { toEmail: 'demo-you@example.com', amountAgorot: 1050 };
     expect((await propose('v-7', to, demo)).toEmail).toBe(to.toEmail);
+  });
+
+  it('a sender no longer logged in fails the run', async () => {
+    // A deleted demo's access cookie lives up to 15 minutes; were it read
+    // as a real sender, a card would again tell which accounts exist.
+    const past = new Date(clock.now().getTime() - 1);
+    const ended = { demo: true, expiresAt: past };
+    await addAccount('demo-ended@example.com', 5_000, ended);
+    const users = ['demo-deleted@example.com', 'demo-ended@example.com'];
+    for (const user of users) {
+      const to = { toEmail: DAN, amountAgorot: 1050 };
+      const run = propose(`v-9-${user}`, to, user);
+      await expect(run).rejects.toMatchObject({ status: 401 });
+    }
   });
 });

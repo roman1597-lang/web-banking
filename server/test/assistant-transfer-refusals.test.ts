@@ -83,9 +83,9 @@ describe("the assistant's transfer refuses", () => {
   it('an account that is not verified fails the run (D169)', async () => {
     const email = 'uma@example.com';
     await addAccount(email, 5_000, { verified: false });
-    const card = await propose('r-8', TEN_FIFTY, email);
-    const yes = confirm('r-8', card.id, true, email);
-    await expect(yes).rejects.toMatchObject({ status: 401 });
+    // Before the card now (D175): the check asks the sender first.
+    const run = propose('r-8', TEN_FIFTY, email);
+    await expect(run).rejects.toMatchObject({ status: 401 });
   });
 
   it("the tool's arguments are the transfer route's (D163)", async () => {
