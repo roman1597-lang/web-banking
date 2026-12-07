@@ -259,12 +259,15 @@ export interface paths {
         put?: never;
         /**
          * Ask the bank's assistant a question, logged in
-         * @description D140-D143; phase 9 (D163-D176). Send only the new message: the
+         * @description D140-D143; phase 9 (D163-D177). Send only the new message: the
          *     server finds the viewer's chat by the login, never by an id from
          *     the browser, and the assistant goes on with its thread (D165). It
          *     reads the viewer's own balance and recent transactions through
          *     tools, other people's emails masked (D164); no other account's
-         *     data reaches the model. The question and its answer are saved
+         *     data reaches the model. When the assistant is off (its checkpoints
+         *     could not be set up, or LangChain's own logging or tracing is
+         *     switched on), the FAQ bot answers instead, as for visitors: no
+         *     account data and no transfers (D177). The question and its answer are saved
          *     together, with emails and 6-digit codes masked, so the returned
          *     `answer` can show what the saved one masks. Each message is
          *     counted once, however many model calls its answer takes, before
@@ -278,9 +281,11 @@ export interface paths {
          *     `confirmation` is the card our code built from the model's
          *     request, and `answer` is our own sentence about it. No money moves
          *     until `POST /chat/confirmations` answers yes. A new message
-         *     cancels a card still waiting, so its yes then gets a 404. One
-         *     message or answer runs on a chat at a time (D174): another one
-         *     meanwhile gets a 409, never a queue.
+         *     settles a card still waiting before the assistant reads it: the
+         *     answer's `transfer` says `cancelled`, or `sent` when an earlier
+         *     try of its yes had paid (D64), and the card's yes then gets a 404.
+         *     One message or answer runs on a chat at a time (D174): another
+         *     one meanwhile gets a 409, never a queue.
          */
         post: operations["sendChatMessage"];
         delete?: never;
@@ -330,18 +335,28 @@ export interface paths {
          * @description D173. Yes or no to the waiting card that `confirmationId` names in
          *     the viewer's own chat. Only the id and the answer are sent: the
          *     receiver and the amount are the saved card's, never the
-         *     request's. A yes before the card's `expiresAt` pays through the
-         *     transfer route's own checks (D163, D10, D125); a yes sent again
-         *     after a 503 pays once (D64). Then the assistant answers.
-         *     `transfer` is built by our code from the bank's result, never from
-         *     the model's wording; if the model fails or refuses after the card
-         *     was settled, the answer is still a 200, and `answer` is our own
-         *     sentence. The pair is saved like a message: the question is our
-         *     own `Yes, send it.` or `No, cancel it.`, and the answer keeps
-         *     `transfer` (`GET /chat`). It counts as one message in the same
-         *     caps as `POST /chat` (D10), since it calls the model; a 404, 409
-         *     or 429 counts nothing and changes nothing. One message or answer
-         *     runs on a chat at a time (D174).
+         *     request's. A card waits for its answer until it gets one or a new
+         *     message settles it, past its `expiresAt` too. A yes before
+         *     `expiresAt` pays through the transfer route's own checks (D163,
+         *     D10, D125); a later yes is `expired`, and a no is `cancelled`,
+         *     unless an earlier try of the yes had paid: then `sent` (D64). A
+         *     yes sent again after a 503 pays once. Then the assistant answers:
+         *     `kind` is a banking answer's, or `confirm` again with a new card
+         *     when it proposes another transfer. `transfer` is built by our
+         *     code from the bank's result, never from the model's wording; if
+         *     the model fails or refuses after the card was settled, the answer
+         *     is still a 200, and `answer` is our own sentence. The pair is
+         *     saved like a message: the question is our own `Yes, send it.` or
+         *     `No, cancel it.`, and the answer keeps `transfer` (`GET /chat`).
+         *
+         *     Checked in this order, each step only after the one before:
+         *     login (401), body (400), chat off (503), another run on the chat
+         *     (409), the card (404), the caps (429), then the run. It counts as
+         *     one message in the same caps as `POST /chat` (D10), since it calls
+         *     the model, a no too: past a cap even a no gets a 429, and the card
+         *     keeps waiting; no money moves without a yes. A 400, 404, 409 or
+         *     429 counts nothing and changes nothing. One message or answer runs
+         *     on a chat at a time (D174).
          */
         post: operations["answerTransferConfirmation"];
         delete?: never;
@@ -491,7 +506,8 @@ export interface components {
             /**
              * @description A banking answer, a question outside banking, or one the bank's
              *     rules do not cover (D138); from the assistant only, `confirm`: a
-             *     proposed transfer that waits for the user's answer (D173)
+             *     proposed transfer that waits for the user's answer (D173), and
+             *     then `confirmation` is present; it is absent with any other kind
              * @enum {string}
              */
             kind: "answered" | "off_topic" | "unknown" | "confirm";
@@ -503,6 +519,7 @@ export interface components {
             /** @description Whether `POST /chat/votes` takes a vote on it, that is, it has a trace (D145); always false for a visitor's answer */
             votable: boolean;
             confirmation?: components["schemas"]["ConfirmCard"];
+            transfer?: components["schemas"]["TransferOutcome"];
         };
         /**
          * @description With `kind` `confirm` only. A transfer from the viewer that the
@@ -531,8 +548,9 @@ export interface components {
         };
         /**
          * @description What happened to a card's transfer, built by our code from the
-         *     bank's result, never from the model (D173). On `ConfirmationAnswer`,
-         *     and on the saved answer to a confirmation in `GET /chat`.
+         *     bank's result, never from the model (D173). On `ConfirmationAnswer`;
+         *     on a `ChatAnswer` whose message settled a waiting card; and on those
+         *     saved answers in `GET /chat`.
          */
         TransferOutcome: {
             /**
@@ -544,7 +562,7 @@ export interface components {
              */
             status: "sent" | "cancelled" | "expired" | "refused";
             /**
-             * @description With `refused` only; the transfer route's 422 codes
+             * @description Present with `refused`, absent otherwise; the transfer route's 422 codes
              * @enum {string}
              */
             code?: "INSUFFICIENT_FUNDS" | "RECEIVER_NOT_FOUND" | "SELF_TRANSFER" | "IDEMPOTENCY_KEY_REUSED" | "DEMO_RECEIVER_ONLY";
@@ -802,7 +820,7 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
-        /** @description Chat is off, or the model did not answer (D143); the rest of the bank works */
+        /** @description Chat is off, or the model or the assistant's run did not answer (D143, D169); the rest of the bank works */
         ChatUnavailable: {
             headers: {
                 [name: string]: unknown;
@@ -1432,8 +1450,9 @@ export interface operations {
             429: components["responses"]["TooManyMessages"];
             /**
              * @description Chat is off, or the run failed before the card was settled
-             *     (D169). The card still waits until its `expiresAt`: the same
-             *     answer may be sent again, and a yes never pays twice (D64).
+             *     (D169). The card still waits for its answer: the same answer
+             *     may be sent again, and a yes never pays twice (D64); past
+             *     `expiresAt` a yes reads `expired`, or `sent` if a try paid.
              */
             503: {
                 headers: {

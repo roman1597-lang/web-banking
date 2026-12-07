@@ -1652,4 +1652,5 @@ questions an interviewer would ask about it, with the answer.
 - **"Why is `transfer` apart from `answer`?"** After a payment the model writes the reply, and a refusal or a model failure must not hide that money moved. So the outcome comes from the bank's result, and the route answers 200 even when the model fails after the card was settled (D177).
 - **"Why 409, not a queue?"** D174: a queued message would run on a state the user never saw, such as a card that was just paid.
 - **"What changed in the client?"** Its generated types (CI diffs them against the spec) and one line so the new kind compiles. The card itself is the page's PR.
+- **"What did the review find?"** Two high: a new message that settled a paid card told the outcome only in Claude's words (now `transfer` rides on that answer too), and the text contradicted itself on an expired card (now: a card waits until answered or settled, and a late yes reads `expired`, or `sent` if a try paid). Also the order of checks, the kinds after a confirmation, citations.
 - **"What is not covered?"** The two routes and the page (the next PRs). A reload drops a waiting card's buttons (D177).
