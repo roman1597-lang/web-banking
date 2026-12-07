@@ -8,6 +8,7 @@
 import type { Deps } from '../app';
 import type { Checkpointers } from '../store/mongo/checkpointers';
 import { bankPaid, bankPay, bankReceiver } from './bank';
+import { RUN_MS } from './budget';
 import { processLocks } from './busy';
 import { type AssistantParts, buildAssistantGraph } from './graph';
 import { createAssistantModel } from './model';
@@ -60,5 +61,5 @@ export function assistantOn(
   const graphs = { account: graph(account), demo: graph(demo) };
   const keepLatest = (threadId: string, isDemo: boolean) =>
     (isDemo ? demo : account).keepLatest(threadId);
-  return { graphs, locks: processLocks(), paid, keepLatest };
+  return { graphs, locks: processLocks(), paid, keepLatest, runMs: RUN_MS };
 }

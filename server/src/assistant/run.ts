@@ -17,6 +17,7 @@ import { DECLINE, Reply } from '../llm-claude';
 import { type Asker, countMessage, unavailable } from '../services/chat';
 import type { SavedKind } from '../store/store';
 import type { Paid } from './bank';
+import { withBudget } from './budget';
 import { alone, ThreadBusyError, type ThreadLocks } from './busy';
 import type { buildAssistantGraph } from './graph';
 import { saveTurn } from './save';
@@ -39,6 +40,8 @@ export interface Assistant {
   locks: ThreadLocks;
   paid: Paid;
   keepLatest(threadId: string, demo: boolean): Promise<void>;
+  /** The time budget of a run's model calls (budget.ts). */
+  runMs: number;
 }
 
 /** At most 9 graph steps a run: 5 model calls with tools between them,
@@ -62,13 +65,15 @@ export function failed(err: unknown): never {
   throw unavailable();
 }
 
-/** Runs the graph, at most `RUN_STEPS` steps; a failure is a 503. */
+/** Runs the graph, at most `RUN_STEPS` steps, its model calls within
+ * `runMs` in all (box 94); a failure is a 503. */
 export function runGraph(
   graph: AssistantGraph,
   input: Parameters<AssistantGraph['invoke']>[0],
   config: RunnableConfig,
+  runMs: number,
 ): Promise<Run> {
-  return graph.invoke(input, { ...config, recursionLimit: RUN_STEPS }).catch(failed);
+  return graph.invoke(input, { ...withBudget(config, runMs), recursionLimit: RUN_STEPS }).catch(failed);
 }
 
 /** The card a run paused with; LangGraph returns it beside the state. */
@@ -179,7 +184,7 @@ export async function askAssistant(
     await countMessage(asker.caps, now.getTime());
     const transfer = settledCard(input.messages);
     const config = userConfig(threadId, email);
-    const run = () => runGraph(graph, input, config);
+    const run = () => runGraph(graph, input, config, assistant.runMs);
     // "Sent" is the bank's word. "Cancelled" is true only once the thread
     // saved it: an unsaved one leaves the card waiting, and a yes pays.
     const stands = async () =>

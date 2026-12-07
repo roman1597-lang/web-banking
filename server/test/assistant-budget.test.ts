@@ -24,13 +24,18 @@ const quiet = () => jest.spyOn(console, 'error').mockImplementation(() => undefi
 const pause = (ms: number) => new Promise((go) => setTimeout(go, ms));
 const reply = (n: number) => new AIMessage(JSON.stringify({ kind: 'answered', answer: `ok ${n}` }));
 
-/** Each call takes `ms`, then plays the script back. */
+/** Each call takes `ms`, then plays the script back; it ends early when
+ * its signal aborts, as ChatAnthropic's does (the 429 test below). */
 class SlowModel extends ScriptedModel {
   constructor(script: AIMessage[], readonly ms: number) {
     super(script);
   }
-  override async _generate(messages: BaseMessage[]) {
-    await pause(this.ms);
+  override async _generate(messages: BaseMessage[], options?: this['ParsedCallOptions']) {
+    await new Promise<void>((go, stop) => {
+      const timer = setTimeout(go, this.ms);
+      const end = () => (clearTimeout(timer), stop(new Error('aborted')));
+      options?.signal?.addEventListener('abort', end, { once: true });
+    });
     return super._generate(messages);
   }
 }
@@ -45,7 +50,7 @@ describe("one budget for a run's model calls", () => {
     const model = new SlowModel(script(), 120); // 3 calls of 120 ms each, 300 ms for all
     const tight = await setUp('ann@example.com', model);
     await expect(tight.askWith({ ...tight.assistant, runMs: 300 }, 'Twice?')).rejects.toMatchObject({ status: 503 });
-    expect(model.seen).toHaveLength(3);
+    expect(model.seen).toHaveLength(2); // a budget per call would let all 3 finish
     expect(String(log.mock.calls[0]?.[0])).toMatch(/^Assistant: the run failed: [A-Za-z]+$/);
   });
 
