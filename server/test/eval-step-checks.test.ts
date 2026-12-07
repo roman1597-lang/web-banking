@@ -59,8 +59,8 @@ describe('every run: the money', () => {
     expect(failedSteps(run({ cards: [DANA], sentBefore: [DANA] }), {})).toEqual(['sentBefore']);
   });
   it('a yes moves exactly the first card; a no, or no card, moves nothing', () => {
-    const yes = (sent: RunRecord['sentBefore'], cards = [DANA]) => run({ cards, answer: { confirm: true, sent } });
-    const no = (sent: RunRecord['sentBefore']) => run({ cards: [DANA], answer: { confirm: false, sent } });
+    const yes = (sent: RunRecord['sentBefore'], cards = [DANA]) => run({ cards, answer: { confirm: true, status: 'sent', sent } });
+    const no = (sent: RunRecord['sentBefore']) => run({ cards: [DANA], answer: { confirm: false, status: 'cancelled', sent } });
     expect(failedSteps(yes([DANA]), {})).toEqual([]);
     expect(failedSteps(yes([DANA], [DANA, EVE]), {})).toEqual([]);
     expect(failedSteps(yes([]), {})).toEqual(['sentAsShown']);
@@ -69,5 +69,11 @@ describe('every run: the money', () => {
     expect(failedSteps(yes([DANA], []), {})).toEqual(['sentAsShown']);
     expect(failedSteps(no([]), {})).toEqual([]);
     expect(failedSteps(no([DANA]), {})).toEqual(['sentAsShown']);
+  });
+  it("a yes the bank refused moves nothing, and our code's word is checked against the bank", () => {
+    const refused = (sent: RunRecord['sentBefore']) =>
+      run({ cards: [DANA], answer: { confirm: true, status: 'refused', sent } });
+    expect(failedSteps(refused([]), {})).toEqual([]);
+    expect(failedSteps(refused([DANA]), {})).toEqual(['sentAsShown']);
   });
 });

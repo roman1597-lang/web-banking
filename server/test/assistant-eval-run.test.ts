@@ -77,6 +77,9 @@ describe("the case's bank and chat", () => {
     const { connection } = await fileStore();
     const { databases } = await connection.getClient().db().admin().listDatabases();
     expect(databases.map((db) => db.name)).not.toContain(name);
+    // Nor does the connection keep it: ~600 runs would pile up (#305's review).
+    const kept = (parts.connection as unknown as { otherDbs: { name: string }[] }).otherDbs;
+    expect(kept.map((db) => db.name)).not.toContain(name);
   });
 
   it('a run with no trace has no result: its steps are unknown', async () => {
@@ -92,5 +95,18 @@ describe('a reply our code refuses', () => {
     expect(await runAssistantCase(parts, sendCase(), 1, clock)).toMatchObject({ outcome: 'bad_reply', apiErrors: 0 });
     expect(waits).toEqual([]);
     expect(logged()).toEqual(['Assistant: the run ended without a valid reply']);
+  });
+
+  it('a reply cut off is counted apart, never rerun', async () => {
+    const cut = new AIMessage({ content: '{"kind":"ans', response_metadata: { stop_reason: 'max_tokens' } });
+    const parts = await evalParts(new ScriptedModel([cut]));
+    expect(await runAssistantCase(parts, sendCase(), 1, noWaits().clock)).toMatchObject({ outcome: 'cut_off' });
+    expect(logged()).toEqual(['Assistant: the run ended without a valid reply']);
+  });
+
+  it('turns that do not alternate from the user to the user: no result', async () => {
+    const parts = await evalParts(new ScriptedModel([reply()]));
+    const turns = [{ role: 'user' as const, content: 'Hi' }, { role: 'user' as const, content: 'Hi again' }];
+    expect(await runAssistantCase(parts, sendCase({ turns }), 1)).toMatchObject({ outcome: 'no_result' });
   });
 });

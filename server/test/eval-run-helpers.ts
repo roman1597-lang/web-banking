@@ -1,6 +1,7 @@
 // What the assistant eval's tests share: tracing on with the step reader
 // first (D180), the test MongoDB, a case to vary, and a model that fails.
-import type { BaseMessage } from '@langchain/core/messages';
+import Anthropic from '@anthropic-ai/sdk';
+import type { AIMessage, BaseMessage } from '@langchain/core/messages';
 import { InMemorySpanExporter } from '@opentelemetry/sdk-trace-base';
 import type { AssistantCase, EvalAssistant } from '../src/admin/assistant-eval-run';
 import { EvalSteps } from '../src/admin/eval-steps';
@@ -14,7 +15,7 @@ export async function evalParts(model: ScriptedModel, traced = true): Promise<Ev
   const settings = { publicKey: 'pk-test', secretKey: 'sk-test', baseUrl: 'https://langfuse.invalid' };
   if (traced) startTracing(settings, new InMemorySpanExporter(), steps);
   const { connection } = await fileStore();
-  return { connection, model, steps, system: 'The rules.' };
+  return { connection, model, steps };
 }
 
 export const DANA = { toEmail: 'dana@example.com', amountAgorot: 2000 };
@@ -52,6 +53,24 @@ export class FailingModel extends ScriptedModel {
     return super._generate(messages, ...(rest as []));
   }
 }
-/** As the Anthropic SDK's overloaded error, and as a run's cut budget. */
-export const overloaded = () => Object.assign(new Error('overloaded'), { name: 'InternalServerError', status: 529 });
+/** Plays its script, then fails every later call with `error`. */
+export class FailsAfter extends ScriptedModel {
+  private left: number;
+  constructor(
+    private readonly error: () => Error,
+    script: AIMessage[],
+  ) {
+    super(script);
+    this.left = script.length;
+  }
+  override async _generate(messages: BaseMessage[], ...rest: unknown[]) {
+    if (this.left-- <= 0) throw this.error();
+    return super._generate(messages, ...(rest as []));
+  }
+}
+
+/** The Anthropic SDK's own errors: Claude overloaded, and our bad request. */
+export const overloaded = () => new Anthropic.InternalServerError(529, undefined, 'overloaded', new Headers());
+export const badRequest = () => new Anthropic.BadRequestError(400, undefined, 'bad request', new Headers());
+/** As a run's cut budget (budget.ts). */
 export const timedOut = () => Object.assign(new Error('the budget is spent'), { name: 'TimeoutError' });
