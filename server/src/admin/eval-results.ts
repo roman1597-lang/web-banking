@@ -1,9 +1,9 @@
 // Which eval runs may start (D138, D144, D159), from the result files in
-// this folder. A result that isn't merged here yet can't be seen.
+// the suite's folder. A result that isn't merged here yet can't be seen.
 
 import * as fs from 'node:fs';
 import { join } from 'node:path';
-import { loadCases } from './eval-cases';
+import type { EvalCase } from './eval-cases';
 import {
   fileName,
   type OpenRun,
@@ -12,22 +12,21 @@ import {
   startRun,
 } from './eval-files';
 import { openHeldOut } from './eval-held-out';
-import { checkSizes, type EvalSet, type Plan } from './eval-plan';
+import type { EvalSet, Plan } from './eval-plan';
+import { PHASE8, type Suite, type SuiteCase } from './eval-suite';
 
-/** Starts a run in `root` (server/eval/), or throws. It makes the run's
- * file, so call it just before the first call to Claude. */
-export function openRun(root: string, plan: Plan): OpenRun {
-  const dir = join(root, 'results');
+/** Starts a run of `suite` in `root` (server/eval/), or throws. It makes
+ * the run's file, so call it just before the first call to Claude. */
+export function openRun(root: string, plan: Plan): OpenRun<EvalCase>;
+export function openRun<C extends SuiteCase>(root: string, plan: Plan, suite: Suite<C>): OpenRun<C>;
+export function openRun(root: string, plan: Plan, suite: Suite = PHASE8): OpenRun {
+  const dir = join(root, suite.results);
   fs.mkdirSync(dir, { recursive: true });
   const names = fs.readdirSync(dir);
-  const load = (set: EvalSet) => {
-    const cases = loadCases(join(root, set));
-    checkSizes(set, cases);
-    return cases;
-  };
+  const load = (set: EvalSet) => suite.load(root, set);
 
   const tuning = load('cases');
-  const ran = ranHash(tuning);
+  const ran = ranHash(tuning, suite);
   // Every run of the real prompt with these settings, on any cases, the
   // held-out ones too. One that failed, crashed or still runs counts for
   // good: changed cases, or a changed cap or mark, must not hide it.
@@ -58,7 +57,7 @@ export function openRun(root: string, plan: Plan): OpenRun {
     );
     const heldOut = () => load('held-out');
     const { name, cases } = openHeldOut(tuning, seen, read, heldOut);
-    return startRun(dir, name, plan, cases);
+    return startRun(dir, name, plan, cases, suite);
   }
   const name = fileName(plan, ran);
   // New cases allow another run, but never after the real prompt failed:
@@ -66,5 +65,5 @@ export function openRun(root: string, plan: Plan): OpenRun {
   if (names.includes(name) || !allPassed) {
     throw new Error('Never rerun the same settings to get a pass (D144)');
   }
-  return startRun(dir, name, plan, tuning);
+  return startRun(dir, name, plan, tuning, suite);
 }
