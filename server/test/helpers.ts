@@ -10,7 +10,8 @@ import request = require('supertest');
 import { expect } from '@jest/globals';
 // Types only (`import type`): they describe shapes, nothing is loaded.
 import type { Express } from 'express';
-import { createApp, type ChatModel } from '../src/app';
+import { createApp, type ChatModel, type Deps } from '../src/app';
+import type { Assistant } from '../src/assistant/run';
 import type { Clock } from '../src/clock';
 import type { Config } from '../src/config';
 import type { Mailer } from '../src/mailer';
@@ -102,10 +103,13 @@ function testConfig(): Config {
 // `overrides` = config fields a test changes (e.g. `appOrigin`).
 // `chat` = a fake model and its rules; absent = chat is off (D143).
 // `scores` = where votes' scores go; absent = tracing is off (D160).
+// `assistant` = builds POST /chat's assistant on this app's bank; absent =
+// it is off and the FAQ bot answers (D177).
 export async function buildApp(
   overrides: Partial<Config> = {},
   chat?: ChatModel,
   scores?: ScoreSink,
+  assistant?: (bank: Pick<Deps, 'store' | 'clock' | 'notifier'>) => Assistant,
 ) {
   // Fresh fakes for every call, so tests do not share state.
   const mailer = new FakeMailer();
@@ -129,6 +133,7 @@ export async function buildApp(
     notifier: sockets.notifier,
     chat,
     scores,
+    assistant: assistant?.({ store, clock, notifier: sockets.notifier }),
   });
   // Return the app and the fakes, so the test can check them.
   return { app, mailer, clock, store, sockets };
