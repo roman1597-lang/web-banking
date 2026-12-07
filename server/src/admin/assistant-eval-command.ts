@@ -16,7 +16,7 @@ import { type EvalModel, markOf, score } from './eval-score';
 
 /** A run as scored: a reply brings the tokens its run spent. */
 type Reply = Extract<AssistantResult, { outcome: 'reply' }>;
-export type ScoredResult = Exclude<AssistantResult, Reply> | (Reply & { reply: { usage: Tokens } });
+export type ScoredResult = Exclude<AssistantResult, Reply> | (Reply & { reply: { usage: Tokens & { mostOutput: number } } });
 export type RunAll = (plan: Plan, cases: AssistantCase[], spend: Spend) => ReturnType<typeof runEvery>;
 
 /** The most one run can cost: each try (the first, then a rerun per wait)
@@ -46,14 +46,18 @@ export async function runEvery(
       if (!spend.fits(worst)) return { results, stopped: 'cap' };
       spend.add(worst); // saved before any call: a crash leaves it spent
       const before = parts.steps.tokens();
+      parts.steps.takeMostOutput(); // from this run on
       const result = await runOne(parts, evalCase, run);
       // The runner awaits Langfuse's handler: a run's spans have ended.
       const after = parts.steps.tokens();
       const usage = {
         inputTokens: after.inputTokens - before.inputTokens,
         outputTokens: after.outputTokens - before.outputTokens,
+        mostOutput: parts.steps.takeMostOutput(),
       };
-      const cost = dollarsOf(plan.model, usage);
+      const unseen = (after.unseen - before.unseen) * dollarsOf(plan.model, WORST_CALL);
+      // A run it saw nothing of (tracing off?) keeps its whole worst case.
+      const cost = usage.inputTokens === 0 ? worst : dollarsOf(plan.model, usage) + unseen;
       spend.add(cost - worst);
       results.push(result.outcome === 'reply' ? { ...result, reply: { ...result.reply, usage } } : result);
       if (cost > worst) return { results, stopped: 'bound' };
@@ -86,7 +90,11 @@ export async function assistantEvalCommand(
 
 async function scored(plan: Plan, root: string, runAll: RunAll, spend: Spend, print: (line: string) => void) {
   const spent = () => `$${spend.dollars.toFixed(2)} of $${CAP_DOLLARS}`;
-  if (!spend.fits(worstRun(plan.model, 1))) throw new Error(`${spent()} spent (D181): no run starts. Ask the developer`);
+  const least = worstRun(plan.model, 1);
+  if (least > CAP_DOLLARS) {
+    throw new Error(`one ${plan.model} run could cost $${least.toFixed(2)}: over the $${CAP_DOLLARS} cap (D181)`);
+  }
+  if (!spend.fits(least)) throw new Error(`${spent()} spent (D181): no run starts. Ask the developer`);
   const run = openRun(root, plan, ASSISTANT);
   // If this throws, the started file stays, so nothing can be rerun.
   const { results, stopped } = await runAll(plan, run.cases, spend);

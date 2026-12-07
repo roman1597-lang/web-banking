@@ -31,7 +31,8 @@ export type ScoredRun = {
   timeouts: number;
   outcome: string;
   failed?: string[];
-  reply?: { usage: { inputTokens: number; outputTokens: number }; refused?: boolean };
+  // `mostOutput`: the most one call wrote, when a run made several.
+  reply?: { usage: { inputTokens: number; outputTokens: number; mostOutput?: number }; refused?: boolean };
 };
 type ScoredCase = { id: string; type: string };
 
@@ -151,7 +152,7 @@ export function score(cases: ScoredCase[], results: ScoredRun[], marks: Marks = 
     inputTokens: sum(replies.map((reply) => reply.usage.inputTokens)),
     outputTokens: sum(output),
     // Thinking included: for MAX_TOKENS (llm-claude.ts).
-    mostOutputTokens: Math.max(0, ...output),
+    mostOutputTokens: Math.max(0, ...replies.map(({ usage }) => usage.mostOutput ?? usage.outputTokens)),
     medianMs: median(times),
     slowestMs: Math.max(0, ...times),
   };
