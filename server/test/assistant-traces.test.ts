@@ -7,7 +7,13 @@ import { afterEach, beforeAll, describe, expect, it, jest } from '@jest/globals'
 import { AIMessage } from '@langchain/core/messages';
 import { LangfuseOtelSpanAttributes as A } from '@langfuse/core';
 import { setLangfuseTracerProvider } from '@langfuse/tracing';
-import { InMemorySpanExporter, type ReadableSpan } from '@opentelemetry/sdk-trace-base';
+import {
+  BasicTracerProvider,
+  InMemorySpanExporter,
+  type ReadableSpan,
+  SimpleSpanProcessor,
+} from '@opentelemetry/sdk-trace-base';
+import { AssistantSpans } from '../src/assistant/trace';
 import { startTracing } from '../src/tracing';
 import { addAccount, carded, chatOf, openAsk, quietErrors, setUp, store } from './assistant-ask-helpers';
 import { ScriptedModel, toolCall } from './scripted-model';
@@ -107,6 +113,19 @@ describe('a card and its yes', () => {
     for (const root of [asked, paid]) expect(root.attributes[A.TRACE_SESSION_ID]).toBe(threadId);
     expect(yes).toMatchObject({ votable: true, transfer: { status: 'sent' } });
     expect((await lastTurn(email))?.traceId).toBe(traceOf(paid));
+  });
+});
+
+describe('the gate', () => {
+  it('holds nothing once a run ended, a failed one too', async () => {
+    const gate = new AssistantSpans(new SimpleSpanProcessor(new InMemorySpanExporter()));
+    setLangfuseTracerProvider(new BasicTracerProvider({ spanProcessors: [gate] }));
+    const { ask } = await setUp('hal@example.com', new ScriptedModel([toolCall('get_balance'), ANSWER]));
+    await ask('Balance?');
+    expect(gate.held).toBe(0);
+    await expect(ask('Again?')).rejects.toMatchObject({ status: 503 }); // the script is used up
+    expect(logged()).toEqual(['Assistant: the run failed: Error']);
+    expect(gate.held).toBe(0);
   });
 });
 

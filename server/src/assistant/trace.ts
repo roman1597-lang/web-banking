@@ -61,6 +61,11 @@ export class AssistantSpans implements SpanProcessor {
 
   constructor(private readonly next: SpanProcessor) {}
 
+  /** What it still holds: nothing once every run ended (a test reads it). */
+  get held(): number {
+    return this.runs.size + this.steps.size;
+  }
+
   onStart(span: Span, context: Context): void {
     const parent = span.parentSpanContext?.spanId;
     const traceId = span.spanContext().traceId;
