@@ -25,6 +25,8 @@ import { CONFIRM_LIFETIME_MS, type ConfirmCard, SEND_MONEY } from './transfer';
 
 export type AssistantGraph = ReturnType<typeof buildAssistantGraph>;
 type Run = Awaited<ReturnType<AssistantGraph['invoke']>>;
+/** How a run ended, as our answer. */
+type Ending = { kind: SavedKind; answer: string; card?: ConfirmCard; refused?: true };
 
 /** What the routes need: a graph per saver, the locks, and the bank's
  * answer to "did this card's payment go through?" (D64). */
@@ -75,12 +77,7 @@ export function pausedCard(run: Run): ConfirmCard | undefined {
 
 /** A run's end as our answer. A reply that was cut off, or is not the
  * JSON we asked for, is a 503: counted, nothing saved. */
-export function replyOf(run: Run): {
-  kind: SavedKind;
-  answer: string;
-  card?: ConfirmCard;
-  refused?: true;
-} {
+export function replyOf(run: Run): Ending {
   const card = pausedCard(run);
   if (card) return { kind: 'confirm', answer: cardSentence(card), card };
   // From this run's result, never getState: a failed run leaves the last
@@ -89,12 +86,10 @@ export function replyOf(run: Run): {
   const last: BaseMessage | undefined = run.messages.at(-1);
   const meta = last?.response_metadata as { stop_reason?: unknown };
   const ended = meta?.stop_reason === undefined || meta.stop_reason === 'end_turn';
-  let json: unknown;
+  let json: unknown = null; // bad JSON stays null, which Reply refuses
   try {
     json = AIMessage.isInstance(last) && ended ? JSON.parse(last.text) : null;
-  } catch {
-    json = null;
-  }
+  } catch {}
   const reply = Reply.safeParse(json);
   if (!reply.success) {
     console.error('Assistant: the run ended without a valid reply');

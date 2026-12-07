@@ -16,11 +16,7 @@ import type { Assistant } from './run';
 import { accountTools, bankAccount } from './tools';
 
 /** LangChain's settings that log or send a run's whole content. */
-export const LEAKY_SETTINGS = [
-  'LANGCHAIN_VERBOSE',
-  'LANGCHAIN_TRACING_V2',
-  'LANGSMITH_TRACING',
-] as const;
+export const LEAKY_SETTINGS = ['LANGCHAIN_VERBOSE', 'LANGCHAIN_TRACING_V2', 'LANGSMITH_TRACING'];
 
 /** The assistant, or undefined when it is off. No key and no checkpoints
  * have their own start-up lines (config.ts, checkpointers.ts); a leaky
@@ -51,27 +47,13 @@ export function assistantOn(
   checkpointers: Checkpointers,
 ): Assistant {
   const paid = bankPaid(deps);
-  const transfer = {
-    pay: bankPay(deps),
-    paid,
-    receiver: bankReceiver(deps),
-    now: () => deps.clock.now(),
-  };
+  const now = () => deps.clock.now();
+  const transfer = { pay: bankPay(deps), paid, receiver: bankReceiver(deps), now };
   const tools = accountTools(bankAccount(deps));
+  const system = ASSISTANT_RULES;
   const graph = (checkpointer: Checkpointers['account']) =>
-    buildAssistantGraph({
-      model,
-      checkpointer,
-      tools,
-      system: ASSISTANT_RULES,
-      transfer,
-    });
-  return {
-    graphs: {
-      account: graph(checkpointers.account),
-      demo: graph(checkpointers.demo),
-    },
-    locks: processLocks(),
-    paid,
-  };
+    buildAssistantGraph({ model, checkpointer, tools, system, transfer });
+  const { account, demo } = checkpointers;
+  const graphs = { account: graph(account), demo: graph(demo) };
+  return { graphs, locks: processLocks(), paid };
 }

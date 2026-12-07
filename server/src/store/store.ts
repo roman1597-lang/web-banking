@@ -130,8 +130,9 @@ export const SAVED_KINDS = [...REPLY_KINDS, 'confirm'] as const;
 export type SavedKind = (typeof SAVED_KINDS)[number];
 
 /** What happened to a transfer card (D173): the bank's result. */
+export const CARD_STATUSES = ['sent', 'cancelled', 'expired', 'refused'] as const;
 export interface CardOutcome {
-  status: 'sent' | 'cancelled' | 'expired' | 'refused';
+  status: (typeof CARD_STATUSES)[number];
   code?: string; // with `refused` only: the transfer route's 422 code
 }
 

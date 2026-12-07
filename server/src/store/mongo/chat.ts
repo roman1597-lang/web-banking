@@ -5,14 +5,9 @@ import { randomUUID } from 'node:crypto';
 import { type Connection, type Model, Schema } from 'mongoose';
 import { CHAT_TURNS_KEPT } from '../../limits';
 import { maskPrivate } from '../../mask';
-import {
-  type CardOutcome,
-  type Chat,
-  type ChatTurn,
-  SAVED_KINDS,
-  type Store,
-  type Vote,
-} from '../store';
+import type { CardOutcome, Chat, ChatTurn, Store, Vote } from '../store';
+import { CARD_STATUSES, SAVED_KINDS } from '../store';
+import { findOrStartChat } from './chat-thread';
 import { isDuplicateKey } from './models';
 
 // A vote on an answer (D160). `_id: false` = Mongoose adds no id of its own.
@@ -26,14 +21,7 @@ const voteSchema = new Schema<Vote>(
 
 // What a message or a confirmation did to a transfer card (D173).
 const outcomeSchema = new Schema<CardOutcome>(
-  {
-    status: {
-      type: String,
-      required: true,
-      enum: ['sent', 'cancelled', 'expired', 'refused'],
-    },
-    code: { type: String },
-  },
+  { status: { type: String, required: true, enum: CARD_STATUSES }, code: String },
   { _id: false, strict: 'throw' },
 );
 
@@ -94,32 +82,9 @@ export async function mongoChats(
       return found ?? undefined;
     },
 
-    async chatThread(owner, now, expiresAt) {
-      if (!owner || !(expiresAt > now)) {
-        throw new Error('chatThread: needs an owner and an end after now');
-      }
-      for (let tries = 1; ; tries += 1) {
-        try {
-          // Finds the live chat or makes an empty one, atomically. The end
-          // is set only on a new chat: only a saved message extends one.
-          const chat = await chats
-            .findOneAndUpdate(
-              { owner, expiresAt: { $gt: now } },
-              { $setOnInsert: { threadId: randomUUID(), turns: [], expiresAt } },
-              { upsert: true, returnDocument: 'after', projection: { _id: 0 } },
-            )
-            .lean<Chat>();
-          if (!chat) throw new Error('chatThread: the upsert returned none');
-          return chat.threadId;
-        } catch (error) {
-          // As in addToChat: an expired chat on disk, or a new one made by
-          // another request a moment earlier.
-          if (!isDuplicateKey(error)) throw error;
-          if (tries === TRIES) throw new Error('chatThread: E11000 every try');
-          await chats.deleteOne({ owner, expiresAt: { $lte: now } });
-        }
-      }
-    },
+    // Before a first run (D174): chat-thread.ts.
+    chatThread: (owner, now, expiresAt) =>
+      findOrStartChat(chats, owner, now, expiresAt),
 
     async addToChat(owner, exchange, now, expiresAt) {
       // Mongoose checks neither the filter's fields nor `$max`. A chat saved

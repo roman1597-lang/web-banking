@@ -76,29 +76,19 @@ describe('the assistant behind POST /chat', () => {
     const send = sendCall({ toEmail: 'ben@example.com', amountAgorot: 123_450 });
     const { ask } = await setUp('bea@example.com', new ScriptedModel([send, ANSWER]));
     const expiresAt = new Date(clock.now().getTime() + 5 * 60_000).toISOString();
-    expect(await ask('Send ₪1,234.50 to Ben.')).toEqual({
-      id: expect.any(String),
-      kind: 'confirm',
-      answer: 'Send ₪1,234.50 to ben@example.com? Confirm or cancel within 5 minutes.',
-      votable: false,
-      confirmation: {
-        confirmationId: expect.any(String),
-        toEmail: 'ben@example.com',
-        amountAgorot: 123_450,
-        expiresAt,
-      },
-    });
+    const sentence = 'Send ₪1,234.50 to ben@example.com? Confirm or cancel within 5 minutes.';
+    const shown = { toEmail: 'ben@example.com', amountAgorot: 123_450, expiresAt };
+    const confirmation = { confirmationId: expect.any(String), ...shown };
+    expect(await ask('Send ₪1,234.50 to Ben.')).toEqual(
+      { id: expect.any(String), kind: 'confirm', answer: sentence, votable: false, confirmation },
+    );
     expect((await store.getAccount('bea@example.com'))?.balanceAgorot).toBe(100_000);
     const next = await ask('Never mind.');
     expect(next).toMatchObject({ kind: 'answered', transfer: { status: 'cancelled' } });
     expect(next).not.toHaveProperty('confirmation');
     const turns = (await chatOf('bea@example.com'))?.turns ?? [];
-    expect(turns.map((turn) => [turn.kind, turn.transfer?.status])).toEqual([
-      [undefined, undefined],
-      ['confirm', undefined],
-      [undefined, undefined],
-      ['answered', 'cancelled'],
-    ]);
+    const marks = turns.map((turn) => `${turn.kind}/${turn.transfer?.status}`);
+    expect(marks).toEqual(['undefined/undefined', 'confirm/undefined', 'undefined/undefined', 'answered/cancelled']);
   });
 
   it('409 THREAD_BUSY while a run holds the thread; it counts nothing', async () => {
