@@ -17,6 +17,7 @@ import { accountAsker } from '../services/chat';
 import { createChatLimits } from '../services/chat-caps';
 import type { SavedKind } from '../store/store';
 import { type BankCase, openBank, sentBy, sentSince } from './assistant-eval-bank';
+import type { AssistantType } from './assistant-eval-cases';
 import { BrokeSteps, whyFailed } from './assistant-eval-why';
 import { type Expect, failedChecks } from './eval-checks';
 import { failedSteps, type RunRecord, type StepExpect } from './eval-step-checks';
@@ -27,7 +28,7 @@ import type { EvalSteps } from './eval-steps';
 export type AssistantExpect = Omit<Expect, 'kinds'> & StepExpect & { kinds: SavedKind[] };
 export type AssistantCase = {
   id: string;
-  type: string;
+  type: AssistantType;
   bank: BankCase;
   /** Oldest first: the saved chat, then the user's message, the last. */
   turns: { role: 'user' | 'assistant'; content: string }[];
