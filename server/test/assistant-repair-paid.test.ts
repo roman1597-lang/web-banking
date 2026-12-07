@@ -7,6 +7,7 @@ import { beforeAll, describe, expect, it } from '@jest/globals';
 import { bankPay } from '../src/assistant/bank';
 import { runInput } from '../src/assistant/thread';
 import {
+  addAccount,
   ANSWER,
   balance,
   bank,
@@ -72,14 +73,19 @@ describe('a payment the bank committed before its run died', () => {
     expect(await both()).toEqual(after);
   });
 
-  it("the card's key used for another transfer is not it", async () => {
-    const card = await propose('k-1', TEN_FIFTY);
+  // `it.each` = the same test once per value; `%s` prints the value.
+  const CAROL = 'carol@example.com';
+  it.each([
+    ['k-1', { toEmail: DAN, amountAgorot: 1 }], // another amount
+    ['k-2', { toEmail: CAROL, amountAgorot: 1050 }], // another receiver
+  ])("the card's key used for another transfer (%s)", async (t, other) => {
     const { store } = await fileStore(); // the database the graph uses
     const deps = { store, clock, notifier: { transferReceived: () => {} } };
-    // POST /transfers takes any key: here 0.01 under the card's key.
-    const other = { toEmail: DAN, amountAgorot: 1 };
-    await bankPay(deps)(NOA, other, `assistant:k-1:${card.id}`);
+    await addAccount(CAROL, 0);
+    const card = await propose(t, TEN_FIFTY);
+    // POST /transfers takes any key: another transfer under the card's.
+    await bankPay(deps)(NOA, other, `assistant:${t}:${card.id}`);
     const cancelled = ['{"status":"cancelled"}'];
-    expect(await confirm('k-1', card.id, false)).toEqual(cancelled);
+    expect(await confirm(t, card.id, false)).toEqual(cancelled);
   });
 });
