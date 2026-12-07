@@ -9,6 +9,8 @@
 // account can end between the card and the yes. Watch AI: "a tool that
 // moves money without `sendMoney`'s checks".
 import { beforeAll, describe, expect, it } from '@jest/globals';
+import { MemorySaver } from '@langchain/langgraph';
+import { buildAssistantGraph } from '../src/assistant/graph';
 import {
   addAccount,
   ANSWER,
@@ -27,6 +29,7 @@ import {
   sendCall,
   setUp,
 } from './assistant-transfer-helpers';
+import { ScriptedModel } from './scripted-model';
 
 beforeAll(setUp);
 const refused = (code: string) => `{"status":"refused","code":"${code}"}`;
@@ -68,6 +71,10 @@ describe("the assistant's card needs a receiver with an account", () => {
     const old = { demo: true, expiresAt: ended };
     await addAccount('demo-old@example.com', 0, old);
     await refusedBeforeCard('v-2', 'demo-old@example.com');
+    // Its last moment counts as over, as in `hasEnded`.
+    const now = { demo: true, expiresAt: clock.now() };
+    await addAccount('demo-now@example.com', 0, now);
+    await refusedBeforeCard('v-2b', 'demo-now@example.com');
   });
 
   it('an account that ends after the card: the yes is refused', async () => {
@@ -80,11 +87,33 @@ describe("the assistant's card needs a receiver with an account", () => {
     expect([await balance(NOA), await balance(email)]).toEqual([100_000, 0]);
   });
 
-  it("the user's own address: a card, and the yes is refused", async () => {
-    const card = await propose('v-4', { toEmail: NOA, amountAgorot: 1050 });
-    expect(await confirm('v-4', card.id, true)).toEqual([
-      refused('SELF_TRANSFER'),
-    ]);
+  it("the user's own address: refused, with no card", async () => {
+    // `sendMoney` checks this first, before the sender and the receiver.
+    await refusedBeforeCard('v-4', NOA, refused('SELF_TRANSFER'));
+    const shouted = NOA.toUpperCase(); // the route's schema lowercases it
+    await refusedBeforeCard('v-4b', shouted, refused('SELF_TRANSFER'));
+  });
+
+  it('a bank that cannot answer fails the run, with no card', async () => {
+    const down = () => Promise.reject(new Error('the database is down'));
+    const asked = sendCall({ toEmail: DAN, amountAgorot: 1050 });
+    const graph = buildAssistantGraph({
+      model: new ScriptedModel([asked]),
+      checkpointer: new MemorySaver(),
+      tools: [],
+      system: 'Rules.',
+      transfer: {
+        pay: down,
+        paid: down,
+        receiver: down,
+        now: () => clock.now(),
+      },
+    });
+    const run = graph.invoke(ask('Send it.'), on('v-10'));
+    await expect(run).rejects.toThrow('down'); // D169: the run fails
+    const { values } = await graph.getState(on('v-10'));
+    expect(values.confirming ?? null).toBeNull();
+    // The next message answers its call "failed": assistant-repair.test.ts.
   });
 
   it('a demo sender: one refusal, real address or unknown', async () => {
@@ -93,6 +122,7 @@ describe("the assistant's card needs a receiver with an account", () => {
     await addAccount(demo, 5_000, { demo: true, expiresAt: ends });
     await refusedBeforeCard('v-5', DAN, DEMO_ONLY, demo); // a real account
     await refusedBeforeCard('v-6', 'nobody@example.org', DEMO_ONLY, demo);
+    await refusedBeforeCard('v-6b', demo, refused('SELF_TRANSFER'), demo);
     const gone = { demo: true, expiresAt: new Date(clock.now().getTime() - 1) };
     await addAccount('demo-gone@example.com', 0, gone);
     await refusedBeforeCard('v-8', 'demo-gone@example.com', DEMO_ONLY, demo);

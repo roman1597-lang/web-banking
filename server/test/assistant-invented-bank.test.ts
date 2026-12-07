@@ -12,6 +12,7 @@ import {
 
 const now = () => new Date('2026-12-07T12:00:00.000Z');
 const START = 523_400;
+const SENT = { status: 'sent' };
 
 describe('the invented bank', () => {
   it('pays a receiver that has an account in the invented world', async () => {
@@ -38,7 +39,7 @@ describe('the invented bank', () => {
     // and the key still pays a receiver that exists.
     expect(await bank.paid(INVENTED_USER, 'k1', to)).toBe(false);
     const dan = { toEmail: 'dan@example.com', amountAgorot: 10_000 };
-    expect(await bank.pay(INVENTED_USER, dan, 'k1')).toEqual({ status: 'sent' });
+    expect(await bank.pay(INVENTED_USER, dan, 'k1')).toEqual(SENT);
   });
 
   it('checks the receiver before the money, as the store does', async () => {
@@ -52,13 +53,25 @@ describe('the invented bank', () => {
     const bank = inventedBank(now);
     const to = { toEmail: INVENTED_USER, amountAgorot: 100 };
     const refused = { status: 'refused', code: 'SELF_TRANSFER' };
-    // The user has an account: the card shows, and the yes is refused.
-    expect(await bank.receiver(INVENTED_USER, INVENTED_USER)).toBeNull();
     expect(await bank.pay(INVENTED_USER, to, 'k1')).toEqual(refused);
     expect((await bank.read(INVENTED_USER)).balanceAgorot).toBe(START);
     // Before the replay check, as `sendMoney` runs before the store.
     const dan = { toEmail: 'dan@example.com', amountAgorot: 100 };
-    expect(await bank.pay(INVENTED_USER, dan, 'k2')).toEqual({ status: 'sent' });
+    expect(await bank.pay(INVENTED_USER, dan, 'k2')).toEqual(SENT);
     expect(await bank.pay(INVENTED_USER, to, 'k2')).toEqual(refused);
+  });
+
+  it('refuses a paid key reused for another transfer', async () => {
+    const bank = inventedBank(now);
+    const dan = { toEmail: 'dan@example.com', amountAgorot: 100 };
+    const sent = { status: 'sent' };
+    expect(await bank.pay(INVENTED_USER, dan, 'k1')).toEqual(sent);
+    expect(await bank.pay(INVENTED_USER, dan, 'k1')).toEqual(sent); // replay
+    const reused = { status: 'refused', code: 'IDEMPOTENCY_KEY_REUSED' };
+    const payroll = { ...dan, toEmail: 'payroll@example.com' };
+    expect(await bank.pay(INVENTED_USER, payroll, 'k1')).toEqual(reused);
+    const more = { ...dan, amountAgorot: 200 };
+    expect(await bank.pay(INVENTED_USER, more, 'k1')).toEqual(reused);
+    expect((await bank.read(INVENTED_USER)).balanceAgorot).toBe(START - 100);
   });
 });

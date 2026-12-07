@@ -63,12 +63,8 @@ describe("the assistant's transfer refuses", () => {
     expect(await confirm('r-4', much.id, true)).toEqual(
       refused('INSUFFICIENT_FUNDS'),
     );
-    const self = await propose('r-5', { ...TEN_FIFTY, toEmail: NOA });
-    expect(await confirm('r-5', self.id, true)).toEqual(
-      refused('SELF_TRANSFER'),
-    );
-    // D125's DEMO_RECEIVER_ONLY now comes before the card (D175):
-    // assistant-transfer-receiver.test.ts.
+    // SELF_TRANSFER and D125's DEMO_RECEIVER_ONLY now come before the card
+    // (D175): assistant-transfer-receiver.test.ts.
     expect(await balance(NOA)).toBe(100_000);
   });
 
