@@ -148,7 +148,7 @@ async function main(): Promise<void> {
     transfer: {
       pay: bank.pay,
       paid: bank.paid,
-      receives: bank.receives,
+      receiver: bank.receiver,
       now: () => new Date(),
     },
   });

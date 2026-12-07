@@ -11,7 +11,7 @@ import { Command } from '@langchain/langgraph';
 import { expect } from '@jest/globals';
 import { buildAssistantGraph } from '../src/assistant/graph';
 import { accountTools, bankAccount, userConfig } from '../src/assistant/tools';
-import { bankPaid, bankPay, bankReceives } from '../src/assistant/bank';
+import { bankPaid, bankPay, bankReceiver } from '../src/assistant/bank';
 import type { Paid, Pay } from '../src/assistant/bank';
 import { type ConfirmCard, SEND_MONEY } from '../src/assistant/transfer';
 import {
@@ -80,7 +80,7 @@ export const sendCall = (args: object) => calls([SEND_MONEY, args]);
 export function build(...script: AIMessage[]) {
   const model = new ScriptedModel(script);
   const deps = { store, clock, notifier };
-  const receives = bankReceives(deps);
+  const receiver = bankReceiver(deps);
   const pay: Pay = async (from, input, key) => {
     bank.keys.push(key);
     if (bank.down) throw new Error('the database is down');
@@ -93,7 +93,7 @@ export function build(...script: AIMessage[]) {
     checkpointer,
     tools: accountTools(bankAccount(deps)),
     system: 'Rules.',
-    transfer: { pay, paid, receives, now: () => clock.now() },
+    transfer: { pay, paid, receiver, now: () => clock.now() },
   });
   return { model, graph };
 }

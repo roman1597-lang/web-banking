@@ -5,7 +5,7 @@
 // is paying is told "cancelled" and the money moves anyway (#289's
 // reviews). Watch AI: "two runs on one thread at once".
 import { beforeAll, describe, expect, it } from '@jest/globals';
-import { bankPaid, bankPay, bankReceives } from '../src/assistant/bank';
+import { bankPaid, bankPay, bankReceiver } from '../src/assistant/bank';
 import type { Pay } from '../src/assistant/bank';
 import { alone, processLocks, ThreadBusyError } from '../src/assistant/busy';
 import { buildAssistantGraph } from '../src/assistant/graph';
@@ -84,7 +84,7 @@ describe('one run per thread', () => {
       transfer: {
         pay,
         paid: bankPaid(deps),
-        receives: bankReceives(deps),
+        receiver: bankReceiver(deps),
         now: () => clock.now(),
       },
     });

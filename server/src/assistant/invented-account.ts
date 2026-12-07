@@ -4,7 +4,7 @@
 // example.com, a domain reserved for examples (the repo is public, D137).
 
 import type { AccountReader } from './tools';
-import type { Paid, Pay, Receives } from './bank';
+import type { Paid, Pay, ReceiverCheck } from './bank';
 import type { TransferInput } from '../services/transfer';
 
 /** The one user this account belongs to. */
@@ -53,7 +53,7 @@ export function inventedBank(now: () => Date): {
   read: AccountReader;
   pay: Pay;
   paid: Paid;
-  receives: Receives;
+  receiver: ReceiverCheck;
 } {
   let balanceAgorot = account.balanceAgorot;
   const transactions = [...account.transactions];
@@ -70,8 +70,10 @@ export function inventedBank(now: () => Date): {
       return { balanceAgorot, transactions: [...transactions] };
     },
     // The user has an account too: paying them is SELF_TRANSFER, on pay.
-    receives: async (toEmail) =>
-      toEmail === INVENTED_USER || INVENTED_RECEIVERS.includes(toEmail),
+    receiver: async (_fromEmail, toEmail) =>
+      toEmail === INVENTED_USER || INVENTED_RECEIVERS.includes(toEmail)
+        ? null
+        : 'RECEIVER_NOT_FOUND',
     paid: async (fromEmail, key, input) =>
       fromEmail === INVENTED_USER && paid.get(key) === what(input),
     pay: async (fromEmail, { toEmail, amountAgorot }, key) => {

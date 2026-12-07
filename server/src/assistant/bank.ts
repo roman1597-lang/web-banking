@@ -5,6 +5,7 @@
 
 import type { Deps } from '../app';
 import { ApiError } from '../errors';
+import { hasEnded } from '../services/demo';
 import { sendMoney, type TransferInput } from '../services/transfer';
 
 /** A tool result's body: what happened to the transfer, as data. */
@@ -36,20 +37,32 @@ export type Paid = (
   input: TransferInput,
 ) => Promise<boolean>;
 
-/** Whether `toEmail` can receive money: asked before the card (D175),
- * so a transfer nobody can receive pauses for no yes. */
-export type Receives = (toEmail: string) => Promise<boolean>;
+/** The bank's refusal code for this receiver, or null when the money
+ * can go there: asked before the card (D175), so a transfer that cannot
+ * happen pauses for no yes. */
+export type ReceiverCheck = (
+  fromEmail: string,
+  toEmail: string,
+) => Promise<string | null>;
 
-/** The store's own receiver filter (`store/mongo/transfer.ts`), read
- * outside the payment: verified, and not a demo whose 24 hours are over
+/** `sendMoney`'s receiver checks, read outside the payment. A demo
+ * sender's rule first (D125): every non-demo address, real or unknown,
+ * gets the same code, so a visitor learns nothing about who has an
+ * account. Then the store's filter: verified, and not an ended demo
  * (WB-164). The payment checks again, since an account can end between
  * the card and the yes. */
-export function bankReceives(deps: Pick<Deps, 'store' | 'clock'>): Receives {
-  return async (toEmail) => {
-    const account = await deps.store.getAccount(toEmail);
-    if (!account?.verified) return false;
-    const { expiresAt } = account;
-    return !expiresAt || expiresAt.getTime() > deps.clock.now().getTime();
+export function bankReceiver(
+  deps: Pick<Deps, 'store' | 'clock'>,
+): ReceiverCheck {
+  return async (fromEmail, toEmail) => {
+    const now = deps.clock.now();
+    const sender = await deps.store.getAccount(fromEmail);
+    const receiver = await deps.store.getAccount(toEmail);
+    const open = receiver !== undefined && !hasEnded(receiver, now);
+    if (sender?.demo) {
+      return open && receiver?.demo ? null : 'DEMO_RECEIVER_ONLY';
+    }
+    return open && receiver?.verified ? null : 'RECEIVER_NOT_FOUND';
   };
 }
 

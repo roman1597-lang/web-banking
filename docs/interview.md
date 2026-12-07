@@ -1634,11 +1634,12 @@ questions an interviewer would ask about it, with the answer.
 - **"How is that tested?"** `assistant-invented-bank.test.ts`; four planted breaks each failed a test, two of them from the reviews (the replay checked before the self check; the money before the receiver); a real replay on Claude.
 - **"What is not covered?"** A key reused for another transfer answers `sent` where the store answers `IDEMPOTENCY_KEY_REUSED`; no card can reach it.
 
-## `feat/assistant-receiver-check`: no card for a receiver with no account (D175, D176, WB-189, 2026-12-07)
+## `feat/assistant-receiver-check`: no card for a transfer the bank would refuse by its receiver (D175, D176, WB-189, 2026-12-07)
 
-- **What:** before it saves a card, `propose` asks the bank `receives(toEmail)`. No account: the tool result is `RECEIVER_NOT_FOUND`, with no card and no yes asked. `bankReceives` is the store's own receiver filter: verified, and not a demo whose 24 hours are over.
-- **"Why ask before the card?"** His pick D175: a card for a payment nobody can receive asks the user to approve something that cannot happen. The route already tells whether an email has an account, so nothing new leaks.
+- **What:** before it saves a card, `propose` asks the bank `receiver(fromEmail, toEmail)`, which answers a refusal code or null. A code goes back as the tool result, with no card and no yes asked. `bankReceiver` runs `sendMoney`'s receiver checks: a demo sender's rule (D125), then the store's filter (verified, not a demo whose 24 hours are over).
+- **"Why ask before the card?"** His pick D175: a card for a payment nobody can receive asks the user to approve something that cannot happen.
+- **"Can it tell a visitor who has an account?"** It could, and both reviews caught it: a demo visitor got a card for a real address and a refusal for an unknown one. `sendMoney` hides that with one `DEMO_RECEIVER_ONLY` for every non-demo address, so the check now asks the sender first and answers the same.
 - **"Why does the payment still check?"** An account can end between the card and the yes (a demo lives 24 hours); a test ends one after the card and the yes is refused.
 - **"Why a required part, not optional?"** A graph built without it would skip the check silently; required, the compiler found the one place #291 had added.
-- **"How is that tested?"** `assistant-transfer-receiver.test.ts` on the in-memory MongoDB: no account, not verified, an ended demo, and one that ends after the card. Four planted breaks each failed a test.
+- **"How is that tested?"** `assistant-transfer-receiver.test.ts` on the in-memory MongoDB: no account, not verified, an ended demo, one that ends after the card, the user's own address, and a demo sender (a real and an unknown address get one refusal; a demo receiver gets a card). Six planted breaks each failed a test. `transfer-refusals`' demo case moved here: its refusal now comes before the card.
 - **"What is not covered?"** A transfer to the user's own address still shows a card and is refused on the yes. "Pay my first sender" asks for the address: the assistant sees others' addresses masked (D176).

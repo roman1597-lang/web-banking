@@ -15,7 +15,7 @@ import { Command } from '@langchain/langgraph';
 import type { Connection } from 'mongoose';
 import { buildAssistantGraph } from '../src/assistant/graph';
 import { accountTools, bankAccount, userConfig } from '../src/assistant/tools';
-import { bankPaid, bankPay, bankReceives } from '../src/assistant/bank';
+import { bankPaid, bankPay, bankReceiver } from '../src/assistant/bank';
 import { type ConfirmCard, SEND_MONEY } from '../src/assistant/transfer';
 import { openCheckpointers } from '../src/store/mongo/checkpointers';
 import { createMongoStore } from '../src/store/mongo/store';
@@ -56,7 +56,7 @@ async function start(connection: Connection, saver: Saver, ...script: AIMessage[
     transfer: {
       pay: bankPay(deps),
       paid: bankPaid(deps),
-      receives: bankReceives(deps),
+      receiver: bankReceiver(deps),
       now: () => clock.now(),
     },
   });
