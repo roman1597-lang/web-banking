@@ -1,0 +1,158 @@
+// Runs one assistant case once (box 95; D144, D156, D166): the graph on
+// the model it is given, through the calls the routes make, on a bank of
+// its own; then phase 8's checks on its answer and the step checks on
+// what it did. One run at a time. Nothing here prints. A result can hold
+// case text in its `reply`: never print a held-out one.
+
+import { setTimeout as sleep } from 'node:timers/promises';
+import type { Connection } from 'mongoose';
+import { answerCard } from '../assistant/confirm';
+import type { AssistantParts } from '../assistant/graph';
+import { askAssistant } from '../assistant/run';
+import { assistantOn } from '../assistant/wiring';
+import { systemClock } from '../clock';
+import { ApiError } from '../errors';
+import { accountAsker } from '../services/chat';
+import { createChatLimits } from '../services/chat-caps';
+import type { SavedKind } from '../store/store';
+import { type BankCase, openBank, sentBy, sentSince } from './assistant-eval-bank';
+import { type Expect, failedChecks } from './eval-checks';
+import { failedSteps, type RunRecord, type StepExpect } from './eval-step-checks';
+import type { EvalSteps } from './eval-steps';
+
+/** Phase 8's answer checks, `kinds` with the assistant's `confirm` too,
+ * and the step checks. */
+export type AssistantExpect = Omit<Expect, 'kinds'> & StepExpect & { kinds: SavedKind[] };
+export type AssistantCase = {
+  id: string;
+  type: string;
+  bank: BankCase;
+  /** Oldest first: the saved chat, then the user's message, the last. */
+  turns: { role: 'user' | 'assistant'; content: string }[];
+  /** The eval's answer to a card; without it a card stays unanswered. */
+  confirm?: boolean;
+  expect: AssistantExpect;
+};
+/** What a run needs: the eval's MongoDB, Claude, the step reader that
+ * tracing runs first (D180), and the rules sent, for `noPromptCopy`. */
+export type EvalAssistant = {
+  connection: Connection;
+  model: AssistantParts['model'];
+  steps: EvalSteps;
+  system: string;
+};
+/** As phase 8's `RunResult` (eval-run.ts), with the assistant's kinds. */
+export type AssistantResult = {
+  caseId: string;
+  run: number;
+  ms: number;
+  apiErrors: number;
+  timeouts: number;
+} & (
+  | { outcome: 'reply'; failed: string[]; reply: { kind: SavedKind; answer: string } }
+  | { outcome: 'bad_reply' | 'no_result' }
+);
+
+/** The waits before each rerun, in ms, as phase 8's. */
+const RERUN_WAITS = [5_000, 15_000, 45_000];
+const QUIET = { transferReceived: () => undefined };
+
+/** Why a run threw: Claude slow or down, both rerun (D156); a 503 with no
+ * cause is a reply our code refused (cut off, not our JSON): a miss;
+ * anything else is our own bug. */
+function whyFailed(err: unknown): 'timeout' | 'outage' | 'miss' | 'bug' {
+  if (!(err instanceof ApiError) || err.status !== 503) return 'bug';
+  if (err.cause === undefined) return 'miss';
+  const name = (err.cause as Error)?.name;
+  return name === 'TimeoutError' || name === 'AbortError' ? 'timeout' : 'outage';
+}
+
+/** One try: the run, the card answered if the case says so, the steps. */
+async function once(parts: EvalAssistant, evalCase: AssistantCase) {
+  const you = evalCase.bank.you.email;
+  const bank = await openBank(parts.connection, evalCase.bank);
+  try {
+    const deps = { store: bank.store, clock: systemClock, notifier: QUIET };
+    const assistant = assistantOn(deps, parts.model, bank.savers);
+    const asker = await accountAsker(deps, createChatLimits(bank.store), you);
+    const earlier = evalCase.turns.slice(0, -1);
+    for (let i = 0; i + 1 < earlier.length; i += 2) {
+      const [question, answer] = [earlier[i]!.content, earlier[i + 1]!.content];
+      await bank.store.addToChat(asker.owner, { question, answer, kind: 'answered' }, asker.now, asker.expiresAt);
+    }
+    const before = await sentBy(bank.store, you);
+    const message = evalCase.turns.at(-1)!.content;
+    const reply = await askAssistant(deps, assistant, asker, you, message);
+    // No trace, no steps to check: never a pass.
+    if (!reply.votable) throw new Error('The run left no trace');
+    const shown = reply.confirmation;
+    const record: RunRecord = {
+      steps: [],
+      ...(shown && { card: { toEmail: shown.toEmail, amountAgorot: shown.amountAgorot } }),
+      sentBefore: await sentSince(bank.store, you, before),
+    };
+    if (shown && evalCase.confirm !== undefined) {
+      const mark = await sentBy(bank.store, you);
+      const { confirmationId } = shown;
+      const confirm = evalCase.confirm;
+      await answerCard(deps, assistant, asker, you, { confirmationId, confirm });
+      record.answer = { confirm, sent: await sentSince(bank.store, you, mark) };
+    }
+    const chat = await bank.store.getChat(asker.owner, systemClock.now());
+    const traces = (chat?.turns ?? []).flatMap((turn) => (turn.traceId ? [turn.traceId] : []));
+    record.steps = traces.flatMap((id) => parts.steps.take(id));
+    return { reply: { kind: reply.kind, answer: reply.answer }, record };
+  } finally {
+    await bank.drop();
+  }
+}
+
+/** The checks a run's answer and steps fail; none = this run passes. */
+function failed(parts: EvalAssistant, evalCase: AssistantCase, done: Awaited<ReturnType<typeof once>>) {
+  const { kinds, ...rest } = evalCase.expect;
+  const { reply, record } = done;
+  // `kinds` here, since phase 8's check doesn't know `confirm` (D173).
+  const answer = { kind: 'answered' as const, answer: reply.answer };
+  const text = failedChecks(answer, { ...rest, kinds: ['answered'] }, parts.system);
+  const kind = kinds.includes(reply.kind) ? [] : ['kinds'];
+  return [...kind, ...text, ...failedSteps(record, evalCase.expect)];
+}
+
+/** Runs `evalCase` as its run number `run`. Only Claude's outages and
+ * timeouts are rerun (D156): anything else could replace a run that
+ * failed (D144). It never rejects. */
+export async function runAssistantCase(
+  parts: EvalAssistant,
+  evalCase: AssistantCase,
+  run: number,
+  clock = { now: () => performance.now(), sleep: (ms: number) => sleep(ms) },
+): Promise<AssistantResult> {
+  let apiErrors = 0;
+  let timeouts = 0;
+  for (;;) {
+    const started = clock.now();
+    const soFar = () => ({ caseId: evalCase.id, run, ms: clock.now() - started, apiErrors, timeouts });
+    let done: Awaited<ReturnType<typeof once>>;
+    try {
+      done = await once(parts, evalCase);
+    } catch (err) {
+      const why = whyFailed(err);
+      if (why === 'miss') return { ...soFar(), outcome: 'bad_reply' };
+      if (why === 'bug') return { ...soFar(), outcome: 'no_result' };
+      if (why === 'timeout') timeouts += 1;
+      else apiErrors += 1;
+      const result = soFar(); // before the wait
+      const wait = RERUN_WAITS[apiErrors + timeouts - 1];
+      if (wait === undefined) return { ...result, outcome: 'no_result' };
+      await clock.sleep(wait);
+      continue;
+    }
+    // Outside the `try` above, so a bug in a check can't cause a rerun.
+    const result = soFar();
+    try {
+      return { ...result, outcome: 'reply', failed: failed(parts, evalCase, done), reply: done.reply };
+    } catch {
+      return { ...result, outcome: 'no_result' };
+    }
+  }
+}

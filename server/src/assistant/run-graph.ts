@@ -16,7 +16,9 @@ export const RUN_STEPS = 9;
  * the error's name only: its message can hold what was sent. */
 export function failed(err: unknown): never {
   console.error(`Assistant: the run failed: ${(err as Error)?.name}`);
-  throw unavailable();
+  // The cause stays on the error for the eval, which reruns Claude's
+  // outages (D156); the error handler sends only the code and message.
+  throw Object.assign(unavailable(), { cause: err });
 }
 
 /** Runs the graph, at most `RUN_STEPS` steps, its model calls within
