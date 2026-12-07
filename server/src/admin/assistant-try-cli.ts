@@ -24,6 +24,7 @@ import { INVENTED_USER, inventedBank } from '../assistant/invented-account';
 import { createAssistantModel } from '../assistant/model';
 import { runInput } from '../assistant/thread';
 import { accountTools, userConfig } from '../assistant/tools';
+import type { Paid } from '../assistant/bank';
 import type { ConfirmCard } from '../assistant/transfer';
 import { loadChat } from '../config-chat';
 import type { ChatTurn } from '../store/store';
@@ -108,8 +109,14 @@ function typedAt(lines: Lines, prompt: string): Promise<string> {
 
 /** One question through the graph. A transfer pauses it: the card is
  * printed and the answer typed here resumes the run. */
-async function askOnce(graph: Graph, lines: Lines, question: string) {
-  let card = await run(graph, await runInput(graph, 'try', SAVED, question));
+async function askOnce(
+  graph: Graph,
+  lines: Lines,
+  question: string,
+  paid: Paid,
+) {
+  const input = await runInput(graph, 'try', SAVED, question, paid);
+  let card = await run(graph, input);
   while (card) {
     const shekels = (card.amountAgorot / 100).toFixed(2);
     console.log(`  paused. card: send ${shekels} shekels to ${card.toEmail}`);
@@ -133,17 +140,17 @@ async function main(): Promise<void> {
     checkpointer: new MemorySaver(),
     tools: accountTools(bank.read),
     system: RULES,
-    transfer: { pay: bank.pay, now: () => new Date() },
+    transfer: { pay: bank.pay, paid: bank.paid, now: () => new Date() },
   });
   const { stdin: input, stdout: output } = process;
   const lines = createInterface({ input, output });
   try {
     const question = process.argv[2];
-    if (question) return await askOnce(graph, lines, question);
+    if (question) return await askOnce(graph, lines, question, bank.paid);
     for (;;) {
       const line = (await lines.question('you> ')).trim();
       if (!line) break;
-      await askOnce(graph, lines, line);
+      await askOnce(graph, lines, line, bank.paid);
     }
   } finally {
     lines.close();

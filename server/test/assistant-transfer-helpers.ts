@@ -11,12 +11,8 @@ import { Command } from '@langchain/langgraph';
 import { expect } from '@jest/globals';
 import { buildAssistantGraph } from '../src/assistant/graph';
 import { accountTools, bankAccount, userConfig } from '../src/assistant/tools';
-import {
-  bankPay,
-  type ConfirmCard,
-  type Pay,
-  SEND_MONEY,
-} from '../src/assistant/transfer';
+import { bankPaid, bankPay, type Paid, type Pay } from '../src/assistant/bank';
+import { type ConfirmCard, SEND_MONEY } from '../src/assistant/transfer';
 import {
   type Checkpointers,
   openCheckpointers,
@@ -34,8 +30,10 @@ export const clock = new FakeClock();
 export const notices: string[] = [];
 const notifier = { transferReceived: (email: string) => notices.push(email) };
 /** The payer the graph gets: the bank's, watched. `keys` = the key of
- * each try; `down` = the next tries throw, as a lost database does. */
-export const bank = { keys: [] as string[], down: false };
+ * each try; `down` = the next tries throw, as a lost database does;
+ * `dies` = the next tries pay, then throw, as a run that dies after the
+ * bank committed. */
+export const bank = { keys: [] as string[], down: false, dies: false };
 
 let store: Store;
 let checkpointer: Checkpointers['account'];
@@ -84,17 +82,23 @@ export function build(...script: AIMessage[]) {
   const pay: Pay = async (from, input, key) => {
     bank.keys.push(key);
     if (bank.down) throw new Error('the database is down');
-    return bankPay(deps)(from, input, key);
+    const outcome = await bankPay(deps)(from, input, key);
+    if (bank.dies) throw new Error('the run died after the payment');
+    return outcome;
   };
   const graph = buildAssistantGraph({
     model,
     checkpointer,
     tools: accountTools(bankAccount(deps)),
     system: 'Rules.',
-    transfer: { pay, now: () => clock.now() },
+    transfer: { pay, paid, now: () => clock.now() },
   });
   return { model, graph };
 }
+
+/** Whether the bank holds a payment by this sender under this key. */
+export const paid: Paid = (from, key, input) =>
+  bankPaid({ store })(from, key, input);
 
 /** A run's settings on `thread`, for `user` (Noa unless named). */
 export const on = (thread: string, user = NOA) => userConfig(thread, user);

@@ -17,10 +17,9 @@ import type { ToolCall } from '@langchain/core/messages/tool';
 import type { RunnableConfig } from '@langchain/core/runnables';
 import { tool } from '@langchain/core/tools';
 import { interrupt } from '@langchain/langgraph';
-import type { Deps } from '../app';
-import { ApiError } from '../errors';
-import { sendMoney, type TransferInput } from '../services/transfer';
+import type { TransferInput } from '../services/transfer';
 import { TransferRequest } from '../validation';
+import type { Outcome, Paid, Pay } from './bank';
 import { boundUser } from './tools';
 
 export const SEND_MONEY = 'send_money';
@@ -68,38 +67,15 @@ export interface ConfirmCard extends TransferInput {
   expiresAt: string; // ISO time; a later yes moves nothing (D170)
 }
 
-/** A tool result's body: what happened to the transfer, as data. */
-export type Outcome =
-  | { status: 'sent' | 'cancelled' | 'expired' | 'invalid' | 'refused_mixed' }
-  | { status: 'refused'; code: string };
-
-/** Moves the money, at most once per `key` (D64). */
-export type Pay = (
-  fromEmail: string,
-  input: TransferInput,
-  key: string,
-) => Promise<Outcome>;
-
-/** The bank's payer: `sendMoney` itself, so its checks, the demo rule
- * (D125) and phase 7's notice come with it. */
-export function bankPay(
-  deps: Pick<Deps, 'store' | 'clock' | 'notifier'>,
-): Pay {
-  return async (fromEmail, input, key) => {
-    try {
-      await sendMoney(deps, fromEmail, input, key);
-      return { status: 'sent' };
-    } catch (error) {
-      // What the bank refuses (422: not enough money, no such receiver)
-      // goes to Claude as a code. Anything else fails the run (D169).
-      if (!(error instanceof ApiError) || error.status !== 422) throw error;
-      return { status: 'refused', code: error.code };
-    }
-  };
+/** The payment's key: the same thread and card give the same key, so a
+ * node that runs twice (a resumed run, two yeses at once) replays (D64). */
+function paymentKey(threadId: unknown, card: ConfirmCard): string {
+  return `assistant:${String(threadId)}:${card.id}`;
 }
 
 export interface TransferParts {
   pay: Pay;
+  paid: Paid;
   now: () => Date;
 }
 
@@ -184,14 +160,36 @@ async function settle(
   }
   const answer: unknown = config.configurable?.transfer_answer;
   const { id, confirm } = Object(answer) as { id?: unknown; confirm?: unknown };
-  if (confirm !== true || id !== card.id) return { status: 'cancelled' };
-  if (parts.now().getTime() > Date.parse(card.expiresAt)) {
-    return { status: 'expired' };
-  }
-  // The same thread and card give the same key, so a node that runs
-  // twice (a resumed run, two yeses at once) replays the payment (D64).
-  const thread = String(config.configurable?.thread_id);
-  const key = `assistant:${thread}:${card.id}`;
+  const key = paymentKey(config.configurable?.thread_id, card);
   const { toEmail, amountAgorot } = card;
-  return parts.pay(user, { toEmail, amountAgorot }, key);
+  const shown = { toEmail, amountAgorot };
+  const refused = confirm !== true || id !== card.id;
+  if (refused || parts.now().getTime() > Date.parse(card.expiresAt)) {
+    // A yes whose run died after the bank committed: the money moved, so
+    // a later no or a late yes must not say otherwise.
+    if (await parts.paid(user, key, shown)) return { status: 'sent' };
+    return { status: refused ? 'cancelled' : 'expired' };
+  }
+  return parts.pay(user, shown, key);
+}
+
+/** Results for the calls the thread's last run left with none, which
+ * Claude would refuse: a waiting card's call is "cancelled", or "sent"
+ * when its payment went through before its run died; a call of a run
+ * that failed (D169) is "failed". */
+export async function answerLeft(
+  messages: BaseMessage[],
+  card: ConfirmCard | null,
+  threadId: string,
+  paid: Paid,
+): Promise<ToolMessage[]> {
+  return Promise.all(asked(messages).map(async (call) => {
+    if (call.name !== SEND_MONEY || !card) {
+      return result(call, { status: 'failed' });
+    }
+    const { toEmail, amountAgorot } = card;
+    const key = paymentKey(threadId, card);
+    const sent = await paid(card.fromEmail, key, { toEmail, amountAgorot });
+    return result(call, { status: sent ? 'sent' : 'cancelled' });
+  }));
 }

@@ -119,6 +119,12 @@ export async function createMongoStore(connection: Connection): Promise<Store> {
     },
 
     transfer: mongoTransfer(connection, accounts, transfers, idempotencyKeys),
+    async transferByKey(fromEmail, key) {
+      const used = await idempotencyKeys.findOne({ fromEmail, key }).lean();
+      if (!used) return undefined;
+      const doc = await transfers.findById(used.transferId).lean();
+      return doc ? toTransfer(doc) : undefined;
+    },
 
     ...chats, // getChat, addToChat and setVote (chat.ts)
   };

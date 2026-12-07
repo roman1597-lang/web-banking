@@ -4,7 +4,8 @@
 // example.com, a domain reserved for examples (the repo is public, D137).
 
 import type { AccountReader } from './tools';
-import type { Pay } from './transfer';
+import type { Paid, Pay } from './bank';
+import type { TransferInput } from '../services/transfer';
 
 /** The one user this account belongs to. */
 export const INVENTED_USER = 'noa@example.com';
@@ -44,10 +45,14 @@ export const readInvented: AccountReader = async (email) => {
 export function inventedBank(now: () => Date): {
   read: AccountReader;
   pay: Pay;
+  paid: Paid;
 } {
   let balanceAgorot = account.balanceAgorot;
   const transactions = [...account.transactions];
-  const paid = new Set<string>(); // the keys already paid (D64)
+  // The keys already paid (D64), each with what it paid.
+  const paid = new Map<string, string>();
+  const what = (input: TransferInput) =>
+    `${input.toEmail}:${input.amountAgorot}`;
   const mine = (email: string) => {
     if (email !== INVENTED_USER) throw new Error('not the invented user');
   };
@@ -56,13 +61,15 @@ export function inventedBank(now: () => Date): {
       mine(email);
       return { balanceAgorot, transactions: [...transactions] };
     },
+    paid: async (fromEmail, key, input) =>
+      fromEmail === INVENTED_USER && paid.get(key) === what(input),
     pay: async (fromEmail, { toEmail, amountAgorot }, key) => {
       mine(fromEmail);
       if (paid.has(key)) return { status: 'sent' }; // a replay
       if (amountAgorot > balanceAgorot) {
         return { status: 'refused', code: 'INSUFFICIENT_FUNDS' };
       }
-      paid.add(key);
+      paid.set(key, what({ toEmail, amountAgorot }));
       balanceAgorot -= amountAgorot;
       const createdAt = now().toISOString();
       const row = { amountAgorot: -amountAgorot, counterpartyEmail: toEmail };
