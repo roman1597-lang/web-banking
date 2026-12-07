@@ -19,6 +19,7 @@ import {
   RemoveMessage,
 } from '@langchain/core/messages';
 import { Command, MemorySaver } from '@langchain/langgraph';
+import { RUN_MS, withBudget } from '../assistant/budget';
 import { sent } from '../assistant/context';
 import { buildAssistantGraph } from '../assistant/graph';
 import {
@@ -44,7 +45,7 @@ const SAVED: ChatTurn[] = [
 // The run's user is set here, in code: no question can change it.
 /** A run's settings; `answer` = the user's yes or no to a card. */
 const settings = (answer?: unknown) => ({
-  ...userConfig('try', INVENTED_USER, answer),
+  ...withBudget(userConfig('try', INVENTED_USER, answer), RUN_MS), // as the server's runs
   recursionLimit: 6,
   streamMode: 'updates' as const,
 });

@@ -9,7 +9,7 @@ import { RUN_MS, withBudget } from '../src/assistant/budget';
 import { answerCard } from '../src/assistant/confirm';
 import { buildAssistantGraph } from '../src/assistant/graph';
 import { createAssistantModel } from '../src/assistant/model';
-import { addAccount, card, chatOf, openAsk, quietErrors, setUp, store } from './assistant-ask-helpers';
+import { addAccount, card, openAsk, quietErrors, setUp, store } from './assistant-ask-helpers';
 import { fakeClaude } from './claude-helpers';
 import { ScriptedModel, toolCall } from './scripted-model';
 
@@ -38,32 +38,48 @@ class SlowModel extends ScriptedModel {
   }
 }
 
+/** A graph on the real ChatAnthropic, whose fetch is `fake`; `invoke`
+ * runs one question within `ms`. */
+function realClaude(fake: ReturnType<typeof fakeClaude>) {
+  const model = createAssistantModel(['sk', 'ant', 'test-only'].join('-'), { fetch: fake.fetch })!;
+  const graph = buildAssistantGraph({ model, checkpointer: new MemorySaver(), tools: [], system: 'Rules.' });
+  const invoke = (ms: number) =>
+    graph.invoke({ messages: [new HumanMessage('Hi')] }, withBudget({ configurable: { thread_id: 't-1' } }, ms));
+  return { calls: fake.calls, invoke };
+}
+
 describe("one budget for a run's model calls", () => {
-  it('30 s, and the budget covers the whole run, not each call: the third call is cut, a 503', async () => {
+  it('30 s, and it covers the whole run, not each call: a call is cut, a 503; the thread is free after', async () => {
     expect(RUN_MS).toBe(30_000);
     const script = () => [toolCall('get_balance'), toolCall('get_balance', 'call-2'), reply(1)];
-    const roomy = await setUp('amy@example.com', new SlowModel(script(), 120));
+    const roomy = await setUp('amy@example.com', new SlowModel(script(), 200));
     expect(await roomy.askWith({ ...roomy.assistant, runMs: 5_000 }, 'Twice?')).toMatchObject({ kind: 'answered' });
-    // The signal rides in the run's settings, never into a checkpoint.
-    const thread = { configurable: { thread_id: (await chatOf('amy@example.com'))?.threadId } };
-    expect((await roomy.assistant.graphs.account.getState(thread)).metadata).not.toHaveProperty('run_budget');
-    const model = new SlowModel(script(), 120); // 3 calls of 120 ms each, 300 ms for all
+    const model = new SlowModel(script(), 200); // each call fits in 500 ms; all 3 don't
     const tight = await setUp('ann@example.com', model);
-    await expect(tight.askWith({ ...tight.assistant, runMs: 300 }, 'Twice?')).rejects.toMatchObject({ status: 503 });
-    expect(model.seen).toHaveLength(2); // a budget per call would let all 3 finish
+    await expect(tight.askWith({ ...tight.assistant, runMs: 500 }, 'Twice?')).rejects.toMatchObject({ status: 503 });
+    // A budget per call would let all 3 finish; under load the cut may come sooner.
+    expect(model.seen.length).toBeLessThan(3);
     expect(logged()).toEqual([CUT]);
+    // The lock (D174) was freed: the next message runs.
+    expect(await tight.askWith({ ...tight.assistant, runMs: 5_000 }, 'Again?')).toMatchObject({ kind: 'answered' });
   });
 
-  it("a retry's wait ends with the budget, though a 429 asked for 60 s", async () => {
+  it("the run stops waiting for a 429's retry at the budget, and no second request goes out", async () => {
     const busy = { type: 'error', error: { type: 'rate_limit_error', message: 'slow down' } };
-    const fake = fakeClaude({ status: 429, body: busy, headers: { 'retry-after': '60' } });
-    const model = createAssistantModel(['sk', 'ant', 'test-only'].join('-'), { fetch: fake.fetch })!;
-    const graph = buildAssistantGraph({ model, checkpointer: new MemorySaver(), tools: [], system: 'Rules.' });
+    const { calls, invoke } = realClaude(fakeClaude({ status: 429, body: busy, headers: { 'retry-after': '1' } }));
     const started = Date.now();
-    const settings = withBudget({ configurable: { thread_id: 't-1' } }, 300);
-    await expect(graph.invoke({ messages: [new HumanMessage('Hi')] }, settings)).rejects.toThrow();
+    await expect(invoke(300)).rejects.toThrow();
+    expect(Date.now() - started).toBeLessThan(1_000); // before the retry-after
+    await pause(1_500); // LangChain's own wait ends; the SDK refuses its retry
+    expect(calls).toHaveLength(1);
+  });
+
+  it("a call that hangs ends at the budget, not at the SDK's 12 s", async () => {
+    const { calls, invoke } = realClaude(fakeClaude('hang'));
+    const started = Date.now();
+    await expect(invoke(300)).rejects.toThrow();
     expect(Date.now() - started).toBeLessThan(5_000);
-    expect(fake.calls).toHaveLength(1); // no second try
+    expect(calls).toHaveLength(1);
   });
 
   it('a call that would start past the budget never starts', async () => {

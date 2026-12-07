@@ -16,7 +16,7 @@ import {
 } from '../llm-claude';
 
 /** The assistant's model, or undefined when there is no key (D143). No
- * `totalMs`: one budget for a whole run is the time-budget task's. */
+ * `totalMs`: one budget bounds a whole run's calls (budget.ts). */
 export function createAssistantModel(
   apiKey: string | undefined,
   options: Omit<ClaudeOptions, 'totalMs'> = {},
