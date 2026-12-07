@@ -142,16 +142,11 @@ export async function onThread<T>(
   work: () => Promise<T>,
   tidy: () => Promise<void>,
 ): Promise<T> {
-  const tidied = async () => {
-    try {
-      return await work();
-    } finally {
-      await tidy().catch((err: unknown) =>
-        // The name only: the driver's message can name the host.
-        console.error(`Assistant: older checkpoints stay: ${(err as Error)?.name}`),
-      );
-    }
-  };
+  // The name only: the driver's message can name the host.
+  const untidy = (err: unknown) =>
+    console.error(`Assistant: older checkpoints stay: ${(err as Error)?.name}`);
+  // `finally` waits for `tidy`, then passes on `work`'s result or error.
+  const tidied = () => work().finally(() => tidy().catch(untidy));
   try {
     return await alone(locks, threadId, tidied);
   } catch (err) {
