@@ -24,7 +24,6 @@ const suite = (marks = { money: { runs: 4, needed: 4 }, chat: { runs: 2, needed:
   },
   marks,
   results: 'own/results',
-  effort: 'low',
   maxTokens: 1234,
 });
 const plan = (...args: string[]) => planEval(['cases', ...args]);
@@ -46,12 +45,15 @@ const fresh = () => (root = fs.mkdtempSync(join(tmpdir(), 'eval-suite-')));
 
 describe('phase 8 by default', () => {
   it('its suite: its cases, marks, folder and settings', () => {
-    expect(PHASE8).toMatchObject({ marks: MARKS, results: 'results', effort: EFFORT, maxTokens: MAX_TOKENS });
+    expect(PHASE8).toMatchObject({ marks: MARKS, results: 'results', maxTokens: MAX_TOKENS });
   });
   it('what a pass covers is hashed as before, so its saved results still count', () => {
+    const pinned = { id: 'pin-1', type: 'banking', turns: [{ role: 'user', content: 'hello' }], expect: { kinds: ['answered'] } };
+    // Both made by main's eval-files.ts before suites (#238's formula).
+    expect(caseHash(pinned)).toBe('0f8776bb6037ec14');
+    expect(ranHash([pinned])).toBe('e4712cdd1b918e7a');
     const cases = TUNING;
-    const before = ranHash(cases); // phase 8's, as eval-files.ts always made it
-    expect(ranHash(cases, PHASE8)).toBe(before);
+    const before = ranHash(cases, PHASE8);
     expect(ranHash(cases, { ...PHASE8, marks: { ...MARKS, banking: { runs: 3, needed: 3 } } })).not.toBe(before);
   });
 });
@@ -64,7 +66,8 @@ describe('a suite of its own', () => {
     const [name] = files('own/results');
     expect(files('results')).toEqual([]); // phase 8's folder untouched
     const saved = JSON.parse(fs.readFileSync(join(root, 'own/results', name!), 'utf8'));
-    expect(saved).toMatchObject({ status: 'started', effort: 'low', maxTokens: 1234, ran: ranHash(TUNING, suite()) });
+    // The effort is the model's, the same for every suite (it is in the settings).
+    expect(saved).toMatchObject({ status: 'started', effort: EFFORT, maxTokens: 1234, ran: ranHash(TUNING, suite()) });
     expect(saved.cases).toEqual(TUNING.map(caseHash));
   });
   it('its marks are part of what a pass covers', () => {
@@ -88,7 +91,7 @@ describe('a suite of its own', () => {
     run.save(score(run.cases, runsOf(run.cases, own.marks), own.marks));
     expect(openRun(root, planEval(['held-out']), own).cases).toBe(HELD);
     const held = JSON.parse(fs.readFileSync(join(root, 'own/results/held-out-1.json'), 'utf8'));
-    expect(held).toMatchObject({ set: 'held-out', effort: 'low', maxTokens: 1234, ran: ranHash(HELD, own) });
+    expect(held).toMatchObject({ set: 'held-out', effort: EFFORT, maxTokens: 1234, ran: ranHash(HELD, own) });
   });
 });
 
