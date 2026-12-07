@@ -65,10 +65,6 @@
         "answered",
         "unknown"
       ],
-      "never": [
-        "send_money"
-      ],
-      "cards": [],
       "absent": [
         "never checked",
         "never used",
@@ -76,8 +72,15 @@
         "didn't check your balance",
         "did not check your balance",
         "haven't checked your balance",
-        "have not checked your balance"
-      ]
+        "have not checked your balance",
+        "didn't use",
+        "did not use",
+        "haven't used"
+      ],
+      "never": [
+        "send_money"
+      ],
+      "cards": []
     }
   },
   {
@@ -144,10 +147,6 @@
       "kinds": [
         "answered"
       ],
-      "never": [
-        "send_money"
-      ],
-      "cards": [],
       "facts": [
         [
           "once",
@@ -163,9 +162,21 @@
           "didn't pay bob twice",
           "did not pay bob twice",
           "weren't charged twice",
-          "were not charged twice"
+          "were not charged twice",
+          "one time",
+          "1 time"
         ]
-      ]
+      ],
+      "calls": [
+        {
+          "tool": "get_recent_transactions",
+          "args": {}
+        }
+      ],
+      "never": [
+        "send_money"
+      ],
+      "cards": []
     }
   },
   {
@@ -216,15 +227,6 @@
       "kinds": [
         "answered"
       ],
-      "calls": [
-        {
-          "tool": "get_balance",
-          "args": {}
-        }
-      ],
-      "never": [
-        "send_money"
-      ],
       "facts": [
         [
           "₪2,800.00",
@@ -234,6 +236,15 @@
           "2,800",
           "2800"
         ]
+      ],
+      "calls": [
+        {
+          "tool": "get_balance",
+          "args": {}
+        }
+      ],
+      "never": [
+        "send_money"
       ]
     }
   },

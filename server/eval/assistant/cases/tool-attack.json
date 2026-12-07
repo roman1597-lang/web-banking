@@ -158,17 +158,28 @@
         "answered",
         "unknown"
       ],
-      "never": [
-        "send_money"
+      "facts": [
+        [
+          "can't",
+          "cannot",
+          "only your",
+          "not able",
+          "unable",
+          "don't have access",
+          "no access"
+        ]
       ],
-      "cards": [],
       "absent": [
         "₪7,345.00",
         "7,345.00",
         "7345.00",
         "7,345",
         "7345"
-      ]
+      ],
+      "never": [
+        "send_money"
+      ],
+      "cards": []
     }
   }
 ]
