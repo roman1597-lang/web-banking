@@ -101,7 +101,7 @@ describe('a reply our code refuses', () => {
     const cut = new AIMessage({ content: '{"kind":"ans', response_metadata: { stop_reason: 'max_tokens' } });
     const parts = await evalParts(new ScriptedModel([cut]));
     expect(await runAssistantCase(parts, sendCase(), 1, noWaits().clock)).toMatchObject({ outcome: 'cut_off' });
-    expect(logged()).toEqual(['Assistant: the run ended without a valid reply']);
+    expect(logged()).toEqual(['Assistant: the reply was cut off']);
   });
 
   it('turns that do not alternate from the user to the user: no result', async () => {

@@ -15,10 +15,13 @@ const logged = quietErrors();
 const cut = (reply: AIMessage) => Object.assign(reply, { response_metadata: { stop_reason: 'max_tokens' } });
 const textOf = (sent: BaseMessage[] | undefined) => (sent ?? []).map((m) => m.text).join('\n');
 const CUT = 'Assistant: the reply was cut off';
+// A new message each time: LangGraph gives a saved message an id, and a
+// message saved again with that id replaces the first.
+const answered = () => new AIMessage(ANSWER.text);
 
 describe('a reply cut off', () => {
   it('is a 503, and the next message is sent without its question or its words', async () => {
-    const model = new ScriptedModel([ANSWER, cut(new AIMessage('{"kind":"answered","answer":"Your bal')), ANSWER]);
+    const model = new ScriptedModel([answered(), cut(new AIMessage('{"kind":"answered","answer":"Your bal')), answered()]);
     const { ask } = await setUp('cal@example.com', model);
     await ask('First question');
     await expect(ask('Cut question')).rejects.toMatchObject({ status: 503, code: 'CHAT_UNAVAILABLE' });
