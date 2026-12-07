@@ -71,6 +71,20 @@ describe('the transfer card', () => {
     expect(onSent).toHaveBeenCalledTimes(1);
   });
 
+  it("a no's answer may bring a new card; its buttons wait while a message is out", async () => {
+    const card2 = { ...card, confirmationId: 'c2', amountAgorot: 500 };
+    const cancelled = { status: 'cancelled' };
+    const no: Answer = { status: 200, body: { id: '11', kind: 'confirm', answer: 'Send ₪5?', votable: false, transfer: cancelled, confirmation: card2 } };
+    const hi: Answer = { status: 200, body: { id: '12', kind: 'answered', answer: 'Hi.', votable: false } };
+    await carded([no, hi]);
+    press('Cancel transfer');
+    expect(await screen.findByText('₪5.00 to ben@example.com')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Your message'), { target: { value: 'Hi' } });
+    press('Send');
+    expect(screen.getByRole('button', { name: 'Confirm transfer' }).hasAttribute('disabled')).toBe(true);
+    expect(await screen.findByText('Hi.')).toBeTruthy();
+  });
+
   it('a reload shows the outcome under its answer, and no card', async () => {
     const turn = (id: string, role: string, content: string, extra = {}) => ({ id, role, content, createdAt: '2100-01-01T12:00:00.000Z', ...extra });
     fakeFetch([{ status: 200, body: { turns: [turn('1', 'user', 'No, cancel it.'), turn('2', 'assistant', 'Fine.', { kind: 'answered', transfer: { status: 'cancelled' } })] } }]);
