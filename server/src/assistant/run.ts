@@ -119,14 +119,23 @@ function settledCard(messages: BaseMessage[]): Settled | undefined {
 }
 
 /** A run's answer. Once a card is settled, a failed or refused run is
- * told in our words: a 503 would hide a payment (D177). */
-async function endingOf(run: Promise<Run>, settled?: Settled): Promise<Ending> {
-  if (!settled) return replyOf(await run);
+ * told in our words: a 503 would hide a payment (D177). `cancelled()`
+ * says whether the thread holds the cancel. */
+async function endingOf(
+  run: () => Promise<Run>,
+  settled: Settled | undefined,
+  cancelled: () => Promise<boolean>,
+): Promise<Ending> {
+  if (!settled) return replyOf(await run());
   const ours = { kind: 'answered', answer: SETTLED_WORDS[settled.status] } as const;
   try {
-    const ending = replyOf(await run);
-    return ending.refused ? { ...ours, refused: true } : ending;
-  } catch {
+    const ending = replyOf(await run());
+    const declined = { ...ours, answer: `${ours.answer} ${DECLINE}`, refused: true } as const;
+    return ending.refused ? declined : ending;
+  } catch (error) {
+    // "Sent" is the bank's word. "Cancelled" is true only once the thread
+    // saved it: an unsaved one leaves the card waiting, and a yes pays.
+    if (settled.status === 'cancelled' && !(await cancelled())) throw error;
     return ours;
   }
 }
@@ -166,8 +175,11 @@ export async function askAssistant(
     const input = await runInput(graph, threadId, turns, message, paid, email).catch(failed);
     await countMessage(asker.caps, now.getTime());
     const transfer = settledCard(input.messages);
-    const run = runGraph(graph, input, userConfig(threadId, email));
-    const { kind, answer, card, refused } = await endingOf(run, transfer);
+    const config = userConfig(threadId, email);
+    const run = () => runGraph(graph, input, config);
+    const cancelled = () =>
+      graph.getState(config).then(({ values }) => values.confirming === null, () => false);
+    const { kind, answer, card, refused } = await endingOf(run, transfer, cancelled);
     // The thread id goes with the turn: had the chat ended during the
     // run, a new one would get another id, away from this checkpoint.
     const exchange = { question: message, answer, kind, refused, transfer, threadId };
