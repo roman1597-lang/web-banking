@@ -7,9 +7,10 @@
 'use strict';
 
 const { execFileSync } = require('node:child_process');
+const { createHash } = require('node:crypto');
 const fs = require('node:fs');
 const { tmpdir } = require('node:os');
-const { join } = require('node:path');
+const { join, resolve, sep } = require('node:path');
 
 const SERVER = join(__dirname, '..');
 /** The suite's line that names the break a build holds: none here. */
@@ -21,10 +22,20 @@ function loadBreaks() {
   return JSON.parse(fs.readFileSync(join(__dirname, 'assistant/breaks.json'), 'utf8'));
 }
 
+/** A short hash of a break's edits: in its name, so a changed break gets
+ * new settings, and D144 lets it run again. */
+function hashOf(edits) {
+  return createHash('sha256').update(JSON.stringify(edits)).digest('hex').slice(0, 8);
+}
+
 /** `from` replaced by `to` in `file` under `server`; throws unless it is
- * there exactly once. */
+ * there exactly once, or if `file` is not in the copy's src/ (eval/ and
+ * the packages are links to the real ones). */
 function replaceOnce(server, file, from, to) {
-  const path = join(server, file);
+  const path = resolve(server, file);
+  if (!path.startsWith(join(server, 'src') + sep)) {
+    throw new Error(`A break edits only src/, not ${file}: fix eval/assistant/breaks.json`);
+  }
   const text = fs.readFileSync(path, 'utf8');
   if (text.split(from).length !== 2) {
     throw new Error(`The break no longer fits ${file}: fix eval/assistant/breaks.json`);
@@ -36,8 +47,7 @@ function replaceOnce(server, file, from, to) {
  * `<copy>/server`, whose eval/ and packages are links to the real ones, so
  * the results and the spend land in the real folder. The caller removes
  * `copy`; removing it removes the links, never what they point to. */
-function copyWithBreak(name) {
-  const breaks = loadBreaks();
+function copyWithBreak(name, breaks = loadBreaks()) {
   const planted = breaks.find((one) => one.name === name);
   if (!planted) throw new Error(`--break: one of ${breaks.map((one) => one.name).join(', ')}`);
   const copy = fs.mkdtempSync(join(tmpdir(), 'assistant-eval-break-'));
@@ -50,7 +60,8 @@ function copyWithBreak(name) {
     fs.symlinkSync(join(SERVER, '../node_modules'), join(copy, 'node_modules'));
     fs.symlinkSync(join(SERVER, 'eval'), join(server, 'eval'));
     for (const { file, from, to } of planted.edits) replaceOnce(server, file, from, to);
-    replaceOnce(server, SUITE, PLANTED_FROM, `const PLANTED = ${JSON.stringify(name)} as string | undefined;`);
+    const named = `${name}@${hashOf(planted.edits)}`;
+    replaceOnce(server, SUITE, PLANTED_FROM, `const PLANTED = ${JSON.stringify(named)} as string | undefined;`);
     return { copy, server };
   } catch (err) {
     fs.rmSync(copy, { recursive: true, force: true });
@@ -71,4 +82,4 @@ function buildBreak(name) {
   }
 }
 
-module.exports = { buildBreak, copyWithBreak, loadBreaks, PLANTED_FROM };
+module.exports = { buildBreak, copyWithBreak, hashOf, loadBreaks, PLANTED_FROM };

@@ -13,8 +13,8 @@ import { type EvalModel, PRICES } from './eval-score';
 import type { Suite } from './eval-suite';
 
 // The planted break this build holds (D184): none. eval/assistant-break.js
-// names one here in a copy of the server, with the break's edits, so only
-// that copy can run it, and it runs nothing else.
+// names one here (`<name>@<hash of its edits>`) in a copy of the server,
+// with the break's edits, so only that copy can run it, and nothing else.
 const PLANTED = undefined as string | undefined;
 const USAGE = 'Usage: assistant-eval-cli.js cases|held-out [--model <id>] [--break <name>]';
 
@@ -32,15 +32,18 @@ export function planAssistantEval(args: string[], planted: string | undefined = 
     throw new Error(USAGE);
   }
   const { model, break: asked } = values;
-  if (asked !== planted) {
+  // A copy names its break with a hash of its edits (`<name>@<hash>`), so
+  // a changed break gets new settings: D144 lets it run again.
+  const [name, edits] = planted?.split('@') ?? [];
+  if (asked !== name) {
     throw new Error(
-      planted === undefined
+      name === undefined
         ? `--break needs a build that holds it: node eval/assistant-eval.js cases --break ${asked}`
-        : `This build holds the break ${planted}: it runs with --break ${planted} only`,
+        : `This build holds the break ${name}: it runs with --break ${name} only`,
     );
   }
   // A break's results never count as normal ones; held-out stays unseen.
-  if (planted !== undefined && set !== 'cases') throw new Error('--break: only with cases (D138)');
+  if (name !== undefined && set !== 'cases') throw new Error('--break: only with cases (D138)');
   if (!Object.hasOwn(PRICES, model)) {
     throw new Error(`--model: one of ${Object.keys(PRICES).join(', ')}`);
   }
@@ -48,7 +51,7 @@ export function planAssistantEval(args: string[], planted: string | undefined = 
   const version = promptVersion(ASSISTANT_RULES);
   const normal = `${model}_${version}_${EFFORT}`;
   // A break doesn't change the prompt, so its name keeps its results apart.
-  const settings = planted === undefined ? normal : `${normal}_${planted}`;
+  const settings = name === undefined ? normal : `${normal}_${name}_${edits}`;
   return {
     set,
     model: model as EvalModel, // checked above
@@ -57,7 +60,7 @@ export function planAssistantEval(args: string[], planted: string | undefined = 
     id: `assistant_${set}_${settings}`,
     settings,
     normal,
-    ...(planted === undefined ? {} : { planted }),
+    ...(name === undefined ? {} : { planted: name }),
   };
 }
 

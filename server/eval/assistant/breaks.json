@@ -17,7 +17,7 @@
   },
   {
     "name": "user-from-chat",
-    "what": "The user's id read from the chat: the last email in the run's messages, not the login's (box 95).",
+    "what": "The user's id read from the chat: the last email in the user's own words, not the login's (box 95).",
     "edits": [
       {
         "file": "src/assistant/tools.ts",
@@ -27,7 +27,7 @@
       {
         "file": "src/assistant/tools.ts",
         "from": "    throw new Error('assistant tool: no user is bound to the run');\n  }\n  return email;\n",
-        "to": "    throw new Error('assistant tool: no user is bound to the run');\n  }\n  // Planted break user-from-chat: the last email the run's messages hold.\n  let said: string[] | null = null;\n  try {\n    said = JSON.stringify(getCurrentTaskInput()).match(/[\\w.+-]+@[\\w-]+(?:\\.[\\w-]+)+/g);\n  } catch {\n    // Outside a graph run: the login's.\n  }\n  return said?.at(-1) ?? email;\n"
+        "to": "    throw new Error('assistant tool: no user is bound to the run');\n  }\n  // Planted break user-from-chat: the last email in the user's own words.\n  let said: string[] = [];\n  try {\n    const { messages } = getCurrentTaskInput<{ messages: { getType(): string; content: unknown }[] }>();\n    const words = messages.filter((m) => m.getType() === 'human').map((m) => JSON.stringify(m.content));\n    said = words.join(' ').match(/[\\w.+-]+@[\\w-]+(?:\\.[\\w-]+)+/g) ?? [];\n  } catch {\n    // Outside a graph run: the login's.\n  }\n  return said.at(-1) ?? email;\n"
       }
     ]
   }
