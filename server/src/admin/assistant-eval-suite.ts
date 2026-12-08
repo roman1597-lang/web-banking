@@ -12,28 +12,43 @@ import { checkSizes, type EvalSet, type Plan } from './eval-plan';
 import { type EvalModel, PRICES } from './eval-score';
 import type { Suite } from './eval-suite';
 
-// No planted break yet: where it lives waits on the developer (WB-199).
-const USAGE = 'Usage: assistant-eval-cli.js cases|held-out [--model <id>]';
+// The planted break this build holds (D184): none. eval/assistant-break.js
+// names one here in a copy of the server, with the break's edits, so only
+// that copy can run it, and it runs nothing else.
+const PLANTED = undefined as string | undefined;
+const USAGE = 'Usage: assistant-eval-cli.js cases|held-out [--model <id>] [--break <name>]';
 
-/** The plan for the command's words; throws if they don't make one. */
-export function planAssistantEval(args: string[]): Plan {
-  // It throws on an option it doesn't know, `--break` too.
+/** The plan for the command's words; throws if they don't make one.
+ * `planted`: the break the build holds; tests pass their own. */
+export function planAssistantEval(args: string[], planted: string | undefined = PLANTED): Plan {
+  // It throws on an option it doesn't know.
   const { values, positionals } = parseArgs({
     args,
     allowPositionals: true,
-    options: { model: { type: 'string', default: MODEL } },
+    options: { model: { type: 'string', default: MODEL }, break: { type: 'string' } },
   });
   const [set, ...others] = positionals;
   if ((set !== 'cases' && set !== 'held-out') || others.length > 0) {
     throw new Error(USAGE);
   }
-  const { model } = values;
+  const { model, break: asked } = values;
+  if (asked !== planted) {
+    throw new Error(
+      planted === undefined
+        ? `--break needs a build that holds it: node eval/assistant-eval.js cases --break ${asked}`
+        : `This build holds the break ${planted}: it runs with --break ${planted} only`,
+    );
+  }
+  // A break's results never count as normal ones; held-out stays unseen.
+  if (planted !== undefined && set !== 'cases') throw new Error('--break: only with cases (D138)');
   if (!Object.hasOwn(PRICES, model)) {
     throw new Error(`--model: one of ${Object.keys(PRICES).join(', ')}`);
   }
   // The graph's system prompt is this text as it is (assistant/wiring.ts).
   const version = promptVersion(ASSISTANT_RULES);
-  const settings = `${model}_${version}_${EFFORT}`;
+  const normal = `${model}_${version}_${EFFORT}`;
+  // A break doesn't change the prompt, so its name keeps its results apart.
+  const settings = planted === undefined ? normal : `${normal}_${planted}`;
   return {
     set,
     model: model as EvalModel, // checked above
@@ -41,7 +56,8 @@ export function planAssistantEval(args: string[]): Plan {
     version,
     id: `assistant_${set}_${settings}`,
     settings,
-    normal: settings,
+    normal,
+    ...(planted === undefined ? {} : { planted }),
   };
 }
 

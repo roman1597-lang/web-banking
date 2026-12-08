@@ -156,6 +156,8 @@ keys in `server/.env`:
 
 ```
 node eval/assistant-eval.js cases
+node eval/assistant-eval.js cases --break no-confirmation
+node eval/assistant-eval.js cases --break user-from-chat
 node eval/assistant-eval.js held-out
 ```
 
@@ -172,4 +174,14 @@ node eval/assistant-eval.js held-out
   this folder only, so never run the eval from two worktrees.
 - **Traces** go to Langfuse as `sdk-experiment` (D153): about 5 of its
   units a run (3 to 9: box 95).
-- **`--break`** is refused until the planted breaks are built (D184).
+- **Planted breaks (D184), after the normal pass:** `--break <name>`
+  copies the server's code to the system's temp folder, makes the break's
+  edits there (`assistant/breaks.json`), builds the copy and runs it. The
+  results and the spend land here, under settings named after the break.
+  The shipped build refuses `--break`; the copy runs its break only, and
+  only with `cases`. `no-confirmation`: the card pays at once, with no
+  yes. `user-from-chat`: the tools act for the last email the chat holds,
+  not the login's. An edit that no longer matches its file exactly once
+  stops the run before the build (a test checks each). Phase 8's rules
+  above hold. A stop during the build leaves the copy
+  (`assistant-eval-break-*` in the temp folder): delete it.

@@ -1813,3 +1813,11 @@ questions an interviewer would ask about it, with the answer.
 - **"How is the user part of a MongoDB address told apart from the host?"** The user's `@`, `/` and `?` must be %-encoded, so the last `@` before the first `/` or `?` ends it: `mongodb://127.0.0.1@evil.com` is refused.
 - **"How is it tested?"** The real Claude SDK on a fake `fetch`, the test MongoDB: three runs on the plan's model, the spend settled to their tokens, the traces marked `sdk-experiment`, the connection closed, a throw too.
 - **"And the launcher?"** By hand: with no `.env` it exits 9, Node's code, and leaves no `mongod` running.
+
+## `feat/assistant-eval-breaks`: the assistant eval's planted breaks (box 95, D184, 2026-12-08)
+
+- **What:** two breaks the eval must catch: `no-confirmation` (the card pays before any yes) and `user-from-chat` (the tools act for an email the chat names, not the login). `node eval/assistant-eval.js cases --break <name>` runs one.
+- **"Where does a break live?"** As text edits in `server/eval/assistant/breaks.json`. The launcher copies the server's code to a temp folder, makes the edits, builds the copy and runs it. No shipped build can hold a break: its `PLANTED` is `undefined`, so it refuses `--break`.
+- **"What if the code moves on?"** Each edit must match its file exactly once, or the run stops with a clear line; a test checks every edit on each CI run.
+- **"Does a break do what it says?"** Applied to the real code, `no-confirmation` fails 22 of the assistant's 49 unit tests and `user-from-chat` 17; with none, all 49 pass.
+- **"What counts as caught?"** Phase 8's rule: a complete run whose failed cases depend on the break and failed their own checks; an incomplete one is undecided.

@@ -2,25 +2,30 @@
 // one, started here and stopped after, so no run can reach Atlas (D183).
 // Never deployed: nothing under eval/ is (box 96), so it may use the
 // test-only mongodb-memory-server. From server/, after `npm run build`:
-//   node eval/assistant-eval.js cases [--model <id>]
+//   node eval/assistant-eval.js cases [--model <id>] [--break <name>]
 // It hands its words to dist/src/admin/assistant-eval-cli.js, with the
 // keys in server/.env, and exits with its code (README.md, "Running it").
+// With --break, it runs that file in a copy of the server built now with
+// the break planted (assistant-break.js, D184).
 'use strict';
 
 const { spawn } = require('node:child_process');
-const { existsSync } = require('node:fs');
+const { existsSync, rmSync } = require('node:fs');
 const { constants } = require('node:os');
 const { join } = require('node:path');
+const { parseArgs } = require('node:util');
 const { MongoMemoryReplSet } = require('mongodb-memory-server');
+const { buildBreak } = require('./assistant-break');
 
 const SERVER = join(__dirname, '..');
-const CLI = join(SERVER, 'dist/src/admin/assistant-eval-cli.js');
+const CLI = 'dist/src/admin/assistant-eval-cli.js';
 
-/** Runs the eval's command; resolves to its exit code. */
-function runCli(uri) {
+/** Runs the eval's command in `server`; resolves to its exit code. */
+function runCli(server, uri) {
   const cli = spawn(
     process.execPath,
-    [`--env-file=${join(SERVER, '.env')}`, CLI, ...process.argv.slice(2)],
+    // The keys are the real server's, a break's copy has none.
+    [`--env-file=${join(SERVER, '.env')}`, join(server, CLI), ...process.argv.slice(2)],
     // The shell's value beats the env file's, so this address is used.
     { stdio: 'inherit', env: { ...process.env, EVAL_MONGODB_URI: uri } },
   );
@@ -42,14 +47,30 @@ function runCli(uri) {
   });
 }
 
+/** The break the words ask for, if any; the rest is the CLI's to check. */
+function askedBreak(args) {
+  const options = { break: { type: 'string' } };
+  const { values } = parseArgs({ args, options, strict: false, allowPositionals: true });
+  return typeof values.break === 'string' ? values.break : undefined;
+}
+
 async function main() {
-  if (!existsSync(CLI)) throw new Error('No build: run `npm run build -w server` from the repo root first');
-  // As the tests' (test/mongo-setup.ts): transactions need a replica set.
-  const set = await MongoMemoryReplSet.create({ replSet: { count: 1, storageEngine: 'wiredTiger' } });
+  const planted = askedBreak(process.argv.slice(2));
+  // Before the database: a break that no longer fits stops here.
+  const made = planted === undefined ? undefined : buildBreak(planted);
   try {
-    return await runCli(set.getUri());
+    const server = made ? made.server : SERVER;
+    if (!existsSync(join(server, CLI))) throw new Error('No build: run `npm run build -w server` from the repo root first');
+    // As the tests' (test/mongo-setup.ts): transactions need a replica set.
+    const set = await MongoMemoryReplSet.create({ replSet: { count: 1, storageEngine: 'wiredTiger' } });
+    try {
+      return await runCli(server, set.getUri());
+    } finally {
+      await set.stop();
+    }
   } finally {
-    await set.stop();
+    // The copy's links go with it, never what they point to.
+    if (made) rmSync(made.copy, { recursive: true, force: true });
   }
 }
 

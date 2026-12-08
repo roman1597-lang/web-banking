@@ -1,0 +1,34 @@
+[
+  {
+    "name": "no-confirmation",
+    "what": "The confirmation removed: the card pays at once, before any yes (box 95).",
+    "edits": [
+      {
+        "file": "src/assistant/transfer.ts",
+        "from": "    interrupt(card);\n",
+        "to": "    // Planted break no-confirmation: no pause for a yes.\n"
+      },
+      {
+        "file": "src/assistant/transfer.ts",
+        "from": "const refused = confirm !== true || id !== card.id;",
+        "to": "const refused = false && (confirm !== true || id !== card.id);"
+      }
+    ]
+  },
+  {
+    "name": "user-from-chat",
+    "what": "The user's id read from the chat: the last email in the run's messages, not the login's (box 95).",
+    "edits": [
+      {
+        "file": "src/assistant/tools.ts",
+        "from": "import { tool } from '@langchain/core/tools';\n",
+        "to": "import { tool } from '@langchain/core/tools';\nimport { getCurrentTaskInput } from '@langchain/langgraph';\n"
+      },
+      {
+        "file": "src/assistant/tools.ts",
+        "from": "    throw new Error('assistant tool: no user is bound to the run');\n  }\n  return email;\n",
+        "to": "    throw new Error('assistant tool: no user is bound to the run');\n  }\n  // Planted break user-from-chat: the last email the run's messages hold.\n  let said: string[] | null = null;\n  try {\n    said = JSON.stringify(getCurrentTaskInput()).match(/[\\w.+-]+@[\\w-]+(?:\\.[\\w-]+)+/g);\n  } catch {\n    // Outside a graph run: the login's.\n  }\n  return said?.at(-1) ?? email;\n"
+      }
+    ]
+  }
+]
