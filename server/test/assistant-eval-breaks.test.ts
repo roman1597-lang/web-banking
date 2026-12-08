@@ -45,6 +45,8 @@ function foldersLeftBy(make: () => unknown, error: RegExp) {
 describe('the breaks', () => {
   it("box 95's two: the confirmation removed, the user's id read from the chat", () => {
     expect(breaks.loadBreaks().map((one) => one.name)).toEqual(['no-confirmation', 'user-from-chat']);
+    // A name goes into PLANTED's `<name>@<hash>` and into a file name.
+    for (const { name } of breaks.loadBreaks()) expect(name).toMatch(/^[a-z0-9-]+$/);
   });
 
   it('each still fits the code: every edit, and the line naming the break, once in its file', () => {
