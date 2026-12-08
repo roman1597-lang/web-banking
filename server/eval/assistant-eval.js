@@ -8,30 +8,43 @@
 'use strict';
 
 const { spawn } = require('node:child_process');
+const { existsSync } = require('node:fs');
 const { constants } = require('node:os');
 const { join } = require('node:path');
 const { MongoMemoryReplSet } = require('mongodb-memory-server');
 
 const SERVER = join(__dirname, '..');
+const CLI = join(SERVER, 'dist/src/admin/assistant-eval-cli.js');
 
 /** Runs the eval's command; resolves to its exit code. */
 function runCli(uri) {
   const cli = spawn(
     process.execPath,
-    [`--env-file=${join(SERVER, '.env')}`, join(SERVER, 'dist/src/admin/assistant-eval-cli.js'), ...process.argv.slice(2)],
+    [`--env-file=${join(SERVER, '.env')}`, CLI, ...process.argv.slice(2)],
     // The shell's value beats the env file's, so this address is used.
     { stdio: 'inherit', env: { ...process.env, EVAL_MONGODB_URI: uri } },
   );
+  // A stop sent to this process goes to the eval too; a second Ctrl-C
+  // ends it at once (its lock file stays: README.md).
+  let interrupts = 0;
+  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
+    process.on(signal, () => {
+      if (signal === 'SIGINT' && interrupts++ > 0) cli.kill('SIGKILL');
+      else cli.kill(signal);
+    });
+  }
   return new Promise((resolve) => {
-    cli.on('error', () => resolve(1));
+    cli.on('error', (err) => {
+      console.error(`The eval didn't start: ${err.message}`);
+      resolve(1);
+    });
     // Killed by a signal: 128 and its number, as a shell reports it.
     cli.on('exit', (code, signal) => resolve(code ?? 128 + (constants.signals[signal] ?? 0)));
   });
 }
 
 async function main() {
-  // Ctrl-C reaches the eval too: wait for it to end, then stop the database.
-  process.on('SIGINT', () => undefined);
+  if (!existsSync(CLI)) throw new Error('No build: run `npm run build -w server` from the repo root first');
   // As the tests' (test/mongo-setup.ts): transactions need a replica set.
   const set = await MongoMemoryReplSet.create({ replSet: { count: 1, storageEngine: 'wiredTiger' } });
   try {

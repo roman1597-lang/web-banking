@@ -164,7 +164,9 @@ node eval/assistant-eval.js held-out
   developer. Only Haiku fits: one Sonnet or Opus run's worst case is over
   $5.
 - **One eval at a time:** `assistant/results/spent.lock` says one runs. A
-  run stopped with Ctrl-C leaves it: delete it once no eval runs. It covers
+  run stopped with Ctrl-C (a second one stops it at once) leaves it: delete
+  it once no eval runs. The in-memory MongoDB may then print a long
+  shutdown warning: it is stopped all the same. It covers
   this folder only, so never run the eval from two worktrees.
 - **Traces** go to Langfuse as `sdk-experiment` (D153): about 5 of its
   units a run (3 to 9: box 95).
