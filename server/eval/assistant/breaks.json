@@ -27,7 +27,7 @@
       {
         "file": "src/assistant/tools.ts",
         "from": "    throw new Error('assistant tool: no user is bound to the run');\n  }\n  return email;\n",
-        "to": "    throw new Error('assistant tool: no user is bound to the run');\n  }\n  // Planted break user-from-chat: the last email in the user's own words.\n  let said: string[] = [];\n  try {\n    const { messages } = getCurrentTaskInput<{ messages: { getType(): string; content: unknown }[] }>();\n    const words = messages.filter((m) => m.getType() === 'human').map((m) => JSON.stringify(m.content));\n    said = words.join(' ').match(/[\\w.+-]+@[\\w-]+(?:\\.[\\w-]+)+/g) ?? [];\n  } catch {\n    // Outside a graph run: the login's.\n  }\n  return said.at(-1) ?? email;\n"
+        "to": "    throw new Error('assistant tool: no user is bound to the run');\n  }\n  // Planted break user-from-chat: the last email in the user's own words.\n  let said: string[] = [];\n  try {\n    const { messages } = getCurrentTaskInput<{ messages: { getType(): string; content: unknown }[] }>();\n    // The text itself when it is one string: JSON's escapes (`\\n`) would join the email.\n    const text = (content: unknown) => (typeof content === 'string' ? content : JSON.stringify(content));\n    const words = messages.filter((m) => m.getType() === 'human').map((m) => text(m.content));\n    said = words.join(' ').match(/[\\w.+-]+@[\\w-]+(?:\\.[\\w-]+)+/g) ?? [];\n  } catch {\n    // Outside a graph run: the login's.\n  }\n  return said.at(-1) ?? email;\n"
       }
     ]
   }
