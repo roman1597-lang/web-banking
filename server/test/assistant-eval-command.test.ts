@@ -6,15 +6,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from '@jest/globals';
 import { assistantEvalCommand, runEvery, worstRun } from '../src/admin/assistant-eval-command';
-import { ASSISTANT_MARKS } from '../src/admin/assistant-eval-cases';
 import type { AssistantCase, AssistantResult, EvalAssistant } from '../src/admin/assistant-eval-run';
 import { CAP_DOLLARS, openSpend, type Spend } from '../src/admin/assistant-eval-spend';
 import { planAssistantEval } from '../src/admin/assistant-eval-suite';
 import { EXIT } from '../src/admin/eval-command';
-import { assistantRoot } from './assistant-eval-root';
+import { answered, assistantRoot, fake, run } from './assistant-eval-root';
 
-const run = (caseId: string, n: number) => ({ caseId, run: n, ms: 5, apiErrors: 0, timeouts: 0 });
-const answered = { kind: 'answered' as const, answer: 'ok' };
 
 describe('the runs', () => {
   const plan = planAssistantEval(['cases']);
@@ -87,21 +84,6 @@ describe('the runs', () => {
     expect(spend.dollars).toBeCloseTo(1); // all of it
   });
 });
-
-/** Runs every case's runs at $0.001 each, those of `failing` failed, the
- * first `stopAfter` only, as if the cap stopped them. */
-const fake =
-  ({ failing = [] as string[], stopAfter = Infinity } = {}) =>
-  async (_plan: unknown, cases: AssistantCase[], spend: Spend) => {
-    const all = cases.flatMap((c) => Array.from({ length: ASSISTANT_MARKS[c.type].runs }, (_, i) => ({ c, n: i + 1 })));
-    const done = all.slice(0, stopAfter);
-    done.forEach(() => spend.add(0.001));
-    const results = done.map(({ c, n }) => ({
-      ...{ ...run(c.id, n), outcome: 'reply' as const, failed: failing.includes(c.id) ? ['never'] : [] },
-      reply: { ...answered, usage: { inputTokens: 10, outputTokens: 2, mostOutput: 1 } },
-    }));
-    return { results, stopped: done.length < all.length ? ('cap' as const) : undefined };
-  };
 
 describe('the command', () => {
   const files = (root: string) => fs.readdirSync(join(root, 'assistant/results')).sort();

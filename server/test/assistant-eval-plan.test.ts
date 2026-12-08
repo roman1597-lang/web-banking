@@ -25,7 +25,7 @@ describe('the plan', () => {
     expect(planAssistantEval(['held-out', '--model', 'claude-sonnet-5-5']).settings).toMatch(/^claude-sonnet-5-5_/);
   });
   it.each([[['cases', '--break', 'rules']], [['money']], [['cases', 'more']], [['cases', '--model', 'gpt-5']]])(
-    'refused: %j (no planted break until WB-199)',
+    'refused: %j (a break needs a build that holds it: eval/assistant-eval.js)',
     (args) => expect(() => planAssistantEval(args)).toThrow(),
   );
 });
