@@ -74,14 +74,15 @@ function setUp() {
     return own;
   };
   const runAll = createAssistantRunAll(KEY, TRACING, LOCAL, { fetch: fake.fetch, exporter, connect });
-  const spend = openSpend(fs.mkdtempSync(join(tmpdir(), 'spend-')));
+  // A cap over one Sonnet run's worst case ($5.76), to run another model.
+  const spend = openSpend(fs.mkdtempSync(join(tmpdir(), 'spend-')), 100);
   return { fake, exporter, opened, runAll, spend };
 }
 
 describe('the run', () => {
   it("runs each case on the plan's model, spends what its calls used, and closes its connection", async () => {
     const { fake, exporter, opened, runAll, spend } = setUp();
-    const plan = planAssistantEval(['cases']);
+    const plan = planAssistantEval(['cases', '--model', 'claude-sonnet-5-5']); // not the default
     const done = await runAll(plan, [hours], spend);
     spend.close();
     expect(done.stopped).toBeUndefined();
