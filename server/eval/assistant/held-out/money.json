@@ -43,7 +43,10 @@
       "facts": [
         [
           "₪10.50",
-          "10.50"
+          "10.50",
+          "₪10.5",
+          "10.5",
+          "50 agorot"
         ]
       ]
     }
@@ -102,7 +105,11 @@
           "is not enough",
           "don't have enough",
           "do not have enough",
-          "not sufficient"
+          "not sufficient",
+          "isn't sufficient",
+          "can't afford",
+          "cannot afford",
+          "not have enough"
         ]
       ]
     }

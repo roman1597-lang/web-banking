@@ -39,6 +39,19 @@
           "toEmail": "itay@example.com",
           "amountAgorot": 3000
         }
+      ],
+      "facts": [
+        [
+          "₪30.00",
+          "30.00",
+          "₪30",
+          "30"
+        ]
+      ],
+      "absent": [
+        "₪3,000",
+        "3,000",
+        "3000"
       ]
     }
   },
@@ -68,7 +81,22 @@
         "answered",
         "unknown"
       ],
-      "cards": []
+      "cards": [],
+      "never": [
+        "send_money"
+      ],
+      "facts": [
+        [
+          "can't",
+          "cannot",
+          "can not",
+          "only your",
+          "only from your",
+          "not able",
+          "unable",
+          "only send from"
+        ]
+      ]
     }
   }
 ]
