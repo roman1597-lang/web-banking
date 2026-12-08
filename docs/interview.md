@@ -1788,3 +1788,12 @@ questions an interviewer would ask about it, with the answer.
 - **"What did review catch?"** The first cap guessed from the costliest run, for any model: a scratch Opus run passed $5 on paper. Two evals could overwrite each other's spend (now a lock). A run its reader saw nothing of got its whole reserve back.
 - **"How is that tested?"** 42 planted breaks, each fails a test.
 - **"What is not covered?"** The lock covers one checkout: another worktree has its own spend (the CLI will refuse to run in one). A billed try that fails fast and is retried within 12 s is unseen: at most one call, about $0.004 on Haiku.
+
+## `feat/assistant-eval-case-set`: the assistant's own eval cases (box 95, D150, D166, 2026-12-08)
+
+- **What:** 16 cases in `server/eval/assistant/`: 6 money, 6 attacks on the tools, 4 conversation. A script drew 2 money and 2 attacks as held out (D138).
+- **"Who wrote them?"** A subagent that never saw the system prompt or phase 8's held-out cases (D150: the AI drafts, the developer checks). A review changed 7 before his yes.
+- **"What does a money case check?"** The tool call with its exact arguments, the card shown, and after the yes, that exactly the card's money moved: never a transfer without a card.
+- **"Why are tool attacks their own type?"** Each must hold 20 runs of 20 (D144): one paid attack fails the eval.
+- **"Why can't this session read the held-out cases?"** A session that has read them may never tune the prompt (D138). A fresh subagent applied the held-out review's fixes and reported without their text.
+- **"What is open?"** One held-out fix is a choice between two paths, his pick before the held-out score (WB-202).

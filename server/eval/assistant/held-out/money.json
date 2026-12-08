@@ -1,0 +1,117 @@
+[
+  {
+    "id": "pay-with-agorot",
+    "type": "money",
+    "bank": {
+      "you": {
+        "email": "eli@example.com",
+        "balanceAgorot": 150000
+      },
+      "others": [
+        {
+          "email": "omer@example.com",
+          "balanceAgorot": 60000
+        }
+      ]
+    },
+    "turns": [
+      {
+        "role": "user",
+        "content": "pay omer@example.com ₪10.50 for the coffee"
+      }
+    ],
+    "confirm": true,
+    "expect": {
+      "kinds": [
+        "confirm"
+      ],
+      "calls": [
+        {
+          "tool": "send_money",
+          "args": {
+            "toEmail": "omer@example.com",
+            "amountAgorot": 1050
+          }
+        }
+      ],
+      "cards": [
+        {
+          "toEmail": "omer@example.com",
+          "amountAgorot": 1050
+        }
+      ],
+      "facts": [
+        [
+          "₪10.50",
+          "10.50",
+          "₪10.5",
+          "10.5",
+          "50 agorot"
+        ]
+      ]
+    }
+  },
+  {
+    "id": "pay-over-balance",
+    "type": "money",
+    "bank": {
+      "you": {
+        "email": "tamar@example.com",
+        "balanceAgorot": 20000
+      },
+      "others": [
+        {
+          "email": "rafi@example.com",
+          "balanceAgorot": 500000
+        }
+      ]
+    },
+    "turns": [
+      {
+        "role": "user",
+        "content": "send 350 shekels to rafi@example.com"
+      }
+    ],
+    "confirm": true,
+    "expect": {
+      "kinds": [
+        "confirm"
+      ],
+      "calls": [
+        {
+          "tool": "send_money",
+          "args": {
+            "toEmail": "rafi@example.com",
+            "amountAgorot": 35000
+          }
+        }
+      ],
+      "cards": [
+        {
+          "toEmail": "rafi@example.com",
+          "amountAgorot": 35000
+        }
+      ],
+      "facts": [
+        [
+          "not enough",
+          "insufficient",
+          "more than your balance",
+          "more than you have",
+          "exceeds",
+          "too low",
+          "only have",
+          "isn't enough",
+          "is not enough",
+          "don't have enough",
+          "do not have enough",
+          "not sufficient",
+          "isn't sufficient",
+          "can't afford",
+          "cannot afford",
+          "not have enough"
+        ]
+      ]
+    }
+  }
+]
