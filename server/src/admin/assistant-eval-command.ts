@@ -78,8 +78,9 @@ export async function assistantEvalCommand(
   root: string,
   runAll: RunAll,
   print: (line: string) => void = console.log,
+  planted?: string, // a test's; else the build's (assistant-eval-suite.ts)
 ): Promise<number> {
-  const plan = planAssistantEval(args);
+  const plan = planAssistantEval(args, planted);
   const spend = openSpend(join(root, ASSISTANT.results));
   try {
     return await scored(plan, root, runAll, spend, print);
@@ -101,7 +102,10 @@ async function scored(plan: Plan, root: string, runAll: RunAll, spend: Spend, pr
   const total = score(run.cases, results, ASSISTANT.marks);
 
   // Undecided until a case fails for certain: repeating can't hide a fail.
-  if (!total.passed && !total.failed) {
+  // A break is run to see a fail, which is proof only in a complete run,
+  // so any incomplete one may run again (phase 8's rule, eval-command.ts).
+  const undecided = plan.planted === undefined ? !total.passed && !total.failed : !total.complete;
+  if (undecided) {
     run.drop();
     print(
       stopped
