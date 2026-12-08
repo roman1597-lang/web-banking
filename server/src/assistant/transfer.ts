@@ -24,8 +24,8 @@ import { boundUser } from './tools';
 
 export const SEND_MONEY = 'send_money';
 /** How long a yes still pays a proposed transfer (D170). Not in
- * limits.ts yet: every limit there must be a fact the help bot states
- * (chat-rules.test.ts), and visitors can't use this before its route. */
+ * limits.ts (D186): every number there is in the help bot's prompt, which
+ * can't change after its held-out score (D138). */
 export const CONFIRM_LIFETIME_MS = 5 * 60_000;
 
 /** What Claude is offered. The fields are the transfer route's

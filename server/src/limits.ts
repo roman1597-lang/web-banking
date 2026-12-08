@@ -4,6 +4,8 @@
 // new limit goes into those rules too. Not here:
 // - the vote limit (D146): services/chat-votes.ts, since every value here
 //   is in the prompt, which can't change after the held-out score (D138);
+// - the assistant's card lifetime (D170): assistant/transfer.ts, for the
+//   same reason (D186);
 // - rules with no number: at most the balance, no transfer to yourself;
 // - numbers outside D10: token lifetimes (D32), password length (D52),
 //   Idempotency-Key lifetime (D64), the largest amount (D65).
