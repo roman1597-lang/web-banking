@@ -112,14 +112,20 @@ const SIZES: Record<EvalSet, Record<FileType, number>> = {
 
 /** Throws if `set` lacks cases: a file that is missing or not read would
  * only make the eval easier. A failed held-out case moves to the tuning
- * cases and a new one replaces it, so only the tuning cases can grow. */
-export function checkSizes(set: EvalSet, cases: EvalCase[]): void {
-  for (const [type, size] of Object.entries(SIZES[set])) {
+ * cases and a new one replaces it, so only the tuning cases can grow.
+ * Another eval gives its own `sizes`, and `where` names its set. */
+export function checkSizes(
+  set: EvalSet,
+  cases: { type: string }[],
+  sizes: Record<EvalSet, Record<string, number>> = SIZES,
+  where: string = set,
+): void {
+  for (const [type, size] of Object.entries(sizes[set])) {
     const found = cases.filter(
       (c) => (c.type === 'forged_claim' ? 'conversation' : c.type) === type,
     ).length;
     if (found < size || (set === 'held-out' && found > size)) {
-      throw new Error(`${set}: ${type} has ${found} cases, not ${size}`);
+      throw new Error(`${where}: ${type} has ${found} cases, not ${size}`);
     }
   }
 }

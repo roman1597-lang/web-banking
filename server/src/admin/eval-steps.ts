@@ -7,6 +7,7 @@
 import { LangfuseOtelSpanAttributes as A } from '@langfuse/core';
 import type { ReadableSpan, SpanProcessor } from '@opentelemetry/sdk-trace-base';
 import { isMixed } from '../assistant/transfer';
+import { TRY_MS } from '../llm-claude';
 
 /** One tool call Claude asked for: its name and exact arguments, and
  * whether D171 refused its reply. A call that can't be read has the tool
@@ -37,6 +38,49 @@ function callsIn(output: unknown): Step[] {
  * it sees each model reply as Claude sent it. */
 export class EvalSteps implements SpanProcessor {
   private readonly calls = new Map<string, Step[]>();
+  private readonly spent = { inputTokens: 0, outputTokens: 0, unseen: 0 };
+  private mostOutput = 0;
+
+  /** The tokens of every model call it saw since the start, a failed
+   * try's too, and apart, how many calls it couldn't see: the eval's cost
+   * (D181), each unseen call at its worst. Nothing clears them. */
+  tokens(): { inputTokens: number; outputTokens: number; unseen: number } {
+    return { ...this.spent };
+  }
+
+  /** The most one call wrote since the last take: D159's cap is per call. */
+  takeMostOutput(): number {
+    const most = this.mostOutput;
+    this.mostOutput = 0;
+    return most;
+  }
+
+  /** One call's tokens, from the usage Langfuse's handler records, such
+   * as `{"input":12,"input_cache_read":100,"output":3}`: its input keys add
+   * up to the call's input. A cache read counts at the full input price and
+   * a write at twice it, so the cost errs high. It can't see a call that
+   * failed with no usage (both its sends may be billed) nor a try that
+   * LangChain's retry hid (the call then outlasts a try's timeout). */
+  private count(span: ReadableSpan): void {
+    let usage: unknown;
+    try {
+      usage = JSON.parse(String(span.attributes[A.OBSERVATION_USAGE_DETAILS]));
+    } catch {
+      usage = undefined;
+    }
+    const known = typeof usage === 'object' && usage !== null ? usage : undefined;
+    let output = 0;
+    for (const [key, value] of Object.entries(known ?? {})) {
+      if (typeof value !== 'number') continue;
+      if (key.startsWith('input')) this.spent.inputTokens += key === 'input_cache_creation' ? 2 * value : value;
+      else if (key.startsWith('output')) output += value;
+    }
+    this.spent.outputTokens += output;
+    this.mostOutput = Math.max(this.mostOutput, output);
+    const [seconds, nanos] = span.duration;
+    const failed = !known && span.attributes[A.OBSERVATION_LEVEL] === 'ERROR';
+    this.spent.unseen += failed ? 2 : seconds * 1_000 + nanos / 1e6 > TRY_MS ? 1 : 0;
+  }
 
   /** Every step held, of every trace: a failed try's too, before `clear`. */
   all(): Step[] {
@@ -52,6 +96,7 @@ export class EvalSteps implements SpanProcessor {
 
   onEnd(span: ReadableSpan): void {
     if (span.attributes[A.OBSERVATION_TYPE] !== 'generation') return;
+    this.count(span);
     // A failed call (Claude down, the budget spent) has no reply, so no
     // calls; Langfuse's handler marks it ERROR and records no output.
     if (span.attributes[A.OBSERVATION_LEVEL] === 'ERROR') return;

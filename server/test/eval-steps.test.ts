@@ -60,6 +60,7 @@ describe('the step reader', () => {
     const span = (output: string) =>
       ({
         attributes: { 'langfuse.observation.type': 'generation', 'langfuse.observation.output': output },
+        duration: [0, 0],
         spanContext: () => ({ traceId: 't1' }),
       }) as unknown as ReadableSpan;
     steps.onEnd(span('not json'));
@@ -67,6 +68,42 @@ describe('the step reader', () => {
     steps.onEnd(span('{"content":"no call"}'));
     expect(steps.take('t1')?.map((step) => step.tool)).toEqual(['?', '?']);
     expect(steps.take('t1')).toBeUndefined(); // taken: unknown again
+  });
+
+  it("counts every call's tokens for the eval's cost (D181), and apart, the calls it can't see; nothing clears them", () => {
+    const steps = new EvalSteps();
+    const span = (usage: string, level = 'DEFAULT', seconds = 1) =>
+      ({
+        attributes: {
+          'langfuse.observation.type': 'generation',
+          'langfuse.observation.level': level,
+          'langfuse.observation.output': '{"content":"x"}',
+          'langfuse.observation.usage_details': usage,
+        },
+        duration: [seconds, 0],
+        spanContext: () => ({ traceId: 't2' }),
+      }) as unknown as ReadableSpan;
+    steps.onEnd(span('{"input":12,"output":3,"total":15}'));
+    // A cache read counts at the full input price, a write at twice it: the cost errs high.
+    steps.onEnd(span('{"input":5,"input_cache_read":100,"input_cache_creation":10,"output":0}', 'ERROR'));
+    steps.onEnd(span('not json')); // no usage and no error: nothing was sent
+    steps.clear();
+    expect(steps.tokens()).toEqual({ inputTokens: 137, outputTokens: 3, unseen: 0 });
+    steps.onEnd(span('not json', 'ERROR')); // failed with no usage: both its sends may be billed
+    steps.onEnd(span('{"input":500,"output":120}', 'DEFAULT', 13)); // over a try's 12 s: a retry hid a try
+    expect(steps.tokens()).toEqual({ inputTokens: 637, outputTokens: 123, unseen: 3 });
+    // The most one call wrote since the last take (D159's cap is per call).
+    expect(steps.takeMostOutput()).toBe(120);
+    expect(steps.takeMostOutput()).toBe(0);
+  });
+
+  it("reads the tokens Langfuse's handler records for a real run", async () => {
+    const { steps } = readerOn();
+    const usage = { input_tokens: 40, output_tokens: 7, total_tokens: 47 };
+    const answer = new AIMessage({ content: reply().content, usage_metadata: usage });
+    const { ask } = await setUp('cid@example.com', new ScriptedModel([answer]));
+    await ask('Hi');
+    expect(steps.tokens()).toEqual({ inputTokens: 40, outputTokens: 7, unseen: 0 });
   });
 
   it('a run with no call is read as none; a trace never seen is unknown', async () => {

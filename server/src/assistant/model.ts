@@ -15,6 +15,10 @@ import {
   Reply,
 } from '../llm-claude';
 
+/** LangChain's own retries (it sets the SDK's to 0): one, as in phase 8.
+ * The eval's cap counts each of a call's sends. */
+export const MODEL_RETRIES = 1;
+
 /** The assistant's model, or undefined when there is no key (D143). No
  * `totalMs`: one budget bounds a whole run's calls (budget.ts). */
 export function createAssistantModel(
@@ -28,8 +32,7 @@ export function createAssistantModel(
     apiKey,
     model: options.model ?? MODEL,
     maxTokens: MAX_TOKENS,
-    // LangChain's own retries (it sets the SDK's to 0): one, as in phase 8.
-    maxRetries: 1,
+    maxRetries: MODEL_RETRIES,
     // { kind, answer } is Claude's own JSON output, which works beside
     // tools. Not `withStructuredOutput`: its default forces a tool call.
     outputConfig: { effort: EFFORT, format: zodOutputFormat(Reply) },

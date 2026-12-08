@@ -12,6 +12,9 @@ dist/
 build/
 coverage/
 *.log
+# The assistant eval's lock and its half-written spend (assistant-eval-spend.ts)
+server/eval/assistant/results/spent.lock
+server/eval/assistant/results/spent.json.tmp
 
 # Course material stays local: this repo turns public at phase 11 (D23)
 banks.docx.pdf
