@@ -25,6 +25,8 @@ describe("the eval's MongoDB is on this machine only (WB-200)", () => {
     ['Atlas', 'mongodb+srv://cluster0.abcde.mongodb.net/bank'],
     ['another host', 'mongodb://db.example.com:27017'],
     ['one host of several', 'mongodb://127.0.0.1:27017,db.example.com:27017/?replicaSet=rs'],
+    // A direct connection takes one host; the driver would throw later.
+    ['two hosts, both here', 'mongodb://127.0.0.1:27017,localhost:27018/?replicaSet=rs'],
     ['a host that starts like this one', 'mongodb://127.0.0.1.example.com:27017'],
     ['this machine as the user name', 'mongodb://127.0.0.1@db.example.com:27017'],
     ['another scheme', 'http://127.0.0.1:27017'],
