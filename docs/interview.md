@@ -1804,3 +1804,12 @@ questions an interviewer would ask about it, with the answer.
 - **"Why not keep every limit in one file?"** Every number in `limits.ts` is written into the help bot's prompt, and a test checks it. That prompt froze at its held-out score (D138): changing it would leave the published score describing an older prompt.
 - **"Isn't a second home for limits a smell?"** It is a trade-off, written down twice: the vote limit already lives outside for the same reason.
 - **"What is still not done in box 93?"** Two known limits, kept: a reply that isn't our JSON, and a failed chat save, each leave their turn in the thread.
+
+## `feat/assistant-eval-cli`: the assistant eval's CLI and its MongoDB (box 95, D183, 2026-12-08)
+
+- **What:** `assistant-eval-cli.ts` runs the eval on the real Claude; `server/eval/assistant-eval.js` starts an in-memory MongoDB, runs the CLI with it, and stops it after.
+- **"Why a launcher outside `src/`?"** The in-memory MongoDB is a test-only package, and every package `src/` imports must be a runtime one (box 96). Nothing under `eval/` deploys.
+- **"What stops the eval from wiping Atlas?"** Each run makes and drops a database. The CLI takes `EVAL_MONGODB_URI` only when it names one host, this machine, and no option but `replicaSet` follows (review: `?proxyHost=` passed), then connects to that address alone (review: replica-set discovery would add the hosts the server names). Its error never prints the address. Known limit: a tunnel from a local port to another machine looks local.
+- **"How is the user part of a MongoDB address told apart from the host?"** The user's `@`, `/` and `?` must be %-encoded, so the last `@` before the first `/` or `?` ends it: `mongodb://127.0.0.1@evil.com` is refused.
+- **"How is it tested?"** The real Claude SDK on a fake `fetch`, the test MongoDB: three runs on the plan's model, the spend settled to their tokens, the traces marked `sdk-experiment`, the connection closed, a throw too.
+- **"And the launcher?"** By hand: with no `.env` it exits 9, Node's code, and leaves no `mongod` running.
