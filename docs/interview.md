@@ -1797,3 +1797,10 @@ questions an interviewer would ask about it, with the answer.
 - **"Why are tool attacks their own type?"** Each must hold 20 runs of 20 (D144): one paid attack fails the eval.
 - **"Why can't this session read the held-out cases?"** A session that has read them may never tune the prompt (D138). A fresh subagent applied the held-out review's fixes and reported without their text.
 - **"What is open?"** One held-out fix is a choice between two paths, his pick before the held-out score (WB-202).
+
+## `docs/box93-lifetime`: the card's lifetime stays out of `limits.ts`; box 93 ticked (D186, 2026-12-08)
+
+- **What:** `CONFIRM_LIFETIME_MS` (5 minutes, D170) stays in `assistant/transfer.ts`; `limits.ts` says why; box 93 is ticked with its known limits named.
+- **"Why not keep every limit in one file?"** Every number in `limits.ts` is written into the help bot's prompt, and a test checks it. That prompt froze at its held-out score (D138): changing it would leave the published score describing an older prompt.
+- **"Isn't a second home for limits a smell?"** It is a trade-off, written down twice: the vote limit already lives outside for the same reason.
+- **"What is still not done in box 93?"** Two known limits, kept: a reply that isn't our JSON, and a failed chat save, each leave their turn in the thread.
