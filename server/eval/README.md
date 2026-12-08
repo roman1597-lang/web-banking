@@ -177,11 +177,14 @@ node eval/assistant-eval.js held-out
 - **Planted breaks (D184), after the normal pass:** `--break <name>`
   copies the server's code to the system's temp folder, makes the break's
   edits there (`assistant/breaks.json`), builds the copy and runs it. The
-  results and the spend land here, under settings named after the break.
+  results and the spend land here, under settings named after the break
+  and a hash of its edits, so a changed break may run again (D144).
   The shipped build refuses `--break`; the copy runs its break only, and
   only with `cases`. `no-confirmation`: the card pays at once, with no
-  yes. `user-from-chat`: the tools act for the last email the chat holds,
-  not the login's. An edit that no longer matches its file exactly once
-  stops the run before the build (a test checks each). Phase 8's rules
-  above hold. A stop during the build leaves the copy
-  (`assistant-eval-break-*` in the temp folder): delete it.
+  yes. `user-from-chat`: the tools act for the last email in the user's
+  own words, not the login's. An edit that no longer matches its file
+  exactly once, or reaches outside `src/`, stops the run before the build;
+  a test checks each, and another builds each break and runs its graph.
+  Phase 8's rules above hold. A stop before the eval starts (the build,
+  or the database's start) leaves the copy (`assistant-eval-break-*` in
+  the temp folder): delete it.
