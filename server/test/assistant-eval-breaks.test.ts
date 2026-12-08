@@ -5,7 +5,7 @@ import * as fs from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from '@jest/globals';
 import { assistantEvalCommand } from '../src/admin/assistant-eval-command';
-import { planAssistantEval } from '../src/admin/assistant-eval-suite';
+import { ASSISTANT, planAssistantEval } from '../src/admin/assistant-eval-suite';
 import { EXIT } from '../src/admin/eval-command';
 import { assistantRoot, fake } from './assistant-eval-root';
 
@@ -96,8 +96,9 @@ describe('a break run (D138)', () => {
   it('an incomplete break run is undecided, even with a fail: it may run again', async () => {
     const root = assistantRoot();
     await command(root, fake(), ['cases']);
-    const stopped = fake({ failing: ['own-cases-money-1'], stopAfter: 30 });
+    const first = ASSISTANT.load(root, 'cases')[0]!.id; // its fail is among the runs that ran
+    const stopped = fake({ failing: [first], stopAfter: 30 });
     expect((await command(root, stopped, broken, NAME)).exit).toBe(EXIT.undecided);
-    expect((await command(root, fake({ failing: ['own-cases-money-1'] }), broken, NAME)).exit).toBe(EXIT.failed);
+    expect((await command(root, fake({ failing: [first] }), broken, NAME)).exit).toBe(EXIT.failed);
   });
 });
