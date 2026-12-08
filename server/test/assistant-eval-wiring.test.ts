@@ -142,7 +142,8 @@ describe('the run', () => {
     const slow = {
       export(_spans: ReadableSpan[], callback: (result: ExportResult) => void) {
         started += 1;
-        setTimeout(() => ((done += 1), callback({ code: 0 })), 50);
+        // Longer than the connection's close, which runs before the flush.
+        setTimeout(() => ((done += 1), callback({ code: 0 })), 1_000);
       },
       shutdown: async () => undefined,
     };
