@@ -18,8 +18,8 @@ const LOOPBACK = new Set(['127.0.0.1', 'localhost', '[::1]']);
  * option names in any case. */
 const OPTIONS = new Set(['replicaset']);
 
-/** `uri` if it is a `mongodb://` address whose every host is this machine,
- * so never Atlas. Throws for anything else, without the address (it can
+/** `uri` if it is a `mongodb://` address of one host, this machine, so
+ * never Atlas; one, as a direct connection takes no more. Throws for anything else, without the address (it can
  * hold a password). Known limit: a tunnel from a local port to another
  * machine looks local. */
 export function checkEvalUri(uri: string): string {
@@ -27,12 +27,12 @@ export function checkEvalUri(uri: string): string {
   // options. A user's `@`, `/` and `?` must be %-encoded in the address,
   // so the last `@` before the first `/` or `?` ends the user.
   const [, authority = '', query = ''] = /^mongodb:\/\/([^/?]*)[^?]*\??(.*)$/.exec(uri) ?? [];
-  const hosts = authority.slice(authority.lastIndexOf('@') + 1).split(',');
-  const local = hosts.every((host) => LOOPBACK.has(host.replace(/:\d+$/, '')));
+  const [host = '', ...others] = authority.slice(authority.lastIndexOf('@') + 1).split(',');
+  const local = others.length === 0 && LOOPBACK.has(host.replace(/:\d+$/, ''));
   const keys = [...new URLSearchParams(query).keys()];
   if (!local || !keys.every((key) => OPTIONS.has(key.toLowerCase()))) {
     throw new Error(
-      'EVAL_MONGODB_URI must be a mongodb:// address on this machine (127.0.0.1, localhost or [::1]), ' +
+      'EVAL_MONGODB_URI must be a mongodb:// address of one host on this machine (127.0.0.1, localhost or [::1]), ' +
         'with no option but replicaSet. eval/assistant-eval.js starts one',
     );
   }

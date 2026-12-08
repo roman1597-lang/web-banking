@@ -24,14 +24,13 @@ function runCli(uri) {
     // The shell's value beats the env file's, so this address is used.
     { stdio: 'inherit', env: { ...process.env, EVAL_MONGODB_URI: uri } },
   );
-  // A stop sent to this process goes to the eval too; a second Ctrl-C
-  // ends it at once (its lock file stays: README.md).
-  let interrupts = 0;
+  // A stop sent to this process goes to the eval too; a second one, of
+  // any kind, ends it at once (its lock file stays: README.md). A Ctrl-C
+  // in the terminal reaches the eval twice, from the terminal and from
+  // here: harmless while the eval has no SIGINT handler of its own.
+  let stops = 0;
   for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
-    process.on(signal, () => {
-      if (signal === 'SIGINT' && interrupts++ > 0) cli.kill('SIGKILL');
-      else cli.kill(signal);
-    });
+    process.on(signal, () => cli.kill(stops++ > 0 ? 'SIGKILL' : signal));
   }
   return new Promise((resolve) => {
     cli.on('error', (err) => {

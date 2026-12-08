@@ -146,10 +146,12 @@ It runs phase 8's cases and the assistant's own (`assistant/cases/`,
 `assistant/held-out/`) through the assistant's graph, under the rules
 above, in its own folder, `assistant/results/`. Each run gets a database
 of its own, with the case's accounts, and drops it after (D166). So the
-command takes only a MongoDB on this machine (`EVAL_MONGODB_URI`, D183).
+command takes only a MongoDB on this machine (`EVAL_MONGODB_URI`, D183;
+a tunnel from a local port to another machine would still look local).
 Start it with the launcher, which starts an in-memory MongoDB and stops it
 when the eval ends. Build first, from the repo root:
-`npm run build -w server`. Then, from `server/`, with the chat and Langfuse
+`npm run build -w server`, and again after every change: the launcher runs
+what `dist/` holds. Then, from `server/`, with the chat and Langfuse
 keys in `server/.env`:
 
 ```
@@ -164,7 +166,7 @@ node eval/assistant-eval.js held-out
   developer. Only Haiku fits: one Sonnet or Opus run's worst case is over
   $5.
 - **One eval at a time:** `assistant/results/spent.lock` says one runs. A
-  run stopped with Ctrl-C (a second one stops it at once) leaves it: delete
+  run stopped with Ctrl-C or `kill` (a second stop ends it at once) leaves it: delete
   it once no eval runs. The in-memory MongoDB may then print a long
   shutdown warning: it is stopped all the same. It covers
   this folder only, so never run the eval from two worktrees.
