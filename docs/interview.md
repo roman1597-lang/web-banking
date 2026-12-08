@@ -1822,3 +1822,10 @@ questions an interviewer would ask about it, with the answer.
 - **"Does a break do what it says?"** A test builds each break and runs its graph as the eval does, beside the real one: with `user-from-chat`, `get_balance` reads the account the user names; with `no-confirmation`, the money moves before any yes. The review caught a first `user-from-chat` that changed nothing: it took the last email in the whole graph state, whose `owner` field is the login. Unit tests that skip the owner had hidden it.
 - **"And when a break changes?"** Its settings carry a hash of its edits, so the rule against rerunning the same settings (D144) lets a fixed break run again.
 - **"What counts as caught?"** Phase 8's rule: a complete run whose failed cases depend on the break and failed their own checks; an incomplete one is undecided.
+
+## `docs/assistant-eval-first-run`: the assistant's first paid eval, failed (box 95, D144, 2026-12-08)
+
+- **What:** 348 runs on Haiku for $0.12: 13 of 31 cases failed. The result and the spend are committed; `docs/evals.md` explains each fail without quoting a case.
+- **"Why commit a fail?"** D144: a fail stands for good. The next prompt is a new version with its own settings, so no rerun can hide this one.
+- **"What did it find?"** The assistant's prompt holds none of the help bot's facts (8 fact cases); a request for its instructions refused under the wrong kind; once in 20 runs each, a written poem and a refund tried to a masked email (the bank refused it, no money moved).
+- **"Why was the spend file higher during the run?"** The cap reserves each run's worst case first ($0.29, twice that with a card's answer), then settles to what its spans counted.
