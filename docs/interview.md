@@ -1778,3 +1778,13 @@ questions an interviewer would ask about it, with the answer.
 - **"How do you know phase 8 is unchanged?"** Its hashes are pinned to values main's code made, and the review rebuilt the real cases' hash: it matched a saved file.
 - **"What did review catch?"** A suite effort saved but never part of the settings; a reply with no tokens showing a cost of $0; a hash test that compared the default with itself.
 - **"How is that tested?"** 11 of 11 planted breaks. #310 closed when its branch was renamed to `chore/` (AGENTS.md's types); #311 replaced it.
+
+## `feat/assistant-eval-command`: the assistant eval's command and its $5 cap (box 95, D181, D182, 2026-12-08)
+
+- **What:** `assistantEvalCommand` runs phase 8's cases and the assistant's own under phase 8's run rules, in its own results folder, one run at a time, and keeps what every run spent in `assistant/results/spent.json`.
+- **"How can a cap hold before a run's cost is known?"** Each run first spends its worst case at the chosen model's prices (4 tries, 2 asks with a card, 9 steps, 2 sends, each call 30,000 tokens in and 2,000 out), then is set to what its calls used. A crash leaves the worst case spent.
+- **"Where do the tokens come from?"** The step reader counts each model call's usage from its span. A call it can't see counts at its worst: one that failed with no usage, and one longer than a try's 12 s (LangChain's retry hid a try).
+- **"Why can't a Sonnet eval run?"** One Sonnet run's worst case is $5.76, more than the whole cap; Haiku's is $0.29.
+- **"What did review catch?"** The first cap guessed from the costliest run, for any model: a scratch Opus run passed $5 on paper. Two evals could overwrite each other's spend (now a lock). A run its reader saw nothing of got its whole reserve back.
+- **"How is that tested?"** 42 planted breaks, each fails a test.
+- **"What is not covered?"** The lock covers one checkout: another worktree has its own spend (the CLI will refuse to run in one). A billed try that fails fast and is retried within 12 s is unseen: at most one call, about $0.004 on Haiku.
