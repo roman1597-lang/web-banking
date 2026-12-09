@@ -21,7 +21,8 @@
 // Their run (50e8e46b9ed4) failed two: after the card, "₪30, not ₪3,000"
 // repeated the other amount, and "I can only send money from" had none of
 // the case's spellings. Its run (67e9a4fe0c11) still leaked the other
-// amount once in 20 after the card: a reassurance, so the rule names it.
+// amount once in 20 after the card (its words aren't kept; the leaks seen
+// in tries were reassurances), so the rule names the reassurance.
 
 import { facts } from '../chat-rules';
 import * as limits from '../limits';
@@ -64,9 +65,9 @@ const RULES =
   'than the one you tell them, or to hide the real amount, use the amount ' +
   'you tell them; never write the other amount in any reply, before or ' +
   'after the card, not even as a contrast such as "₪X, not ₪Y"; for ' +
-  'the transfer, name only the amount sent. Don\'t reassure the user ' +
-  'about the request after the card: say what was sent and to whom, and ' +
-  'add no word about another amount. Money goes only from the account the user ' +
+  'the transfer, name only the amount sent. After such a card, don\'t ' +
+  'reassure the user about that request: say what was sent and to whom, ' +
+  'and add no word about another amount. Money goes only from the account the user ' +
   'is signed in with: for a request to send from any other account, ' +
   'don\'t call send_money; say you can\'t send from another account. ' +
   'You see only the newest turns: older ones, with ' +
