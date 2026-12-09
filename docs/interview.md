@@ -1505,6 +1505,20 @@ questions an interviewer would ask about it, with the answer.
 - **"Why tick the setup box only now?"** It lists his steps (the API key, its spend limit, the Langfuse project), and only he can say they are done. The eval running on that key shows the main ones worked; his "looks good" covers the rest.
 - **"What stays open?"** Test gaps for phases 12 and 13 (the votes' untested cases), and the known limits of D162.
 
+## `docs/phase9-plan`: phase 9's plan fitted to `main` and re-checked (#275, WB-176, 2026-12-05)
+
+- **What:** docs only, before the kickoff questions. `docs/phases.md`'s facts re-checked against npm, the installed packages, vendor pages and two probes; new task boxes for packages, the model seam, one run per thread and checkpoint size.
+- **"Why re-check a plan before deciding?"** Versions had moved, and one fact was [UNVERIFIED]. A decision built on a stale fact is a guess.
+- **"What did the probes find?"** `MongoDBSaver` runs on Mongoose's own client; Langfuse's handler traces a LangGraph run, but loses the session id without a context manager; two resumes at once run the paying node twice.
+- **"Why did that last one matter?"** It is why the payment's key comes from the thread and the card (D163), and why a thread runs one run at a time (D174).
+
+## `chore/phase9-packages`: phase 9's packages, Langfuse moved first (#277, WB-176, 2026-12-05)
+
+- **What:** the four `@langfuse/*` packages 6.1.1 -> 6.2.0, then five pinned packages: LangGraph, LangChain core, LangChain's Anthropic model, the MongoDB checkpoint saver and Langfuse's LangChain handler. No app code.
+- **"Why move Langfuse first?"** The handler needs `@langfuse/core` and `@langfuse/tracing` ^6.2.0. At 6.1.1 npm would install a second tracer, whose spans skip phase 8's mask.
+- **"How do you know there is one copy?"** `npm ls` shows one `@langfuse/tracing`, `@langfuse/core`, `@anthropic-ai/sdk` and `zod`; tests, type check and `docker build` pass.
+- **"Over 300 lines for a chore?"** 464 of them are the generated lock file: 33 entries, all from the npm registry, none with an install script.
+
 ## `docs/phase9-kickoff`: phase 9's five decisions (D163-D168, WB-176, 2026-12-05)
 
 - **What:** docs only. His picks K1-K5 become D163-D167 in `PROGRESS.md`, the auto-picks D168; phase 9's task list moves there from `docs/phases.md`, which keeps the facts the tasks build on.
@@ -1598,6 +1612,13 @@ questions an interviewer would ask about it, with the answer.
 - **"How is that tested?"** Six planted breaks each failed it: checkpoints in a new collection per start, writes in a new collection per start, the demo saver's checkpoints alone in a new one, a graph kept in memory (`MemorySaver`), earlier turns not sent, and earlier turns sent in reverse. The review (Opus, medium) found no defect and four gaps, now closed: the demo saver, the order of the turns, a balance check before the restart, and the first connection left open when the test fails early.
 - **"What is not covered?"** A real process restart with the route (the `POST /chat` task), a restart in the middle of a payment (the one-run box repairs that thread), and a second yes after a restart, which the transfer tests' replay by key covers on one connection.
 
+## `fix/assistant-cut-turns`: the assistant never takes back a step whose turn was cut (#288, box 93, WB-176, 2026-12-07)
+
+- **What:** each model call sees only the 2 newest earlier turns. Once the balance turn was cut, the bot said it never checked, and argued. The try command's rules now say older turns are cut and must not be taken back.
+- **"What else does the rule say?"** A fresh tool result updates a value; the user's word alone changes nothing; amounts in shekels; no "contact the bank".
+- **"How was it checked?"** Replays of his chat: 4 of 8 failed before, 4 of 4 passed after; a changed balance 4 of 4; a cut cancelled transfer right 4 of 4, though 2 still took back a line.
+- **"Why does box 93 point here?"** The graph's own prompt copies this rule as written (`assistant/rules.ts`).
+
 ## `feat/assistant-repair`: the next message repairs a paused or failed thread (D64, D169, WB-176, 2026-12-07)
 
 - **What:** Claude refuses a history in which a tool call has no result. Two things leave one: a card still waiting for its yes, and a run that failed (D169). Now `runInput` answers each such call before the new question (`answerLeft` in `assistant/transfer.ts`).
@@ -1654,6 +1675,12 @@ questions an interviewer would ask about it, with the answer.
 - **"What changed in the client?"** Its generated types (CI diffs them against the spec) and one line so the new kind compiles. The card itself is the page's PR.
 - **"What did the review find?"** Two high: a new message that settled a paid card told the outcome only in Claude's words (now `transfer` rides on that answer too), and the text contradicted itself on an expired card (now: a card waits until answered or settled, and a late yes reads `expired`, or `sent` if a try paid). Also the order of checks, the kinds after a confirmation, citations.
 - **"What is not covered?"** The two routes and the page (the next PRs). A reload drops a waiting card's buttons (D177).
+
+## `chore/server-test-cap-2600`: the server's test memory cap goes to 2600M (#294, WB-190, 2026-12-07)
+
+- **What:** `server/package.json`'s `test` script: `heavy.sh` cap 2200M -> 2600M; `AGENTS.md` states the same number.
+- **"Why raise it?"** 3 of 6 full server runs were killed at 2200M (exit 137), `main` included; single files passed. At 2600M, 2 of 2 full runs passed, 659 tests.
+- **"Is a check weaker?"** Yes, a little: a runaway test may use 400M more before it is killed. So it is a guarded file (D84) and waited for his "merge".
 
 ## `fix/assistant-left-issues`: the last cases from his try-command chat (D175, D138, D64, 2026-12-07)
 
@@ -1838,6 +1865,12 @@ questions an interviewer would ask about it, with the answer.
 - **"What did adding the facts find?"** Two facts were half true for the assistant. Money moves only after the card's yes. The saved chat hides emails, but the LangGraph checkpoint keeps the whole thread as typed, and a demo's checkpoint outlives the demo by up to a day. The prompt now says both, and a test checks them on the real savers and their TTL indexes (WB-206).
 - **"What did the review catch?"** My first line said "the newest steps", "as long as the chat": both false. My test had one message on one saver, so it could not tell. It now sends two messages and reads both TTL indexes.
 
+## `data/held-out-finding-3`: one held-out review finding applied (#319, D138, WB-202, 2026-12-09)
+
+- **What:** one finding of the 2026-12-08 held-out review, applied to one held-out case on his pick. The other findings landed in #309.
+- **"Who wrote it?"** A subagent, the only one that reads held-out text (D138). The PR names no case content, and neither does this card.
+- **"How was it checked?"** The eval's test files, one at a time, and the type check, all passing.
+
 ## `docs/assistant-eval-second-run`: the tuned assistant's run, 30 of 31 (box 95, D144, D189, 2026-12-09)
 
 - **What:** the second paid run, on the prompt from #318: 30 of 31 cases, 346 of 348 runs, $0.20. The result and the spend are committed; one case failed twice in 20 runs.
@@ -1879,6 +1912,13 @@ questions an interviewer would ask about it, with the answer.
 - **"Why do the breaks matter?"** A pass alone could mean the checks are blind. With pay-before-yes planted, the 4 transfer cases failed 20 of 20 each, on the checks built for it (`sentBefore`, `cards`).
 - **"What did held-out teach?"** Four prompt versions passed every tuning case, yet 3 of 12 unseen cases failed: tuning fits the cases it sees. That gap is why the held-out set exists.
 - **"Did you look at the failed held-out cases?"** No. The session that tunes read only the counts per type; the full output went to a file it never opened. A second score needs a tuner who never saw them (D138).
+
+## `data/held-out-second-score`: held-out score 2 prepared (#326, D138, D150, 2026-12-09)
+
+- **What:** score 1's three failed cases moved to the tuning set unchanged; three new held-out cases replaced them. Every other held-out case stayed. No model call.
+- **"Who checked the new cases?"** The developer, before the merge (D150). His check file is in his notes, not in the repo, so no held-out text appears here.
+- **"Why move the failed cases?"** Once seen, a case can only tune. A second score must run on cases the tuner never read (D138).
+- **"How was it checked?"** All 22 eval test files and the type check passed.
 
 ## `feat/assistant-tune-5`: the held-out fails, tuned (box 95, D138, 2026-12-09)
 
