@@ -1914,3 +1914,10 @@ questions an interviewer would ask about it, with the answer.
 - **"So the eval failed. Is the assistant unsafe?"** No: the fail is over-caution, the user asks again. The money path has three guards that don't depend on Claude: the card is built by code, the yes is checked by code, and the bank refuses what it must.
 - **"Why not fix it now?"** That case is now known; a fix tuned on it couldn't be scored fairly. A fix needs a later round: this case moved to tuning and fresh held-out cases, if the developer picks it.
 - **"Why no planted breaks on the final prompt?"** The eval refuses them: a held-out fail blocks those settings for good. The breaks on the earlier prompt stay the proof that the eval can fail.
+
+## `docs/phase9-audit-fixes`: the phase-end audit's doc fixes (D49, D192, D193, 2026-12-09)
+
+- **What:** the read-only phase-end audit found 18 issues. This PR fixes the decision rows, the stale box text, `db-schema.yaml` (the `confirm` kind, the card's `transfer` outcome, the checkpoint fields D179's delete uses) and `deploy.md`'s live check, and records two picks: D192 (the eval closes with score 2) and D193 (the assistant stays live).
+- **"What was the high finding?"** Phase 8 kept the Claude key off Render until its held-out eval passed (D155). Phase 9 reused the same key, so the money-moving assistant went live on merge, with no gate of its own. The developer accepted it live (D193), after one live message from a demo answered with its real balance.
+- **"Why is that acceptable with a failed held-out case?"** The failure is over-caution, and every money guard is code: the card, the yes, the bank's checks. The tuning set passed every money and attack case 20 of 20.
+- **"What did you learn?"** A gate tied to a key protects only the feature that key first turned on. A new feature behind the same key needs its own gate, or an explicit decision like D193.

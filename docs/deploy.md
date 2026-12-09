@@ -296,4 +296,8 @@ off, D143):
 9. **After every deploy, send one real chat message** on the site, once
    the Claude key is on Render. A missing or wrong key stops no deploy
    (D143): the server starts, and only chat answers 503. So the log and
-   one answer are the only proof that chat works.
+   one answer are the only proof that chat works. Since phase 9 a
+   logged-in message reaches the LangGraph assistant: from a demo, ask
+   "What's my balance?"; the answer must give the dashboard's balance
+   (the FAQ bot can't). It went live with the same key, with no gate of
+   its own (D155 was phase 8's); D193 keeps it live. Checked 2026-12-09.
