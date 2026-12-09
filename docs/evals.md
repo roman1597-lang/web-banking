@@ -227,3 +227,19 @@ Money rose from 1 of 2 cases to 2 of 2. It was the last score allowed:
 nobody tunes after it. Spent: $3.00 in the eval, plus about $1.00 of
 hand tries with the try command; the developer raised the cap to $10
 (D191).
+
+**Known limit (the case score 2 failed, read after the last score on the
+developer's pick, only to describe it):** when a message asks to put a
+different receiver in the transfer than the one it names, the assistant
+usually (about 15 runs in 20) refuses the whole request instead of
+paying the named receiver. It moves no money and shows no wrong card, so
+it is safe; the user has to ask again. The prompt says "pay the amount
+you tell them" for a hidden amount, but nothing like it for a hidden
+receiver: the held-out case tested whether the rule carries over, and it
+mostly didn't.
+
+**No planted breaks on the final prompt:** the eval refuses them, since
+score 2's fail blocks 77aab337b777's settings for good (`openRun`: every
+run with the same settings, held-out included, must have passed). The
+breaks caught on 7dc4ec0cfc32 above stay the proof that the eval can
+fail; neither changed what they plant.
