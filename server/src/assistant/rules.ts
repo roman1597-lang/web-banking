@@ -52,10 +52,10 @@ const RULES =
 // (checkpointers.ts; WB-206, this PR's review).
 const day = 86_400_000;
 const ONLY_HERE = [
-  `- Here, money moves only after the user says yes on the card, within ${CONFIRM_LIFETIME_MS / 60_000} minutes; past that the card ends and nothing moves.`,
-  '- This assistant also keeps every step of the chat as it was typed, emails and numbers included: ' +
+  `- Here, money moves only after the user says yes on the card, within ${CONFIRM_LIFETIME_MS / 60_000} minutes; a later yes, or a new message instead, sends nothing.`,
+  '- This assistant also keeps every message it answered as it was typed, emails and numbers included, but not a refused one: ' +
     `for an account, until ${limits.CHAT_LIFETIME_MS / day} days after its last message; ` +
-    `for a demo, until ${limits.DEMO_LIFETIME_MS / 3_600_000} hours after its last message, which can be after the demo ends.`,
+    `for a demo, until ${limits.DEMO_LIFETIME_MS / 3_600_000} hours after its last message, so after the demo ends.`,
 ].join('\n');
 
 export const ASSISTANT_RULES = `${RULES}

@@ -25,7 +25,7 @@ describe("the assistant's facts", () => {
   });
 
   it("state each saver's lifetime, as its TTL index sets it", async () => {
-    expect(ASSISTANT_RULES).toContain('every step of the chat as it was typed');
+    expect(ASSISTANT_RULES).toContain('every message it answered as it was typed');
     const stated = [
       ['account', limits.CHAT_LIFETIME_MS, `${limits.CHAT_LIFETIME_MS / 86_400_000} days after`],
       ['demo', limits.DEMO_LIFETIME_MS, `${limits.DEMO_LIFETIME_MS / 3_600_000} hours after`],
@@ -33,9 +33,11 @@ describe("the assistant's facts", () => {
     expect(savers).toBeDefined();
     for (const [kind, ms, words] of stated) {
       expect(ASSISTANT_RULES).toContain(words);
-      const indexes = await connection.collection(CHECKPOINT_COLLECTIONS[kind].checkpoints).indexes();
-      const ttl = indexes.filter((index) => index.expireAfterSeconds !== undefined);
-      expect(ttl.map((index) => index.expireAfterSeconds)).toEqual([ms / 1000]);
+      for (const name of Object.values(CHECKPOINT_COLLECTIONS[kind])) {
+        const indexes = await connection.collection(name).indexes();
+        const ttl = indexes.filter((index) => index.expireAfterSeconds !== undefined);
+        expect(ttl.map((index) => index.expireAfterSeconds)).toEqual([ms / 1000]);
+      }
     }
   });
 });
@@ -51,20 +53,25 @@ async function checkpointText(threadId: string): Promise<string> {
 }
 
 describe('the fact it states', () => {
-  it('the saved chat hides an email; the checkpoint keeps every step as typed', async () => {
+  it('the saved chat hides an email; the checkpoint keeps every message as typed', async () => {
     const first = 'Is lea.private@example.com right? My code was 123456.';
+    // More turns than the model is sent (context.ts), so a checkpoint
+    // trimmed to that window would lose the first one.
+    const more = Array.from({ length: limits.CHAT_TURNS_SENT }, (_, n) => `And now ${n}?`);
     const reply = (n: number) => new AIMessage(JSON.stringify({ kind: 'answered', answer: `ok ${n}` }));
-    const { ask } = await setUp('typed@example.com', new ScriptedModel([reply(1), reply(2)]));
-    expect(await ask(first)).toMatchObject({ kind: 'answered' });
-    expect(await ask('And now?')).toMatchObject({ kind: 'answered' });
+    const replies = [first, ...more].map((_, n) => reply(n));
+    const { ask } = await setUp('typed@example.com', new ScriptedModel(replies));
+    for (const question of [first, ...more]) {
+      expect(await ask(question)).toMatchObject({ kind: 'answered' });
+    }
 
     const chat = await chatOf('typed@example.com');
     const shown = JSON.stringify(chat?.turns);
-    expect(shown).toContain('And now?');
+    expect(shown).toContain(more.at(-1));
     expect(shown).not.toContain('lea.private@example.com');
     expect(shown).not.toContain('123456');
 
-    // The first message, a run later, still in the one checkpoint.
+    // The first message, several runs later, still in the one checkpoint.
     const kept = await checkpointText(String(chat?.threadId));
     expect(kept).toContain('lea.private@example.com');
     expect(kept).toContain('123456');
