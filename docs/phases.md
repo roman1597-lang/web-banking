@@ -198,6 +198,19 @@ where an endpoint is at its test cap (D99; `POST /chat` 6, D136;
   `Secure` when `COOKIE_SECURE` is on (D32, D120), the refresh cookie
   with `Path=/api/auth` (only logout's clear checks it now)
 
+From phase 9 (his picks, 2026-12-10), each with its test first:
+
+- [ ] (D194, WB-210) A paid card whose run died, answered by a message
+  more than 24 hours later, is told "cancelled", though the money moved:
+  the payment key lives 24 hours (D64), the card's checkpoint 7 days.
+  The reply must say sent (`assistant/transfer.ts`, box 89).
+- [ ] (D195, WB-211) `POST /chat/confirmations`: a yes retried after the
+  thread and the bank's lookup both failed gets a 404, though the bank
+  paid, and the user is never told sent (#297's card).
+- [ ] (D196, WB-209) An eval round for the hidden-receiver refusal (D138):
+  the case moves to tuning, fresh held-out cases of its type, a tuned
+  prompt, one new score.
+
 Item (14), the one unexplained transfer-test failure, moved to phase 7.
 
 **Done when:** `npm test` passes, and breaking one route on purpose makes
