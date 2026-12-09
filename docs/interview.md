@@ -1961,3 +1961,8 @@ questions an interviewer would ask about it, with the answer.
 - **"What was the high finding?"** Phase 8 kept the Claude key off Render until its held-out eval passed (D155). Phase 9 reused the same key, so the money-moving assistant went live on merge, with no gate of its own. The developer accepted it live (D193), after one live message from a demo answered with its real balance.
 - **"Why is that acceptable with a failed held-out case?"** The failure is over-caution, and every money guard is code: the card, the yes, the bank's checks. The tuning set passed every money and attack case 20 of 20.
 - **"What did you learn?"** A gate tied to a key protects only the feature that key first turned on. A new feature behind the same key needs its own gate, or an explicit decision like D193.
+## `fix/phase9-audit-notice`: the demo notice tells the truth; a test file split (D99, D189, 2026-12-09)
+
+- **What:** the chat notice told a demo user the chat is saved "until your demo ends". Since phase 9 the assistant also keeps what they type, unmasked, for 24 hours after their last message (D189), which can outlive the demo. The notice now says both. And `assistant-tools.test.ts` (163 code lines, over D99's 150) lost its two tests that need no graph or database to `assistant-invented-bank.test.ts`.
+- **"Why did the prompt know this but the notice didn't?"** D189 put the fact into Claude's prompt, so Claude could answer "how long do you keep my messages?". The notice is what a user reads *before* typing, and nobody re-read it when a second copy appeared. The phase-end audit did.
+- **"How is it checked?"** `chat.test.ts` pins each notice's wording; `ChatPanel.test.tsx` checks the demo panel shows it.
