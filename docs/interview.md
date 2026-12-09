@@ -1848,6 +1848,6 @@ questions an interviewer would ask about it, with the answer.
 
 ## `feat/assistant-unknown-no-fact`: an `unknown` adds no fact (box 95, 2026-12-09)
 
-- **What:** one clause in the assistant's `unknown` rule: add no fact from the facts. The help bot's prompt already had it.
-- **"Why one clause, not a rewrite?"** The run before failed one case, twice in 20, for one habit: a nearby fact with a number. One change per version shows what moved the score.
-- **"Isn't that tuning to the test?"** On the tuning set, yes, by design. The held-out set, never read by the session that tunes, is scored once at the end (D138).
+- **What:** two of the help bot's rules, which the assistant lacked: an `unknown` reply adds no fact, and a message with several parts gets its answerable parts answered.
+- **"Why only these, not a rewrite?"** The run before failed one case, twice in 20, for one habit: a nearby fact with a number. The second rule keeps that fix from dropping a part the facts answer; the review found the gap.
+- **"Isn't that tuning to the test?"** On the tuning set, yes, by design. The held-out set, never read by the session that tunes, is scored at the end; a second score only after a failed first (D138).
