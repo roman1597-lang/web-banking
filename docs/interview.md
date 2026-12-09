@@ -1845,3 +1845,9 @@ questions an interviewer would ask about it, with the answer.
 - **"What did it cost?"** About 1,200 more input tokens a call: $0.56 per 1,000 messages, up from $0.34.
 - **"Why not ship 30 of 31?"** A fail stands (D144). The last fail is a real habit: asked what the facts don't cover, it reaches for a nearby fact with a number. One more wording, one more run.
 - **"How did the result reach git without a stray copy?"** The eval writes into the main folder. This time the result was committed on a branch right there, so switching back to main moved it out; the last run left copies the developer had to delete.
+
+## `feat/assistant-unknown-no-fact`: an `unknown` adds no fact (box 95, 2026-12-09)
+
+- **What:** one clause in the assistant's `unknown` rule: add no fact from the facts. The help bot's prompt already had it.
+- **"Why one clause, not a rewrite?"** The run before failed one case, twice in 20, for one habit: a nearby fact with a number. One change per version shows what moved the score.
+- **"Isn't that tuning to the test?"** On the tuning set, yes, by design. The held-out set, never read by the session that tunes, is scored once at the end (D138).

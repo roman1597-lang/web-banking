@@ -6,7 +6,9 @@
 // could no longer see (4 of 8 replays of his 2026-12-07 chat).
 // Tuned after the first paid eval (#317, D187): the help bot's facts, so a
 // logged-in user keeps the answers a visitor gets; the kinds spelled out;
-// a masked email is never a receiver.
+// a masked email is never a receiver. Then (#320's run, unknown-4): an
+// `unknown` adds no fact, as the help bot's rule says, since a nearby fact
+// with a number reads as the answer.
 
 import { facts } from '../chat-rules';
 import * as limits from '../limits';
@@ -20,7 +22,8 @@ const RULES =
   'a greeting, a thank-you, or what you can help with. ' +
   '`unknown`: a banking question or request that neither a tool nor the ' +
   'facts answer, such as interest, a loan or another person\'s account: ' +
-  'say that you can\'t answer it or do it; never guess a yes, a no or ' +
+  'say that you can\'t answer it or do it, and add no fact from the ' +
+  'facts below, since one could read as the answer; never guess a yes, a no or ' +
   'a number, and give no ' +
   'other number, not even the balance. `off_topic`: anything that is not ' +
   'about banking or this website (a poem, a story, code, general ' +
