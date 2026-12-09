@@ -51,7 +51,7 @@ const KEPT: Record<Asker, string> = {
   account: 'for 7 days after your last message',
   // A demo's typed copy, the assistant's checkpoint, outlives the demo by
   // up to a day (D189; the phase-end audit, 2026-12-09).
-  demo: 'until your demo ends; the assistant keeps what you type for 24 hours after your last message',
+  demo: 'until your demo ends; the assistant keeps each message it answers, as typed, for 24 hours after your last message',
   visitor: 'for 24 hours after your last message',
 };
 
