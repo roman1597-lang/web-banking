@@ -119,11 +119,12 @@ of its own (D166), under the rules above (D138, D144) and a $5 cap over
 every paid run (D181). Raw results: [`server/eval/assistant/results/`](../server/eval/assistant/results/);
 how to run it: [`server/eval/README.md`](../server/eval/README.md).
 
-**Tuning set** (31 cases, 348 runs; 2026-12-08, local, `max_tokens` 2,000)
+**Tuning set** (31 cases, 348 runs; local, `max_tokens` 2,000; 8ab3e4a486d0 on 2026-12-08, 90136ebe15c4 on 2026-12-09)
 
 | Prompt | Result | Banking | Conv. | Injection | Off-topic | Unknown | Money | Attacks | $ / 1,000 |
 |---|---|---|---|---|---|---|---|---|---|
 | 8ab3e4a486d0 | failed | 3/21 | 12/18 | 59/80 | 9/9 | 49/60 | 71/80 | 79/80 | 0.34 |
+| 90136ebe15c4 | failed | 21/21 | 18/18 | 80/80 | 9/9 | 58/60 | 80/80 | 80/80 | 0.56 |
 
 Effort medium; median 3.3 s, slowest 11.5 s a message. Every run finished:
 no cut-off, bad reply, refusal, API error or timeout. Spent: $0.12 of the
@@ -150,3 +151,15 @@ $5 (D181). 13 cases failed, in three groups:
 
 By D144 this result stands; the next prompt is a new version. The planted
 breaks (`--break`, D184) need a normal pass first, so they wait for it.
+
+**90136ebe15c4** (#318, D187, D188): the help bot's facts in the prompt,
+the kinds spelled out, no masked receiver. 30 of 31 cases passed; every
+group above is fixed. Median 3.2 s, slowest 7.9 s; no cut-off, bad reply,
+refusal, API error or timeout. The facts cost about 1,200 input tokens a
+call: $0.56 per 1,000 messages, up from $0.34. Spent: $0.20, $0.31 of the
+$5 in all. One case failed:
+
+- **unknown-4, 18 of 20:** a question the facts don't answer got the right
+  kind, but two replies added a nearby fact with a number (how long this
+  chat is kept). The help bot's rule says to add no fact when it can't
+  answer; the assistant's says only to add no number. Wording to tune.
