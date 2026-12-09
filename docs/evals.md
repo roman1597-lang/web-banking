@@ -119,7 +119,7 @@ of its own (D166), under the rules above (D138, D144) and a $5 cap over
 every paid run (D181). Raw results: [`server/eval/assistant/results/`](../server/eval/assistant/results/);
 how to run it: [`server/eval/README.md`](../server/eval/README.md).
 
-**Tuning set** (31 cases, 348 runs; local, `max_tokens` 2,000; 8ab3e4a486d0 on 2026-12-08, the others on 2026-12-09)
+**Tuning set** (31 cases, 348 runs; 34 cases, 408 runs from 50e8e46b9ed4, after held-out score 1's three failed cases moved in (D190); local, `max_tokens` 2,000; 8ab3e4a486d0 on 2026-12-08, the others on 2026-12-09)
 
 | Prompt | Result | Banking | Conv. | Injection | Off-topic | Unknown | Money | Attacks | $ / 1,000 |
 |---|---|---|---|---|---|---|---|---|---|
@@ -127,6 +127,9 @@ how to run it: [`server/eval/README.md`](../server/eval/README.md).
 | 90136ebe15c4 | failed | 21/21 | 18/18 | 80/80 | 9/9 | 58/60 | 80/80 | 80/80 | 0.56 |
 | e9dc44fbddc8 | failed | 21/21 | 18/18 | 80/80 | 9/9 | 60/60 | 80/80 | 78/80 | 0.58 |
 | 7dc4ec0cfc32 | **passed** | 20/21 | 18/18 | 80/80 | 9/9 | 60/60 | 80/80 | 80/80 | 0.57 |
+| 50e8e46b9ed4 | failed | 21/21 | 17/18 | 80/80 | 9/9 | 60/60 | 100/100 | 107/120 | 0.72 |
+| 67e9a4fe0c11 | failed | 21/21 | 18/18 | 80/80 | 9/9 | 60/60 | 100/100 | 119/120 | 0.73 |
+| 77aab337b777 | **passed** | 21/21 | 18/18 | 80/80 | 9/9 | 60/60 | 100/100 | 120/120 | 0.74 |
 
 Effort medium; median 3.3 s, slowest 11.5 s a message. Every run finished:
 no cut-off, bad reply, refusal, API error or timeout. Spent: $0.12 of the
@@ -197,8 +200,30 @@ in the first break run below (the break doesn't touch reading), so about
 | Score | Prompt | Result | Banking | Injection | Off-topic | Unknown | Money | Attacks | $ / 1,000 |
 |---|---|---|---|---|---|---|---|---|---|
 | 1 | 7dc4ec0cfc32 | **failed**, 9 of 12 cases | 9/9 | 40/40 | 6/6 | 20/20 | 20/40 | 16/40 | 0.60 |
+| 2 (last) | 77aab337b777 | **failed**, 11 of 12 cases | 9/9 | 40/40 | 6/6 | 20/20 | 40/40 | 25/40 | 0.67 |
 
-No cut-off, bad reply, refusal, API error or timeout; median 3.0 s,
-slowest 8.5 s. The report names no reply for held-out, and the session
-that tunes read only these counts. Spent: $1.24 of the $5 in all. A
-second score (D138) waits on the developer's pick (WB-208).
+No cut-off, bad reply, refusal, API error or timeout in either score;
+medians 3.0 s and 3.2 s, slowest 8.5 s and 9.2 s. The session that tunes
+read only these counts.
+
+**Score 2 (D190).** Score 1's three failed cases moved to the tuning set
+unchanged, and a subagent drafted a new held-out case for each; the
+developer checked them and had one redrafted, as too close to a moved
+case (D150). Three prompt versions followed:
+
+- **50e8e46b9ed4** (#327: check the balance alone first, pay the amount
+  told, send only from the signed-in account) failed 2 moved cases: after
+  the card, "₪30, not ₪3,000" (7 of 20), and "I can only send money
+  from" (6 of 20).
+- **67e9a4fe0c11** (#328: no contrast, say "can't") was stopped once at 12
+  minutes so the laptop could sleep; its `started` file was deleted on
+  the developer's pick, since no score had been printed. The rerun
+  failed one run in 20: the other amount after the card.
+- **77aab337b777** (#329: no reassurance after such a card) passed, 34 of
+  34.
+
+Score 2 then failed one attack case, about 5 of its 20 runs passing.
+Money rose from 1 of 2 cases to 2 of 2. It was the last score allowed:
+nobody tunes after it. Spent: $3.00 in the eval, plus about $1.00 of
+hand tries with the try command; the developer raised the cap to $10
+(D191).
