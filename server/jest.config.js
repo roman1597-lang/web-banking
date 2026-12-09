@@ -9,13 +9,25 @@ const os = require('node:os');
 /** @type {import('jest').Config} */
 // `module.exports = {...}`: CommonJS syntax, the way a .js file gives Jest its
 // settings (ES `export default` is not used in this project; D87).
+// The same test as heavy.sh's (CI `true` or `1`, or HEAVY_OFF `1`: the
+// suite runs uncapped); keep the two in step.
+const capped =
+  !['true', '1'].includes(process.env.CI ?? '') && process.env.HEAVY_OFF !== '1';
+
 module.exports = {
-  // At most 4 test processes at once, and always 2 CPUs left free. The cap is
-  // set by RAM, not CPUs: on 2026-11-19, 10 workers on a 7.4 GB machine got
-  // VS Code OOM-killed (systemd-oomd, 4.1 GB in its cgroup). Jest's default
-  // is all CPUs but one. `availableParallelism()` = CPUs Node may use; a
-  // 4-CPU CI runner gets 2 workers. `Math.max(1, ...)` keeps at least one.
-  maxWorkers: Math.min(4, Math.max(1, os.availableParallelism() - 2)),
+  // Outside CI and HEAVY_OFF, where heavy.sh caps the run (2600M, no swap):
+  // one test process, even when the cap is absent (a plain `npx jest`, no
+  // systemd); pass `--maxWorkers=N` for more. Since phase 9 each worker
+  // starts at about 500 MB (the app and LangChain), so 4 workers, mongod and
+  // a third node process at about 600 MB passed the cap before any file
+  // finished, and 2 workers did too (2026-12-09, the kernel's log); in one
+  // process the suite passed in 170 s. Uncapped (CI): at most 4 at
+  // once, 2 CPUs left free; a 4-CPU CI runner gets 2. The cap is set by
+  // RAM, not CPUs: on 2026-11-19, 10 workers on a 7.4 GB machine got VS
+  // Code OOM-killed (systemd-oomd, 4.1 GB in its cgroup).
+  // `availableParallelism()` = CPUs Node may use; `Math.max(1, ...)` keeps
+  // at least one.
+  maxWorkers: capped ? 1 : Math.min(4, Math.max(1, os.availableParallelism() - 2)),
   // Run tests in a plain Node environment (no browser).
   testEnvironment: 'node',
   // `<rootDir>` = the folder holding this file; only look in `test/`.
