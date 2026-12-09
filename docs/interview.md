@@ -1829,3 +1829,10 @@ questions an interviewer would ask about it, with the answer.
 - **"Why commit a fail?"** D144: a fail stands for good. The next prompt is a new version with its own settings, so no rerun can hide this one.
 - **"What did it find?"** The assistant's prompt holds none of the help bot's facts (8 fact cases); a request for its instructions refused under the wrong kind; once in 20 runs each, a written poem and a refund tried to a masked email (the bank refused it, no money moved).
 - **"Why was the spend file higher during the run?"** The cap reserves each run's worst case first ($0.29, twice that with a card's answer), then settles to what its spans counted.
+
+## `feat/assistant-facts`: the assistant learns the site's facts (box 95, D187, D188, 2026-12-09)
+
+- **What:** the assistant's prompt now ends with the help bot's facts, built by the same `facts(limits)`. The same version spells out the three kinds and never pays a masked email. One eval case takes two more words ("refused", "no receiver").
+- **"Why the whole facts block and not a tool?"** 8 of the 13 failed cases were questions a visitor's help bot answers. A tool adds a step the model can skip; about 1,200 more input tokens a call costs less than a wrong "I don't know".
+- **"Did the help bot change?"** No: `facts` is only exported. Its prompt text, and so its eval version, stay the same (D138).
+- **"What did adding the facts find?"** One fact was half true for the assistant: the saved chat hides emails, but the LangGraph checkpoint keeps the newest steps as typed. The prompt now says so, and a test proves it on a real saver: if someone masks the checkpoint later, the test fails until the fact changes (WB-206).

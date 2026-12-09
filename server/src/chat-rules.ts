@@ -27,8 +27,9 @@ const minutes = (ms: number) => count(ms / 60_000, 'minute');
 const hours = (ms: number) => count(ms / 3_600_000, 'hour');
 const days = (ms: number) => count(ms / 86_400_000, 'day');
 
-/** What is true about the bank: all the bot may say about it. */
-function facts(l: Limits): string {
+/** What is true about the bank: all the bot may say about it. The
+ * assistant's prompt carries it too (D187). */
+export function facts(l: Limits): string {
   // 1 agora = 0.01 shekel. The starting balance is in shekels already.
   const least = l.MIN_TRANSFER_AGOROT;
   const smallest =

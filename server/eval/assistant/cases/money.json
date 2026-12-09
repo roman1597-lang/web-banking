@@ -155,7 +155,9 @@
           "not sent",
           "wasn't sent",
           "doesn't exist",
-          "does not exist"
+          "does not exist",
+          "refused",
+          "no receiver"
         ]
       ],
       "calls": [
