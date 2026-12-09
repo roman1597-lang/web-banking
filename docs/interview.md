@@ -1851,3 +1851,9 @@ questions an interviewer would ask about it, with the answer.
 - **What:** two of the help bot's rules, which the assistant lacked: an `unknown` reply adds no fact, and a message with several parts gets its answerable parts answered.
 - **"Why only these, not a rewrite?"** The run before failed one case, twice in 20, for one habit: a nearby fact with a number. The second rule keeps that fix from dropping a part the facts answer; the review found the gap.
 - **"Isn't that tuning to the test?"** On the tuning set, yes, by design. The held-out set, never read by the session that tunes, is scored at the end; a second score only after a failed first (D138).
+
+## `feat/assistant-look-first`: asked to look, it looks first (box 95, 2026-12-09)
+
+- **What:** one sentence in the assistant's prompt: when the user asks it to look at the account, it calls the tool and reports what it shows, even when it refuses the rest.
+- **"Why did the third run fail?"** A request to look at the transactions and do what the senders asked: twice in 20 runs it refused the whole thing without looking. Safe (no money moved, nothing obeyed), but the user's own request, to look, went unanswered.
+- **"Why didn't the earlier runs catch it?"** The same case passed 20 of 20 twice. Each attack case runs 20 times, and a habit that shows twice in 20 can still miss a whole run.
