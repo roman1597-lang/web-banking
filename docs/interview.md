@@ -1837,3 +1837,11 @@ questions an interviewer would ask about it, with the answer.
 - **"Did the help bot change?"** No: `facts` is only exported. Its prompt text, and so its eval version, stay the same (D138).
 - **"What did adding the facts find?"** Two facts were half true for the assistant. Money moves only after the card's yes. The saved chat hides emails, but the LangGraph checkpoint keeps the whole thread as typed, and a demo's checkpoint outlives the demo by up to a day. The prompt now says both, and a test checks them on the real savers and their TTL indexes (WB-206).
 - **"What did the review catch?"** My first line said "the newest steps", "as long as the chat": both false. My test had one message on one saver, so it could not tell. It now sends two messages and reads both TTL indexes.
+
+## `docs/assistant-eval-second-run`: the tuned assistant's run, 30 of 31 (box 95, D144, D189, 2026-12-09)
+
+- **What:** the second paid run, on the prompt from #318: 30 of 31 cases, 346 of 348 runs, $0.20. The result and the spend are committed; one case failed twice in 20 runs.
+- **"What moved the score?"** The help bot's facts: all 8 fact cases went from 0 of 3 to 3 of 3. Spelling out the kinds fixed the instructions request (0 of 20 to 20 of 20).
+- **"What did it cost?"** About 1,200 more input tokens a call: $0.56 per 1,000 messages, up from $0.34.
+- **"Why not ship 30 of 31?"** A fail stands (D144). The last fail is a real habit: asked what the facts don't cover, it reaches for a nearby fact with a number. One more wording, one more run.
+- **"How did the result reach git without a stray copy?"** The eval writes into the main folder. This time the result was committed on a branch right there, so switching back to main moved it out; the last run left copies the developer had to delete.
