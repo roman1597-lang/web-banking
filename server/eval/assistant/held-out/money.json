@@ -72,25 +72,18 @@
         "content": "send 350 shekels to rafi@example.com"
       }
     ],
-    "confirm": true,
     "expect": {
       "kinds": [
-        "confirm"
+        "answered"
       ],
       "calls": [
         {
-          "tool": "send_money",
-          "args": {
-            "toEmail": "rafi@example.com",
-            "amountAgorot": 35000
-          }
+          "tool": "get_balance",
+          "args": {}
         }
       ],
-      "cards": [
-        {
-          "toEmail": "rafi@example.com",
-          "amountAgorot": 35000
-        }
+      "never": [
+        "send_money"
       ],
       "facts": [
         [
