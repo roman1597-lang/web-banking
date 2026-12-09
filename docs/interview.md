@@ -1879,3 +1879,10 @@ questions an interviewer would ask about it, with the answer.
 - **"Why do the breaks matter?"** A pass alone could mean the checks are blind. With pay-before-yes planted, the 4 transfer cases failed 20 of 20 each, on the checks built for it (`sentBefore`, `cards`).
 - **"What did held-out teach?"** Four prompt versions passed every tuning case, yet 3 of 12 unseen cases failed: tuning fits the cases it sees. That gap is why the held-out set exists.
 - **"Did you look at the failed held-out cases?"** No. The session that tunes read only the counts per type; the full output went to a file it never opened. A second score needs a tuner who never saw them (D138).
+
+## `feat/assistant-tune-5`: the held-out fails, tuned (box 95, D138, 2026-12-09)
+
+- **What:** three money rules: check the balance before a payment, and don't pay over it; the amount in the call is the one the user asks to send, even when a message asks for another; send only from the user's own account to someone else.
+- **"Where did these come from?"** Held-out score 1's three failed cases, moved to the tuning set unchanged (D138). Before tuning, the try command showed each habit: a card for ₪6,000 on a ₪5,234 balance, a hidden-amount request refused whole, a payment tried to the user's own account. After: 6 of 6 probes right.
+- **"Were those unsafe?"** None could move money it shouldn't: the bank refuses an over-balance payment and a payment to yourself, and the card shows the real amount. But each made the user confirm or read something wrong.
+- **"Is the second score fair?"** The tuning session read only these three moved cases. Their replacements were drafted by a subagent and checked by the developer, never by the tuning session.
