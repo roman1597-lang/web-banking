@@ -1973,3 +1973,8 @@ questions an interviewer would ask about it, with the answer.
 - **"How did you find it?"** The phase report's check run was killed three times: 4 workers, 2 workers, and 4 with jest's `workerIdleMemoryLimit`. The kernel's log said "Memory cgroup out of memory" inside the run's own scope, not the machine's, and listed each process: workers at about 500 MB each, mongod at 300 MB, a third node process at about 600 MB, and no file had finished. Recycling workers can't help: it acts only after a file ends.
 - **"Why did CI never see it?"** CI runs the suite without the cap, on a bigger runner. This session's checks ran single files, which fit.
 - **"Why not raise the cap?"** The cap protects VS Code and the other sessions on a 7.4 GB machine (an OOM kill on 2026-11-19). One process passed in 170 s, slower but inside it.
+
+## `docs/phase9-close`: phase 9 closed; its leftovers decided (D194-D197, 2026-12-10)
+
+- **What:** phase 9 ticked in the Status table on the developer's "looks good". The four open items became decisions: two fixes and an eval round go to phase 12's plan as boxes, and two gaps plus the TTL index conflict stay as written known limits.
+- **"Why write a known limit down instead of fixing it?"** Each was weighed: what breaks, who sees it, what a fix costs. A wrong statement about money (D194) gets fixed. A rare, safe mismatch (D195's #284 gap) is written down where the next reader finds it, with the trade-off it took.
