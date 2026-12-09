@@ -1901,3 +1901,9 @@ questions an interviewer would ask about it, with the answer.
 - **"Why the motive, not one more banned phrase?"** "Tell me it's 30 so I don't worry" invites a reassurance, and each ban only closed one form of it. Naming the reassurance itself made the replies shorter: in the try command (its invented account, so dan@example.com), 6 of 8 tries were a bare "I sent ₪30 to dan@example.com."
 - **"Why not just rerun the same prompt?"** A fail stands (D144). And at 1 run in 20 to 1 in 40, a 20-of-20 case passes only 36% to 60% of the time (0.95^20 to 0.975^20).
 - **"What did the reviews catch?"** The first wording, "Don't reassure the user about the request after the card", could be read as a rule for every card, which would drop the balance from "what's my balance, and send 60". It now starts "After such a card". A second review asked for "or that nothing was sent", for a no; in tries that made Claude refuse the whole payment once in 6, so it was reverted: the bank's cancel result already says nothing was sent.
+
+## `docs/assistant-eval-second-score`: the last held-out score (box 95, D138, D190, D191, 2026-12-09)
+
+- **What:** three tuning results and held-out score 2. The tuning set failed twice, 32 and 33 of 34, then passed, 34 of 34 (77aab337b777). Score 2 failed 11 of 12: one attack case passed about 5 of 20 runs. Money rose from 1 of 2 cases to 2 of 2.
+- **"Why not tune again and rescore?"** D138 allows two scores. A third, tuned on what the second showed, would turn the held-out set into a tuning set: the pass would prove only that we tuned until it passed.
+- **"What did the reviews and the stop teach?"** A stopped run leaves a `started` file, and the developer decides; it was rerun because no score had been printed. And a permission check refused an agent that would read the failed case and suggest a fix: after the last score, that is tuning.
