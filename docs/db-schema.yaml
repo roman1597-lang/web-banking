@@ -187,8 +187,11 @@ components:
         One owner's chat with the bot (D142): at most one per account and one
         per visitor. Always looked up by `owner`, never by an id from the
         browser. A question and its answer are added in one update, after the
-        answer succeeded; a failed call saves nothing. Emails and 6-digit
-        codes are masked before they are saved.
+        answer succeeded; a failed call saves no turn. Since phase 9 the
+        assistant's route creates the chat, empty, before its first run, so a
+        failed first run leaves an empty chat (its checkpoint keeps the
+        question: box 93's known limit). Emails and 6-digit codes are masked
+        before they are saved.
       x-collection: chats
       x-indexes:
         - '{ owner: 1 }, unique: one chat per owner'
@@ -231,8 +234,19 @@ components:
           example: 'My code is [code], is it still valid?'
         kind:
           type: string
-          enum: [answered, off_topic, unknown]
-          description: What kind of answer it is (D138); answers only
+          enum: [answered, off_topic, unknown, confirm]
+          description: What kind of answer it is (D138); answers only. `confirm` = the assistant showed a transfer card (phase 9, D173)
+        transfer:
+          type: object
+          description: What the message or confirmation did to a transfer card (phase 9, D173, D177), built by our code; answers only, absent when no card was settled
+          required: [status]
+          properties:
+            status:
+              type: string
+              enum: [sent, cancelled, expired, refused]
+            code:
+              type: string
+              description: With `refused` only, the transfer route's 422 code
         traceId:
           type: string
           description: The answer's Langfuse trace (D145); answers only, absent when tracing was off
@@ -260,8 +274,10 @@ components:
       description: |
         The assistant's saved state (phase 9; D165, D168): one document per
         saved step of a run. LangGraph's `MongoDBSaver` writes it, not our
-        code, and the library owns the shape, so only the two fields we rely
-        on are listed. Four collections share this entry:
+        code, and the library owns the shape, so only the fields we rely on
+        are listed: `thread_id` and `upserted_at` for the lookup and the TTL,
+        `checkpoint_ns` and `checkpoint_id` for D179's delete of older
+        checkpoints, pinned by a test. Four collections share this entry:
         `assistant_checkpoints` and `assistant_checkpoint_writes` for
         accounts, `assistant_demo_checkpoints` and
         `assistant_demo_checkpoint_writes` for demo threads, which end
@@ -276,6 +292,12 @@ components:
         thread_id:
           type: string
           description: The chat's thread id (D142), made by the server; never an id from the browser
+        checkpoint_ns:
+          type: string
+          description: The library's namespace; D179's delete reads the root one (`''`) only
+        checkpoint_id:
+          type: string
+          description: The library's id, ordered by time; D179's delete sorts on it
         upserted_at:
           type: string
           format: date-time
