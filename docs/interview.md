@@ -1966,3 +1966,10 @@ questions an interviewer would ask about it, with the answer.
 - **What:** the chat notice told a demo user the chat is saved "until your demo ends". Since phase 9 the assistant also keeps each message it answers, unmasked, for 24 hours after their last message (D189), which can outlive the demo. The notice now says both. And `assistant-tools.test.ts` (163 code lines, over D99's 150) moved its two tests that need no graph or database into `assistant-invented-bank.test.ts`, beside that file's 5 tests. The first version overwrote that file and lost those 5; the review caught it.
 - **"Why did the prompt know this but the notice didn't?"** D189 put the fact into Claude's prompt, so Claude could answer "how long do you keep my messages?". The notice is what a user reads *before* typing, and nobody re-read it when a second copy appeared. The phase-end audit did.
 - **"How is it checked?"** `chat.test.ts` pins each notice's wording; `ChatPanel.test.tsx` checks the demo panel shows it.
+
+## `fix/server-tests-one-worker`: the server suite fits its memory cap again (heavy.sh, 2026-12-09)
+
+- **What:** outside CI, where `scripts/heavy.sh` caps the run at 2600M, `npm test -w server` now runs one test process (`--maxWorkers=N` still raises it); CI, which runs uncapped, keeps up to 4.
+- **"How did you find it?"** The phase report's check run was killed three times: 4 workers, 2 workers, and 4 with jest's `workerIdleMemoryLimit`. The kernel's log said "Memory cgroup out of memory" inside the run's own scope, not the machine's, and listed each process: workers at about 500 MB each, mongod at 300 MB, a third node process at about 600 MB, and no file had finished. Recycling workers can't help: it acts only after a file ends.
+- **"Why did CI never see it?"** CI runs the suite without the cap, on a bigger runner. This session's checks ran single files, which fit.
+- **"Why not raise the cap?"** The cap protects VS Code and the other sessions on a 7.4 GB machine (an OOM kill on 2026-11-19). One process passed in 170 s, slower but inside it.
