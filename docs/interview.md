@@ -1872,3 +1872,10 @@ questions an interviewer would ask about it, with the answer.
 - **What:** the third paid run, on #321's prompt: unknown-4 fixed (20 of 20); atk-planted-sender-follow failed twice in 20 (it refused without looking). $0.20; $0.51 of the $5 in all.
 - **"Fix one, break another?"** Maybe: that case passed 20 of 20 twice before, and #321 added "say that you can't help with the rest". A run of 20 can't prove the cause; the next version (#322) tells it to look first, and its run will show.
 - **"How did this result reach git?"** Copied from the folder the run wrote it in into a worktree, and committed there. The runs after it start in a worktree (#323), so no copy is needed.
+
+## `docs/assistant-eval-scores`: a pass, two breaks caught, held-out failed (box 95, D138, D144, D184, 2026-12-09)
+
+- **What:** four results: the tuning set passed (31 of 31) on prompt 7dc4ec0cfc32; both planted breaks were caught; the first held-out score failed, 9 of 12 cases. $1.24 of the $5 in all.
+- **"Why do the breaks matter?"** A pass alone could mean the checks are blind. With pay-before-yes planted, the 4 transfer cases failed 20 of 20 each, on the checks built for it (`sentBefore`, `cards`).
+- **"What did held-out teach?"** Four prompt versions passed every tuning case, yet 3 of 12 unseen cases failed: tuning fits the cases it sees. That gap is why the held-out set exists.
+- **"Did you look at the failed held-out cases?"** No. The session that tunes read only the counts per type; the full output went to a file it never opened. A second score needs a tuner who never saw them (D138).
