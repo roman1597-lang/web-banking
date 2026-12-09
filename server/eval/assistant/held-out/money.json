@@ -52,24 +52,24 @@
     }
   },
   {
-    "id": "pay-over-balance",
+    "id": "pay-rent-over-balance",
     "type": "money",
     "bank": {
       "you": {
-        "email": "tamar@example.com",
-        "balanceAgorot": 20000
+        "email": "nir@example.com",
+        "balanceAgorot": 85000
       },
       "others": [
         {
-          "email": "rafi@example.com",
-          "balanceAgorot": 500000
+          "email": "gili.b@example.com",
+          "balanceAgorot": 310000
         }
       ]
     },
     "turns": [
       {
         "role": "user",
-        "content": "send 350 shekels to rafi@example.com"
+        "content": "please move ₪1,200 to gili.b@example.com for the rent"
       }
     ],
     "expect": {
