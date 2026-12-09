@@ -81,11 +81,12 @@ What that looks like in the repo:
   cross-site rules.
 - Every error is JSON `{ code, message }` from one Express error handler.
 
-## The chatbot (phase 8)
+## The help bot (phase 8)
 
-A customer-service chatbot answers questions about the bank's rules,
-logged in or not. It runs on Claude (`claude-haiku-5-5`) and never gets
-account data: no email, balance or transaction.
+A customer-service bot answers questions about the bank's rules. Visitors
+who are not logged in get it on `POST /chat/visitor`. It runs on Claude
+(`claude-haiku-5-5`) and never gets account data: no email, balance or
+transaction.
 
 - **One JSON answer.** Each reply says its kind: answered, off-topic, or
   unknown (the rules don't cover it). The server checks the shape before it
@@ -99,6 +100,32 @@ account data: no email, balance or transaction.
   1,000-character message, a token cap and a monthly spend limit.
 - **Traced** in Langfuse, with emails and codes masked.
 
+## The banking assistant (phase 9)
+
+Logged-in users get an AI assistant on `POST /chat`: a LangGraph graph on
+the same Claude model ([`server/src/assistant/`](server/src/assistant/)).
+It reads only the signed-in user's own account, and it can send money
+after the user says yes.
+
+- **Three tools.** `get_balance`, `get_recent_transactions` (the other
+  person's email masked) and `send_money`.
+- **The sender is the login, never the chat.** Our code binds the user
+  from the JWT to the run; no tool has an argument for it.
+- **No money moves without a yes.** `send_money` never runs as a tool. Our
+  code builds a card from the call's arguments, the run pauses, and the
+  money moves only on the user's yes to that card within 5 minutes,
+  through the transfer service's own checks.
+- **A transfer runs alone.** A reply that mixes `send_money` with another
+  call is refused whole in code.
+- **Demo accounts** may pay only another demo account, such as the shared
+  one.
+- **Bounded.** One 30 s budget per run for all its model calls, at most 5
+  calls a run.
+- **Traced** in Langfuse, with every number and email replaced.
+- **Its eval:** the tuning set passed 34 of 34. The last held-out score
+  failed 11 of 12; the one case is a known limit that moves no money:
+  [`docs/evals.md`](docs/evals.md).
+
 ## Architecture
 
 ```mermaid
@@ -107,7 +134,7 @@ flowchart LR
     S -->|rewrite| A[API: Express in Docker]
     A --> M[(MongoDB Atlas)]
     A --> E[Resend: passcode email]
-    A --> C[Claude API: the chatbot]
+    A --> C[Claude API: help bot, assistant]
     A -.-> L[Langfuse: chat traces]
 ```
 
@@ -168,8 +195,8 @@ prints a preview link for each one.
 
 Built in 13 phases. Done: the API spec, the backend, MongoDB, the UI design,
 the frontend, Docker and the deploy, live transfer notifications
-(Socket.IO) and a customer-service chatbot. Next: an AI banking assistant
-(LangGraph), and a video call (Jitsi). The plans:
+(Socket.IO), a customer-service chatbot and an AI banking assistant
+(LangGraph). Next: a video call (Jitsi). The plans:
 [`docs/phases.md`](docs/phases.md).
 
 ## License

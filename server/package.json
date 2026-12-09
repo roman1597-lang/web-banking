@@ -2,7 +2,7 @@
   "name": "web-banking-server",
   "version": "0.1.0",
   "private": true,
-  "description": "Web banking API: Express 5, TypeScript, data in memory (phase 2)",
+  "description": "Web banking API: Express 5, TypeScript, MongoDB, Socket.IO, a Claude help bot and a LangGraph banking assistant",
   "type": "commonjs",
   "main": "dist/src/server.js",
   "scripts": {
