@@ -13,7 +13,7 @@ describe('chat', () => {
 
   it.each([
     ['account', 'for 7 days after your last message'],
-    ['demo', 'until your demo ends'],
+    ['demo', 'until your demo ends; the assistant keeps each message it answers, as typed, for 24 hours after your last message'],
     ['visitor', 'for 24 hours after your last message'],
   ] as const)('%s: says how long, who answers, what not to type', (who, how) => {
     const text = chatNotice(who);

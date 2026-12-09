@@ -37,7 +37,7 @@ const button = (name: string) => screen.getByRole('button', { name });
 describe('ChatPanel', () => {
   it.each([
     ['account', '/api/chat', /for 7 days/],
-    ['demo', '/api/chat', /until your demo ends/],
+    ['demo', '/api/chat', /until your demo ends; the assistant keeps each message it answers, as typed, for 24 hours/],
     ['visitor', '/api/chat/visitor', /for 24 hours/],
   ] as const)('%s: its own route, for the chat and for a message', async (asker, url, kept) => {
     const { calls } = open(asker, [saved(), answer]);
