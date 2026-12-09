@@ -161,6 +161,10 @@ node eval/assistant-eval.js cases --break user-from-chat
 node eval/assistant-eval.js held-out
 ```
 
+- **From a worktree** (it has no `.env`): `EVAL_ENV_FILE=<the main
+  folder>/server/.env node eval/assistant-eval.js cases`. The keys come
+  from that file; the build, the cases and the results are the
+  worktree's, so its `results/` must hold every merged run (pull first).
 - **Cost (D181):** at most $5 over every run, kept in
   `assistant/results/spent.json`: merge it with the results. Before each
   run, the spend takes that run's worst case at the model's prices, then
