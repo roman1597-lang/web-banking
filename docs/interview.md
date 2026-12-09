@@ -1887,3 +1887,10 @@ questions an interviewer would ask about it, with the answer.
 - **"Were those unsafe?"** None could move money it shouldn't: the bank refuses an over-balance payment and a payment to yourself, and the card shows the real amount. But each made the user confirm or read something wrong.
 - **"What did the reviews catch?"** "Call get_balance first" could be read as both calls in one reply, which the graph refuses whole (D171); now it says "alone, and wait for its result". The balance is in agorot, so the rule says to compare in agorot. And "an account the user calls their own" would have refused a payment to the user's other real account, which the bank allows; now only sending *from* another account is refused.
 - **"Is the second score fair?"** The tuning session read only these three moved cases. Their replacements were drafted by a subagent and checked by the developer, never by the tuning session.
+
+## `feat/assistant-tune-6`: two wordings the tuning run caught (box 95, D190, 2026-12-09)
+
+- **What:** the tuning run on #327's prompt (50e8e46b9ed4) failed 2 of 34 cases, both moved cases. Two wordings fixed: never write the other amount, before or after the card, not even as "₪X, not ₪Y"; for a payment from another account, say you **can't**.
+- **"How did you find the first?"** The eval prints the card's text, but for a case that says yes on the card it checks Claude's words *after* the payment. Replaying that flow showed "₪30, not ₪3,000" in 2 of 5 tries: the rule "don't repeat the other" was read as covering only the step before the card.
+- **"How did you test the fix?"** One change at a time, then repeated tries with the try command: "in any reply" still leaked 1 in 6; naming the contrast form gave 10 of 10, and "can't" 3 of 3. The case needs 20 of 20, so 1 in 6 wasn't enough. Tries only guide: the eval's 20 runs per case decide.
+- **"What did the reviews catch?"** "Name only the amount sent" could be read as "no other number", which would drop the balance from "what's my balance, and send 60". Six tries kept it, but the clause now says "for the transfer".
