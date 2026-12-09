@@ -165,6 +165,9 @@ node eval/assistant-eval.js held-out
   folder>/server/.env node eval/assistant-eval.js cases`. The keys come
   from that file; the build, the cases and the results are the
   worktree's, so its `results/` must hold every merged run (pull first).
+  One eval runs on this machine at a time, from any folder: the launcher
+  holds `web-banking-assistant-eval.lock` in the temp folder (`/tmp`). A
+  run killed with `kill -9` leaves it: delete it once no eval runs.
 - **Cost (D181):** at most $5 over every run, kept in
   `assistant/results/spent.json`: merge it with the results. Before each
   run, the spend takes that run's worst case at the model's prices, then

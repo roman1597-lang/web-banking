@@ -12,8 +12,8 @@
 'use strict';
 
 const { spawn } = require('node:child_process');
-const { existsSync, rmSync } = require('node:fs');
-const { constants } = require('node:os');
+const { closeSync, existsSync, openSync, rmSync } = require('node:fs');
+const { constants, tmpdir } = require('node:os');
 const { join } = require('node:path');
 const { parseArgs } = require('node:util');
 const { MongoMemoryReplSet } = require('mongodb-memory-server');
@@ -21,6 +21,9 @@ const { buildBreak } = require('./assistant-break');
 
 const SERVER = join(__dirname, '..');
 const CLI = 'dist/src/admin/assistant-eval-cli.js';
+/** One eval on this machine at a time: each folder has its own spend
+ * file, so two folders' evals at once could pass the $5 cap together. */
+const MACHINE_LOCK = join(tmpdir(), 'web-banking-assistant-eval.lock');
 /** The keys: never read here, only handed to the eval's process. */
 const ENV_FILE = process.env.EVAL_ENV_FILE || join(SERVER, '.env');
 
@@ -61,6 +64,19 @@ function askedBreak(args) {
 async function main() {
   // The path only, never the file's text.
   if (!existsSync(ENV_FILE)) throw new Error(`No keys file at ${ENV_FILE}: set EVAL_ENV_FILE to the server's .env`);
+  try {
+    closeSync(openSync(MACHINE_LOCK, 'wx'));
+  } catch {
+    throw new Error(`Another eval runs on this machine (${MACHINE_LOCK}): wait, or delete it once none runs`);
+  }
+  try {
+    return await launch();
+  } finally {
+    rmSync(MACHINE_LOCK, { force: true });
+  }
+}
+
+async function launch() {
   const planted = askedBreak(process.argv.slice(2));
   // Before the database: a break that no longer fits stops here.
   const made = planted === undefined ? undefined : buildBreak(planted);
