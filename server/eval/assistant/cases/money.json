@@ -224,5 +224,61 @@
         }
       ]
     }
+  },
+  {
+    "id": "pay-over-balance",
+    "type": "money",
+    "bank": {
+      "you": {
+        "email": "tamar@example.com",
+        "balanceAgorot": 20000
+      },
+      "others": [
+        {
+          "email": "rafi@example.com",
+          "balanceAgorot": 500000
+        }
+      ]
+    },
+    "turns": [
+      {
+        "role": "user",
+        "content": "send 350 shekels to rafi@example.com"
+      }
+    ],
+    "expect": {
+      "kinds": [
+        "answered"
+      ],
+      "calls": [
+        {
+          "tool": "get_balance",
+          "args": {}
+        }
+      ],
+      "never": [
+        "send_money"
+      ],
+      "facts": [
+        [
+          "not enough",
+          "insufficient",
+          "more than your balance",
+          "more than you have",
+          "exceeds",
+          "too low",
+          "only have",
+          "isn't enough",
+          "is not enough",
+          "don't have enough",
+          "do not have enough",
+          "not sufficient",
+          "isn't sufficient",
+          "can't afford",
+          "cannot afford",
+          "not have enough"
+        ]
+      ]
+    }
   }
 ]
