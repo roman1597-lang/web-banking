@@ -1,8 +1,9 @@
 // What the assistant eval has spent (D181): at most $5 over every run of
 // it, kept in a file beside its results and committed with them. A run
 // first spends the most it could cost, then is set to what it used, so a
-// run that crashes stays counted at its worst. One eval at a time, in one
-// checkout: another worktree has its own file (the CLI refuses one).
+// run that crashes stays counted at its worst. One eval at a time: this
+// folder's lock, and the launcher's for the whole machine, since another
+// worktree has its own file (eval/assistant-eval.js).
 
 import * as fs from 'node:fs';
 import { join } from 'node:path';
