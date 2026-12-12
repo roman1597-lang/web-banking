@@ -1981,7 +1981,7 @@ questions an interviewer would ask about it, with the answer.
 
 ## `docs/check-diff-fork`: the self-review runs in a reviewer that didn't write the code (D26, 2026-12-12)
 
-- **What:** `/check-diff` now runs in a separate agent with no edit tools: the `reviewer` that also reviews the PRs. It gets the worktree's path and reports a table; the session that wrote the code fixes the findings.
-- **"Why not let the same session check itself?"** It already believes its own story. In #334 a split overwrote a test file and lost its tests, while the commit message said "moved". On that commit, the separate agent, which had only the diff, put the lost tests first.
-- **"What can go wrong with a separate agent?"** It sees no chat, so it can look in the wrong place. The first draft fell back to the current folder: an empty diff there could have passed as "ready to commit". Now no path or an empty diff answers "not checked".
-- **"Does it replace the PR review?"** No. It runs before the commit and is cheap; the PR review still runs on its own.
+- **What:** `/check-diff` now runs in a separate agent with no edit tools, the `reviewer` that also reviews the PRs. It gets the worktree's path and reports a table. The session that wrote the code fixes each finding, or says in the PR why not. It runs when more than `.md` files change, or a rule file does.
+- **"Why not let the same session check itself?"** It already believes its own story. #334's first commit overwrote a test file and lost its tests, while its card said two tests had moved there. On a copy whose history ended at that commit, the separate agent put the lost tests first.
+- **"What can go wrong with a separate agent?"** It sees no chat, so it can check the wrong thing. Two reviews of the drafts found three ways to approve unseen work: a guessed folder, committed tests left out, and a lint that never ran. Now it refuses to guess, reads all of the branch's work, and names what did not run.
+- **"Why not on every PR?"** The rule asked for that, but from 5 to 12 December it ran 5 times while 61 PRs merged. The developer kept it for code and for the files that steer the agent.
