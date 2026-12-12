@@ -83,10 +83,13 @@ decisions.
    and fix until they pass. One endpoint per PR, at most 500 added code
    lines (D172).
    The branch is `<type>/<short-name>` with type `feat`, `fix`, `docs`, `test`
-   or `chore`; commit with the brief in the message. Self-review the diff with
-   `/check-diff`, push, and open a pull request whose description is the
-   brief (D26) in at most 100 words (`wc -w`; the attribution lines don't
-   count). Tables, test output and file lists fold below it into a
+   or `chore`; commit with the brief in the message. When the diff changes
+   more than `.md` files, or a rule file (`AGENTS.md`, `CLAUDE.md`,
+   `.claude/**`), self-review it with `/check-diff <the worktree's path>`
+   and fix every finding, or say in the PR why not. Then push, and open a
+   pull request whose description is the brief (D26) in at most 100 words
+   (`wc -w`; the attribution lines don't count). Tables, test output and
+   file lists fold below it into a
    `<details><summary>Full description</summary>` block, with a blank
    line after `</summary>` or GitHub shows the Markdown raw (his pick
    2026-11-24). Never commit to `main` directly: GitHub cannot block it
