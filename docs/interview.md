@@ -1978,3 +1978,10 @@ questions an interviewer would ask about it, with the answer.
 
 - **What:** phase 9 ticked in the Status table on the developer's "looks good". The four open items became decisions: two fixes and an eval round go to phase 12's plan as boxes, and two gaps plus the TTL index conflict stay as written known limits.
 - **"Why write a known limit down instead of fixing it?"** Each was weighed: what breaks, who sees it, what a fix costs. A wrong statement about money (D194) gets fixed. A rare, safe mismatch (D195's #284 gap) is written down where the next reader finds it, with the trade-off it took.
+
+## `docs/check-diff-fork`: the self-review runs in a reviewer that didn't write the code (D26, 2026-12-12)
+
+- **What:** `/check-diff` now runs in a separate agent with no edit tools: the `reviewer` that also reviews the PRs. It gets the worktree's path and reports a table; the session that wrote the code fixes the findings.
+- **"Why not let the same session check itself?"** It already believes its own story. In #334 a split overwrote a test file and lost its tests, while the commit message said "moved". On that commit, the separate agent, which had only the diff, put the lost tests first.
+- **"What can go wrong with a separate agent?"** It sees no chat, so it can look in the wrong place. The first draft fell back to the current folder: an empty diff there could have passed as "ready to commit". Now no path or an empty diff answers "not checked".
+- **"Does it replace the PR review?"** No. It runs before the commit and is cheap; the PR review still runs on its own.
