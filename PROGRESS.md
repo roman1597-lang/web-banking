@@ -5,7 +5,7 @@ The AI writes and explains each PR; you decide and run each phase-end
 check (D99). Tick a box when its check passes. Plans for phases 11-13, the public repo, and phase 9's facts:
 `docs/phases.md`. D1-D98, the worksheet questions: `docs/archive/progress-2026-11-17.md`;
 D15-D17, D100-D111: `docs/archive/decisions-phase3-4.md`.
-D7, D112-D128 (phases 5-6 kickoffs): `docs/archive/decisions-phase5-6.md`; D129-D134: `docs/archive/decisions-phase7.md`. One row per session: `docs/session-log.md`.
+D7, D112-D128 (phases 5-6 kickoffs): `docs/archive/decisions-phase5-6.md`; D129-D134: `docs/archive/decisions-phase7.md`. One row per session: `docs/session-log.md`; its "Caught by" starts with one of six fixed words (its header, from 2026-12-12).
 
 ## Status
 
