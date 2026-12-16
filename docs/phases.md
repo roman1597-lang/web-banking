@@ -139,7 +139,8 @@ joined with a JWT, so no one can guess the room.
   media needs UDP, and Render takes HTTP(S) only (Render staff on its
   forum; [UNVERIFIED] in its docs), so a VM elsewhere / public
   `meet.jit.si`: a room's creator logs in with Google, GitHub or Facebook
-  (since 2023-08-24), and anyone with the name joins; third-party reports
+  (since 2023-08-24), and its blog says no other change to
+  meetings; third-party reports
   of a 5-minute limit when embedded are [UNVERIFIED].
 - **K1 how a call starts:** ★ `POST /api/calls` (spec first) checks that
   the caller is a party of the transaction and returns the JWT; the other
@@ -164,7 +165,15 @@ joined with a JWT, so no one can guess the room.
   - **K6 tests:** Supertest with the JWT verified by the public key, and a
     two-browser join by hand / a Playwright join of real JaaS in CI.
 
-- [ ] D21, K1-K6 decided
+  - **K7 user data in the token:** an opaque id or display name only /
+    the email too, which then goes to 8x8.
+  - **K8 moderator flag:** both parties moderator / no moderator.
+  - **K2's cap numbers** are his to set (new D10 rows): only a site cap
+    counted over a month, sized to the free 25 users, holds the free tier
+    (JaaS counts a user per browser and device).
+  - **Room name:** lowercase hex, since Jitsi lowercases room names.
+
+- [ ] D21, K1-K8 decided
 - [ ] JaaS: an account and an API key; the private key only in Render's
   environment and a mode-600 file in `~/.config/web-banking/`, never in
   the repo or the client (the JWT is signed on the server). If the repo
