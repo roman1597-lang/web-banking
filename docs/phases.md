@@ -101,7 +101,7 @@ real API):**
 
 Its own step, moved from phase 11 (his pick, 2026-11-30). Planned right
 after phase 9; on 2026-12-16 he said not yet (D198): the repo stays
-private, and phases 12 and 13 run first.
+private, and phases 11, 12 and 13 run first (D199: phase 11 now).
 
 - [ ] WB-107's open choice, yours: public as is / a fresh public repo
   without the PR history / stay private
@@ -129,7 +129,7 @@ it. Its check stays in phase 6's done-when; nothing is left here.
 
 ## Phase 11 - Jitsi video call
 
-**Runs last (D77).** **Kickoff nudge (D78):** a JaaS room per transaction,
+**Runs now (D199, 2026-12-16; was last, D77).** **Kickoff nudge (D78):** a JaaS room per transaction,
 joined with a JWT, so no one can guess the room.
 
 **Decisions at kickoff** (★ = recommended; D21 refreshed 2026-11-26):
@@ -154,8 +154,17 @@ joined with a JWT, so no one can guess the room.
   check, and each one who joins is one of JaaS's 25 free monthly users /
   real accounts only: on the deployed site that is you alone, so the
   two-user check runs locally, on two sign-ups through Ethereal (D67).
+- **Added at the kickoff, 2026-12-16 (D199)**; options and ★ in
+  `exports/291`'s Kickoff decisions table, written from the vendor's docs:
+  - **K3 room name:** a random id stored with the transaction / an HMAC
+    of the transaction id with a server secret / the JWT's room claim alone.
+  - **K4 the token's lifetime:** long enough to join / the call's length.
+  - **K5 failure policy, JaaS key or app id missing:** calls off (503,
+    the rest works, as the assistant's off state) / the server won't boot.
+  - **K6 tests:** Supertest with the JWT verified by the public key, and a
+    two-browser join by hand / a Playwright join of real JaaS in CI.
 
-- [ ] D21, K1, K2 decided
+- [ ] D21, K1-K6 decided
 - [ ] JaaS: an account and an API key; the private key only in Render's
   environment and a mode-600 file in `~/.config/web-banking/`, never in
   the repo or the client (the JWT is signed on the server). If the repo
