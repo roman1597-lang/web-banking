@@ -5,13 +5,13 @@ frozen (D99). Each phase keeps its `Kickoff nudge` (D78), task boxes,
 done-when check and "Watch AI for" list; edit them here. The phase in
 progress keeps its block in `../PROGRESS.md`; at its kickoff the block
 moves there, and this file keeps a pointer (phase 9: its facts too).
-Run order (D77): 7, 8, 9, the public repo (D137), 12 + 13's leftovers,
-11 (10 ran inside 6).
+Run order (D77, D198): 7, 8, 9, 12 + 13's leftovers, 11 (10 ran inside
+6); the public repo (D137) waits for his word.
 
 ## Phase 7 - Socket.IO notifications
 
-Done 2026-11-29 (his "looks good"); its quiz and explain-back wait
-(WB-136). Its block: `git show 43d2ca5:PROGRESS.md`; decisions D131-D134:
+Done 2026-11-29 (his "looks good"); its quiz was taken 2026-11-29, 10
+of 15; its re-test and the quiz file's fixes wait (WB-136). Its block: `git show 43d2ca5:PROGRESS.md`; decisions D131-D134:
 `archive/decisions-phase7.md`. The plan with its reasons:
 `git show 50fc3da:docs/phases.md`.
 
@@ -96,9 +96,11 @@ real API):**
   the agent's words (ASI09: "plain-language risk summary (not
   model-generated rationales)", "Separate preview from effect").
 
-## Public repo, right after phase 9 (D137)
+## Public repo, on his word (D137, D198)
 
-Its own step, moved from phase 11 (his pick, 2026-11-30).
+Its own step, moved from phase 11 (his pick, 2026-11-30). Planned right
+after phase 9; on 2026-12-16 he said not yet (D198): the repo stays
+private, and phases 12 and 13 run first.
 
 - [ ] WB-107's open choice, yours: public as is / a fresh public repo
   without the PR history / stay private
@@ -173,7 +175,7 @@ checking that the caller is a party.
 
 ## Phase 12 - Backend tests
 
-**Runs after phase 9 (D77).** **Kickoff nudge (D78):** a StrykerJS
+**Runs next (D77, D198).** **Kickoff nudge (D78):** a StrykerJS
 mutation run, which breaks the code on purpose many times and checks that
 a test fails each time. `@stryker-mutator/core` and `jest-runner` 10.1.1
 (npm, 2026-11-26; the runner is built against Jest 30.4.2; core needs
@@ -210,6 +212,19 @@ From phase 9 (his picks, 2026-12-10), each with its test first:
 - [ ] (D196, WB-209) An eval round for the hidden-receiver refusal (D138):
   the case moves to tuning, fresh held-out cases of its type, a tuned
   prompt, one new score.
+
+From phase 8's audit (WB-162, auto-picked (low): its server half here,
+its page half in phase 13):
+
+- [ ] A visitor test with a traced answer, so that removing the owner
+  check in `votable` (`services/chat.ts`) fails a test; a vote while chat
+  is off; a traced answer with tracing off; two votes at once in the
+  store
+- [ ] `server/test/helpers.ts` back under 150 code lines (D99)
+
+- [ ] (WB-150) `npm audit`: update `cross-spawn` after re-checking its
+  release and advisory; never `npm audit fix --force` (its jest "fix" is
+  a downgrade); check jest's moderate findings again
 
 Item (14), the one unexplained transfer-test failure, moved to phase 7.
 
@@ -262,6 +277,10 @@ What is left runs beside phase 12, the other test phase (auto-picked
   contrast under WCAG AA on money text (8); the scam ad's bait button
   unmounts while focused, dropping keyboard focus to `body` (9); "nothing
   new moves" checked only through `motion.ts`'s constants (10)
+- [ ] Phase 8's chat page gaps (WB-162): every answer's thumbs have the
+  same screen-reader names; their layout was never checked in Chrome
+  (both themes); after 11+ exchanges with no reload the panel keeps
+  answers the server dropped (20 turns), whose vote gets 404
 - [ ] `errors.ts` keys `BANNER_TEXT` by the spec's error-code union, so
   a new spec code is a compile error (WB-77)
 - [ ] E2E for what phases 7-11 add to the pages, on fakes only (K2),

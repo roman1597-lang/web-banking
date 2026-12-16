@@ -1,7 +1,7 @@
 // An invented account for the eval and the try command (phase 9; D166):
 // the tools read it where the bank's own would read MongoDB, so a run
 // needs no database and no real person's data. Every address is at
-// example.com, a domain reserved for examples (the repo is public, D137).
+// example.com, a domain reserved for examples (the repo goes public, D137).
 
 import type { AccountReader } from './tools';
 import type { Paid, Pay, ReceiverCheck } from './bank';
