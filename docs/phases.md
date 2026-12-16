@@ -10,9 +10,10 @@ Run order (D77, D198): 7, 8, 9, 12 + 13's leftovers, 11 (10 ran inside
 
 ## Phase 7 - Socket.IO notifications
 
-Done 2026-11-29 (his "looks good"); its quiz was taken 2026-11-29, 10
-of 15; its re-test and the quiz file's fixes wait (WB-136). Its block: `git show 43d2ca5:PROGRESS.md`; decisions D131-D134:
-`archive/decisions-phase7.md`. The plan with its reasons:
+Done 2026-11-29 (his "looks good"); its quiz and explain-back were
+taken 2026-11-29, 10 of 15; its re-test and the quiz file's fixes wait
+(WB-136). Its block: `git show 43d2ca5:PROGRESS.md`; decisions
+D131-D134: `archive/decisions-phase7.md`. The plan with its reasons:
 `git show 50fc3da:docs/phases.md`.
 
 ## Phase 8 - Customer-service chatbot
@@ -221,6 +222,8 @@ its page half in phase 13):
   is off; a traced answer with tracing off; two votes at once in the
   store
 - [ ] `server/test/helpers.ts` back under 150 code lines (D99)
+
+From the 2026-12-01 npm audit (WB-150):
 
 - [ ] (WB-150) `npm audit`: update `cross-spawn` after re-checking its
   release and advisory; never `npm audit fix --force` (its jest "fix" is
