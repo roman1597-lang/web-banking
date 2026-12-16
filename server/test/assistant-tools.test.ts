@@ -141,7 +141,7 @@ describe("the assistant's read-only tools", () => {
     await done;
     expect(results(model)[0]).toContain('"counterparty":"i***@e***.com"');
     expect(JSON.stringify(model.seen)).not.toMatch(/ignore|@example/);
-    // The repo is public (D137): no address that could be a real person's.
+    // The repo goes public (D137): no address that could be a real person's.
     const { transactions } = await readInvented(INVENTED_USER);
     const emails = transactions.map((t) => t.counterpartyEmail);
     for (const email of [INVENTED_USER, ...emails]) {

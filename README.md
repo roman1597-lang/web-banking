@@ -196,7 +196,7 @@ prints a preview link for each one.
 Built in 13 phases. Done: the API spec, the backend, MongoDB, the UI design,
 the frontend, Docker and the deploy, live transfer notifications
 (Socket.IO), a customer-service chatbot and an AI banking assistant
-(LangGraph). Next: a video call (Jitsi). The plans:
+(LangGraph). Next: backend and frontend tests, then a video call (Jitsi). The plans:
 [`docs/phases.md`](docs/phases.md).
 
 ## License

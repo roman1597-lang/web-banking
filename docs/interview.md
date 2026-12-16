@@ -1985,3 +1985,9 @@ questions an interviewer would ask about it, with the answer.
 - **"Why not let the same session check itself?"** It already believes its own story. #334's first commit overwrote a test file and lost its tests, while its card said two tests had moved there. On a copy whose history ended at that commit, the separate agent put the lost tests first.
 - **"What can go wrong with a separate agent?"** It sees no chat, so it can check the wrong thing. Two reviews of the drafts found three ways to approve unseen work: a guessed folder, committed tests left out, and a lint that never ran. Now it refuses to guess, reads all of the branch's work, and names what did not run.
 - **"Why not on every PR?"** The rule asked for that, but by December the step was mostly skipped. The developer kept it for code and for the files that steer the agent.
+
+## `docs/phases-aligned-private`: the repo stays private; phases 12 and 13 run next (D198, 2026-12-16)
+
+- **What:** the developer said not to make the repo public yet, so the run order now puts phase 12 (backend tests) and phase 13's leftovers next, and the public step waits for his word. Phase 8's audit gaps (WB-162) and the npm audit (WB-150), which had no phase, became boxes in 12 and 13. The README's "Next" and phase 7's quiz line now match the ledger, and two code comments no longer say the repo is public.
+- **"Why move a step instead of just skipping it?"** A plan that says "next: public repo" while nobody does it misleads the next session. Each step names when it runs, or it gets started by mistake.
+- **"How did you find the gaps?"** Every open ledger row that names phase 12 or 13 was checked against the phase's boxes; two rows had none.
