@@ -5,8 +5,8 @@ frozen (D99). Each phase keeps its `Kickoff nudge` (D78), task boxes,
 done-when check and "Watch AI for" list; edit them here. The phase in
 progress keeps its block in `../PROGRESS.md`; at its kickoff the block
 moves there, and this file keeps a pointer (phase 9: its facts too).
-Run order (D77, D198): 7, 8, 9, 12 + 13's leftovers, 11 (10 ran inside
-6); the public repo (D137) waits for his word.
+Run order (D77, D198, D199): 7, 8, 9, 11, 12 + 13's leftovers (10 ran
+inside 6); the repo went public 2026-12-17 (D200).
 
 ## Phase 7 - Socket.IO notifications
 
@@ -177,9 +177,8 @@ joined with a JWT, so no one can guess the room.
 - [ ] D21, K1-K8 decided
 - [ ] JaaS: an account and an API key; the private key only in Render's
   environment and a mode-600 file in `~/.config/web-banking/`, never in
-  the repo or the client (the JWT is signed on the server). If the repo
-  is public by then (D137, WB-107), a key pushed by mistake must be
-  rotated at once
+  the repo or the client (the JWT is signed on the server). The repo is
+  public (D200), so a key pushed by mistake must be rotated at once
 - [ ] Sender and receiver can start a call from a transaction.
   Auto-picked (no viable alternative): only its two parties (the sheet:
   "between a person who sends the money to the person who receives")
@@ -276,7 +275,7 @@ What is left runs beside phase 12, the other test phase (auto-picked
   nothing secret, each run slower; a `.github/` change, so guarded (D84)
   / also the deployed run after each deploy: your password becomes a
   GitHub secret (D113 keeps it in a git-ignored file), and a cold start
-  (D118) adds about a minute. The repo may be public by then (D137), so
+  (D118) adds about a minute. The repo is public (D200), so
   only on a push to `main`, never on `pull_request_target`; re-read
   GitHub's rules on secrets and forks at the kickoff / neither: by hand, as now.
 - **K2 how the E2E's API gets fakes** (the passcode, so rows 2a, 2b-c, 6a
