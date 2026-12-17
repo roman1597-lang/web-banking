@@ -25,7 +25,7 @@ D7, D112-D128 (phases 5-6 kickoffs): `docs/archive/decisions-phase5-6.md`; D129-
 | 12 | Backend tests | | core |
 | 13 | Frontend tests (Playwright, D8) | | core |
 
-Run order (D77, D198, D199): 1, 2, 3 (4 beside it), 5 + 13, 10 + 6, 7, 8, 9, 11, 12 + 13's leftovers; the public repo (D137) on his word.
+Run order (D77, D198, D199): 1, 2, 3 (4 beside it), 5 + 13, 10 + 6, 7, 8, 9, 11, 12 + 13's leftovers; the repo went public 2026-12-17 (D200).
 
 ## Decisions
 
@@ -58,6 +58,13 @@ Open, decided at its kickoff (options in `docs/phases.md`; ★ = recommended): p
 **2026-12-16 (his message "dont make the github public yet"):** D198 the repo stays private; the public step (D137) waits for his word, and phase 12 + 13's leftovers run next (not: the public step right after phase 9). Auto-picked (low): WB-162's test gaps and WB-150's audit join phases 12 and 13 as boxes.
 
 **2026-12-16 (his menu pick, "lets start the phase with jitsi"):** D199 phase 11 (Jitsi) runs now, before phase 12 + 13's leftovers, which move after it; their learning file `exports/290` waits (not: keep D198's order; not: phase 11's learning file only, the order decided later). Its kickoff added K3-K6 (`docs/phases.md`).
+
+**2026-12-17 (his menu picks):** D200 the repo goes public as is (WB-107's
+choice a, not: a fresh repo without PR history; not: stay private), after
+a clean gitleaks scan of all 347 GitHub refs. His Gmail stays in the old
+commits' author lines; new commits use GitHub's noreply address. After the
+flip: secret scanning, push protection and a ruleset on `main` (a PR with
+green `checks` and `scan`). README names him with his LinkedIn link (WB-130).
 
 **D10 limits** (read them; never guess one): passcode expires in 5 minutes, 5 tries, resend after 60 s, stored hashed (D89). Login: 5 failures per email and 20 per
 IP per 15 minutes, then 429. Amount: more than 0, whole agorot, at most the balance; no transfer to yourself. Starting balance: random, ₪1,000-10,000 in whole

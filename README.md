@@ -12,7 +12,8 @@ minute.
 [![gitleaks](https://github.com/roman1597-lang/web-banking/actions/workflows/gitleaks.yml/badge.svg)](https://github.com/roman1597-lang/web-banking/actions/workflows/gitleaks.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-<!-- Before the repo goes public: add your name and LinkedIn link here. -->
+Built by **Roman Pologrudov**:
+[LinkedIn](https://www.linkedin.com/in/roman-pologrudov-58ab19219).
 
 ![Log-in page with the "Try the demo" button](docs/screenshots/login.png)
 ![Dashboard: balance and recent transactions](docs/screenshots/dashboard.png)
@@ -33,14 +34,14 @@ What that looks like in the repo:
 - **Spec first.** [`docs/openapi.yaml`](docs/openapi.yaml) is the contract.
   The server adds no endpoint, field or status code outside it, and CI
   fails if the client's generated types drift from it.
-- **Every decision is logged.** Over 120 numbered decisions, each with its
+- **Every decision is logged.** Nearly 200 numbered decisions, each with its
   options and trade-offs: [`PROGRESS.md`](PROGRESS.md) and
   [`docs/archive/`](docs/archive/).
 - **Rules the agent must follow:** [`AGENTS.md`](AGENTS.md), including the
   "Watch AI for" list each phase is reviewed against.
-- **PRs explained.** [`docs/interview.md`](docs/interview.md) holds 100+
+- **PRs explained.** [`docs/interview.md`](docs/interview.md) holds 250+
   cards, one per PR: what it does, and the questions an interviewer would ask.
-- **265+ merged pull requests,** small and reviewable: at most one endpoint each.
+- **330+ merged pull requests,** small and reviewable: at most one endpoint each.
 
 ## Engineering highlights
 
@@ -145,7 +146,8 @@ The request flows, step by step: [`docs/sequence-diagrams.md`](docs/sequence-dia
 | Layer | Tools |
 |---|---|
 | Frontend | React 19, TypeScript, Material UI, Vite |
-| Backend | Node.js 26, Express 5, TypeScript, Zod, jose (JWT), Argon2 |
+| Backend | Node.js 26, Express 5, TypeScript, Zod, jose (JWT), Argon2, Socket.IO |
+| AI | Claude API, LangGraph, Langfuse |
 | Data | MongoDB Atlas, Mongoose |
 | Testing | Jest + Supertest, an in-memory MongoDB, Vitest, Playwright |
 | Delivery | Docker, GitHub Actions, gitleaks, Render |
@@ -196,7 +198,8 @@ prints a preview link for each one.
 Built in 13 phases. Done: the API spec, the backend, MongoDB, the UI design,
 the frontend, Docker and the deploy, live transfer notifications
 (Socket.IO), a customer-service chatbot and an AI banking assistant
-(LangGraph). Next: backend and frontend tests, then a video call (Jitsi). The plans:
+(LangGraph). Now: a video call (Jitsi); next: backend and frontend tests.
+The plans:
 [`docs/phases.md`](docs/phases.md).
 
 ## License
