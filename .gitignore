@@ -16,7 +16,7 @@ coverage/
 server/eval/assistant/results/spent.lock
 server/eval/assistant/results/spent.json.tmp
 
-# Course material stays local: this repo turns public at phase 11 (D23)
+# Course material stays local: the repo is public (D200)
 banks.docx.pdf
 
 # Editor and OS files
