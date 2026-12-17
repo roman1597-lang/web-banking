@@ -168,6 +168,7 @@ the static site's PR previews are off.
    The first click on a new database makes the receiver.
 5. Before the repo turns public (D23): a gitleaks scan of every ref,
    `+refs/*:refs/mirror/*` fetched first; rotate any key it ever flags.
+   Done 2026-12-17 before the flip (D200): no leaks, no key to rotate.
 
 ## 7. Socket.IO transport (phase 7, D131): checked 2026-11-28
 
