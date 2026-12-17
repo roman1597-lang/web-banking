@@ -92,8 +92,9 @@ decisions.
    file lists fold below it into a
    `<details><summary>Full description</summary>` block, with a blank
    line after `</summary>` or GitHub shows the Markdown raw (his pick
-   2026-11-24). Never commit to `main` directly: GitHub cannot block it
-   on this private repo. When `gh pr checks <number> --watch` is green,
+   2026-11-24). Never commit to `main` directly: a ruleset on `main`
+   refuses it (D200: a PR with green `checks` and `scan`). When
+   `gh pr checks <number> --watch` is green,
    squash-merge it yourself from the worktree, pinned to the commit you
    checked: `gh pr merge <number> --squash
    --match-head-commit "$(git rev-parse HEAD)"` (D56), then
