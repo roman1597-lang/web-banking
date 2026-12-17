@@ -97,25 +97,26 @@ real API):**
   the agent's words (ASI09: "plain-language risk summary (not
   model-generated rationales)", "Separate preview from effect").
 
-## Public repo, on his word (D137, D198)
+## Public repo, on his word (D137, D198, D200)
 
 Its own step, moved from phase 11 (his pick, 2026-11-30). Planned right
-after phase 9; on 2026-12-16 he said not yet (D198): the repo stays
-private, and phases 11, 12 and 13 run first (D199: phase 11 now).
+after phase 9; on 2026-12-16 he said not yet (D198); on 2026-12-17 he
+said go (D200): public as is.
 
-- [ ] WB-107's open choice, yours: public as is / a fresh public repo
-  without the PR history / stay private
-- [ ] First the two known scan gaps (WB-131): files the built-in
-  allowlist skips, and worktrees cut before the hook existed
-- [ ] Right before the flip, a new gitleaks scan of every ref
-  (`+refs/*:refs/mirror/*`), as `docs/deploy.md` step 6.5 says: the clean
-  scans of 2026-11-25 and 2026-11-26 miss every later commit, phases 8-9's
-  Anthropic and Langfuse keys included. Rotate any key it flags
-- [ ] Read the eval cases, held-out ones included, and `docs/evals.md`:
-  no user's words, no real email or name (D138)
-- [ ] Your name and LinkedIn link in the README (WB-130); the phase named
-  in `.gitignore`'s first comment on this (it says phase 11; that file
-  asks first, D55)
+- [x] WB-107's open choice: public as is (D200, his menu pick 2026-12-17)
+- [x] First the two known scan gaps (WB-131): closed by #270 (2026-12-03);
+  the 2026-12-17 scan below also greps every file version, the
+  allowlisted paths included
+- [x] Right before the flip, a new gitleaks scan of every ref: a
+  `git clone --mirror` of GitHub (347 refs, 344 of them PR refs, 1,124
+  commits), `gitleaks git --log-opts=--all`: no leaks. A pattern grep of
+  all 2,717 file versions for Anthropic, Langfuse, Resend, MongoDB, AWS
+  and GitHub keys: only two fake test URLs. PR texts and the 15 newest CI
+  logs: no leaks (35 log hits were commit hashes). No key to rotate
+- [x] The eval cases and `docs/evals.md`: every email is `@example.com`,
+  and neither of his names appears (git grep, 2026-12-17)
+- [x] Your name and LinkedIn link in the README (WB-130). Left:
+  `.gitignore`'s comment still says phase 11 (that file asks first, D55)
 
 **After the flip:** a pushed secret is public at once, and CI scans only
 after the push, so the pre-push hook (D130) is the gate. Phase 11's JaaS
