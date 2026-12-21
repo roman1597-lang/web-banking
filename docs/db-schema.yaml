@@ -189,7 +189,7 @@ components:
         the list and changes it in one update, so the last place is never
         given twice. A call adds its account, or renews the place it has.
         Each update first drops the places whose last call is over 30 days
-        old. With 25 callers, or 20 demo callers for a demo account, a new
+        old. With 25 callers, or 22 demo callers for a demo account, a new
         one is refused.
       x-collection: callplaces
       required: [_id, callers]

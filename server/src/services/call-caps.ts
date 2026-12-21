@@ -7,10 +7,10 @@ import { AttemptLimiter } from './limiter';
 
 // The D10 table's call row. Here, not in limits.ts, for the vote cap's
 // reason: every value there is in the bot's prompt (chat-votes.ts).
-const CALLS_PER_ACCOUNT = 10;
+const CALLS_PER_ACCOUNT = 20;
 const CALL_WINDOW_MS = 60 * 60 * 1000;
-const DEMO_PLACES = 20;
-// JaaS's free monthly users; the 5 above DEMO_PLACES are for real accounts.
+const DEMO_PLACES = 22;
+// JaaS's free monthly users; the 3 above DEMO_PLACES are for real accounts.
 const SITE_PLACES = 25;
 // D201's 30 days. JaaS counts by billing month, so in a 31-day one a few
 // more callers than SITE_PLACES could fit: accepted.
