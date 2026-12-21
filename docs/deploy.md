@@ -78,6 +78,9 @@ and the two custom domains still exist; nothing uses them.
    | `COOKIE_SECURE` | `true` |
    | `RESEND_API_KEY` | the key file from step 1 |
    | `MAIL_FROM` | `Web Banking <onboarding@resend.dev>` |
+   | `JAAS_APP_ID`, `JAAS_KEY_ID` | the JaaS account's two ids (D203), from `~/.config/web-banking/render-calls.txt` |
+   | `JAAS_PRIVATE_KEY` | the same file: one line, with `\n` for each line break |
+   | `CALL_MAIL_TO` | who answers calls (D208); section 1's test sender reaches only the Resend account's own address |
 
    `NODE_ENV=production` is set in the image; Render sets `PORT`;
    `TRUST_PROXY_HOPS` stays unset: production then trusts Render's and
@@ -85,6 +88,8 @@ and the two custom domains still exist; nothing uses them.
    weak value stops the start, and the log names it: the first deploy
    stopped on `PASSCODE_KEY must be 32 or more characters`, a save with
    one mail key on `Set both RESEND_API_KEY and MAIL_FROM, or neither`.
+   A missing call setting doesn't stop the start: calls are off (503), and
+   the log says `Calls are off (503)` with the setting's name.
    The server connects to MongoDB before it listens (D16), so its
    `API on ...` line proves `MONGODB_URI` and step 3's list.
 3. Health Check Path `/api/health`. Auto-Deploy: "After CI Checks Pass".

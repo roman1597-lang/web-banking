@@ -3,12 +3,18 @@
 // just made on the Transfer page. Found by the E2E run (D8). Run once (D109).
 // The front door, `/`: a new visitor gets Login with no "Log in again."
 // (seen live 2026-11-26: a first visit said the session had ended).
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
+import { Link, MemoryRouter, Outlet, Route, Routes } from 'react-router';
 import { appRoutes } from './App';
 import { type Answer, fakeFetch, renderAt } from './test-utils';
+import { STORAGE_KEY } from './theme/mode';
+import { ThemeModeProvider } from './theme/ThemeMode';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
 
 const ROW = {
   id: 't1',
@@ -55,11 +61,44 @@ it('Dashboard -> Talk to support; the topics, and no call yet (D207)', async () 
   expect(calls.some((c) => c.url === '/api/calls')).toBe(false);
 });
 
-it('the mailed link opens with no login, and with no chat button over the call (D205)', () => {
+it('nothing covers a call: no chat button and no Y2K pop-ups until the customer leaves', async () => {
+  localStorage.setItem(STORAGE_KEY, 'y2k');
+  const call = { callId: 'c1', appId: 'app', room: 'r1', token: 'a.b.c', answerWithinSeconds: 900 };
+  fakeFetch([account(523000, []), { status: 201, body: call }]);
+  render(
+    <ThemeModeProvider>
+      <MemoryRouter initialEntries={['/support']}>
+        <Routes>{appRoutes}</Routes>
+      </MemoryRouter>
+    </ThemeModeProvider>,
+  );
+  const chat = () => screen.queryByRole('button', { name: 'Chat' });
+  const popUp = () => screen.queryByRole('complementary', { name: 'Pop-up ad' });
+  fireEvent.change(await screen.findByLabelText('What is it about?'), { target: { value: 'other' } });
+  expect(chat()).toBeTruthy();
+  expect(popUp()).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Talk to support' }));
+  const leave = await screen.findByRole('button', { name: 'Leave the call' });
+  expect(chat()).toBeNull();
+  expect(popUp()).toBeNull();
+  fireEvent.click(leave);
+  await screen.findByRole('button', { name: 'Go back' });
+  expect(chat()).toBeTruthy();
+  expect(popUp()).toBeTruthy();
+});
+
+it('the mailed link: no login asked, and the chat button goes (D205)', () => {
   const calls = fakeFetch([]);
-  renderAt('/call', appRoutes);
+  // A visitor on Login has the chat; the link opens in the same app.
+  const around = (
+    <Route element={<><Link to="/call#example-code">MAIL</Link><Outlet /></>}>{appRoutes}</Route>
+  );
+  renderAt('/login', around);
+  expect(screen.getByRole('button', { name: 'Chat' })).toBeTruthy();
+  fireEvent.click(screen.getByRole('link', { name: 'MAIL' }));
   expect(screen.getByRole('heading', { name: 'Support call' })).toBeTruthy();
-  expect(screen.queryByRole('button', { name: /chat/i })).toBeNull();
+  expect(screen.getByRole('button', { name: 'Join' })).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Chat' })).toBeNull();
   expect(calls).toHaveLength(0);
 });
 

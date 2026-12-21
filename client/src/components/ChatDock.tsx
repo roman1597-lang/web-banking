@@ -28,11 +28,25 @@ export function useChatAsker(asker: Asker | null, email = ''): void {
   }, [show, asker, email]);
 }
 
+const HideContext = createContext<(on: boolean) => void>(() => {});
+
+/** Hides the panel while `on`: its button would cover a video call's. The
+ * chat stays as it was, and comes back when `on` ends or the page leaves. */
+export function useChatHidden(on: boolean): void {
+  const hide = useContext(HideContext);
+  useLayoutEffect(() => {
+    hide(on);
+    return () => hide(false);
+  }, [hide, on]);
+}
+
 export function ChatDock() {
   // The last known asker stays while a page doesn't know it, so the same
   // account finds its draft again.
   const [who, setWho] = useState<Who | null>(null); // null = no panel yet
   const [known, setKnown] = useState(false);
+  const [covered, setCovered] = useState(false); // a call is on the screen
+  const visible = known && !covered;
   const navigate = useNavigate();
   const notices = useNotices();
   const show = useCallback((next: Who | null) => {
@@ -49,17 +63,19 @@ export function ChatDock() {
 
   return (
     <ChatContext value={show}>
-      <Outlet />
+      <HideContext value={setCovered}>
+        <Outlet />
+      </HideContext>
       {who && (
         // `visibility: hidden` = not seen or clicked, and not focused, except
         // for a moment as it hides; `hidden` stops a send then too. Unlike
         // `display: none`, it keeps how far the messages scrolled.
-        <Box sx={{ visibility: known ? 'visible' : 'hidden' }}>
+        <Box sx={{ visibility: visible ? 'visible' : 'hidden' }}>
           {/* A new key makes React start a new panel with empty state. */}
           <ChatPanel
             key={`${who.asker} ${who.email}`}
             asker={who.asker}
-            hidden={!known}
+            hidden={!visible}
             onSessionEnded={onSessionEnded}
             onTransferSent={() => notices.reload()}
           />

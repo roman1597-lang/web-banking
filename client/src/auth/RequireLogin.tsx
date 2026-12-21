@@ -1,5 +1,5 @@
-// The login guard for Dashboard and Transfer. The login cookie is
-// httpOnly, so JavaScript cannot see it: the guard asks GET /api/account.
+// The login guard for Dashboard, Transfer and Talk to support. The login
+// cookie is httpOnly, so JavaScript cannot see it: the guard asks GET /api/account.
 // 200 shows the page; a failed refresh (SessionEnded) goes to Login with
 // "Log in again.", or the demo text when the page held a demo (WB-126),
 // or to `whenOut` (the front door's plain Login); any other error shows

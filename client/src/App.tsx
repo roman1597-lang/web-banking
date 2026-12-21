@@ -26,7 +26,7 @@ export const appRoutes = (
     {/* The mailed link to a support call (D205): no login, and outside the
         chat, whose button would cover the call on a phone. */}
     <Route path="/call" element={<JoinCall />} />
-    // Around every page, so a page change keeps the chat panel (D18).
+    {/* Around every page, so a page change keeps the chat panel (D18). */}
     <Route element={<ChatDock />}>
       <Route
         path="/"
