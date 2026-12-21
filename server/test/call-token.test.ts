@@ -13,6 +13,8 @@ const { privateKey, publicKey } = generateKeyPairSync('rsa', {
 });
 const appId = 'vpaas-magic-cookie-0123abcd';
 const calls = { appId, keyId: `${appId}/4f4910`, privateKey };
+// A room's name is lowercase hex: Jitsi lowercases every name.
+const ROOM = 'ab12'.repeat(8);
 const NOW = new Date('2100-01-01T12:00:00.000Z');
 const nowS = NOW.getTime() / 1000;
 
@@ -27,7 +29,7 @@ const check = (token: string, seconds = 0) =>
 
 describe('the call token', () => {
   it('opens one room, signed with the key JaaS knows', async () => {
-    const token = await signCallToken(calls, 'room-1', 'sender', NOW);
+    const token = await signCallToken(calls, ROOM, 'sender', NOW);
     expect(decodeProtectedHeader(token)).toEqual({
       alg: 'RS256',
       kid: calls.keyId,
@@ -35,13 +37,25 @@ describe('the call token', () => {
     });
     const { payload } = await check(token);
     expect(payload.sub).toBe(appId);
-    expect(payload.room).toBe('room-1');
+    expect(payload.room).toBe(ROOM);
+  });
+
+  it('refuses to sign for a name that is no single room', async () => {
+    // '*' would open every room of our account.
+    for (const bad of ['*', '', `${ROOM}.*`, ROOM.toUpperCase(), 'ab12']) {
+      await expect(signCallToken(calls, bad, 'sender', NOW)).rejects.toThrow(
+        'signCallToken: not a room name',
+      );
+    }
   });
 
   it('lasts 10 minutes (D204)', async () => {
-    const token = await signCallToken(calls, 'room-1', 'sender', NOW);
+    const token = await signCallToken(calls, ROOM, 'sender', NOW);
     expect((await check(token, 599)).payload.exp).toBe(nowS + 600);
     await expect(check(token, 600)).rejects.toThrow(/exp/);
+    // From 10 s before our clock's now, for a clock at 8x8 that is behind.
+    await check(token, -10);
+    await expect(check(token, -11)).rejects.toThrow(/nbf/);
   });
 
   it('holds a label and a random id, nothing about the person (D206)', async () => {
@@ -49,15 +63,16 @@ describe('the call token', () => {
     for (const [party, name] of [
       ['sender', 'Sender'],
       ['receiver', 'Receiver'],
+      ['receiver', 'Receiver'], // again: a new id all the same
     ] as const) {
-      const token = await signCallToken(calls, 'room-1', party, NOW);
+      const token = await signCallToken(calls, ROOM, party, NOW);
       const { payload } = await check(token);
       // Exactly these claims: a new one fails here, an email included.
       expect(payload).toEqual({
         aud: 'jitsi',
         iss: 'chat',
         sub: appId,
-        room: 'room-1',
+        room: ROOM,
         nbf: expect.any(Number),
         exp: expect.any(Number),
         context: {
@@ -70,12 +85,15 @@ describe('the call token', () => {
             livestreaming: false,
             recording: false,
             transcription: false,
+            'inbound-call': false,
             'outbound-call': false,
+            'sip-inbound-call': false,
+            'sip-outbound-call': false,
           },
         },
       });
       ids.add((payload.context as { user: { id: string } }).user.id);
     }
-    expect(ids.size).toBe(2);
+    expect(ids.size).toBe(3);
   });
 });

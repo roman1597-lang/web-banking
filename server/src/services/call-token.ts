@@ -16,19 +16,25 @@ const CLOCK_SLACK_S = 10;
 const LABEL = { sender: 'Sender', receiver: 'Receiver' } as const;
 
 /** A token that lets `party` into `room`, and into no other room. */
-export function signCallToken(
+export async function signCallToken(
   calls: Pick<CallSettings, 'appId' | 'keyId' | 'privateKey'>,
   room: string,
   party: keyof typeof LABEL,
   now: Date,
 ): Promise<string> {
+  // Checked here too, whoever made the name: `*` would open every room of
+  // our account. The message leaves the name out: a room is a secret.
+  if (!/^[0-9a-f]{32,64}$/.test(room)) {
+    throw new Error('signCallToken: not a room name');
+  }
   // JWT times are whole seconds.
   const nowS = Math.floor(now.getTime() / 1000);
   return new SignJWT({
     room,
     context: {
       user: {
-        // New for each token, so 8x8 can't link two calls to one account.
+        // New for each token, so no token links two calls. (JaaS still
+        // knows a browser, by an id it keeps there to count users.)
         id: randomUUID(),
         name: LABEL[party],
         moderator: 'true', // D203 (K8): both parties. A string, as 8x8 says
@@ -38,7 +44,10 @@ export function signCallToken(
         livestreaming: false,
         recording: false,
         transcription: false,
+        'inbound-call': false,
         'outbound-call': false,
+        'sip-inbound-call': false,
+        'sip-outbound-call': false,
       },
     },
   })
