@@ -155,6 +155,14 @@ export interface CallPlace {
   at: Date; // its last call; the place ends a window later
 }
 
+/** A mailed link to one demo call (D205), its secrets hashed. */
+export interface CallInvite {
+  hash: string; // SHA-256 of the link's code
+  transactionId: string;
+  browserHash?: string; // of the first joiner's cookie; absent until then
+  expiresAt: Date;
+}
+
 /** The rules for call places: how many, and since when a call counts. */
 export interface CallPlaces {
   since: Date;
@@ -234,6 +242,17 @@ export interface Store {
     caller: CallPlace,
     places: CallPlaces,
   ): Promise<CallPlace[] | undefined>;
+  putCallInvite(invite: CallInvite): Promise<void>;
+  /** The link with this code's hash, unless it has ended. */
+  getCallInvite(hash: string, now: Date): Promise<CallInvite | undefined>;
+  /** In one update: ties a link nobody has used to `browserHash` and moves
+   * its end. False = used already, ended or unknown; nothing changed. */
+  claimCallInvite(
+    hash: string,
+    browserHash: string,
+    now: Date,
+    expiresAt: Date,
+  ): Promise<boolean>;
   /** `owner`'s chat, or undefined when there is none or it has expired. */
   getChat(owner: string, now: Date): Promise<Chat | undefined>;
   /** The thread id of `owner`'s live chat, made with an empty chat ending

@@ -9,6 +9,7 @@ import { AttemptLimiter } from './limiter';
 // reason: every value there is in the bot's prompt (chat-votes.ts).
 const CALLS_PER_ACCOUNT = 10;
 const CALL_WINDOW_MS = 60 * 60 * 1000;
+const MAILS_PER_ACCOUNT = 1; // an hour, D202
 const DEMO_PLACES = 20;
 // JaaS's free monthly users; the 5 above DEMO_PLACES are for real accounts.
 const SITE_PLACES = 25;
@@ -20,6 +21,22 @@ const tooMany = (message: string, waitSeconds: number) =>
   new ApiError(429, 'TOO_MANY_CALLS', message, undefined, {
     'Retry-After': String(waitSeconds),
   });
+
+/** Counts one mail about a call by the demo account `email` (D202). False =
+ * it has had its mail this hour, and nothing is counted. */
+export async function countCallMail(
+  store: Store,
+  email: string,
+  now: Date,
+): Promise<boolean> {
+  const limit = new AttemptLimiter(
+    store,
+    'call:mail:',
+    MAILS_PER_ACCOUNT,
+    CALL_WINDOW_MS,
+  );
+  return (await limit.take(email, now.getTime())).wait === 0;
+}
 
 /** Counts one call by `caller`, or throws a 429 and counts nothing. Its
  * account holds one of the site's places until 30 days after its last

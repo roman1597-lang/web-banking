@@ -3,6 +3,7 @@
 // the bank runs. An `off` line names a setting, never its value.
 
 import { createPrivateKey, type KeyObject } from 'node:crypto';
+import { Email } from './validation';
 
 /** Our account at JaaS, 8x8's hosted Jitsi. */
 export interface CallSettings {
@@ -12,6 +13,9 @@ export interface CallSettings {
   keyId: string;
   /** Signs each token: a secret. A KeyObject does not print its key. */
   privateKey: KeyObject;
+  /** Who is mailed when a visitor calls the demo receiver (D202), a
+   * private address; absent = nobody. */
+  mailTo?: string;
 }
 
 /** The RSA key in `pem`, or undefined when it is not one RS256 can use. */
@@ -57,5 +61,14 @@ export function loadCalls(env: NodeJS.ProcessEnv): {
   if (!privateKey) {
     return isOff('JAAS_PRIVATE_KEY must be an RSA key of 2048 bits or more');
   }
-  return { calls: { appId, keyId, privateKey }, off: [] };
+  const calls = { appId, keyId, privateKey };
+  // `safeParse` reports a bad address instead of throwing; it also trims.
+  const mailTo = Email.safeParse(env.CALL_MAIL_TO);
+  if (!mailTo.success) {
+    return {
+      calls,
+      off: ['Demo call mails are off: CALL_MAIL_TO is not a valid address'],
+    };
+  }
+  return { calls: { ...calls, mailTo: mailTo.data }, off: [] };
 }

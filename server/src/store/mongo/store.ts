@@ -4,6 +4,7 @@
 import type { Connection } from 'mongoose';
 import type { Account, Store } from '../store';
 import { accountModel } from './account-model';
+import { mongoCallInvites } from './call-invites';
 import { mongoCallPlaces } from './call-places';
 import { mongoChats } from './chat';
 import {
@@ -22,6 +23,7 @@ export async function createMongoStore(connection: Connection): Promise<Store> {
     await otherModels(connection);
   const chats = await mongoChats(connection);
   const callPlaces = await mongoCallPlaces(connection);
+  const callInvites = await mongoCallInvites(connection);
 
   return {
     async getAccount(email) {
@@ -136,6 +138,7 @@ export async function createMongoStore(connection: Connection): Promise<Store> {
     },
 
     ...callPlaces, // takeCallPlace (call-places.ts)
+    ...callInvites, // the mailed links (call-invites.ts)
     ...chats, // getChat, chatThread, addToChat and setVote (chat.ts)
   };
 }

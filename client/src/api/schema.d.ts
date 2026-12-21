@@ -263,7 +263,8 @@ export interface paths {
          *     also mails the person who answers as the customer (D202): at most
          *     one mail per account per hour (D10). A failed mail is logged and
          *     the 201 stands. The mail holds a one-time link, whose code goes to
-         *     `POST /calls/invited` (D205).
+         *     `POST /calls/invited` (D205). With no address set on the server,
+         *     nobody is mailed.
          *
          *     Checked in this order, each step only after the one before: origin
          *     (403), login (401), body (400), calls off (503), the transaction
