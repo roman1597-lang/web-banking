@@ -3,7 +3,8 @@
 // (mailer-ethereal.ts), the deployed API through Resend (mailer-resend.ts).
 
 import { PASSCODE_LIFETIME_MINUTES } from './limits';
-import { INVITE_MINUTES } from './services/call-invites';
+import { ANSWER_MINUTES } from './services/calls';
+import type { CallTopic } from './store/store';
 
 // An `interface` describes a SHAPE: which methods an object must have. It
 // has no code and vanishes at runtime. Any object with this method counts as
@@ -18,8 +19,9 @@ export interface Mailer {
   // useful. If sending fails, the Promise rejects (throws for `await`).
   // A refused address rejects with MailRefusedError (D128).
   sendPasscode(to: string, code: string): Promise<void>;
-  /** Mails the link to a demo call (D205); fails as sendPasscode does. */
-  sendCallInvite(to: string, link: string): Promise<void>;
+  /** Mails support a call's topic and link (D205); fails as sendPasscode
+   * does. */
+  sendCallInvite(to: string, topic: CallTopic, link: string): Promise<void>;
 }
 
 /** D128: the mail provider refused this address, so the same address
@@ -37,15 +39,25 @@ export interface Mail {
   text: string;
 }
 
-/** The mail to the person who answers as the demo receiver (D202). */
-export function callInviteMail(link: string): Mail {
+// The topics in words, as the customer's list shows them. No free text: the
+// customer's own words never reach this mail (D207).
+const TOPIC_TEXT: Record<CallTopic, string> = {
+  transfer: 'a transfer',
+  account: 'login or account',
+  assistant: 'the AI assistant',
+  other: 'something else',
+};
+
+/** The mail to support about a new call (D208). It names no customer. */
+export function callInviteMail(topic: CallTopic, link: string): Mail {
   return {
-    subject: 'A demo visitor is calling you',
+    subject: `A customer is calling: ${TOPIC_TEXT[topic]}`,
     text:
-      'A visitor of the web banking demo started a video call. ' +
-      'Join as the demo customer:\n\n' +
-      `${link}\n\n` +
-      `The link works for the first person who joins, within ${INVITE_MINUTES} minutes.`,
+      'A customer of the web banking site is waiting in a video call. ' +
+      `Topic: ${TOPIC_TEXT[topic]}.\n\n` +
+      `Join as support:\n\n${link}\n\n` +
+      `Join within ${ANSWER_MINUTES} minutes. The link works for the first ` +
+      'person who joins, so do not forward this mail.',
   };
 }
 

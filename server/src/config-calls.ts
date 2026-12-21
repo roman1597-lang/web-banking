@@ -13,9 +13,8 @@ export interface CallSettings {
   keyId: string;
   /** Signs each token: a secret. A KeyObject does not print its key. */
   privateKey: KeyObject;
-  /** Who is mailed when a visitor calls the demo receiver (D202), a
-   * private address; absent = nobody. */
-  mailTo?: string;
+  /** Who answers as support (D208): a private address, never logged. */
+  mailTo: string;
 }
 
 /** The RSA key in `pem`, or undefined when it is not one RS256 can use. */
@@ -61,12 +60,12 @@ export function loadCalls(env: NodeJS.ProcessEnv): {
   if (!privateKey) {
     return isOff('JAAS_PRIVATE_KEY must be an RSA key of 2048 bits or more');
   }
-  const calls = { appId, keyId, privateKey };
   // `safeParse` reports a bad address instead of throwing; it also trims.
   const mailTo = Email.safeParse(env.CALL_MAIL_TO);
   if (!mailTo.success) {
+    // D210: with nobody to mail, nobody could answer.
     const why = env.CALL_MAIL_TO ? 'is not a valid address' : 'is not set';
-    return { calls, off: [`Demo call mails are off: CALL_MAIL_TO ${why}`] };
+    return isOff(`CALL_MAIL_TO ${why}`);
   }
-  return { calls: { ...calls, mailTo: mailTo.data }, off: [] };
+  return { calls: { appId, keyId, privateKey, mailTo: mailTo.data }, off: [] };
 }

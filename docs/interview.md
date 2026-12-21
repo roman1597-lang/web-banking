@@ -2064,3 +2064,11 @@ questions an interviewer would ask about it, with the answer.
 - **"What if the hang-up doesn't reach the server?"** The page says that the customer was not told and offers Retry. Claiming success would leave the customer waiting in a call nobody comes back to.
 - **"Why is a 404 there a success?"** The page had joined that call, so a 404 means it is closed already. If it had not joined, the page only says that there is nothing to close.
 - **"What bug did the review find?"** A second customer's link in the same tab changes only the part after `#`, so the page stays. The hang-up then closed the new link's call, not the one on the screen. Each state now keeps the code it belongs to.
+
+## `feat/call-record`: one open call per customer (D207-D211, 2026-12-21)
+
+- **What:** the `calls` collection and the rules around it: start or return, the emailed link, the hang-up. No route uses them yet.
+- **"Two tabs press the button at once. What stops two calls?"** A unique index on the customer's email, but only for documents marked `current`. The database refuses the second one, so no lock in our code can be forgotten.
+- **"Why a partial index, and not one document per customer?"** A talk may outlast the 60 minutes for rejoining. The old call must stay so support can hang up, while the customer may already start a new one.
+- **"How is the room named?"** 32 random bytes per call, saved in the record. A hash of an id would need a secret key and gain nothing. The name alone opens nothing: 8x8 also wants our signed token.
+- **"Why is a call open only after its mail was sent?"** Otherwise a second tab could wait in a room nobody was told about. If the server dies in between, the unsent call is dead after 30 seconds.

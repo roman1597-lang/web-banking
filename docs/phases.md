@@ -146,9 +146,7 @@ starts, who answers and who moderates (K1, K8, D208); how it closes
 (D209); one open call per customer (D210).
 
 - [x] D21, K1, K2, K4-K8 decided (2026-12-21, D201-D210)
-- [ ] K3, the room's name, decided (in his voice sitting). Any choice is
-  lowercase, since Jitsi lowercases room names. The boxes marked (K3)
-  wait for it
+- [x] K3 decided (2026-12-21, D211): a new random name per call
 - [x] (2026-12-21, #355) The spec for D207-D210: `openapi.yaml`,
   `asyncapi.yaml`
 - [x] (2026-12-21) The customer's screens: the topics, the call, "session
@@ -157,14 +155,13 @@ starts, who answers and who moderates (K1, K8, D208); how it closes
 - [x] (2026-12-21) The Join page behind the mailed link, with the hang-up
   (`JoinCall.test.tsx`, `JoinTwice.test.tsx`); its route comes with the button, outside
   `ChatDock`: the chat's button would cover the call on a phone
-- [ ] (K3) The call's record in `db-schema.yaml` and the store, one open
-  call per customer; the token's labels `Customer` and `Support`, with
-  support the only moderator; the mail's text; what D207 drops goes:
-  `transferById`, `callmails`, the transaction in `callinvites`.
-  `loadCalls` and `env.example`: no `CALL_MAIL_TO` = calls off (D210).
-  `countCall`'s comment: it runs before the mail, not last
-- [ ] (K3) `POST /calls`: the customer starts or returns
-- [ ] (K3) `POST /calls/invited` and its `end`: he joins, he hangs up,
+- [x] (2026-12-21) The call's record, one open call per customer
+  (`call-record.test.ts`), its link and hang-up (`call-link.test.ts`); the
+  token's labels (`call-token.test.ts`); no `CALL_MAIL_TO` = calls off
+  (`config-calls.test.ts`). `transferById`, `callinvites` and `callmails`
+  are gone from the code; the live database keeps the last two, empty
+- [ ] `POST /calls`: the customer starts or returns
+- [ ] `POST /calls/invited` and its `end`: he joins, he hangs up,
   the customer is told
 - [ ] JaaS: an account and an API key (both made 2026-12-21; Render's
   settings are left); the private key only in Render's
@@ -176,10 +173,11 @@ starts, who answers and who moderates (K1, K8, D208); how it closes
 - [x] (2026-12-21, two real calls in Chrome) JaaS did not end a running
   call at the token's `exp` (45 s tokens, still talking 20-30 s past it;
   D204), and the customer did not wait for the moderator (D208)
-- [ ] JaaS's "Allow meeting participants to join unauthenticated" is on by
-  default: a browser with no token joined a real call by its room name.
-  Turn it off, then check again that such a join fails and that the
-  customer still does not wait for the moderator
+- [x] (2026-12-21) JaaS's "Allow meeting participants to join
+  unauthenticated", on by default, is off (his Q1 a). Before, a browser
+  with no token joined a real call by its room name; now it gets "This
+  call requires authentication", and a customer still does not wait for
+  the moderator
 
 **Done when:** a customer picks a topic and presses the button, he opens
 the mailed link on his phone, and the two talk; a second customer gets no
