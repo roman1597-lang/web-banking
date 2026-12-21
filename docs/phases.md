@@ -176,7 +176,8 @@ joined with a JWT, so no one can guess the room.
 
 - [x] D21, K1, K2, K5, K6, K8 decided (2026-12-21, D201-D203)
 - [x] K4 decided (2026-12-21, D204)
-- [ ] K3, K7 decided (in his voice sitting)
+- [x] K7 decided (2026-12-21, D206)
+- [ ] K3 decided (in his voice sitting)
 - [ ] By hand: a call past 10 minutes shows whether JaaS ends a running
   call at the token's `exp` (D204)
 - [x] (2026-12-21) The spec: `POST /calls` in `openapi.yaml`, `call:incoming` in
