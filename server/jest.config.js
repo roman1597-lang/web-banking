@@ -10,7 +10,7 @@ const os = require('node:os');
 // `module.exports = {...}`: CommonJS syntax, the way a .js file gives Jest its
 // settings (ES `export default` is not used in this project; D87).
 // The same test as heavy.sh's (CI `true` or `1`, or HEAVY_OFF `1`: the
-// suite runs uncapped); keep the two in step.
+// suite runs uncapped), and as halves.sh's; keep the three in step.
 const capped =
   !['true', '1'].includes(process.env.CI ?? '') && process.env.HEAVY_OFF !== '1';
 

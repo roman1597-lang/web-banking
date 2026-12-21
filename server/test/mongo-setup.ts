@@ -1,4 +1,4 @@
-// Jest's globalSetup (jest.config.js): runs once per `npm test`, before
+// Jest's globalSetup (jest.config.js): runs once per Jest run, before
 // any test file, and starts one in-memory MongoDB replica set (D16,
 // D100); mongo-teardown.ts stops it after the last file. Transactions
 // need a replica set, and a single node is enough to be one.

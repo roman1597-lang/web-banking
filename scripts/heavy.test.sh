@@ -138,17 +138,21 @@ for n in 1 2; do
 done
 # F14: node reads the cap as npm does; an empty one fails here, and a
 # malformed one makes heavy.sh exit 2 below
-cap=$(node -p 'require(process.argv[1]).scripts.test.match(/heavy\.sh\s+(\S+)/)[1]' \
+cap=$(node -p 'require(process.argv[1]).scripts.test.match(/(?:heavy|halves)\.sh\s+(\S+)/)[1]' \
     "$root/server/package.json" 2>/dev/null)
 check "H5: the server's cap is read from its package.json (cap='$cap')" \
     "cap='$cap'" [ -n "$cap" ]
-(cd "$root/server" && sh "$heavy" "$cap" sh -c \
-    'npx jest >/dev/null 2>&1; echo "rc=$?"
-     grep "^oom_kill " /sys/fs/cgroup$(cut -d: -f3 /proc/self/cgroup)/memory.events') \
-    >"$tmp/h5e"
-check "H5: the server suite under its cap ($cap): oom_kill 0" \
-    "$(cat "$tmp/h5e")" grep -q "^oom_kill 0" "$tmp/h5e"
-check "H5: ... and it passed" "$(cat "$tmp/h5e")" grep -q "^rc=0" "$tmp/h5e"
+# In halves, as halves.sh runs it: in one process it no longer fits.
+for half in 1/2 2/2; do
+    (cd "$root/server" && HALF=$half sh "$heavy" "$cap" sh -c \
+        'npx jest --shard=$HALF >/dev/null 2>&1; echo "rc=$?"
+         grep "^oom_kill " /sys/fs/cgroup$(cut -d: -f3 /proc/self/cgroup)/memory.events') \
+        >"$tmp/h5e"
+    check "H5: the server suite, half $half, under its cap ($cap): oom_kill 0" \
+        "$(cat "$tmp/h5e")" grep -q "^oom_kill 0" "$tmp/h5e"
+    check "H5: ... and it passed" "$(cat "$tmp/h5e")" \
+        grep -q "^rc=0" "$tmp/h5e"
+done
 
 echo
 if [ "$fails" -eq 0 ]; then echo "all passed"; else echo "$fails failed"; fi
