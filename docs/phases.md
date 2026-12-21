@@ -149,9 +149,11 @@ starts, who answers and who moderates (K1, K8, D208); how it closes
 - [ ] K3, the room's name, decided (in his voice sitting). Any choice is
   lowercase, since Jitsi lowercases room names. The boxes marked (K3)
   wait for it
-- [ ] The spec for D207-D210: `openapi.yaml`, `asyncapi.yaml`
-- [ ] The customer's screens: the topics, the call, "session closed"; not
-  linked from any page yet
+- [x] (2026-12-21, #355) The spec for D207-D210: `openapi.yaml`,
+  `asyncapi.yaml`
+- [x] (2026-12-21) The customer's screens: the topics, the call, "session
+  closed" (`Support.test.tsx`, `SupportEnd.test.tsx`); no route yet, it
+  comes with the button
 - [ ] The Join page behind the mailed link, with the hang-up
 - [ ] (K3) The call's record in `db-schema.yaml` and the store, one open
   call per customer; the token's labels `Customer` and `Support`, with
@@ -162,7 +164,8 @@ starts, who answers and who moderates (K1, K8, D208); how it closes
 - [ ] (K3) `POST /calls`: the customer starts or returns
 - [ ] (K3) `POST /calls/invited` and its `end`: he joins, he hangs up,
   the customer is told
-- [ ] JaaS: an account and an API key; the private key only in Render's
+- [ ] JaaS: an account and an API key (both made 2026-12-21; Render's
+  settings are left); the private key only in Render's
   environment and a mode-600 file in `~/.config/web-banking/`, never in
   the repo or the client (the JWT is signed on the server). The repo is
   public (D200), so a key pushed by mistake must be rotated at once

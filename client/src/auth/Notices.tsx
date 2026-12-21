@@ -27,13 +27,18 @@ export interface Notices {
   offline(): void; // close it (Log out, session over)
   /** Call `reload` on each notice and connect; returns the unsubscribe. */
   onReload(reload: () => void): () => void;
+  /** Call `fn` with the call's id when support closes one (D209);
+   * returns the unsubscribe. */
+  onCallEnded(fn: (callId: string) => void): () => void;
   /** Calls every registered reload: money moved outside a page (the
    * assistant's transfer, phase 9). */
   reload(): void;
 }
 
 // Outside the provider (a page test renders pages alone): do nothing.
-const noop: Notices = { online() {}, offline() {}, onReload: () => () => {}, reload() {} };
+const noop: Notices = {
+  online() {}, offline() {}, onReload: () => () => {}, onCallEnded: () => () => {}, reload() {},
+};
 const NoticesContext = createContext<Notices>(noop);
 
 /** The tab's notices; a no-op outside NoticesProvider. */
@@ -46,6 +51,7 @@ export function NoticesProvider(props: { children: ReactNode }) {
   // `useRef` = a box that survives re-renders without causing one.
   const running = useRef<{ stop(): void; email: string } | null>(null);
   const reloads = useRef(new Set<() => void>());
+  const callEnds = useRef(new Set<(callId: string) => void>());
   // `useMemo(..., [])` = one object for the tab's whole life, so effects
   // that depend on it run once.
   const notices = useMemo<Notices>(() => {
@@ -65,6 +71,7 @@ export function NoticesProvider(props: { children: ReactNode }) {
               const text = noticeText(t);
               if (text) setToast(text);
             },
+            onCallEnded: (callId) => callEnds.current.forEach((fn) => fn(callId)),
             reload: reloadAll,
           }),
         };
@@ -74,6 +81,12 @@ export function NoticesProvider(props: { children: ReactNode }) {
         running.current = null;
       },
       reload: reloadAll,
+      onCallEnded(fn) {
+        callEnds.current.add(fn);
+        return () => {
+          callEnds.current.delete(fn);
+        };
+      },
       onReload(reload) {
         reloads.current.add(reload);
         return () => {

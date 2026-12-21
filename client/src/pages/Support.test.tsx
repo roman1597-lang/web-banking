@@ -1,65 +1,28 @@
-// Talk to support (D207-D210; docs/design.md, section 1). Jitsi's script
-// and the notices socket are fakes. Run once (D109):
-//   npx vitest run --config vitest.pages.config.ts
-import { act, cleanup, fireEvent, screen } from '@testing-library/react';
+// Talk to support (D207-D210; docs/design.md, section 1).
+// Run once (D109):  npx vitest run --config vitest.pages.config.ts
+import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { Route } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RequireLogin } from '../auth/RequireLogin';
+import { CALL, fail, jitsi, resetJitsi } from '../test-calls';
 import { type Answer, fakeFetch, renderAt } from '../test-utils';
 import { Support } from './Support';
 
-// `vi.hoisted` = made before the mocks below, which use it.
-const jitsi = vi.hoisted(() => ({
-  opened: [] as { domain: string; options: Record<string, unknown>; disposed: boolean; hangUp: () => void }[],
-  fails: false,
+vi.mock('../api/jitsi', async (original) => ({
+  ...(await original<object>()), ...(await import('../test-calls')).fakeJitsi,
 }));
-vi.mock('../api/jitsi', () => ({
-  loadJitsi: async () => {
-    if (jitsi.fails) throw new Error('no script');
-    return class {
-      call: (typeof jitsi.opened)[number];
-      constructor(domain: string, options: Record<string, unknown>) {
-        this.call = { domain, options, disposed: false, hangUp: () => {} };
-        jitsi.opened.push(this.call);
-      }
-      addListener(event: string, fn: () => void) {
-        if (event === 'readyToClose') this.call.hangUp = fn;
-      }
-      dispose() {
-        this.call.disposed = true;
-      }
-    };
-  },
-}));
-const socket = vi.hoisted(() => ({ ended: new Set<(callId: string) => void>() }));
-vi.mock('../auth/Notices', () => ({
-  useNotices: () => ({
-    online() {}, offline() {}, reload() {}, onReload: () => () => {},
-    onCallEnded(fn: (callId: string) => void) {
-      socket.ended.add(fn);
-      return () => socket.ended.delete(fn);
-    },
-  }),
-}));
+vi.mock('../auth/Notices', async () => (await import('../test-calls')).fakeNotices);
 
-beforeEach(() => {
-  jitsi.opened.length = 0;
-  jitsi.fails = false;
-});
+beforeEach(resetJitsi);
 afterEach(cleanup);
 
 const ACCOUNT: Answer = {
   status: 200,
   body: { email: 'dana@example.com', phone: '+972501234567', balanceAgorot: 0, transactions: [], demo: true },
 };
-const CALL: Answer = { status: 201, body: { callId: 'c1', appId: 'app', room: 'room1', token: 'a.b.c' } };
-const fail = (status: number, code: string, headers?: Record<string, string>): Answer => ({
-  status, headers, body: { code, message: 'server text, never shown' },
-});
 const button = () => screen.getByRole('button', { name: 'Talk to support' }) as HTMLButtonElement;
 const pick = (value: string) =>
   fireEvent.change(screen.getByLabelText('What is it about?'), { target: { value } });
-const ended = (callId: string) => act(() => socket.ended.forEach((fn) => fn(callId)));
 
 async function open(answers: Answer[]) {
   const calls = fakeFetch([ACCOUNT, ...answers]); // the guard asks first
@@ -70,13 +33,6 @@ async function open(answers: Answer[]) {
     </>
   ));
   await screen.findByLabelText('What is it about?');
-  return calls;
-}
-async function inCall(answers: Answer[] = []) {
-  const calls = await open([CALL, ...answers]);
-  pick('assistant');
-  fireEvent.click(button());
-  await vi.waitFor(() => expect(jitsi.opened).toHaveLength(1));
   return calls;
 }
 
@@ -93,28 +49,6 @@ describe('Talk to support', () => {
     await vi.waitFor(() => expect(jitsi.opened).toHaveLength(1));
     expect(jitsi.opened[0]?.domain).toBe('8x8.vc');
     expect(jitsi.opened[0]?.options).toMatchObject({ roomName: 'app/room1', jwt: 'a.b.c' });
-  });
-
-  it('support hangs up: the screen closes, "session closed", and a new topic is asked (D209)', async () => {
-    await inCall();
-    ended('another-call'); // an older call's end changes nothing
-    expect(jitsi.opened[0]?.disposed).toBe(false);
-    ended('c1');
-    expect(await screen.findByText(/This session is closed/)).toBeTruthy();
-    expect(jitsi.opened[0]?.disposed).toBe(true);
-    expect(button().disabled).toBe(true);
-  });
-
-  it('the customer hangs up: they can go back with the same topic, until support closes', async () => {
-    const calls = await inCall([CALL]);
-    act(() => jitsi.opened[0]?.hangUp());
-    fireEvent.click(await screen.findByRole('button', { name: 'Go back' }));
-    await vi.waitFor(() => expect(jitsi.opened).toHaveLength(2));
-    expect(JSON.parse(String(calls[2]?.init.body))).toEqual({ topic: 'assistant' });
-    act(() => jitsi.opened[1]?.hangUp());
-    ended('c1');
-    expect(await screen.findByText(/This session is closed/)).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Go back' })).toBeNull();
   });
 
   it("the call screen's script fails: a banner, and Retry asks for a new token", async () => {

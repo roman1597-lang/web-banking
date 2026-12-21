@@ -20,6 +20,7 @@ export interface NoticeSocket {
   on(event: 'disconnect', fn: (reason: string) => void): unknown;
   on(event: 'connect_error', fn: (err: Error) => void): unknown;
   on(event: 'transfer:received', fn: (t: Transaction) => void): unknown;
+  on(event: 'call:ended', fn: (ended: { callId: string }) => void): unknown;
   connect(): unknown;
   disconnect(): unknown;
 }
@@ -48,6 +49,7 @@ export function startNotices(deps: {
   socket: NoticeSocket;
   refresh: () => Promise<boolean>; // POST /auth/refresh; false = session over
   onNotice: (t: Transaction) => void;
+  onCallEnded: (callId: string) => void; // support closed a call (D209)
   reload: () => void; // GET /account again
 }): { stop(): void } {
   const { socket } = deps;
@@ -69,6 +71,9 @@ export function startNotices(deps: {
     if (stopped) return;
     deps.onNotice(t);
     deps.reload();
+  });
+  socket.on('call:ended', ({ callId }) => {
+    if (!stopped) deps.onCallEnded(callId);
   });
   socket.on('connect', () => {
     if (stopped) return;

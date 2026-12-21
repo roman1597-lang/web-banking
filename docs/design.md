@@ -68,6 +68,10 @@ One board per response: two codes never share a board.
 | Chat panel | D174 | `POST /chat`, `POST /chat/confirmations` | 409 | THREAD_BUSY | Your last message is still being answered. Try again in a moment. | spec | banner above the box; the message goes back in the box, a card stays |
 | Chat panel | D177 | `POST /chat/confirmations` | 404 | CONFIRMATION_NOT_FOUND | This transfer is no longer waiting for an answer. | spec | banner above the box; the card goes (a reload shows how it ended) |
 | Chat panel | D177 | `POST /chat/confirmations` | 429, 503, 500 or no answer | TOO_MANY_MESSAGES, CHAT_UNAVAILABLE, INTERNAL_ERROR | as for `POST /chat` | spec | banner above the box; the card stays, to answer again (a yes replays, D64) |
+| Talk to support | D201 | `POST /calls` | 429 | TOO_MANY_CALLS | Too many video calls. Try again later. | client | banner above the form; `Retry-After` gives the wait, in days for the monthly cap |
+| Talk to support | D203 | `POST /calls` | 503 | CALLS_UNAVAILABLE | Video calls are unavailable right now. The rest of the bank still works. | spec | banner above the form |
+| Talk to support | D210 | `POST /calls` | 503 | SUPPORT_UNREACHABLE | Support can't be reached right now. Try again later. | spec | banner above the form; the topic stays picked |
+| Talk to support | D207 | `POST /calls` | 400, 500, or no answer | VALIDATION_FAILED, INTERNAL_ERROR | as on the other pages | spec | banner above the form; the 400 needs a request made without the page |
 | none | 3a | `GET /account` | 401 | NOT_LOGGED_IN | You are not logged in. | spec | no board: the client calls refresh, then retries once |
 | none | 5a | `POST /transfers` | 401 | NOT_LOGGED_IN | You are not logged in. | spec | no board: refresh, retry once; a failed refresh shows Login's INVALID_REFRESH board |
 | none | 5a | `POST /transfers` | 422 | IDEMPOTENCY_KEY_REUSED | This Idempotency-Key was already used for another transfer. | spec | no board: the client makes a new key per transfer and reuses it only on Retry of the same body, so only a client bug gets it (D64) |
@@ -86,6 +90,13 @@ descriptions:
 | Login | `POST /auth/logout` | 204 | Login with "You are logged out." (Logout has no page of its own) |
 | Dashboard | `GET /account` | 200 | the balance and up to 10 rows, newest first |
 | Transfer | `POST /transfers` | 201 | "Transfer done" with the new row (the sender's view: negative) |
+| Talk to support | `POST /calls` | 201 | the call screen, with "We told support. They join if they're free." until somebody joins |
+
+**Talk to support, the ways a call leaves the screen (D209, D210).** Each
+returns to the form with one line above it: support closed it ("This
+session is closed. ..."); nobody joined in time ("Nobody could answer this
+time. ..."); the customer hung up ("You left the call. ...", with Go
+back); 8x8's script failed ("The call screen did not load.", with Retry).
 
 **Phase 5 (D105, WB-69, 2026-11-22):** the field texts above are the
 client's. They replaced Zod's defaults ("Invalid email address", "Too
@@ -103,6 +114,7 @@ Dashboard's list and the chat.
 | Login | 10 | button disabled, spinner | none: a form | 5, plus 3 signed-out banners |
 | Dashboard | 4 | skeleton bars for the balance and the rows | "No transactions yet" | 1: 500 with Retry |
 | Transfer | 8 | Send disabled, spinner | none: a form | 6, plus success |
+| Talk to support (phase 11) | none (low) | the button disabled, spinner; off too until a topic is picked | none: a form | none: banners, section 1 |
 | Chat panel (phase 8) | none (low) | a spinner; "The bot is answering…" after a message; a voted answer's thumbs wait while its vote is out | "No messages yet. Ask how the bank works." | none: banners, section 1 |
 
 Why the Transfer 500 has Retry (D64, 2026-11-22): the client sends a new
