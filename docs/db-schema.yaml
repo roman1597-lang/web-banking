@@ -212,6 +212,28 @@ components:
                 type: string
                 format: date-time
                 description: The account's last call
+    DbCallInvite:
+      type: object
+      description: |
+        A mailed link to one demo call (D205). Joining deletes it, in the
+        same step that finds it, so it works once. Only the code's SHA-256
+        is stored: a leaked database opens no call.
+      x-collection: callinvites
+      x-indexes:
+        - '{ hash: 1 }, unique'
+        - '{ expiresAt: 1 }, expireAfterSeconds 0: TTL cleanup only; joining checks expiresAt too, since the cleanup runs late'
+      required: [hash, transactionId, expiresAt]
+      properties:
+        hash:
+          type: string
+          description: SHA-256 of the code, never the code
+        transactionId:
+          type: string
+          description: The `_id` of the transfer the call is about
+        expiresAt:
+          type: string
+          format: date-time
+          description: 15 minutes after the mail
     DbChat:
       type: object
       description: |

@@ -262,7 +262,8 @@ export interface paths {
          *     On a transfer to the demo receiver, which nobody logs in to, a 201
          *     also mails the person who answers as the customer (D202): at most
          *     one mail per account per hour (D10). A failed mail is logged and
-         *     the 201 stands. How that person joins is not specified yet.
+         *     the 201 stands. The mail holds a one-time link, whose code goes to
+         *     `POST /calls/invited` (D205).
          *
          *     Checked in this order, each step only after the one before: origin
          *     (403), login (401), body (400), calls off (503), the transaction
@@ -272,6 +273,38 @@ export interface paths {
          *     wait in `Retry-After`.
          */
         post: operations["startCall"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/calls/invited": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Join a demo call from the mailed link
+         * @description D205. For the person who answers as the demo receiver, with no
+         *     login: the code in the mailed link is the permission. The page
+         *     reads it from the link's `#` part, which a browser never sends in
+         *     a request, and sends it here only when the person presses Join: a
+         *     mail scanner that opens links must not use the code up. It works
+         *     once, until 15 minutes after the mail was sent (D10). A wrong,
+         *     used or ended code, or one whose caller's demo account has ended,
+         *     gets the same 404. Login cookies are ignored, and it uses up no
+         *     cap (D201): only a counted call sends a mail.
+         *
+         *     Checked in this order: origin (403), body (400), calls off (503),
+         *     the code (404). Only a request that reaches the last check can use
+         *     the code up.
+         */
+        post: operations["joinInvitedCall"];
         delete?: never;
         options?: never;
         head?: never;
@@ -519,6 +552,13 @@ export interface components {
              */
             transactionId: string;
         };
+        InvitedCallRequest: {
+            /**
+             * @description The code from the mailed link, 32 random bytes as base64url. Text in any other form gets the same 404
+             * @example example-code
+             */
+            code: string;
+        };
         /** @description What the browser needs to open the call screen */
         Call: {
             /**
@@ -532,7 +572,7 @@ export interface components {
              */
             room: string;
             /**
-             * @description The caller's own signed pass for this room only. Never log or store it
+             * @description The caller's own signed pass for this room only, for about 10 minutes (D204); a later rejoin asks for a new one. Never log or store it
              * @example header.claims.signature
              */
             token: string;
@@ -693,7 +733,7 @@ export interface components {
              * @description Stable and machine-readable; the client switches on it
              * @enum {string}
              */
-            code: "VALIDATION_FAILED" | "EMAIL_TAKEN" | "EMAIL_UNDELIVERABLE" | "INVALID_PASSCODE" | "PASSCODE_EXPIRED" | "TOO_MANY_TRIES" | "RESEND_TOO_SOON" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "TOO_MANY_ATTEMPTS" | "TOO_MANY_DEMOS" | "NOT_LOGGED_IN" | "INVALID_REFRESH" | "INSUFFICIENT_FUNDS" | "RECEIVER_NOT_FOUND" | "SELF_TRANSFER" | "IDEMPOTENCY_KEY_REUSED" | "DEMO_RECEIVER_ONLY" | "TOO_MANY_MESSAGES" | "TOO_MANY_VOTES" | "TRANSACTION_NOT_FOUND" | "TOO_MANY_CALLS" | "CALLS_UNAVAILABLE" | "ANSWER_NOT_FOUND" | "CONFIRMATION_NOT_FOUND" | "THREAD_BUSY" | "CHAT_UNAVAILABLE" | "FOREIGN_ORIGIN" | "NOT_FOUND" | "INTERNAL_ERROR";
+            code: "VALIDATION_FAILED" | "EMAIL_TAKEN" | "EMAIL_UNDELIVERABLE" | "INVALID_PASSCODE" | "PASSCODE_EXPIRED" | "TOO_MANY_TRIES" | "RESEND_TOO_SOON" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "TOO_MANY_ATTEMPTS" | "TOO_MANY_DEMOS" | "NOT_LOGGED_IN" | "INVALID_REFRESH" | "INSUFFICIENT_FUNDS" | "RECEIVER_NOT_FOUND" | "SELF_TRANSFER" | "IDEMPOTENCY_KEY_REUSED" | "DEMO_RECEIVER_ONLY" | "TOO_MANY_MESSAGES" | "TOO_MANY_VOTES" | "TRANSACTION_NOT_FOUND" | "TOO_MANY_CALLS" | "CALLS_UNAVAILABLE" | "INVITE_NOT_FOUND" | "ANSWER_NOT_FOUND" | "CONFIRMATION_NOT_FOUND" | "THREAD_BUSY" | "CHAT_UNAVAILABLE" | "FOREIGN_ORIGIN" | "NOT_FOUND" | "INTERNAL_ERROR";
             /** @description For people; the wording may change */
             message: string;
             /** @description Only with `VALIDATION_FAILED`, one entry per bad field (D29) */
@@ -863,6 +903,21 @@ export interface components {
                  * @example {
                  *       "code": "TOO_MANY_CALLS",
                  *       "message": "Too many calls. Try again later."
+                 *     }
+                 */
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description The mailed code is wrong, already used or over 15 minutes old (D205) */
+        InviteNotFound: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "code": "INVITE_NOT_FOUND",
+                 *       "message": "This link was already used or has ended."
                  *     }
                  */
                 "application/json": components["schemas"]["Error"];
@@ -1481,6 +1536,36 @@ export interface operations {
             403: components["responses"]["ForeignOrigin"];
             404: components["responses"]["TransactionNotFound"];
             429: components["responses"]["TooManyCalls"];
+            503: components["responses"]["CallsUnavailable"];
+            default: components["responses"]["Unexpected"];
+        };
+    };
+    joinInvitedCall: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvitedCallRequest"];
+            };
+        };
+        responses: {
+            /** @description The caller may join `room` with `token`, as the demo receiver */
+            201: {
+                headers: {
+                    "Cache-Control": components["headers"]["NoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Call"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            403: components["responses"]["ForeignOrigin"];
+            404: components["responses"]["InviteNotFound"];
             503: components["responses"]["CallsUnavailable"];
             default: components["responses"]["Unexpected"];
         };
