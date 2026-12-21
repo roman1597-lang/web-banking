@@ -1998,3 +1998,11 @@ questions an interviewer would ask about it, with the answer.
 - **"Why cap calls by account when JaaS counts browsers?"** The server sees accounts only. A demo account has no password, so it lives in one browser: the two counts nearly match.
 - **"Why two monthly caps, 20 and 25?"** 25 is the free tier. Visitors stop at 20, so they can't use up the owner's own places.
 - **"What can still go wrong?"** One visitor can use up all 20 places. Then nobody can call for a while: a cap that protects money can be used to deny service. JaaS counts browsers, so accounts used on several devices could still pass 25; what the free plan does then is [UNVERIFIED].
+
+## `feat/call-parts`: the call's caps, settings and transfer lookup (D201, D203, 2026-12-21)
+
+- **What:** three parts the call route will use, none reachable yet: `countCall` (the caps), `loadCalls` (the JaaS settings, checked at start-up) and `transferById` (one transfer by its id).
+- **"How do you cap different accounts, not calls?"** One MongoDB document lists the accounts holding a place. One update drops the old ones and adds the caller, or renews it, only if there is room.
+- **"Why one document?"** MongoDB changes a single document in one step, so two callers can't share the last place. The first version counted separate records: ten calls at once took ten places. A reviewer ran it and showed that.
+- **"When would one document be wrong?"** When it grows or gets many writes at once. Here it holds at most 25 entries.
+- **"Why check the private key at start-up?"** A broken key shows in the log at deploy time, not as an error in someone's first call. The log names the setting, never its value.

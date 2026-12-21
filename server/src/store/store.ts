@@ -148,6 +148,20 @@ export interface Exchange {
   threadId?: string;
 }
 
+/** One account among the month's video callers (D201). */
+export interface CallPlace {
+  email: string;
+  demo: boolean;
+  at: Date; // its last call; the place ends a window later
+}
+
+/** The rules for call places: how many, and since when a call counts. */
+export interface CallPlaces {
+  since: Date;
+  demo: number; // places demo accounts may hold
+  site: number; // places all accounts may hold together
+}
+
 // The contract the store must follow. Every
 // method returns a Promise because a real database call takes time.
 // `interface` lists method signatures only; the code lives in mongo/store.ts.
@@ -202,12 +216,24 @@ export interface Store {
     transfer: Transfer,
     idempotencyKey?: string,
   ): Promise<TransferOutcome>;
+  /** The transfer with this id, whoever its parties are: the caller of
+   * this method checks who may see it. Undefined for an unknown id, or a
+   * text that is no id. */
+  transferById(id: string): Promise<Transfer | undefined>;
   /** The transfer `fromEmail` made under `idempotencyKey` (D64), or
    * undefined: none, or the key's 24 hours ended and MongoDB deleted it. */
   transferByKey(
     fromEmail: string,
     idempotencyKey: string,
   ): Promise<Transfer | undefined>;
+  /** In one update: gives `caller` a place among the site's callers, or
+   * renews the one it has, unless the places are full (D201). Undefined =
+   * it has a place; else nothing changed for it, and the callers who hold
+   * the places now are returned. */
+  takeCallPlace(
+    caller: CallPlace,
+    places: CallPlaces,
+  ): Promise<CallPlace[] | undefined>;
   /** `owner`'s chat, or undefined when there is none or it has expired. */
   getChat(owner: string, now: Date): Promise<Chat | undefined>;
   /** The thread id of `owner`'s live chat, made with an empty chat ending

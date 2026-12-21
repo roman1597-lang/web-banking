@@ -77,4 +77,16 @@ describe('mongo store: transfers (D15)', () => {
       count,
     );
   });
+
+  it('one transfer by its id; undefined for any other text', async () => {
+    const made = transfer(EMAILS[2]!, EMAILS[0]!, 1);
+    expect(await store.transfer(made)).toBe('done');
+    expect(await store.transferById(made.id)).toEqual(made);
+    // An unknown id, then texts that are no id: 12 letters (which MongoDB's
+    // own check would accept as an id), nothing, and an operator's name.
+    const unknown = new Types.ObjectId().toHexString();
+    for (const id of [unknown, 'twelve-chars', '', '$ne']) {
+      expect(await store.transferById(id)).toBeUndefined();
+    }
+  });
 });
