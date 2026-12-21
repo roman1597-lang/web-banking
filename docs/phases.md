@@ -176,7 +176,7 @@ joined with a JWT, so no one can guess the room.
 
 - [x] D21, K1, K2, K5, K6, K8 decided (2026-12-21, D201-D203)
 - [ ] K3, K4, K7 decided (in his voice sitting)
-- [ ] The spec: `POST /calls` in `openapi.yaml`, `call:incoming` in
+- [x] (2026-12-21) The spec: `POST /calls` in `openapi.yaml`, `call:incoming` in
   `asyncapi.yaml`, the caps' keys in `db-schema.yaml`; the server and the
   page are built from it
 - [ ] A call to the demo receiver mails him, and he joins as the customer

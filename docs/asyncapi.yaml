@@ -87,7 +87,9 @@ operations:
     description: |
       Sent to the other party's room after each `POST /calls` that answers
       201. It is a doorbell only: it holds no room and no token, so
-      whoever sees it still asks `POST /calls` for their own. A push that
+      whoever sees it still asks `POST /calls` for their own. A join is a
+      201 too, so the one who called is rung back: the page ignores a ring
+      about a call it already has open. A push that
       fails is logged; the caller's 201 still goes out. None is kept
       (D134): a party who was offline is not rung later.
     messages:

@@ -1997,4 +1997,4 @@ questions an interviewer would ask about it, with the answer.
 - **What:** `POST /calls` in the REST spec, `call:incoming` in the events spec, the call caps' keys in the database spec, and the phase 11 decisions.
 - **"Why cap calls by account when JaaS counts browsers?"** The server sees accounts only. A demo account has no password, so it lives in one browser: the two counts nearly match.
 - **"Why two monthly caps, 20 and 25?"** 25 is the free tier. Visitors stop at 20, so they can't use up the owner's own places.
-- **"What can still go wrong?"** One visitor can use up all 20 places. The cost is no calls for a while, never a bill: a cap that protects money can be used to deny service.
+- **"What can still go wrong?"** One visitor can use up all 20 places. Then nobody can call for a while: a cap that protects money can be used to deny service. JaaS counts browsers, so accounts used on several devices could still pass 25; what the free plan does then is [UNVERIFIED].

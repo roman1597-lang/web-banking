@@ -256,13 +256,20 @@ export interface paths {
          *     their own. The body names the transaction only; the caller is the
          *     login's account, never a value in the request. The browser then
          *     opens Jitsi's call screen, which 8x8 hosts (JaaS, D203), so no
-         *     audio or video passes through this API. A 201 also pushes
-         *     `call:incoming` to the other party (`asyncapi.yaml`).
+         *     audio or video passes through this API. Each 201, a join's too,
+         *     pushes `call:incoming` to the other party (`asyncapi.yaml`).
+         *
+         *     On a transfer to the demo receiver, which nobody logs in to, a 201
+         *     also mails the person who answers as the customer (D202): at most
+         *     one mail per account per hour (D10). A failed mail is logged and
+         *     the 201 stands. How that person joins is not specified yet.
          *
          *     Checked in this order, each step only after the one before: origin
          *     (403), login (401), body (400), calls off (503), the transaction
-         *     and the caller's part in it (404), the caps (429, D201). Only a
-         *     201 uses up a cap; a 429 names its wait in `Retry-After`.
+         *     and the caller's part in it (404, also when the other party's demo
+         *     account has ended), the caps (429, D201). A join counts as a call,
+         *     so it can get a 429 too. Only a 201 uses up a cap; a 429 names its
+         *     wait in `Retry-After`.
          */
         post: operations["startCall"];
         delete?: never;
@@ -855,7 +862,7 @@ export interface components {
                 /**
                  * @example {
                  *       "code": "TOO_MANY_CALLS",
-                 *       "message": "You have started too many calls. Try again later."
+                 *       "message": "Too many calls. Try again later."
                  *     }
                  */
                 "application/json": components["schemas"]["Error"];
