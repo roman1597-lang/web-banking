@@ -46,6 +46,22 @@ it('Dashboard -> Transfer -> Dashboard: each page asks for the account again', a
   expect(accountCalls()).toHaveLength(3);
 });
 
+it('Dashboard -> Talk to support; the topics, and no call yet (D207)', async () => {
+  const calls = fakeFetch([account(523000, []), account(523000, [])]);
+  renderAt('/dashboard', appRoutes);
+  fireEvent.click(await screen.findByRole('link', { name: 'Talk to support' }));
+  expect(await screen.findByLabelText('What is it about?')).toBeTruthy();
+  expect(calls.some((c) => c.url === '/api/calls')).toBe(false);
+});
+
+it('the mailed link opens with no login, and with no chat button over the call (D205)', () => {
+  const calls = fakeFetch([]);
+  renderAt('/call', appRoutes);
+  expect(screen.getByRole('heading', { name: 'Support call' })).toBeTruthy();
+  expect(screen.queryByRole('button', { name: /chat/i })).toBeNull();
+  expect(calls).toHaveLength(0);
+});
+
 // No login cookie: the account call is 401, and so is the refresh, and so
 // is the one retry after it (another tab might have refreshed, WB-134).
 const signedOut = (): Answer[] => [
