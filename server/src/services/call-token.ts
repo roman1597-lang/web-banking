@@ -11,15 +11,20 @@ const TOKEN_LIFETIME_S = 10 * 60; // D204
 // could be refused as "not valid yet".
 const CLOCK_SLACK_S = 10;
 
-// What the call screen shows (D206): a part in the transfer, no name or
-// email. A token is signed, not encrypted: whoever holds it can read it.
-const LABEL = { sender: 'Sender', receiver: 'Receiver' } as const;
+// What the call screen shows (D206): a role, no name or email. A token is
+// signed, not encrypted: whoever holds it can read it. Only support is
+// moderator (D208), so a customer can't mute or remove them. 8x8 takes the
+// words "true" and "false". The page knows support by this name (D210).
+const PARTY = {
+  customer: { name: 'Customer', moderator: 'false' },
+  support: { name: 'Support', moderator: 'true' },
+} as const;
 
 /** A token that lets `party` into `room`, and into no other room. */
 export async function signCallToken(
   calls: Pick<CallSettings, 'appId' | 'keyId' | 'privateKey'>,
   room: string,
-  party: keyof typeof LABEL,
+  party: keyof typeof PARTY,
   now: Date,
 ): Promise<string> {
   // Checked here too, whoever made the name: `*` would open every room of
@@ -36,8 +41,7 @@ export async function signCallToken(
         // New for each token, so no token links two calls. (JaaS still
         // knows a browser, by an id it keeps there to count users.)
         id: randomUUID(),
-        name: LABEL[party],
-        moderator: 'true', // D203 (K8): both parties. A string, as 8x8 says
+        ...PARTY[party],
       },
       // Off: we don't offer them, and a call must not be recorded.
       features: {

@@ -4,8 +4,8 @@
 import type { Connection } from 'mongoose';
 import type { Account, Store } from '../store';
 import { accountModel } from './account-model';
-import { mongoCallInvites } from './call-invites';
 import { mongoCallPlaces } from './call-places';
+import { mongoCalls } from './calls';
 import { mongoChats } from './chat';
 import {
   isDuplicateKey,
@@ -23,7 +23,7 @@ export async function createMongoStore(connection: Connection): Promise<Store> {
     await otherModels(connection);
   const chats = await mongoChats(connection);
   const callPlaces = await mongoCallPlaces(connection);
-  const callInvites = await mongoCallInvites(connection);
+  const calls = await mongoCalls(connection);
 
   return {
     async getAccount(email) {
@@ -123,13 +123,6 @@ export async function createMongoStore(connection: Connection): Promise<Store> {
     },
 
     transfer: mongoTransfer(connection, accounts, transfers, idempotencyKeys),
-    async transferById(id) {
-      // Mongoose's own check also takes any 12 characters as an id, so the
-      // shape we send out, 24 hex digits, is checked here.
-      if (!/^[0-9a-f]{24}$/.test(id)) return undefined;
-      const doc = await transfers.findById(id).lean<TransferDoc>();
-      return doc ? toTransfer(doc) : undefined;
-    },
     async transferByKey(fromEmail, key) {
       const used = await idempotencyKeys.findOne({ fromEmail, key }).lean();
       if (!used) return undefined;
@@ -138,7 +131,7 @@ export async function createMongoStore(connection: Connection): Promise<Store> {
     },
 
     ...callPlaces, // takeCallPlace (call-places.ts)
-    ...callInvites, // the mailed links (call-invites.ts)
+    ...calls, // the calls with support (calls.ts)
     ...chats, // getChat, chatThread, addToChat and setVote (chat.ts)
   };
 }

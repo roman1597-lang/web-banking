@@ -155,12 +155,25 @@ export interface CallPlace {
   at: Date; // its last call; the place ends a window later
 }
 
-/** A mailed link to one demo call (D205), its secrets hashed. */
-export interface CallInvite {
-  hash: string; // SHA-256 of the link's code
-  transactionId: string;
-  browserHash?: string; // of the first joiner's cookie; absent until then
-  expiresAt: Date;
+/** What a call with support can be about (D207; the spec's CallTopic). */
+export const CALL_TOPICS = ['transfer', 'account', 'assistant', 'other'] as const;
+export type CallTopic = (typeof CALL_TOPICS)[number];
+
+/** A customer's video call with support (D207-D211), its secrets hashed. */
+export interface CallRecord {
+  callId: string;
+  email: string; // the customer
+  topic: CallTopic;
+  room: string; // a new random name for each call (D211)
+  linkHash: string; // SHA-256 of the mailed link's code
+  browserHash?: string; // of support's cookie; absent until they join
+  /** At most one per customer: the call they get back into. An older one
+   * is kept, not current, so that support can still hang up. */
+  current: boolean;
+  mailed: boolean; // false while its mail is being sent
+  createdAt: Date;
+  endsAt: Date; // no join from here on
+  expiresAt: Date; // no hang-up either: deleted
 }
 
 /** The rules for call places: how many, and since when a call counts. */
@@ -224,10 +237,6 @@ export interface Store {
     transfer: Transfer,
     idempotencyKey?: string,
   ): Promise<TransferOutcome>;
-  /** The transfer with this id, whoever its parties are: the caller of
-   * this method checks who may see it. Undefined for an unknown id, or a
-   * text that is no id. */
-  transferById(id: string): Promise<Transfer | undefined>;
   /** The transfer `fromEmail` made under `idempotencyKey` (D64), or
    * undefined: none, or the key's 24 hours ended and MongoDB deleted it. */
   transferByKey(
@@ -242,21 +251,33 @@ export interface Store {
     caller: CallPlace,
     places: CallPlaces,
   ): Promise<CallPlace[] | undefined>;
-  putCallInvite(invite: CallInvite): Promise<void>;
-  /** The link with this code's hash, unless it has ended. */
-  getCallInvite(hash: string, now: Date): Promise<CallInvite | undefined>;
+  /** The customer's current call, whether it has ended or not. */
+  currentCall(email: string): Promise<CallRecord | undefined>;
+  /** Saves a new current call. False = the customer has one already. */
+  putCall(call: CallRecord): Promise<boolean>;
+  /** Makes room for a new call: a current one that ended, or was unsent
+   * since `unsentSince`, is deleted, or, when support had joined it, kept
+   * as not current. A call still open is left alone. */
+  retireCall(email: string, now: Date, unsentSince: Date): Promise<void>;
+  /** False = no such call. */
+  markCallMailed(callId: string): Promise<boolean>;
+  /** Deletes the call if its mail was never sent and nobody joined. */
+  dropUnsentCall(callId: string): Promise<void>;
+  /** False = it was gone already. */
+  removeCall(callId: string): Promise<boolean>;
+  callById(callId: string): Promise<CallRecord | undefined>;
+  /** The call with this link, until it `expiresAt`. */
+  callByLink(linkHash: string, now: Date): Promise<CallRecord | undefined>;
+  /** Whether this browser joined a call that has not expired. */
+  browserHasCall(browserHash: string, now: Date): Promise<boolean>;
   /** In one update: ties a link nobody has used to `browserHash` and moves
-   * its end. False = used already, ended or unknown; nothing changed. */
-  claimCallInvite(
-    hash: string,
+   * its ends. False = used already, ended or unknown; nothing changed. */
+  claimCall(
+    linkHash: string,
     browserHash: string,
     now: Date,
-    expiresAt: Date,
+    ends: Pick<CallRecord, 'endsAt' | 'expiresAt'>,
   ): Promise<boolean>;
-  /** In one step: true for one caller only until `until` passes (D202). */
-  claimCallMail(email: string, now: Date, until: Date): Promise<boolean>;
-  /** Undoes the claim that ends at `until`, and no other. */
-  releaseCallMail(email: string, until: Date): Promise<void>;
   /** `owner`'s chat, or undefined when there is none or it has expired. */
   getChat(owner: string, now: Date): Promise<Chat | undefined>;
   /** The thread id of `owner`'s live chat, made with an empty chat ending

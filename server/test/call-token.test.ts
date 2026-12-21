@@ -29,7 +29,7 @@ const check = (token: string, seconds = 0) =>
 
 describe('the call token', () => {
   it('opens one room, signed with the key JaaS knows', async () => {
-    const token = await signCallToken(calls, ROOM, 'sender', NOW);
+    const token = await signCallToken(calls, ROOM, 'customer', NOW);
     expect(decodeProtectedHeader(token)).toEqual({
       alg: 'RS256',
       kid: calls.keyId,
@@ -43,14 +43,14 @@ describe('the call token', () => {
   it('refuses to sign for a name that is no single room', async () => {
     // '*' would open every room of our account.
     for (const bad of ['*', '', `${ROOM}.*`, ROOM.toUpperCase(), 'ab12']) {
-      await expect(signCallToken(calls, bad, 'sender', NOW)).rejects.toThrow(
+      await expect(signCallToken(calls, bad, 'customer', NOW)).rejects.toThrow(
         'signCallToken: not a room name',
       );
     }
   });
 
   it('lasts 10 minutes (D204)', async () => {
-    const token = await signCallToken(calls, ROOM, 'sender', NOW);
+    const token = await signCallToken(calls, ROOM, 'customer', NOW);
     expect((await check(token, 599)).payload.exp).toBe(nowS + 600);
     await expect(check(token, 600)).rejects.toThrow(/exp/);
     // From 10 s before our clock's now, for a clock at 8x8 that is behind.
@@ -60,10 +60,12 @@ describe('the call token', () => {
 
   it('holds a label and a random id, nothing about the person (D206)', async () => {
     const ids = new Set<unknown>();
-    for (const [party, name] of [
-      ['sender', 'Sender'],
-      ['receiver', 'Receiver'],
-      ['receiver', 'Receiver'], // again: a new id all the same
+    // Only support is moderator (D208), so a customer can't mute or remove
+    // them. JaaS wants the words "true" and "false", not a boolean.
+    for (const [party, name, moderator] of [
+      ['customer', 'Customer', 'false'],
+      ['support', 'Support', 'true'],
+      ['support', 'Support', 'true'], // again: a new id all the same
     ] as const) {
       const token = await signCallToken(calls, ROOM, party, NOW);
       const { payload } = await check(token);
@@ -79,7 +81,7 @@ describe('the call token', () => {
           user: {
             id: expect.stringMatching(/^[0-9a-f-]{36}$/),
             name,
-            moderator: 'true',
+            moderator,
           },
           features: {
             livestreaming: false,

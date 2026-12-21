@@ -212,51 +212,60 @@ components:
                 type: string
                 format: date-time
                 description: The account's last call
-    DbCallInvite:
+    DbCall:
       type: object
       description: |
-        A mailed link to one demo call (D205). The first join sets
-        `browserHash` and moves `expiresAt`, in the same step that checks
-        there is none yet, so only one browser gets the link. Later joins
-        must match both hashes. Only SHA-256 hashes are stored: a leaked
-        database opens no call.
-      x-collection: callinvites
+        One video call between a customer and support (D207-D211). A
+        customer has at most one `current` call, which the unique index
+        holds even when two requests race. When support joined a call and
+        its 60 minutes passed, a new one takes its place; the old one stays,
+        not current, so that support can still hang up. A hang-up, or a
+        mail that failed, deletes the document. The link's code and
+        support's cookie are kept as SHA-256 hashes only.
+      x-collection: calls
       x-indexes:
-        - '{ hash: 1 }, unique'
-        - '{ expiresAt: 1 }, expireAfterSeconds 0: TTL cleanup only; joining checks expiresAt too, since the cleanup runs late'
-      required: [hash, transactionId, expiresAt]
+        - '{ callId: 1 }, unique'
+        - '{ linkHash: 1 }, unique'
+        - '{ email: 1 }, unique where current is true: one open call per customer (D210)'
+        - '{ browserHash: 1 }, sparse: whether a browser holds a link already'
+        - '{ expiresAt: 1 }, expireAfterSeconds 0: TTL cleanup only; the queries check the dates too, since the cleanup runs late'
+      required: [callId, email, topic, room, linkHash, current, mailed, createdAt, endsAt, expiresAt]
       properties:
-        hash:
+        callId:
           type: string
-          description: SHA-256 of the code, never the code
-        transactionId:
+          format: uuid
+        email:
+          allOf:
+            - $ref: 'openapi.yaml#/components/schemas/Email'
+          description: The customer, from the login
+        topic:
+          $ref: 'openapi.yaml#/components/schemas/CallTopic'
+        room:
           type: string
-          description: The `_id` of the transfer the call is about
+          pattern: '^[0-9a-f]{64}$'
+          description: 32 random bytes, new for each call (D211); lowercase, since Jitsi lowercases room names. It opens nothing without a token
+        linkHash:
+          type: string
+          description: SHA-256 of the mailed link's code, never the code
         browserHash:
           type: string
-          description: SHA-256 of the first joiner's `call_invite` cookie; absent until the first join
+          description: SHA-256 of support's `call_invite` cookie; absent until they join
+        current:
+          type: boolean
+        mailed:
+          type: boolean
+          description: False while the mail is being sent; the call is open once it is true
+        createdAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: string
+          format: date-time
+          description: No join from here on; 15 minutes after createdAt, then 60 minutes after support's first join
         expiresAt:
           type: string
           format: date-time
-          description: 15 minutes after the mail; from the first join, 60 minutes after that join
-    DbCallMail:
-      type: object
-      description: |
-        That a call by this account was mailed in the last hour (D202): at
-        most one document per account, so of two calls at once one mails.
-        Deleted again when the mail fails.
-      x-collection: callmails
-      x-indexes:
-        - '{ email: 1 }, unique'
-        - '{ expiresAt: 1 }, expireAfterSeconds 0: TTL cleanup only; a claim checks expiresAt too, since the cleanup runs late'
-      required: [email, expiresAt]
-      properties:
-        email:
-          $ref: 'openapi.yaml#/components/schemas/Email'
-        expiresAt:
-          type: string
-          format: date-time
-          description: 1 hour after the claim
+          description: No hang-up either; 24 hours after createdAt, then 24 hours after support's first join
     DbChat:
       type: object
       description: |

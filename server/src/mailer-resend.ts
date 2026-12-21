@@ -24,7 +24,7 @@ export function createResendMailer(
 ): Mailer {
   return {
     sendPasscode: (to, code) => send(to, passcodeMail(code)),
-    sendCallInvite: (to, link) => send(to, callInviteMail(link)),
+    sendCallInvite: (to, topic, link) => send(to, callInviteMail(topic, link)),
   };
 
   async function send(to: string, { subject, text }: Mail): Promise<void> {

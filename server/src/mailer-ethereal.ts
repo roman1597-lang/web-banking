@@ -45,11 +45,11 @@ export async function createEtherealMailer(): Promise<Mailer> {
       // Print the link in the server terminal (not sent to the user).
       console.log(`passcode mail for ${to}: ${link}`);
     },
-    async sendCallInvite(to, invite) {
+    async sendCallInvite(to, topic, invite) {
       const info = await transport.sendMail({
         from: 'Web Banking <no-reply@web-banking.invalid>',
         to,
-        ...callInviteMail(invite),
+        ...callInviteMail(topic, invite),
       });
       const link = nodemailer.getTestMessageUrl(info) || '(no preview link)';
       console.log(`call mail: ${link}`);

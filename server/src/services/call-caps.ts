@@ -23,8 +23,9 @@ const tooMany = (message: string, waitSeconds: number) =>
 
 /** Counts one call by `caller`, or throws a 429 and counts nothing. Its
  * account holds one of the site's places until 30 days after its last
- * call. Call this last, after everything that can fail: a count is not
- * taken back later (the spec: only a 201 uses up a cap). */
+ * call. Call this before the mail to support, never after it: a customer
+ * over the caps must not mail them. So a mail that then fails still counts
+ * (the spec, D210). */
 export async function countCall(
   store: Store,
   caller: { email: string; demo: boolean },

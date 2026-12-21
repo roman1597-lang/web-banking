@@ -16,6 +16,7 @@ import type { Clock } from '../src/clock';
 import type { Config } from '../src/config';
 import type { Mailer } from '../src/mailer';
 import type { ScoreSink } from '../src/scores';
+import type { CallTopic } from '../src/store/store';
 import { createSockets } from '../src/sockets';
 import { fileStore } from './mongo';
 
@@ -52,13 +53,13 @@ export class FakeMailer implements Mailer {
     this.sent.push({ to, code });
   }
 
-  /** Every mailed link to a demo call (D205), in order. */
-  readonly invites: { to: string; link: string }[] = [];
+  /** Every mailed link to a call (D205), in order. */
+  readonly invites: { to: string; topic: CallTopic; link: string }[] = [];
 
-  async sendCallInvite(to: string, link: string): Promise<void> {
+  async sendCallInvite(to: string, topic: CallTopic, link: string): Promise<void> {
     const failure = this.failures.shift();
     if (failure) throw failure;
-    this.invites.push({ to, link });
+    this.invites.push({ to, topic, link });
   }
 
   /** The next send rejects with `error` (and is not recorded). */
