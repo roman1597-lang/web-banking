@@ -94,6 +94,18 @@ describe('the call caps (D201)', () => {
     ).rejects.toMatchObject(refused((29 * day) / 1000));
   });
 
+  it('both caps full: a demo waits for a demo place, not a real one', async () => {
+    const day = 24 * HOUR_MS;
+    await callers(5, false); // day 0: these places end first
+    for (let i = 0; i < 20; i += 1) {
+      await call(`demo-${i}@example.com`, true, T0 + 20 * day);
+    }
+    // Asked on day 21: the demo places end on day 50, 29 days later.
+    await expect(
+      call('late@example.com', true, T0 + 21 * day),
+    ).rejects.toMatchObject(refused((29 * day) / 1000));
+  });
+
   it('calls at once: one place per account, and never a 26th', async () => {
     // One account, 10 calls at once, on an empty database: 10 pass, and
     // 24 places are left.

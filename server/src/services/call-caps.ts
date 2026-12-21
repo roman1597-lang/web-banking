@@ -12,6 +12,8 @@ const CALL_WINDOW_MS = 60 * 60 * 1000;
 const DEMO_PLACES = 20;
 // JaaS's free monthly users; the 5 above DEMO_PLACES are for real accounts.
 const SITE_PLACES = 25;
+// D201's 30 days. JaaS counts by billing month, so in a 31-day one a few
+// more callers than SITE_PLACES could fit: accepted.
 const PLACE_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
 
 const tooMany = (message: string, waitSeconds: number) =>
@@ -55,16 +57,18 @@ export async function countCall(
   }
   if (!holders) return;
   await giveBack();
-  // Full. If the whole site is, that is the reason; else the demo places.
-  const siteFull = holders.length >= SITE_PLACES;
-  const inTheWay = siteFull ? holders : holders.filter((h) => h.demo);
+  // Full. For a demo caller with the demo places full, only a demo place
+  // that ends helps, even when the whole site is full too.
+  const demos = holders.filter((h) => h.demo);
+  const demoFull = caller.demo && demos.length >= DEMO_PLACES;
+  const inTheWay = demoFull ? demos : holders;
   // The first of those places to end; a new call by its holder renews it.
   const oldest = Math.min(...inTheWay.map((h) => h.at.getTime()));
   const wait = Math.ceil((oldest + PLACE_WINDOW_MS - nowMs) / 1000);
   throw tooMany(
-    siteFull
-      ? 'Video calls have reached their monthly limit.'
-      : 'Demo accounts have reached their monthly limit of video calls.',
+    demoFull
+      ? 'Demo accounts have reached their monthly limit of video calls.'
+      : 'Video calls have reached their monthly limit.',
     Math.max(1, wait),
   );
 
