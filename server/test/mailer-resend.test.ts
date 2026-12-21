@@ -51,6 +51,18 @@ describe('Resend mailer (D112)', () => {
     expect(call.init.signal).toBeInstanceOf(AbortSignal);
   });
 
+  it('mails the link to a demo call (D205)', async () => {
+    const { calls, fn } = fakeFetch(200);
+    const link = 'https://a.test/call#example-code';
+    await createResendMailer(settings, fn).sendCallInvite('me@x.test', link);
+    const body = JSON.parse(String(calls[0]?.init.body));
+    expect(body).toMatchObject({ from: settings.from, to: ['me@x.test'] });
+    // Text only: with no HTML part there is no link to rewrite or hide.
+    expect(body.text).toContain(link);
+    expect(body.text).toContain('15 minutes');
+    expect(body.html).toBeUndefined();
+  });
+
   it('rejects on a non-2xx answer, the key not in the message', async () => {
     const { fn } = fakeFetch(403);
     const mailer = createResendMailer(settings, fn);

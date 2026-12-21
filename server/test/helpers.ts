@@ -52,6 +52,15 @@ export class FakeMailer implements Mailer {
     this.sent.push({ to, code });
   }
 
+  /** Every mailed link to a demo call (D205), in order. */
+  readonly invites: { to: string; link: string }[] = [];
+
+  async sendCallInvite(to: string, link: string): Promise<void> {
+    const failure = this.failures.shift();
+    if (failure) throw failure;
+    this.invites.push({ to, link });
+  }
+
   /** The next send rejects with `error` (and is not recorded). */
   // The default value `new Error(...)` is used when no argument is given.
   failNextSend(error: Error = new Error('fake mailer failure')): void {
