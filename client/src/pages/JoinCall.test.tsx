@@ -105,4 +105,21 @@ describe('Join a support call', () => {
     press('Join');
     await vi.waitFor(() => expect(calls).toHaveLength(2)); // a new token
   });
+
+  it('no answer: Join says so, and a hang-up is never called done', async () => {
+    const calls = await joined([ENDED]);
+    const answers = globalThis.fetch;
+    vi.stubGlobal('fetch', () => Promise.reject(new TypeError('offline')));
+    hangUp();
+    expect(await screen.findByText(/The customer was not told/)).toBeTruthy();
+    vi.stubGlobal('fetch', answers);
+    press('Retry');
+    expect(await screen.findByText(/You closed the call/)).toBeTruthy();
+    expect(calls).toHaveLength(2);
+    cleanup();
+    open('/call#example-code', []);
+    vi.stubGlobal('fetch', () => Promise.reject(new TypeError('offline')));
+    press('Join');
+    expect(await screen.findByText('Something went wrong on our side.')).toBeTruthy();
+  });
 });

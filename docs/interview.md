@@ -2062,4 +2062,5 @@ questions an interviewer would ask about it, with the answer.
 - **What:** the page behind the emailed link: Join, the call, and the hang-up that closes it for both. It needs no login.
 - **"Why does opening the link do nothing?"** Mail scanners open links. Only the pressed Join button sends the code, so a scanner can't use it up.
 - **"What if the hang-up doesn't reach the server?"** The page says that the customer was not told and offers Retry. Claiming success would leave the customer waiting in a call nobody comes back to.
-- **"Why is a 404 there a success?"** It means there is nothing left to close, which is what the person wanted.
+- **"Why is a 404 there a success?"** The page had joined that call, so a 404 means it is closed already. If it had not joined, the page only says that there is nothing to close.
+- **"What bug did the review find?"** A second customer's link in the same tab changes only the part after `#`, so the page stays. The hang-up then closed the new link's call, not the one on the screen. Each state now keeps the code it belongs to.

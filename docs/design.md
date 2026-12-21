@@ -72,9 +72,9 @@ One board per response: two codes never share a board.
 | Talk to support | D203 | `POST /calls` | 503 | CALLS_UNAVAILABLE | Video calls are unavailable right now. The rest of the bank still works. | spec | banner above the form |
 | Talk to support | D210 | `POST /calls` | 503 | SUPPORT_UNREACHABLE | Support can't be reached right now. Try again later. | spec | banner above the form; the topic stays picked |
 | Talk to support | D207 | `POST /calls` | 400, 500, or no answer | VALIDATION_FAILED, INTERNAL_ERROR | as on the other pages | spec | banner above the form; the 400 needs a request made without the page |
-| Join a support call | D205 | `POST /calls/invited` | 404 | INVITE_NOT_FOUND | This link was already used or has ended. | spec | banner above Join |
+| Join a support call | D205 | `POST /calls/invited` | 404 | INVITE_NOT_FOUND | This link was already used or has ended. | spec | banner above Join, with "Close the call for both" under it: the hang-up outlives the 60 minutes for rejoining |
 | Join a support call | D203 | `POST /calls/invited` | 503, 400, 500, or no answer | CALLS_UNAVAILABLE, VALIDATION_FAILED, INTERNAL_ERROR | as on the other pages | spec | banner above Join |
-| Join a support call | D209 | `POST /calls/invited/end` | 500, or no answer | INTERNAL_ERROR | The customer was not told that you hung up, and the call is still open. | client | banner with Retry; a 404 shows the call as closed |
+| Join a support call | D209 | `POST /calls/invited/end` | 500, or no answer | INTERNAL_ERROR | The customer was not told that you hung up, and the call is still open. | client | banner with Retry; a 404 shows the call as closed, or, when this page had not joined it, "This browser has no open call to close." |
 | none | 3a | `GET /account` | 401 | NOT_LOGGED_IN | You are not logged in. | spec | no board: the client calls refresh, then retries once |
 | none | 5a | `POST /transfers` | 401 | NOT_LOGGED_IN | You are not logged in. | spec | no board: refresh, retry once; a failed refresh shows Login's INVALID_REFRESH board |
 | none | 5a | `POST /transfers` | 422 | IDEMPOTENCY_KEY_REUSED | This Idempotency-Key was already used for another transfer. | spec | no board: the client makes a new key per transfer and reuses it only on Retry of the same body, so only a client bug gets it (D64) |
