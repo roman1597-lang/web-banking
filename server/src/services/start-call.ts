@@ -41,8 +41,8 @@ export async function startCall(deps: Deps, email: string, topic: CallTopic) {
     const now = clock.now();
     const opened = await openCall(store, config.appOrigin, { email, topic }, now);
     if (opened === 'unsent') break;
-    const { call, link } = opened;
-    const { callId, room, answerWithinSeconds } = call;
+    const { link } = opened;
+    const { callId, room } = opened.call;
     let token: string;
     try {
       token = await signCallToken(calls, room, 'customer', now);
@@ -51,21 +51,37 @@ export async function startCall(deps: Deps, email: string, topic: CallTopic) {
       throw error; // our own fault: a 500
     }
     if (link !== undefined) {
-      try {
-        await mailer.sendCallInvite(calls.mailTo, topic, link);
+      const sent = await mailSupport(() =>
+        mailer.sendCallInvite(calls.mailTo, topic, link),
+      );
+      if (sent) {
+        // An error here is a 500: the link in the mail still works.
         await markMailed(store, callId);
-      } catch (error) {
-        // The error's name only: its message may hold support's address.
-        const name = error instanceof Error ? error.name : 'unknown error';
-        console.error(`Support was not mailed: ${name}`);
-        // It stays if support joined all the same; asked below.
+      } else {
+        // It stays if support joined all the same.
         await dropCall(store, callId);
         if (!(await stillOpen(store, callId, clock.now()))) break;
       }
     }
-    if (await stillOpen(store, callId, clock.now())) {
+    // Read again, so that the answer is true now: a mail can take seconds.
+    const call = await stillOpen(store, callId, clock.now());
+    if (call) {
+      const { answerWithinSeconds } = call;
       return { callId, appId: calls.appId, room, token, answerWithinSeconds };
     }
   }
   throw unreachable();
+}
+
+/** False = the mail failed. The log gets the error's name only: its message
+ * may hold support's address. */
+async function mailSupport(send: () => Promise<void>): Promise<boolean> {
+  try {
+    await send();
+    return true;
+  } catch (error) {
+    const name = error instanceof Error ? error.name : 'unknown error';
+    console.error(`Support was not mailed: ${name}`);
+    return false;
+  }
 }
