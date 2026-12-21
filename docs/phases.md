@@ -130,77 +130,59 @@ it. Its check stays in phase 6's done-when; nothing is left here.
 
 ## Phase 11 - Jitsi video call
 
-**Runs now (D199, 2026-12-16; was last, D77).** **Kickoff nudge (D78):** a JaaS room per transaction,
-joined with a JWT, so no one can guess the room.
+**Runs now (D199, 2026-12-16; was last, D77). Its scope changed on
+2026-12-21 (D207):** a customer talks with him, as customer service, and
+never with another customer. The plan he approved that day:
+`exports/310` in GitProject. **Kickoff nudge (D78):** a JaaS room joined
+with a JWT, so no one can guess their way in.
 
-**Decisions at kickoff** (★ = recommended; D21 refreshed 2026-11-26):
-- **D21 video service:** ★ JaaS (8x8's hosted Jitsi): free up to 25
-  monthly active users; our server signs each user's RS256 JWT (`room`,
-  `context.user`, `exp`) with a private key / self-hosted Jitsi: its
-  media needs UDP, and Render takes HTTP(S) only (Render staff on its
-  forum; [UNVERIFIED] in its docs), so a VM elsewhere / public
-  `meet.jit.si`: a room's creator logs in with Google, GitHub or Facebook
-  (since 2023-08-24), and its blog says no other change to
-  meetings; third-party reports
-  of a 5-minute limit when embedded are [UNVERIFIED].
-- **K1 how a call starts:** ★ `POST /api/calls` (spec first) checks that
-  the caller is a party of the transaction and returns the JWT; the other
-  party is rung by a `call:*` event on phase 7's socket, under its event
-  contract (D131) / a link only: the other party opens the same transaction to
-  join; no ring, no socket work.
-- **K2 demo accounts and calls** (on the deployed site only you can sign
-  up: Resend's test sender mails only you, D112, and D124 bought no
-  domain; a demo account may pay any other demo account, D125): ★ demo
-  accounts call too, under a per-account and a site-wide call cap (new
-  D10 rows): visitors try it in two private windows, as in phase 7's
-  check, and each one who joins is one of JaaS's 25 free monthly users /
-  real accounts only: on the deployed site that is you alone, so the
-  two-user check runs locally, on two sign-ups through Ethereal (D67).
-- **Added at the kickoff, 2026-12-16 (D199)**; options and ★ in
-  `exports/291`'s Kickoff decisions table, written from the vendor's docs:
-  - **K3 room name:** a random id stored with the transaction / an HMAC
-    of the transaction id with a server secret / the JWT's room claim alone.
-  - **K4 the token's lifetime:** long enough to join / the call's length.
-  - **K5 failure policy, JaaS key or app id missing:** calls off (503,
-    the rest works, as the assistant's off state) / the server won't boot.
-  - **K6 tests:** Supertest with the JWT verified by the public key, and a
-    two-browser join by hand / a Playwright join of real JaaS in CI.
+**Decided** (options not taken: `PROGRESS.md`): JaaS, 8x8's hosted Jitsi,
+free up to 25 monthly users (D21, D203); calls off = 503 when its
+settings are missing (K5, D203); Supertest with the JWT checked by the
+public key, plus a join by hand (K6, D203); the caps (K2, D201); a
+10-minute token (K4, D204); a one-time mailed link (D205); no email in
+the token (K7, D206); who calls, and about what (D207); how a call
+starts, who answers and who moderates (K1, K8, D208); how it closes
+(D209); one open call per customer (D210).
 
-  - **K7 user data in the token:** an opaque id or display name only /
-    the email too, which then goes to 8x8.
-  - **K8 moderator flag:** both parties moderator / no moderator.
-  - **K2's cap numbers** are his to set (new D10 rows): only a site cap
-    counted over a month, sized to the free 25 users, holds the free tier
-    (JaaS counts a user per browser and device).
-  - **Room name:** lowercase hex, since Jitsi lowercases room names.
-
-- [x] D21, K1, K2, K5, K6, K8 decided (2026-12-21, D201-D203)
-- [x] K4 decided (2026-12-21, D204)
-- [x] K7 decided (2026-12-21, D206)
-- [ ] K3 decided (in his voice sitting)
-- [ ] By hand: a call past 10 minutes shows whether JaaS ends a running
-  call at the token's `exp` (D204)
-- [x] (2026-12-21) The spec: `POST /calls` in `openapi.yaml`, `call:incoming` in
-  `asyncapi.yaml`, the caps' keys in `db-schema.yaml`; the server and the
-  page are built from it
-- [ ] A call to the demo receiver mails him, and he joins as the customer
-  (D202) through a one-time link (D205, `POST /calls/invited`)
+- [x] D21, K1, K2, K4-K8 decided (2026-12-21, D201-D210)
+- [ ] K3, the room's name, decided (in his voice sitting). Any choice is
+  lowercase, since Jitsi lowercases room names. The boxes marked (K3)
+  wait for it
+- [ ] The spec for D207-D210: `openapi.yaml`, `asyncapi.yaml`
+- [ ] The customer's screens: the topics, the call, "session closed"; not
+  linked from any page yet
+- [ ] The Join page behind the mailed link, with the hang-up
+- [ ] (K3) The call's record in `db-schema.yaml` and the store, one open
+  call per customer; the token's labels `Customer` and `Support`, with
+  support the only moderator; the mail's text; what D207 drops goes:
+  `transferById`, `callmails`, the transaction in `callinvites`.
+  `loadCalls` and `env.example`: no `CALL_MAIL_TO` = calls off (D210).
+  `countCall`'s comment: it runs before the mail, not last
+- [ ] (K3) `POST /calls`: the customer starts or returns
+- [ ] (K3) `POST /calls/invited` and its `end`: he joins, he hangs up,
+  the customer is told
 - [ ] JaaS: an account and an API key; the private key only in Render's
   environment and a mode-600 file in `~/.config/web-banking/`, never in
   the repo or the client (the JWT is signed on the server). The repo is
   public (D200), so a key pushed by mistake must be rotated at once
-- [ ] Sender and receiver can start a call from a transaction.
-  Auto-picked (no viable alternative): only its two parties (the sheet:
-  "between a person who sends the money to the person who receives")
+- [ ] Live: the settings in Render, then the button on the site, last, so
+  the site never shows a button that does not work
+- [ ] By hand: a call past 10 minutes shows whether JaaS ends a running
+  call at the token's `exp` (D204), and whether the customer waits on
+  JaaS's own screen until the moderator joins (D208)
 
-**Done when:** two users join the same call; a third user cannot guess
-the room, and the server gives a non-party no JWT for it.
+**Done when:** a customer picks a topic and presses the button, he opens
+the mailed link on his phone, and the two talk; a second customer gets no
+JWT for that room; the same link in another browser is refused; after he
+hangs up, the customer sees that the session is closed, and the link no
+longer works.
 
 **Watch AI for:** the JaaS private key in the client or a `VITE_`
 variable; a JWT for every room (`room: "*"`) or one that lasts days; a
-room named by the transaction id alone (an ObjectId starts with its
-creation time); a call endpoint that trusts the transaction id without
-checking that the caller is a party.
+topic checked only by the disabled button; a customer taken from the
+body, not the login; a second mail when a customer returns to an open
+call; a room or token in a push or a log.
 
 ## Phase 12 - Backend tests
 

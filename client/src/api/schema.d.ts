@@ -250,28 +250,38 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Start or join the video call about a transaction
-         * @description D201-D203. Both parties call this: the first starts the call, the
-         *     other joins it, and each gets the same `room` with a `token` of
-         *     their own. The body names the transaction only; the caller is the
-         *     login's account, never a value in the request. The browser then
-         *     opens Jitsi's call screen, which 8x8 hosts (JaaS, D203), so no
-         *     audio or video passes through this API. Each 201, a join's too,
-         *     pushes `call:incoming` to the other party (`asyncapi.yaml`).
+         * Start a video call with support, or get back into it
+         * @description D207-D210. A logged-in customer, real or demo, talks with support
+         *     and never with another customer. The body names a topic only; the
+         *     customer is the login's account, never a value in the request. The
+         *     browser then opens Jitsi's call screen, which 8x8 hosts (JaaS,
+         *     D203), so no audio or video passes through this API.
          *
-         *     On a transfer to the demo receiver, which nobody logs in to, a 201
-         *     also mails the person who answers as the customer (D202): at most
-         *     one mail per account per hour (D10). A failed mail is logged, the
-         *     201 stands, and the next call mails again. The mail holds a one-time link, whose code goes to
-         *     `POST /calls/invited` (D205). With no address set on the server,
-         *     nobody is mailed.
+         *     One open call per customer. With none open, this starts one and
+         *     mails support the topic and a one-time link, whose code goes to
+         *     `POST /calls/invited` (D205). With one open, it returns to that
+         *     call: the same `callId` and `room`, a new `token`, no second mail,
+         *     and the first topic stays.
+         *
+         *     A call is open from the moment its mail was sent until support
+         *     hangs up (`POST /calls/invited/end`), until 60 minutes after
+         *     support first joined, until `answerWithinSeconds` passes with
+         *     nobody joining (15 minutes), or until the customer's demo account
+         *     ends. An end stops new joins; it does not cut off a talk that is
+         *     still going. After it, the next request starts a new call.
          *
          *     Checked in this order, each step only after the one before: origin
-         *     (403), login (401), body (400), calls off (503), the transaction
-         *     and the caller's part in it (404, also when the other party's demo
-         *     account has ended), the caps (429, D201). A join counts as a call,
-         *     so it can get a 429 too. Only a 201 uses up a cap; a 429 names its
-         *     wait in `Retry-After`.
+         *     (403), login (401), body (400), calls off (503
+         *     `CALLS_UNAVAILABLE`), the caps (429, D201). Then the token is
+         *     signed, and a new call is saved and mailed. If the mail fails: 503
+         *     `SUPPORT_UNREACHABLE`, and the call is removed. A request that
+         *     finds a call whose mail is still being sent gets that 503 too; one
+         *     unsent for 30 seconds is dead, and a new call replaces it. The
+         *     server checks that the call is still open right before a 201.
+         *
+         *     Each 201 counts in the caps, a return to an open call too, and so
+         *     does a failed mail: the caps come first, or a customer over them
+         *     could still mail support. A 429 names its wait in `Retry-After`.
          */
         post: operations["startCall"];
         delete?: never;
@@ -290,9 +300,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Join a demo call from the mailed link
-         * @description D205. For the person who answers as the demo receiver, with no
-         *     login: the code in the mailed link is the permission. The link is
+         * Join a customer's call as support, from the mailed link
+         * @description D205, D208. For support, with no login: the code in the mailed
+         *     link is the permission, so whoever opens it first is support. The
+         *     token makes the caller the call's only moderator. The link is
          *     `<APP_ORIGIN>/call#<code>`, and its page needs no login. A browser
          *     never sends the `#` part in a request; the page reads it there and
          *     sends it here only when the person presses Join: a mail scanner
@@ -301,23 +312,68 @@ export interface paths {
          *
          *     The first join must come within 15 minutes of the mail (D10). It
          *     ties the link to that browser with the `call_invite` cookie, made
-         *     by the server (32 random bytes). For 60 minutes from that join,
+         *     by the server (32 random bytes). A browser whose cookie already
+         *     opened another link keeps that cookie, renewed, so support can
+         *     serve two customers from one phone. For 60 minutes from that join,
          *     the same code with that cookie joins again, each time with a new
          *     token; a rejoin moves neither the end nor the cookie. To anyone
-         *     else the link is used up. A wrong, used or ended code, or one
-         *     whose caller's demo account has ended, gets the same 404. If the
+         *     else the link is used up. A wrong, used or ended code, one whose
+         *     call is closed, or one whose customer's demo account has ended,
+         *     gets the same 404. If the
          *     first 201 is lost on its way, its cookie is too, and the link is
-         *     used up: accepted. A second link opened in the same browser
-         *     replaces the first one's cookie.
+         *     used up: accepted; the customer's call then ends by itself at the
+         *     60 minutes.
          *
          *     Login cookies are ignored. It uses up no cap (D201), since only a
-         *     counted call sends a mail, and it pushes nothing: the caller is in
-         *     the call already. Checked in this order: origin (403), body (400),
+         *     counted call sends a mail, and it pushes nothing: the customer is
+         *     in the call already. Checked in this order: origin (403), body (400),
          *     calls off (503), the code and its cookie (404). Only the last
          *     check can use the link up, and the token is signed before that, so
          *     a failure to sign leaves the link working.
          */
         post: operations["joinInvitedCall"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/calls/invited/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Support hangs up, which closes the call
+         * @description D209. The Join page sends this when support presses hang up, not
+         *     when a phone drops or a tab closes, so support can still rejoin
+         *     after those. It needs the code and the cookie of the browser that
+         *     joined, and works for 24 hours from the first join: a talk may
+         *     outlast the 60 minutes for rejoining.
+         *
+         *     The call closes for both sides: the link stops working, and the
+         *     customer's page gets `call:ended` (`asyncapi.yaml`), says that the
+         *     session is closed and offers a new one. The customer's next
+         *     `POST /calls` starts a new call and mails again. A token already
+         *     given out works until its `exp` (D204): accepted.
+         *
+         *     The page has left the video by then. On no answer or a 5xx it says
+         *     that the customer was not told, and offers to send this again. A
+         *     404 means that there is nothing left to close, so it shows the
+         *     call as closed.
+         *
+         *     Login cookies are ignored. Checked in this order: origin (403),
+         *     body (400), the code and its cookie (404: a wrong code, another
+         *     browser, a link nobody has joined, a call closed already, or a
+         *     customer whose demo account has ended). A push that fails is
+         *     logged; the 204 stands. The cookie stays, since it may hold
+         *     another customer's link.
+         */
+        post: operations["endInvitedCall"];
         delete?: never;
         options?: never;
         head?: never;
@@ -557,13 +613,15 @@ export interface components {
              */
             createdAt: string;
         };
-        /** @description Only the transaction's id; never who is calling */
+        /**
+         * @description What the call is about (D207); fixed values, no free text, since the topic is mailed
+         * @example transfer
+         * @enum {string}
+         */
+        CallTopic: "transfer" | "account" | "assistant" | "other";
+        /** @description Only the topic; never who is calling */
         CallRequest: {
-            /**
-             * @description A `Transaction.id`. One that is not an id at all gets the same 404 as an unknown one
-             * @example 6738a1f0c2e4b5d6a7f80912
-             */
-            transactionId: string;
+            topic: components["schemas"]["CallTopic"];
         };
         InvitedCallRequest: {
             /**
@@ -575,12 +633,22 @@ export interface components {
         /** @description What the browser needs to open the call screen */
         Call: {
             /**
+             * @description This call's id. A `call:ended` push names it, so a page ignores the end of an older call. A page that got the push before this answer treats the call as closed
+             * @example example-call-id
+             */
+            callId: string;
+            /**
+             * @description From `POST /calls` only, and only while support has not joined, the seconds until the call ends unanswered. If nobody has joined by then, the page leaves the call and says so
+             * @example 900
+             */
+            answerWithinSeconds?: number;
+            /**
              * @description Our JaaS account's id; public
              * @example vpaas-magic-cookie-0123456789abcdef
              */
             appId: string;
             /**
-             * @description The call's room, the same for both parties
+             * @description The call's room, the same for the customer and support
              * @example example-room
              */
             room: string;
@@ -746,7 +814,7 @@ export interface components {
              * @description Stable and machine-readable; the client switches on it
              * @enum {string}
              */
-            code: "VALIDATION_FAILED" | "EMAIL_TAKEN" | "EMAIL_UNDELIVERABLE" | "INVALID_PASSCODE" | "PASSCODE_EXPIRED" | "TOO_MANY_TRIES" | "RESEND_TOO_SOON" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "TOO_MANY_ATTEMPTS" | "TOO_MANY_DEMOS" | "NOT_LOGGED_IN" | "INVALID_REFRESH" | "INSUFFICIENT_FUNDS" | "RECEIVER_NOT_FOUND" | "SELF_TRANSFER" | "IDEMPOTENCY_KEY_REUSED" | "DEMO_RECEIVER_ONLY" | "TOO_MANY_MESSAGES" | "TOO_MANY_VOTES" | "TRANSACTION_NOT_FOUND" | "TOO_MANY_CALLS" | "CALLS_UNAVAILABLE" | "INVITE_NOT_FOUND" | "ANSWER_NOT_FOUND" | "CONFIRMATION_NOT_FOUND" | "THREAD_BUSY" | "CHAT_UNAVAILABLE" | "FOREIGN_ORIGIN" | "NOT_FOUND" | "INTERNAL_ERROR";
+            code: "VALIDATION_FAILED" | "EMAIL_TAKEN" | "EMAIL_UNDELIVERABLE" | "INVALID_PASSCODE" | "PASSCODE_EXPIRED" | "TOO_MANY_TRIES" | "RESEND_TOO_SOON" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "TOO_MANY_ATTEMPTS" | "TOO_MANY_DEMOS" | "NOT_LOGGED_IN" | "INVALID_REFRESH" | "INSUFFICIENT_FUNDS" | "RECEIVER_NOT_FOUND" | "SELF_TRANSFER" | "IDEMPOTENCY_KEY_REUSED" | "DEMO_RECEIVER_ONLY" | "TOO_MANY_MESSAGES" | "TOO_MANY_VOTES" | "TOO_MANY_CALLS" | "CALLS_UNAVAILABLE" | "SUPPORT_UNREACHABLE" | "INVITE_NOT_FOUND" | "ANSWER_NOT_FOUND" | "CONFIRMATION_NOT_FOUND" | "THREAD_BUSY" | "CHAT_UNAVAILABLE" | "FOREIGN_ORIGIN" | "NOT_FOUND" | "INTERNAL_ERROR";
             /** @description For people; the wording may change */
             message: string;
             /** @description Only with `VALIDATION_FAILED`, one entry per bad field (D29) */
@@ -886,25 +954,6 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
-        /**
-         * @description No transaction of the caller's has this id. An id that does not
-         *     exist, one that is no id at all and another account's transaction
-         *     all get this same answer.
-         */
-        TransactionNotFound: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                /**
-                 * @example {
-                 *       "code": "TRANSACTION_NOT_FOUND",
-                 *       "message": "No such transaction."
-                 *     }
-                 */
-                "application/json": components["schemas"]["Error"];
-            };
-        };
         /** @description A call cap is used up (D201); `message` says whose */
         TooManyCalls: {
             headers: {
@@ -921,7 +970,7 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
-        /** @description The mailed code is wrong, has ended, or was first used in another browser (D205) */
+        /** @description The mailed code is wrong, has ended, its call is closed, its customer's demo account has ended, or it was first used in another browser (D205) */
         InviteNotFound: {
             headers: {
                 [name: string]: unknown;
@@ -936,7 +985,7 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
-        /** @description Video calls are off, their settings missing or malformed (D203) */
+        /** @description Video calls are off, their settings missing or malformed (D203), the address to mail among them (D210) */
         CallsUnavailable: {
             headers: {
                 [name: string]: unknown;
@@ -948,6 +997,15 @@ export interface components {
                  *       "message": "Video calls are unavailable right now. The rest of the bank still works."
                  *     }
                  */
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description Video calls are off (D203), or support could not be mailed and no call was opened (D210) */
+        SupportUnavailable: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
                 "application/json": components["schemas"]["Error"];
             };
         };
@@ -1042,7 +1100,7 @@ export interface components {
         NoStore: "no-store";
         /** @description Sets or renews `chat_visitor` for 24 hours (httpOnly, SameSite=Lax, path `/api/chat/visitor`) */
         SetVisitorCookie: string;
-        /** @description On the first join only, sets `call_invite` for 60 minutes (httpOnly, SameSite=Lax, path `/api/calls/invited`) */
+        /** @description On a link's first join only, sets or renews `call_invite` for 24 hours (httpOnly, SameSite=Lax, path `/api/calls/invited`) */
         SetInviteCookie: string;
         /** @description Sets `access_token` and `refresh_token` (httpOnly, SameSite=Lax; lifetimes per D32) */
         SetLoginCookies: string;
@@ -1549,9 +1607,8 @@ export interface operations {
             400: components["responses"]["ValidationFailed"];
             401: components["responses"]["NotLoggedIn"];
             403: components["responses"]["ForeignOrigin"];
-            404: components["responses"]["TransactionNotFound"];
             429: components["responses"]["TooManyCalls"];
-            503: components["responses"]["CallsUnavailable"];
+            503: components["responses"]["SupportUnavailable"];
             default: components["responses"]["Unexpected"];
         };
     };
@@ -1568,7 +1625,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description The caller may join `room` with `token`, as the demo receiver */
+            /** @description The caller may join `room` with `token`, as support */
             201: {
                 headers: {
                     "Cache-Control": components["headers"]["NoStore"];
@@ -1583,6 +1640,32 @@ export interface operations {
             403: components["responses"]["ForeignOrigin"];
             404: components["responses"]["InviteNotFound"];
             503: components["responses"]["CallsUnavailable"];
+            default: components["responses"]["Unexpected"];
+        };
+    };
+    endInvitedCall: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvitedCallRequest"];
+            };
+        };
+        responses: {
+            /** @description The call is closed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["ValidationFailed"];
+            403: components["responses"]["ForeignOrigin"];
+            404: components["responses"]["InviteNotFound"];
             default: components["responses"]["Unexpected"];
         };
     };
