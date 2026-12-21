@@ -146,7 +146,7 @@ components:
       properties:
         key:
           type: string
-          description: '`email:<address>`, `ip:<address>`, `demo:<address>`, `chat:account:<email>`, `chat:ip:<address>`, `chat:shared:all`, `chat:site:all`, `vote:account:<email>`, `call:account:<email>` or `call:mail:<email>`'
+          description: '`email:<address>`, `ip:<address>`, `demo:<address>`, `chat:account:<email>`, `chat:ip:<address>`, `chat:shared:all`, `chat:site:all`, `vote:account:<email>` or `call:account:<email>`'
           example: 'email:dana@example.com'
         at:
           type: string
@@ -154,7 +154,7 @@ components:
         expiresAt:
           type: string
           format: date-time
-          description: 'at + the window (15 minutes; 1 hour for `demo:`, `chat:account:`, `chat:ip:` and `vote:account:`; 24 hours for `chat:shared:` and `chat:site:`; 1 hour for `call:account:` and `call:mail:`)'
+          description: 'at + the window (15 minutes; 1 hour for `demo:`, `chat:account:`, `chat:ip:` and `vote:account:`; 24 hours for `chat:shared:` and `chat:site:`; 1 hour for `call:account:`)'
     DbIdempotencyKey:
       type: object
       description: |
@@ -239,6 +239,24 @@ components:
           type: string
           format: date-time
           description: 15 minutes after the mail; from the first join, 60 minutes after that join
+    DbCallMail:
+      type: object
+      description: |
+        That a call by this account was mailed in the last hour (D202): at
+        most one document per account, so of two calls at once one mails.
+        Deleted again when the mail fails.
+      x-collection: callmails
+      x-indexes:
+        - '{ email: 1 }, unique'
+        - '{ expiresAt: 1 }, expireAfterSeconds 0: TTL cleanup only; a claim checks expiresAt too, since the cleanup runs late'
+      required: [email, expiresAt]
+      properties:
+        email:
+          $ref: 'openapi.yaml#/components/schemas/Email'
+        expiresAt:
+          type: string
+          format: date-time
+          description: 1 hour after the claim
     DbChat:
       type: object
       description: |

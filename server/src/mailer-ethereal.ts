@@ -6,7 +6,7 @@
 // import (no braces) takes the package's main export and names it here.
 import nodemailer from 'nodemailer';
 // `type Mailer` = the shape only; `passcodeMail` = the shared subject + text.
-import { passcodeMail, type Mailer } from './mailer';
+import { callInviteMail, passcodeMail, type Mailer } from './mailer';
 
 // Builds a Mailer. It is async because creating the test account is a
 // network call to the Ethereal service. The return type `Promise<Mailer>`
@@ -44,6 +44,15 @@ export async function createEtherealMailer(): Promise<Mailer> {
       const link = nodemailer.getTestMessageUrl(info) || '(no preview link)';
       // Print the link in the server terminal (not sent to the user).
       console.log(`passcode mail for ${to}: ${link}`);
+    },
+    async sendCallInvite(to, invite) {
+      const info = await transport.sendMail({
+        from: 'Web Banking <no-reply@web-banking.invalid>',
+        to,
+        ...callInviteMail(invite),
+      });
+      const link = nodemailer.getTestMessageUrl(info) || '(no preview link)';
+      console.log(`call mail: ${link}`);
     },
   };
 }

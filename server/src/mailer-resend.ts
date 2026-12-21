@@ -3,48 +3,56 @@
 // unless RESEND_API_KEY is set.
 
 import type { MailSettings } from './config';
-import { MailRefusedError, passcodeMail, type Mailer } from './mailer';
+import {
+  callInviteMail,
+  type Mail,
+  MailRefusedError,
+  passcodeMail,
+  type Mailer,
+} from './mailer';
 
 // Resend's send endpoint (resend.com/docs/api-reference/emails/send-email).
 const SEND_URL = 'https://api.resend.com/emails';
 // A hung mail API must not hold a sign-up open: give up after 10 s.
 const TIMEOUT_MS = 10_000;
 
-/** A Mailer that POSTs each passcode to Resend. `fetchFn` = the global
+/** A Mailer that POSTs each mail to Resend. `fetchFn` = the global
  * `fetch` by default; tests pass a fake that records each call. */
 export function createResendMailer(
   settings: MailSettings,
   fetchFn: typeof fetch = fetch,
 ): Mailer {
   return {
-    async sendPasscode(to, code) {
-      const { subject, text } = passcodeMail(code);
-      const res = await fetchFn(SEND_URL, {
-        method: 'POST',
-        // Resend reads the key as a Bearer token; the body is JSON.
-        headers: {
-          Authorization: `Bearer ${settings.apiKey}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ from: settings.from, to: [to], subject, text }),
-        // `AbortSignal.timeout(ms)` cancels the request after ms.
-        signal: AbortSignal.timeout(TIMEOUT_MS),
-      });
-      // `res.ok` = a 2xx status. Anything else rejects, so sign-up's
-      // rollback (D93) removes the account and the user can try again.
-      if (res.ok) return;
-      // The message names the status and Resend's error name only: never
-      // the key or an address (Resend's own message can hold one).
-      const name = await errorName(res);
-      const why = `Resend answered ${res.status} ${name}`;
-      // D128: 403 = the test sender mails only the owner; 422 = a refused
-      // `to`, such as example.com. A 401 validation_error is a bad key.
-      const refused =
-        (res.status === 403 || res.status === 422) &&
-        name === 'validation_error';
-      throw refused ? new MailRefusedError(why) : new Error(why);
-    },
+    sendPasscode: (to, code) => send(to, passcodeMail(code)),
+    sendCallInvite: (to, link) => send(to, callInviteMail(link)),
   };
+
+  async function send(to: string, { subject, text }: Mail): Promise<void> {
+    const res = await fetchFn(SEND_URL, {
+      method: 'POST',
+      // Resend reads the key as a Bearer token; the body is JSON.
+      headers: {
+        Authorization: `Bearer ${settings.apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ from: settings.from, to: [to], subject, text }),
+      // `AbortSignal.timeout(ms)` cancels the request after ms.
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    // `res.ok` = a 2xx status. Anything else rejects, so sign-up's
+    // rollback (D93) removes the account and the user can try again.
+    if (res.ok) return;
+    // The message names the status and Resend's error name only: never
+    // the key or an address (Resend's own message can hold one).
+    const name = await errorName(res);
+    const why = `Resend answered ${res.status} ${name}`;
+    // D128: 403 = the test sender mails only the owner; 422 = a refused
+    // `to`, such as example.com. A 401 validation_error is a bad key.
+    const refused =
+      (res.status === 403 || res.status === 422) &&
+      name === 'validation_error';
+    throw refused ? new MailRefusedError(why) : new Error(why);
+  }
 }
 
 /** Resend's error body is `{ name, message, statusCode }`; `name` is the
