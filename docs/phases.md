@@ -149,9 +149,11 @@ starts, who answers and who moderates (K1, K8, D208); how it closes
 - [ ] K3, the room's name, decided (in his voice sitting). Any choice is
   lowercase, since Jitsi lowercases room names. The boxes marked (K3)
   wait for it
-- [ ] The spec for D207-D210: `openapi.yaml`, `asyncapi.yaml`
-- [ ] The customer's screens: the topics, the call, "session closed"; not
-  linked from any page yet
+- [x] (2026-12-21, #355) The spec for D207-D210: `openapi.yaml`,
+  `asyncapi.yaml`
+- [x] (2026-12-21) The customer's screens: the topics, the call, "session
+  closed" (`Support.test.tsx`, `SupportEnd.test.tsx`); no route yet, it
+  comes with the button
 - [ ] The Join page behind the mailed link, with the hang-up
 - [ ] (K3) The call's record in `db-schema.yaml` and the store, one open
   call per customer; the token's labels `Customer` and `Support`, with
@@ -162,15 +164,20 @@ starts, who answers and who moderates (K1, K8, D208); how it closes
 - [ ] (K3) `POST /calls`: the customer starts or returns
 - [ ] (K3) `POST /calls/invited` and its `end`: he joins, he hangs up,
   the customer is told
-- [ ] JaaS: an account and an API key; the private key only in Render's
+- [ ] JaaS: an account and an API key (both made 2026-12-21; Render's
+  settings are left); the private key only in Render's
   environment and a mode-600 file in `~/.config/web-banking/`, never in
   the repo or the client (the JWT is signed on the server). The repo is
   public (D200), so a key pushed by mistake must be rotated at once
 - [ ] Live: the settings in Render, then the button on the site, last, so
   the site never shows a button that does not work
-- [ ] By hand: a call past 10 minutes shows whether JaaS ends a running
-  call at the token's `exp` (D204), and whether the customer waits on
-  JaaS's own screen until the moderator joins (D208)
+- [x] (2026-12-21, two real calls in Chrome) JaaS did not end a running
+  call at the token's `exp` (45 s tokens, still talking 20-30 s past it;
+  D204), and the customer did not wait for the moderator (D208)
+- [ ] JaaS's "Allow meeting participants to join unauthenticated" is on by
+  default: a browser with no token joined a real call by its room name.
+  Turn it off, then check again that such a join fails and that the
+  customer still does not wait for the moderator
 
 **Done when:** a customer picks a topic and presses the button, he opens
 the mailed link on his phone, and the two talk; a second customer gets no

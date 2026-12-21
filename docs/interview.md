@@ -2047,3 +2047,12 @@ questions an interviewer would ask about it, with the answer.
 - **"How does the server know the call is over?"** Support's pressed hang-up tells it. A dropped phone looks like silence, so it closes nothing and support can come back. Two time limits end the rest: 15 minutes with no answer, 60 minutes after support joined.
 - **"What did the review find?"** One cookie per browser held one link, so a second customer's link locked the first call. Now one cookie can hold several links. And a call counts as open only after its mail was sent, or a second tab could wait in a room nobody knew about.
 - **"Why do the caps run before the mail?"** The mail is the step that bothers a person. A customer over the caps must not reach it.
+
+## `feat/support-screens`: the customer's side of a call (D207-D210, 2026-12-21)
+
+- **What:** a page with the topics and the button, and Jitsi's call screen inside it. No route leads there until the server is built.
+- **"How is the video in your page?"** 8x8 serves a script that builds an iframe. We load it only when a call opens, since it is another company's code.
+- **"How does the page know that support hung up?"** The server pushes `call:ended` with the call's id over the socket the page already has. An id of another call changes nothing.
+- **"What race did you handle?"** The push can arrive before the answer to the page's own request. The page keeps the ids of closed calls and checks the answer against them, or it would open a call that is over.
+- **"What did a real call show that tests with a fake could not?"** Jitsi added a second "Join meeting" page and printed the room's name as the title. Both are now off. It also let in a browser with no token, because the account allows that by default.
+- **"Why is the 15-minute limit timed in the page?"** The server ends an unanswered call without a push. It sends the seconds left, not a clock time, since the visitor's clock can be wrong.

@@ -6,11 +6,12 @@ import { useEffect } from 'react';
 import { type Notices, NoticesProvider, useNotices } from './Notices';
 
 // The socket logic as spies: each start returns its own `stop`.
-const started = vi.hoisted(() => ({ emails: [] as string[], stops: [] as Array<() => void> }));
+const started = vi.hoisted(() => ({ emails: [] as string[], stops: [] as Array<() => void>, endCall: (_id: string) => {} }));
 vi.mock('../api/notices', () => ({
   noticeText: () => null,
   openSocket: () => ({}), // never connects: startNotices is a spy
-  startNotices: vi.fn(() => {
+  startNotices: vi.fn((deps: { onCallEnded: (id: string) => void }) => {
+    started.endCall = deps.onCallEnded;
     const stop = vi.fn();
     started.stops.push(stop);
     return { stop };
@@ -58,6 +59,24 @@ describe('NoticesProvider', () => {
     stop?.();
     notices?.reload();
     expect(page).toHaveBeenCalledTimes(1);
+  });
+
+  it('call:ended reaches the page, until it unsubscribes (D209)', () => {
+    const page = vi.fn();
+    let stop: (() => void) | undefined;
+    function Grab() {
+      const notices = useNotices();
+      useEffect(() => {
+        stop = notices.onCallEnded(page);
+        notices.online('a@example.com');
+      }, [notices]);
+      return null;
+    }
+    render(<NoticesProvider><Grab /></NoticesProvider>);
+    started.endCall('c1');
+    stop?.();
+    started.endCall('c2');
+    expect(page.mock.calls).toEqual([['c1']]);
   });
 
   it('unmount closes the socket', () => {

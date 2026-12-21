@@ -45,6 +45,9 @@ const BANNER_TEXT: Record<string, string> = {
   CHAT_UNAVAILABLE: 'Chat is unavailable right now. The rest of the bank still works.',
   THREAD_BUSY: 'Your last message is still being answered. Try again in a moment.',
   CONFIRMATION_NOT_FOUND: 'This transfer is no longer waiting for an answer.',
+  TOO_MANY_CALLS: 'Too many video calls. Try again later.',
+  CALLS_UNAVAILABLE: 'Video calls are unavailable right now. The rest of the bank still works.',
+  SUPPORT_UNREACHABLE: "Support can't be reached right now. Try again later.",
   INTERNAL_ERROR: OOPS,
 };
 
@@ -56,6 +59,18 @@ export function knownText(code: string): string | undefined {
 /** The text for an error code; an unknown code gets the 500 text. */
 export function bannerText(code: string): string {
   return BANNER_TEXT[code] ?? OOPS;
+}
+
+/** A 429's wait in words. The calls' monthly cap (D201) can mean days, and
+ * "12960 minutes" tells nobody anything. */
+export function waitText(seconds: number): string {
+  const inUnit = (size: number, unit: string) => {
+    const count = Math.ceil(seconds / size);
+    return `${count} ${unit}${count === 1 ? '' : 's'}`;
+  };
+  if (seconds <= 90 * 60) return inUnit(60, 'minute');
+  if (seconds <= 48 * 3600) return inUnit(3600, 'hour');
+  return inUnit(24 * 3600, 'day');
 }
 
 // 422 codes that belong to one field: shown under it, with no banner
