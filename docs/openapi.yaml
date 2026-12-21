@@ -572,7 +572,8 @@ paths:
         `<APP_ORIGIN>/call#<code>`, and its page needs no login. A browser
         never sends the `#` part in a request; the page reads it there and
         sends it here only when the person presses Join: a mail scanner
-        that opens links must not use the code up.
+        that opens links must not use the code up. The page leaves the
+        code in the address, so a reload can join again.
 
         The first join must come within 15 minutes of the mail (D10). It
         ties the link to that browser with the `call_invite` cookie, made
