@@ -3,9 +3,11 @@
 
 import { afterEach, describe, expect, it, jest } from '@jest/globals';
 import type { Socket } from 'socket.io-client';
-import { cookieLine, postCall, postEnd, postInvited, startedCall } from './call-helpers';
+import {
+  cookieLine, endAccount, postCall, postEnd, postInvited, startedCall,
+} from './call-helpers';
 import { demoLogin } from './chat-helpers';
-import { expectError } from './helpers';
+import { buildApp, expectError } from './helpers';
 import { closeAll, online, serve } from './socket-helpers';
 
 afterEach(async () => {
@@ -33,14 +35,20 @@ describe('POST /api/calls/invited/end', () => {
     const omer = await demoLogin(app);
     const { url } = await serve({ app, sockets });
     const theirs = await online(url, access(customer.cookie));
-    const [mine, others] = [endings(theirs), endings(await online(url, access(omer.cookie)))];
+    const omers = await online(url, access(omer.cookie));
+    const [mine, others] = [endings(theirs), endings(omers)];
     const told = new Promise((done) => theirs.once('call:ended', done));
 
     expect((await postEnd(app, code, cookie)).status).toBe(204);
     await told;
     // The id only: no room, token or name in a push.
     expect(mine).toEqual([{ callId: call.callId }]);
-    expect(others).toEqual([]);
+    // Events arrive in order: had the push gone to everybody, it would be
+    // here before Omer's own.
+    const marker = new Promise((done) => omers.once('call:ended', done));
+    sockets.notifier.callEnded(omer.email, 'marker');
+    await marker;
+    expect(others).toEqual([{ callId: 'marker' }]);
     // The link is dead, and the customer's next press is a new call.
     expectError(await postInvited(app, code, cookie), 404, 'INVITE_NOT_FOUND');
     const next = await postCall(app, customer.cookie, { topic: 'other' });
@@ -74,12 +82,18 @@ describe('POST /api/calls/invited/end', () => {
     expect(told).toHaveBeenCalledWith(expect.any(String), call.callId);
   });
 
-  it("400 with no code; 404 once the customer's account is gone", async () => {
-    const { app, code, cookie, customer, store } = await joinedCall();
-    expectError(await postEnd(app, '', cookie), 400, 'VALIDATION_FAILED');
-    const account = await store.getAccount(customer.email);
-    await store.swapAccount(customer.email, account, undefined);
-    expectError(await postEnd(app, code, cookie), 404, 'INVITE_NOT_FOUND');
+  it("404 once the customer's account has ended; 400 with no code", async () => {
+    for (const deleted of [false, true]) {
+      const { app, code, cookie, customer, ...built } = await joinedCall();
+      expectError(await postEnd(app, '', cookie), 400, 'VALIDATION_FAILED');
+      await endAccount(built, customer.email, deleted);
+      expectError(await postEnd(app, code, cookie), 404, 'INVITE_NOT_FOUND');
+    }
+  });
+
+  it('works with calls off: a wrong code is a 404 there too, not a 503', async () => {
+    const { app } = await buildApp();
+    expectError(await postEnd(app, 'any-code'), 404, 'INVITE_NOT_FOUND');
   });
 
   it('a push that fails: logged with no email, and the call is closed all the same', async () => {

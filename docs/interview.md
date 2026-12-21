@@ -2089,3 +2089,4 @@ questions an interviewer would ask about it, with the answer.
 - **"Why one 404 for a wrong, used, ended or foreign link?"** Different answers would tell a stranger which codes exist.
 - **"How does the customer's page learn that support hung up?"** The server pushes `call:ended` over Socket.IO to that customer's room only. It holds the call's id, no room name and no token.
 - **"The push fails. Is the call closed?"** Yes. The record is deleted first, so nobody can rejoin; the failure is logged.
+- **"What did the review find?"** The hang-up deleted the call first and then read the customer's account. If that read failed, a retry found no call, and the customer stayed on a dead screen. Now everything that can fail comes before the delete.

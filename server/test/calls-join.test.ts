@@ -2,7 +2,9 @@
 // support joins a customer's call from the mailed link, with no login.
 
 import { describe, expect, it, jest } from '@jest/globals';
-import { callApp, cookieLine, postCall, postInvited, startedCall } from './call-helpers';
+import {
+  callApp, cookieLine, endAccount, postCall, postInvited, startedCall,
+} from './call-helpers';
 import { demoLogin } from './chat-helpers';
 import { buildApp, expectError } from './helpers';
 
@@ -46,7 +48,7 @@ describe('POST /api/calls/invited', () => {
   });
 
   it('404, one answer for every link that opens nothing', async () => {
-    const { app, clock, code, customer, store } = await startedCall();
+    const { app, clock, code, customer } = await startedCall();
     const cookie = cookieLine(await postInvited(app, code));
     const refused = [
       await postInvited(app, 'wrong-code', cookie),
@@ -61,11 +63,39 @@ describe('POST /api/calls/invited', () => {
       expectError(res, 404, 'INVITE_NOT_FOUND');
       expect(res.body).toEqual(refused[0]?.body);
     }
-    // The customer's demo account has ended: the same.
-    const other = await startedCall();
-    const account = await store.getAccount(other.customer.email);
-    await store.swapAccount(other.customer.email, account, undefined);
-    expectError(await postInvited(other.app, other.code), 404, 'INVITE_NOT_FOUND');
+  });
+
+  it("404 once the customer's demo account has ended, deleted yet or not", async () => {
+    for (const deleted of [false, true]) {
+      const started = await startedCall();
+      await endAccount(started, started.customer.email, deleted);
+      expectError(await postInvited(started.app, started.code), 404, 'INVITE_NOT_FOUND');
+    }
+  });
+
+  it('two browsers at once: one joins, the other gets no token (D205)', async () => {
+    const { app, code, store } = await startedCall();
+    // Both have found the unused link before either one claims it.
+    const claimCall = store.claimCall.bind(store);
+    let waiting = 0;
+    let open = () => {};
+    const both = new Promise<void>((done) => (open = done));
+    jest.spyOn(store, 'claimCall').mockImplementation(async (...args) => {
+      waiting += 1;
+      if (waiting === 2) open();
+      await both;
+      return claimCall(...args);
+    });
+    const joins = await Promise.all([postInvited(app, code), postInvited(app, code)]);
+    const [won, lost] = joins.sort((a, b) => a.status - b.status);
+    expect(won?.status).toBe(201);
+    if (lost) expectError(lost, 404, 'INVITE_NOT_FOUND');
+    expect(lost?.body).not.toHaveProperty('token');
+  });
+
+  it('deployed, the cookie goes over HTTPS only', async () => {
+    const { app, code } = await startedCall({ secureCookies: true });
+    expect(cookieLine(await postInvited(app, code))).toContain('Secure');
   });
 
   it('a token that fails leaves the link working (D210)', async () => {
