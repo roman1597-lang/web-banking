@@ -294,18 +294,26 @@ export interface paths {
          *     login: the code in the mailed link is the permission. The link is
          *     `<APP_ORIGIN>/call#<code>`, and its page needs no login. A browser
          *     never sends the `#` part in a request; the page reads it there and
-         *     sends it here only when the person presses Join: a
-         *     mail scanner that opens links must not use the code up. It works
-         *     once, until 15 minutes after the mail was sent (D10). A wrong,
-         *     used or ended code, or one whose caller's demo account has ended,
-         *     gets the same 404. Login cookies are ignored. It uses up no cap
-         *     (D201), since only a counted call sends a mail, and it pushes
-         *     nothing: the caller is in the call already.
+         *     sends it here only when the person presses Join: a mail scanner
+         *     that opens links must not use the code up.
          *
-         *     Checked in this order: origin (403), body (400), calls off (503),
-         *     the code (404). Only a request that reaches the last check can use
-         *     the code up, and the token is signed before that, so a failure to
-         *     sign leaves the link working.
+         *     The first join must come within 15 minutes of the mail (D10). It
+         *     ties the link to that browser with the `call_invite` cookie, made
+         *     by the server (32 random bytes). For 60 minutes from that join,
+         *     the same code with that cookie joins again, each time with a new
+         *     token; a rejoin moves neither the end nor the cookie. To anyone
+         *     else the link is used up. A wrong, used or ended code, or one
+         *     whose caller's demo account has ended, gets the same 404. If the
+         *     first 201 is lost on its way, its cookie is too, and the link is
+         *     used up: accepted. A second link opened in the same browser
+         *     replaces the first one's cookie.
+         *
+         *     Login cookies are ignored. It uses up no cap (D201), since only a
+         *     counted call sends a mail, and it pushes nothing: the caller is in
+         *     the call already. Checked in this order: origin (403), body (400),
+         *     calls off (503), the code and its cookie (404). Only the last
+         *     check can use the link up, and the token is signed before that, so
+         *     a failure to sign leaves the link working.
          */
         post: operations["joinInvitedCall"];
         delete?: never;
@@ -911,7 +919,7 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
-        /** @description The mailed code is wrong, already used or over 15 minutes old (D205) */
+        /** @description The mailed code is wrong, has ended, or was first used in another browser (D205) */
         InviteNotFound: {
             headers: {
                 [name: string]: unknown;
@@ -1032,6 +1040,8 @@ export interface components {
         NoStore: "no-store";
         /** @description Sets or renews `chat_visitor` for 24 hours (httpOnly, SameSite=Lax, path `/api/chat/visitor`) */
         SetVisitorCookie: string;
+        /** @description On the first join only, sets `call_invite` for 60 minutes (httpOnly, SameSite=Lax, path `/api/calls/invited`) */
+        SetInviteCookie: string;
         /** @description Sets `access_token` and `refresh_token` (httpOnly, SameSite=Lax; lifetimes per D32) */
         SetLoginCookies: string;
         /** @description Sets a new `access_token`; also a new `refresh_token` if D32 rotates it */
@@ -1560,6 +1570,7 @@ export interface operations {
             201: {
                 headers: {
                     "Cache-Control": components["headers"]["NoStore"];
+                    "Set-Cookie": components["headers"]["SetInviteCookie"];
                     [name: string]: unknown;
                 };
                 content: {

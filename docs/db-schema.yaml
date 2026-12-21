@@ -215,9 +215,11 @@ components:
     DbCallInvite:
       type: object
       description: |
-        A mailed link to one demo call (D205). Joining deletes it, in the
-        same step that finds it, so it works once. Only the code's SHA-256
-        is stored: a leaked database opens no call.
+        A mailed link to one demo call (D205). The first join sets
+        `browserHash` and moves `expiresAt`, in the same step that checks
+        there is none yet, so only one browser gets the link. Later joins
+        must match both hashes. Only SHA-256 hashes are stored: a leaked
+        database opens no call.
       x-collection: callinvites
       x-indexes:
         - '{ hash: 1 }, unique'
@@ -230,10 +232,13 @@ components:
         transactionId:
           type: string
           description: The `_id` of the transfer the call is about
+        browserHash:
+          type: string
+          description: SHA-256 of the first joiner's `call_invite` cookie; absent until the first join
         expiresAt:
           type: string
           format: date-time
-          description: 15 minutes after the mail
+          description: 15 minutes after the mail; from the first join, 60 minutes after that join
     DbChat:
       type: object
       description: |
