@@ -88,7 +88,8 @@ operations:
       Sent to the customer's room after `POST /calls/invited/end` closes
       the call. The page with that call open closes the call screen, says
       that the session is closed and offers a new one; a page with
-      another call, or none, ignores it. It holds no room and no token. A
+      another call, or none, only remembers the id, for a `POST /calls`
+      answer still on its way. It holds no room and no token. A
       push that fails is logged. None is kept (D134): a page that was
       offline shows the call screen until the customer hangs up.
     messages:

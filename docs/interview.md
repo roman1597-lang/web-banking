@@ -2044,5 +2044,6 @@ questions an interviewer would ask about it, with the answer.
 - **"Why did the design change?"** The first one connected a transfer's sender and receiver. A bank doesn't connect strangers by video; it offers support. The course sheet asked for the first version, so this is a stated departure.
 - **"The button is off until a topic is picked. Why check again on the server?"** Anyone can send the request without our page. The button helps honest users; the 400 is the rule.
 - **"Why one open call per customer?"** A reload or a dropped connection must lead back to the same room, not to a second call and a second email.
-- **"How does the server know the call is over?"** Only a pressed hang-up tells it. A dropped phone looks like silence, so it closes nothing and support can come back.
+- **"How does the server know the call is over?"** Support's pressed hang-up tells it. A dropped phone looks like silence, so it closes nothing and support can come back. Two time limits end the rest: 15 minutes with no answer, 60 minutes after support joined.
+- **"What did the review find?"** One cookie per browser held one link, so a second customer's link locked the first call. Now one cookie can hold several links. And a call counts as open only after its mail was sent, or a second tab could wait in a room nobody knew about.
 - **"Why do the caps run before the mail?"** The mail is the step that bothers a person. A customer over the caps must not reach it.

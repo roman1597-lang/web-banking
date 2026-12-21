@@ -261,22 +261,27 @@ export interface paths {
          *     mails support the topic and a one-time link, whose code goes to
          *     `POST /calls/invited` (D205). With one open, it returns to that
          *     call: the same `callId` and `room`, a new `token`, no second mail,
-         *     and the first topic stays. Of two first requests at once, one
-         *     starts the call and the other returns to it.
+         *     and the first topic stays.
          *
-         *     A call is open until support hangs up
-         *     (`POST /calls/invited/end`), until 60 minutes after support first
-         *     joined, or for 15 minutes if support never does. The end stops
-         *     new joins; it does not cut off a talk that is still going.
+         *     A call is open from the moment its mail was sent until support
+         *     hangs up (`POST /calls/invited/end`), until 60 minutes after
+         *     support first joined, until `answerWithinSeconds` passes with
+         *     nobody joining (15 minutes), or until the customer's demo account
+         *     ends. An end stops new joins; it does not cut off a talk that is
+         *     still going. After it, the next request starts a new call.
          *
          *     Checked in this order, each step only after the one before: origin
          *     (403), login (401), body (400), calls off (503
-         *     `CALLS_UNAVAILABLE`), the caps (429, D201), then the mail for a
-         *     new call. If the mail fails: 503 `SUPPORT_UNREACHABLE`, and no
-         *     call stays open. Each 201 counts in the caps, a return to an open
-         *     call too, and so does a failed mail: the caps come first, or a
-         *     customer over them could still mail support. A 429 names its wait
-         *     in `Retry-After`.
+         *     `CALLS_UNAVAILABLE`), the caps (429, D201). Then the token is
+         *     signed, and a new call is saved and mailed. If the mail fails: 503
+         *     `SUPPORT_UNREACHABLE`, and the call is removed. A request that
+         *     finds a call whose mail is still being sent gets that 503 too; one
+         *     unsent for 30 seconds is dead, and a new call replaces it. The
+         *     server checks that the call is still open right before a 201.
+         *
+         *     Each 201 counts in the caps, a return to an open call too, and so
+         *     does a failed mail: the caps come first, or a customer over them
+         *     could still mail support. A 429 names its wait in `Retry-After`.
          */
         post: operations["startCall"];
         delete?: never;
@@ -307,15 +312,17 @@ export interface paths {
          *
          *     The first join must come within 15 minutes of the mail (D10). It
          *     ties the link to that browser with the `call_invite` cookie, made
-         *     by the server (32 random bytes). For 60 minutes from that join,
+         *     by the server (32 random bytes). A browser whose cookie already
+         *     opened another link keeps that cookie, renewed, so support can
+         *     serve two customers from one phone. For 60 minutes from that join,
          *     the same code with that cookie joins again, each time with a new
          *     token; a rejoin moves neither the end nor the cookie. To anyone
          *     else the link is used up. A wrong, used or ended code, one whose
          *     call is closed, or one whose customer's demo account has ended,
          *     gets the same 404. If the
          *     first 201 is lost on its way, its cookie is too, and the link is
-         *     used up: accepted. A second link opened in the same browser
-         *     replaces the first one's cookie.
+         *     used up: accepted; the customer's call then ends by itself at the
+         *     60 minutes.
          *
          *     Login cookies are ignored. It uses up no cap (D201), since only a
          *     counted call sends a mail, and it pushes nothing: the customer is
@@ -345,19 +352,26 @@ export interface paths {
          * @description D209. The Join page sends this when support presses hang up, not
          *     when a phone drops or a tab closes, so support can still rejoin
          *     after those. It needs the code and the cookie of the browser that
-         *     joined.
+         *     joined, and works for 24 hours from the first join: a talk may
+         *     outlast the 60 minutes for rejoining.
          *
          *     The call closes for both sides: the link stops working, and the
          *     customer's page gets `call:ended` (`asyncapi.yaml`), says that the
          *     session is closed and offers a new one. The customer's next
          *     `POST /calls` starts a new call and mails again. A token already
-         *     given out still opens the old room until its `exp` (D204):
-         *     accepted, since nobody else is in it.
+         *     given out works until its `exp` (D204): accepted.
+         *
+         *     The page has left the video by then. On no answer or a 5xx it says
+         *     that the customer was not told, and offers to send this again. A
+         *     404 means that there is nothing left to close, so it shows the
+         *     call as closed.
          *
          *     Login cookies are ignored. Checked in this order: origin (403),
-         *     body (400), the code and its cookie (404, also for a link nobody
-         *     has joined yet). A second hang-up gets the 404 too: the call is
-         *     closed already. A push that fails is logged; the 204 stands.
+         *     body (400), the code and its cookie (404: a wrong code, another
+         *     browser, a link nobody has joined, a call closed already, or a
+         *     customer whose demo account has ended). A push that fails is
+         *     logged; the 204 stands. The cookie stays, since it may hold
+         *     another customer's link.
          */
         post: operations["endInvitedCall"];
         delete?: never;
@@ -619,10 +633,15 @@ export interface components {
         /** @description What the browser needs to open the call screen */
         Call: {
             /**
-             * @description This call's id. A `call:ended` push names it, so a page ignores the end of an older call
+             * @description This call's id. A `call:ended` push names it, so a page ignores the end of an older call. A page that got the push before this answer treats the call as closed
              * @example example-call-id
              */
             callId: string;
+            /**
+             * @description From `POST /calls` only, and only while support has not joined, the seconds until the call ends unanswered. If nobody has joined by then, the page leaves the call and says so
+             * @example 900
+             */
+            answerWithinSeconds?: number;
             /**
              * @description Our JaaS account's id; public
              * @example vpaas-magic-cookie-0123456789abcdef
@@ -951,7 +970,7 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
-        /** @description The mailed code is wrong, has ended, its call is closed, or it was first used in another browser (D205) */
+        /** @description The mailed code is wrong, has ended, its call is closed, its customer's demo account has ended, or it was first used in another browser (D205) */
         InviteNotFound: {
             headers: {
                 [name: string]: unknown;
@@ -966,7 +985,7 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
-        /** @description Video calls are off, their settings missing or malformed (D203) */
+        /** @description Video calls are off, their settings missing or malformed (D203), the address to mail among them (D210) */
         CallsUnavailable: {
             headers: {
                 [name: string]: unknown;
@@ -1081,10 +1100,8 @@ export interface components {
         NoStore: "no-store";
         /** @description Sets or renews `chat_visitor` for 24 hours (httpOnly, SameSite=Lax, path `/api/chat/visitor`) */
         SetVisitorCookie: string;
-        /** @description On the first join only, sets `call_invite` for 60 minutes (httpOnly, SameSite=Lax, path `/api/calls/invited`) */
+        /** @description On a link's first join only, sets or renews `call_invite` for 24 hours (httpOnly, SameSite=Lax, path `/api/calls/invited`) */
         SetInviteCookie: string;
-        /** @description Clears `call_invite` (same attributes, `Max-Age=0`) */
-        ClearInviteCookie: string;
         /** @description Sets `access_token` and `refresh_token` (httpOnly, SameSite=Lax; lifetimes per D32) */
         SetLoginCookies: string;
         /** @description Sets a new `access_token`; also a new `refresh_token` if D32 rotates it */
@@ -1639,10 +1656,9 @@ export interface operations {
             };
         };
         responses: {
-            /** @description The call is closed and the `call_invite` cookie cleared */
+            /** @description The call is closed */
             204: {
                 headers: {
-                    "Set-Cookie": components["headers"]["ClearInviteCookie"];
                     [name: string]: unknown;
                 };
                 content?: never;

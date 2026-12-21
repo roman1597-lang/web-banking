@@ -156,7 +156,9 @@ starts, who answers and who moderates (K1, K8, D208); how it closes
 - [ ] (K3) The call's record in `db-schema.yaml` and the store, one open
   call per customer; the token's labels `Customer` and `Support`, with
   support the only moderator; the mail's text; what D207 drops goes:
-  `transferById`, `callmails`, the transaction in `callinvites`
+  `transferById`, `callmails`, the transaction in `callinvites`.
+  `loadCalls` and `env.example`: no `CALL_MAIL_TO` = calls off (D210).
+  `countCall`'s comment: it runs before the mail, not last
 - [ ] (K3) `POST /calls`: the customer starts or returns
 - [ ] (K3) `POST /calls/invited` and its `end`: he joins, he hangs up,
   the customer is told
