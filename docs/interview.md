@@ -2020,5 +2020,6 @@ questions an interviewer would ask about it, with the answer.
 
 - **What:** make, find and claim a mailed link; the mail itself in both mailers; one mail per demo account per hour; the address as a setting. No route uses them yet.
 - **"How does only one browser win the link?"** The claim is one update that matches only a link with no browser yet. Of two joins at once, the second matches nothing.
+- **"What went wrong at first?"** The mail cap used the shared limiter, which adds and then counts. With a limit of one, two clicks at once each saw two and nobody was mailed. A unique index now lets exactly one through.
 - **"Why find and claim as two steps?"** The token is signed between them. If signing fails, nothing was claimed and the link still works.
 - **"Why a plain SHA-256 here, but Argon2 for passwords?"** People choose guessable passwords, so each guess must be slow. These codes are 32 random bytes: nobody can list the candidates.

@@ -253,6 +253,10 @@ export interface Store {
     now: Date,
     expiresAt: Date,
   ): Promise<boolean>;
+  /** In one step: true for one caller only until `until` passes (D202). */
+  claimCallMail(email: string, now: Date, until: Date): Promise<boolean>;
+  /** Undoes the claim that ends at `until`, and no other. */
+  releaseCallMail(email: string, until: Date): Promise<void>;
   /** `owner`'s chat, or undefined when there is none or it has expired. */
   getChat(owner: string, now: Date): Promise<Chat | undefined>;
   /** The thread id of `owner`'s live chat, made with an empty chat ending

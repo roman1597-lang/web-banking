@@ -9,7 +9,8 @@ import type { Store } from '../store/store';
 const MINUTE_MS = 60 * 1000;
 // D10. Not in limits.ts, for the vote cap's reason (chat-votes.ts).
 export const INVITE_MINUTES = 15; // the mail states it too
-const JOINED_MS = 60 * MINUTE_MS;
+export const JOINED_MINUTES = 60; // the cookie's life too
+const MAIL_EVERY_MS = 60 * MINUTE_MS; // per calling account, D202
 
 // 32 random bytes as base64url: 43 letters, digits, `-` and `_`.
 const secret = () => randomBytes(32).toString('base64url');
@@ -64,7 +65,21 @@ export async function claimInvite(
     hashOf(code),
     hashOf(browser),
     now,
-    new Date(now.getTime() + JOINED_MS),
+    new Date(now.getTime() + JOINED_MINUTES * MINUTE_MS),
   );
   return claimed ? browser : undefined;
+}
+
+/** Takes the hour's one mail about calls by the account `email` (D202).
+ * Undefined = it was taken already: send nothing. Else send, and if that
+ * fails, call the returned function, so the next call mails again. (A send
+ * that timed out may still arrive: then there are two. Accepted.) */
+export async function takeMail(
+  store: Store,
+  email: string,
+  now: Date,
+): Promise<(() => Promise<void>) | undefined> {
+  const until = new Date(now.getTime() + MAIL_EVERY_MS);
+  if (!(await store.claimCallMail(email, now, until))) return undefined;
+  return () => store.releaseCallMail(email, until);
 }

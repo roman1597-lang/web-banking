@@ -2,12 +2,13 @@
 // called below HTTP: 15 minutes for the first join, which ties the link to
 // one browser; then that browser alone, for 60 minutes from that join.
 
+import { createHash } from 'node:crypto';
 import { beforeEach, describe, expect, it } from '@jest/globals';
-import { countCallMail } from '../src/services/call-caps';
 import {
   claimInvite,
   findInvite,
   makeInvite,
+  takeMail,
 } from '../src/services/call-invites';
 import type { Store } from '../src/store/store';
 import { TEST_APP_ORIGIN } from './helpers';
@@ -26,7 +27,7 @@ beforeEach(async () => {
   const file = await fileStore();
   store = file.store;
   await file.connection.collection('callinvites').deleteMany({});
-  await file.connection.collection('loginattempts').deleteMany({});
+  await file.connection.collection('callmails').deleteMany({});
   const link = await makeInvite(store, TEST_APP_ORIGIN, 'transfer-1', at(0));
   // `<APP_ORIGIN>/call#<code>`, the code 32 bytes as base64url.
   expect(link).toMatch(
@@ -68,22 +69,46 @@ describe('a mailed link (D205)', () => {
     expect(await findInvite(store, 'wrong', undefined, at(1))).toBeUndefined();
     const browser = await claimInvite(store, code, at(1));
     const { connection } = await fileStore();
-    const saved = JSON.stringify(
-      await connection.collection('callinvites').find().toArray(),
-    );
-    expect(saved).toContain('transfer-1');
-    expect(saved).not.toContain(code);
-    expect(saved).not.toContain(browser);
+    const sha256 = (text = '') =>
+      createHash('sha256').update(text).digest('hex');
+    // The whole document: only hashes, and nothing beside them.
+    expect(await connection.collection('callinvites').find().toArray()).toEqual([
+      {
+        _id: expect.anything(),
+        hash: sha256(code),
+        browserHash: sha256(browser),
+        transactionId: 'transfer-1',
+        expiresAt: at(61),
+      },
+    ]);
   });
 });
 
-describe('the mail cap (D202)', () => {
-  it('one mail per account per hour', async () => {
-    expect(await countCallMail(store, 'demo-a@example.com', at(0))).toBe(true);
-    expect(await countCallMail(store, 'demo-a@example.com', at(59))).toBe(
-      false,
-    );
-    expect(await countCallMail(store, 'demo-b@example.com', at(59))).toBe(true);
-    expect(await countCallMail(store, 'demo-a@example.com', at(60))).toBe(true);
+describe('one mail an hour per calling account (D202)', () => {
+  const a = 'demo-a@example.com';
+
+  it('the next one after 60 minutes; another account has its own', async () => {
+    expect(await takeMail(store, a, at(0))).toBeDefined();
+    expect(await takeMail(store, a, at(60, -1))).toBeUndefined();
+    expect(await takeMail(store, 'demo-b@example.com', at(1))).toBeDefined();
+    expect(await takeMail(store, a, at(60))).toBeDefined();
+  });
+
+  it('calls at once: exactly one mails, first ever and later', async () => {
+    for (const minutes of [0, 60]) {
+      const all = await Promise.all(
+        Array.from({ length: 10 }, () => takeMail(store, a, at(minutes))),
+      );
+      expect(all.filter((undo) => undo !== undefined)).toHaveLength(1);
+    }
+  });
+
+  it('a failed mail gives the hour back', async () => {
+    const undo = await takeMail(store, a, at(0));
+    await undo?.();
+    expect(await takeMail(store, a, at(1))).toBeDefined();
+    // A late undo of the first claim leaves the second one alone.
+    await undo?.();
+    expect(await takeMail(store, a, at(2))).toBeUndefined();
   });
 });

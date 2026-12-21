@@ -65,10 +65,8 @@ export function loadCalls(env: NodeJS.ProcessEnv): {
   // `safeParse` reports a bad address instead of throwing; it also trims.
   const mailTo = Email.safeParse(env.CALL_MAIL_TO);
   if (!mailTo.success) {
-    return {
-      calls,
-      off: ['Demo call mails are off: CALL_MAIL_TO is not a valid address'],
-    };
+    const why = env.CALL_MAIL_TO ? 'is not a valid address' : 'is not set';
+    return { calls, off: [`Demo call mails are off: CALL_MAIL_TO ${why}`] };
   }
   return { calls: { ...calls, mailTo: mailTo.data }, off: [] };
 }
