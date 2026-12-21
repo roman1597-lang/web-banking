@@ -2,6 +2,7 @@
 // with support, or gets back into it.
 
 import { afterEach, describe, expect, it, jest } from '@jest/globals';
+import { claimLink } from '../src/services/calls';
 import { callApp, codeOf, postCall, SUPPORT } from './call-helpers';
 import { demoLogin } from './chat-helpers';
 import { buildApp, expectError } from './helpers';
@@ -72,15 +73,17 @@ describe('POST /api/calls', () => {
   });
 
   it('429 over the caps, and support is not mailed (D201)', async () => {
-    const { app, clock, customer, mailer } = await callApp();
+    const { app, customer, mailer, store } = await callApp();
+    let last = '';
     for (let i = 0; i < 20; i += 1) {
-      expect((await postCall(app, customer.cookie, topic)).status).toBe(201);
+      const res = await postCall(app, customer.cookie, topic);
+      expect(res.status).toBe(201);
+      last = res.body.callId;
     }
-    clock.advance(15 * MINUTE_MS); // the call is over: a new one would mail
-    const { cookie } = customer;
-    const res = await postCall(app, cookie, topic);
+    await store.removeCall(last); // it is over: a new one would mail
+    const res = await postCall(app, customer.cookie, topic);
     expectError(res, 429, 'TOO_MANY_CALLS');
-    expect(Number(res.headers['retry-after'])).toBe(45 * 60);
+    expect(Number(res.headers['retry-after'])).toBe(60 * 60);
     expect(mailer.invites).toHaveLength(1);
   });
 
@@ -95,5 +98,35 @@ describe('POST /api/calls', () => {
     expect(JSON.stringify(log.mock.calls)).not.toContain('@');
     expect((await postCall(app, customer.cookie, topic)).status).toBe(201);
     expect(mailer.invites).toHaveLength(1);
+  });
+
+  it('the mailer gives up, but support has the mail and joined: 201 (D210)', async () => {
+    const { app, clock, customer, mailer, store } = await callApp();
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    jest.spyOn(mailer, 'sendCallInvite').mockImplementation(async (_to, _topic, link) => {
+      await claimLink(store, codeOf(link), undefined, clock.now());
+      throw new Error('timed out');
+    });
+    const res = await postCall(app, customer.cookie, topic);
+    expect(res.status).toBe(201);
+    const again = await postCall(app, customer.cookie, topic);
+    expect(again.body.callId).toBe(res.body.callId);
+    // Support is in: there is no limit to answer in any more.
+    expect(again.body).not.toHaveProperty('answerWithinSeconds');
+  });
+
+  it('support hangs up while the customer returns: a new call, not the closed one', async () => {
+    const { app, customer, mailer, store } = await callApp();
+    const first = await postCall(app, customer.cookie, topic);
+    // The hang-up lands between finding the call and the check before a 201.
+    const callById = store.callById.bind(store);
+    jest.spyOn(store, 'callById').mockImplementationOnce(async (callId) => {
+      await store.removeCall(callId);
+      return callById(callId);
+    });
+    const back = await postCall(app, customer.cookie, topic);
+    expect(back.status).toBe(201);
+    expect(back.body.callId).not.toBe(first.body.callId);
+    expect(mailer.invites).toHaveLength(2);
   });
 });

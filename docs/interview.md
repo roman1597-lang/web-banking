@@ -2073,3 +2073,11 @@ questions an interviewer would ask about it, with the answer.
 - **"How is the room named?"** 32 random bytes per call, saved in the record. A hash of an id would need a secret key and gain nothing. The name alone opens nothing: 8x8 also wants our signed token.
 - **"What did the review find?"** The mailer stops waiting after 10 seconds, but the mail may still arrive. Support joined, then our cleanup deleted the call. Now cleanup deletes only a call nobody joined, checked in the same database step.
 - **"Why is a call open only after its mail was sent?"** Otherwise a second tab could wait in a room nobody was told about. If the server dies in between, the unsent call is dead after 30 seconds.
+
+## `feat/start-call`: POST /calls, a customer calls support (D207-D211, 2026-12-21)
+
+- **What:** the endpoint behind the button: checks, the caps, the call's record, the token, the email to support.
+- **"Walk me through the order."** Origin, login, topic, calls on, the caps, then the record, the token and the mail. Everything that can refuse comes before the step that disturbs a person.
+- **"Two systems, a database and a mailer. What if one fails?"** They can't share a transaction. So the record says `mailed: false` until the mail went out, a failed mail removes it, and an unsent one is dead after 30 seconds.
+- **"Why check that the call is open again right before the 201?"** Support may hang up while the customer returns. Without the check the customer would sit in a closed room; with it, a new call starts.
+- **"What does the log say when the mail fails?"** The error's name only. Its message can hold support's private address.

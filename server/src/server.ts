@@ -105,6 +105,9 @@ async function main(): Promise<void> {
     // Phase 9 (D177): POST /chat's assistant; undefined = it is off, with
     // a start-up line, and the FAQ bot answers there too.
     assistant: createAssistant(bank, settings.chatKey, checkpointers, process.env),
+    // Our JaaS account (D203); undefined = calls are off, and a line from
+    // `settings.off` above has said why.
+    calls: settings.calls,
   });
   // One HTTP server for both (D81): Socket.IO takes the requests on its
   // path (/api/socket.io, D126), Express gets every other one.

@@ -11,6 +11,7 @@ import { z } from 'zod';
 // `type FieldError` inside the braces imports only the type, not runtime code.
 import { ApiError, type FieldError } from './errors';
 import { CHAT_MESSAGE_CHARS, MIN_TRANSFER_AGOROT } from './limits';
+import { CALL_TOPICS } from './store/store';
 
 // Counts characters. `[...s]` spreads the string into an array of code
 // points, so an emoji counts 1 (`s.length` would count 2). `.length` of that
@@ -152,6 +153,12 @@ export const ChatRequest = z.object({
       (s) => chars(s) <= CHAT_MESSAGE_CHARS,
       `Use at most ${CHAT_MESSAGE_CHARS} characters.`,
     ),
+});
+
+/** Spec `CallRequest` (D207): the topic, never who is calling. Any other
+ * field is dropped. */
+export const CallRequest = z.object({
+  topic: z.enum(CALL_TOPICS, 'Pick a topic from the list.'),
 });
 
 /** Spec `EmailOnly`. */
