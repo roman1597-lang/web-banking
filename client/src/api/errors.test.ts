@@ -1,7 +1,7 @@
 // Error text (D105): the client owns it. Field errors are keyed by field,
 // banners by `code`; the server's `message` is never shown or matched.
 import { describe, expect, it } from 'vitest';
-import { bannerText, fieldErrors, fieldText } from './errors';
+import { bannerText, fieldErrors, fieldText, waitText } from './errors';
 
 describe('fieldText', () => {
   it('one text per field, whatever the server wrote', () => {
@@ -53,5 +53,16 @@ describe('fieldErrors', () => {
 
   it('any other code: no field text, since it is a banner', () => {
     expect(fieldErrors('INTERNAL_ERROR')).toEqual({});
+  });
+});
+
+describe('waitText', () => {
+  it('a unit that reads well: minutes to 90, hours to 48, then days, rounded up', () => {
+    expect(waitText(60)).toBe('1 minute');
+    expect(waitText(61)).toBe('2 minutes');
+    expect(waitText(90 * 60)).toBe('90 minutes');
+    expect(waitText(90 * 60 + 1)).toBe('2 hours');
+    expect(waitText(48 * 3600)).toBe('48 hours');
+    expect(waitText(48 * 3600 + 1)).toBe('3 days');
   });
 });

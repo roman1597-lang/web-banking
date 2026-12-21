@@ -50,6 +50,7 @@ function started(refreshOk = true) {
     socket: socket as unknown as NoticeSocket,
     refresh: vi.fn(async () => refreshOk),
     onNotice: vi.fn(),
+    onCallEnded: vi.fn(),
     reload: vi.fn(),
   };
   const notices = startNotices(deps);
@@ -76,6 +77,16 @@ describe('startNotices', () => {
     s.socket.fire('transfer:received', received);
     expect(s.onNotice).toHaveBeenCalledWith(received);
     expect(s.reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('call:ended passes the call on, and reloads nothing (D209)', () => {
+    const s = started();
+    s.socket.fire('call:ended', { callId: 'c1' });
+    expect(s.onCallEnded).toHaveBeenCalledWith('c1');
+    expect(s.reload).not.toHaveBeenCalled();
+    s.notices.stop();
+    s.socket.fire('call:ended', { callId: 'c2' });
+    expect(s.onCallEnded).toHaveBeenCalledTimes(1);
   });
 
   it('every connect, the first and each reconnect, reloads (D134)', () => {
