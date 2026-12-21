@@ -2023,3 +2023,10 @@ questions an interviewer would ask about it, with the answer.
 - **"What went wrong at first?"** The mail cap used the shared limiter, which adds and then counts. With a limit of one, two clicks at once each saw two and nobody was mailed. A unique index now lets exactly one through.
 - **"Why find and claim as two steps?"** The token is signed between them. If signing fails, nothing was claimed and the link still works.
 - **"Why a plain SHA-256 here, but Argon2 for passwords?"** People choose guessable passwords, so each guess must be slow. These codes are 32 random bytes: nobody can list the candidates.
+
+## `feat/call-token`: the signed pass for a call (D204, D206, 2026-12-21)
+
+- **What:** `signCallToken` signs a 10-minute token for one room with our RSA private key. JaaS checks it with the public key. No route uses it yet.
+- **"Why RS256 here and HS256 for login?"** Only our server checks a login token, so one shared secret is enough. 8x8 must check this one without being able to make one.
+- **"What does the token say about the person?"** A random id and the word Sender or Receiver. It is signed, not encrypted: whoever holds it can read it.
+- **"How do you test it without 8x8?"** The test makes its own key pair and checks the token with the public half, as 8x8 does. It also lists every claim, so an added email fails the test.
