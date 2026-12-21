@@ -174,7 +174,13 @@ joined with a JWT, so no one can guess the room.
     (JaaS counts a user per browser and device).
   - **Room name:** lowercase hex, since Jitsi lowercases room names.
 
-- [ ] D21, K1-K8 decided
+- [x] D21, K1, K2, K5, K6, K8 decided (2026-12-21, D201-D203)
+- [ ] K3, K4, K7 decided (in his voice sitting)
+- [ ] The spec: `POST /calls` in `openapi.yaml`, `call:incoming` in
+  `asyncapi.yaml`, the caps' keys in `db-schema.yaml`; the server and the
+  page are built from it
+- [ ] A call to the demo receiver mails him, and he joins as the customer
+  (D202); how he joins is open
 - [ ] JaaS: an account and an API key; the private key only in Render's
   environment and a mode-600 file in `~/.config/web-banking/`, never in
   the repo or the client (the JWT is signed on the server). The repo is

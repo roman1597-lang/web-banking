@@ -1991,3 +1991,10 @@ questions an interviewer would ask about it, with the answer.
 - **What:** the developer said not to make the repo public yet, so the run order now puts phase 12 (backend tests) and phase 13's leftovers next, and the public step waits for his word. Phase 8's audit gaps (WB-162) and the npm audit (WB-150), which had no phase, became boxes in 12 and 13. The README's "Next" and phase 7's quiz line now match the ledger, and two code comments no longer say the repo is public.
 - **"Why move a step instead of just skipping it?"** A plan that says "next: public repo" while nobody does it misleads the next session. Each step names when it runs, or it gets started by mistake.
 - **"How did you find the gaps?"** Every open ledger row that names phase 12 or 13 was checked against the phase's boxes; two rows had none.
+
+## `docs/call-spec`: the video call's contract, before its code (D201-D203, 2026-12-21)
+
+- **What:** `POST /calls` in the REST spec, `call:incoming` in the events spec, the call caps' keys in the database spec, and the phase 11 decisions.
+- **"Why cap calls by account when JaaS counts browsers?"** The server sees accounts only. A demo account has no password, so it lives in one browser: the two counts nearly match.
+- **"Why two monthly caps, 20 and 25?"** 25 is the free tier. Visitors stop at 20, so they can't use up the owner's own places.
+- **"What can still go wrong?"** One visitor can use up all 20 places. The cost is no calls for a while, never a bill: a cap that protects money can be used to deny service.
