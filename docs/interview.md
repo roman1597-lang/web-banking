@@ -2006,3 +2006,12 @@ questions an interviewer would ask about it, with the answer.
 - **"Why one document?"** MongoDB changes a single document in one step, so two callers can't share the last place. The first version counted separate records: ten calls at once took ten places. A reviewer ran it and showed that.
 - **"When would one document be wrong?"** When it grows or gets many writes at once. Here it holds at most 25 entries.
 - **"Why check the private key at start-up?"** A broken key shows in the log at deploy time, not as an error in someone's first call. The log names the setting, never its value.
+
+## `docs/call-invite`: joining from a mailed link, and the token's life (D204, D205, 2026-12-21)
+
+- **What:** the contract of `POST /calls/invited`: a one-time code from an email opens one demo call, with no login.
+- **"How is that safe without a login?"** The code is 32 random bytes, must be used within 15 minutes, and then works only in the browser that used it. Whoever holds the email first can join: that is the accepted cost.
+- **"Why tie it to a browser?"** The call token lasts 10 minutes, so a dropped call needs a new one. A strictly one-time code gave the person no way back. The first join sets an httpOnly cookie, and a rejoin needs the code and the cookie.
+- **"Why is the code after the `#`?"** A browser never sends that part of an address to a server, so the code stays out of access logs and `Referer` headers.
+- **"Why a Join button, not joining on open?"** Mail scanners open links to check them. One would use up the code before the person taps it.
+- **"Why store hashes?"** The server only needs to recognise the code and the cookie. A leaked database then holds nothing that opens a call.

@@ -212,6 +212,33 @@ components:
                 type: string
                 format: date-time
                 description: The account's last call
+    DbCallInvite:
+      type: object
+      description: |
+        A mailed link to one demo call (D205). The first join sets
+        `browserHash` and moves `expiresAt`, in the same step that checks
+        there is none yet, so only one browser gets the link. Later joins
+        must match both hashes. Only SHA-256 hashes are stored: a leaked
+        database opens no call.
+      x-collection: callinvites
+      x-indexes:
+        - '{ hash: 1 }, unique'
+        - '{ expiresAt: 1 }, expireAfterSeconds 0: TTL cleanup only; joining checks expiresAt too, since the cleanup runs late'
+      required: [hash, transactionId, expiresAt]
+      properties:
+        hash:
+          type: string
+          description: SHA-256 of the code, never the code
+        transactionId:
+          type: string
+          description: The `_id` of the transfer the call is about
+        browserHash:
+          type: string
+          description: SHA-256 of the first joiner's `call_invite` cookie; absent until the first join
+        expiresAt:
+          type: string
+          format: date-time
+          description: 15 minutes after the mail; from the first join, 60 minutes after that join
     DbChat:
       type: object
       description: |

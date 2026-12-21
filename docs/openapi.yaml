@@ -522,7 +522,8 @@ paths:
         On a transfer to the demo receiver, which nobody logs in to, a 201
         also mails the person who answers as the customer (D202): at most
         one mail per account per hour (D10). A failed mail is logged and
-        the 201 stands. How that person joins is not specified yet.
+        the 201 stands. The mail holds a one-time link, whose code goes to
+        `POST /calls/invited` (D205).
 
         Checked in this order, each step only after the one before: origin
         (403), login (401), body (400), calls off (503), the transaction
@@ -557,6 +558,68 @@ paths:
           $ref: '#/components/responses/TransactionNotFound'
         '429':
           $ref: '#/components/responses/TooManyCalls'
+        '503':
+          $ref: '#/components/responses/CallsUnavailable'
+        default:
+          $ref: '#/components/responses/Unexpected'
+  /calls/invited:
+    post:
+      tags: [Calls]
+      summary: Join a demo call from the mailed link
+      description: |
+        D205. For the person who answers as the demo receiver, with no
+        login: the code in the mailed link is the permission. The link is
+        `<APP_ORIGIN>/call#<code>`, and its page needs no login. A browser
+        never sends the `#` part in a request; the page reads it there and
+        sends it here only when the person presses Join: a mail scanner
+        that opens links must not use the code up. The page leaves the
+        code in the address, so a reload can join again.
+
+        The first join must come within 15 minutes of the mail (D10). It
+        ties the link to that browser with the `call_invite` cookie, made
+        by the server (32 random bytes). For 60 minutes from that join,
+        the same code with that cookie joins again, each time with a new
+        token; a rejoin moves neither the end nor the cookie. To anyone
+        else the link is used up. A wrong, used or ended code, or one
+        whose caller's demo account has ended, gets the same 404. If the
+        first 201 is lost on its way, its cookie is too, and the link is
+        used up: accepted. A second link opened in the same browser
+        replaces the first one's cookie.
+
+        Login cookies are ignored. It uses up no cap (D201), since only a
+        counted call sends a mail, and it pushes nothing: the caller is in
+        the call already. Checked in this order: origin (403), body (400),
+        calls off (503), the code and its cookie (404). Only the last
+        check can use the link up, and the token is signed before that, so
+        a failure to sign leaves the link working.
+      operationId: joinInvitedCall
+      security:
+        - {}
+        - inviteCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InvitedCallRequest'
+      responses:
+        '201':
+          description: The caller may join `room` with `token`, as the demo receiver
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+            Set-Cookie:
+              $ref: '#/components/headers/SetInviteCookie'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Call'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '403':
+          $ref: '#/components/responses/ForeignOrigin'
+        '404':
+          $ref: '#/components/responses/InviteNotFound'
         '503':
           $ref: '#/components/responses/CallsUnavailable'
         default:
@@ -841,6 +904,11 @@ components:
       in: cookie
       name: chat_visitor
       description: A logged-out visitor's chat, in an httpOnly, SameSite=Lax cookie sent only to `/api/chat/visitor` (D142)
+    inviteCookie:
+      type: apiKey
+      in: cookie
+      name: call_invite
+      description: The browser that first joined from a mailed link, in an httpOnly, SameSite=Lax cookie sent only to `/api/calls/invited` (D205)
   headers:
     NoStore:
       description: Always `no-store`; no browser or CDN may keep the answer
@@ -849,6 +917,10 @@ components:
         enum: [no-store]
     SetVisitorCookie:
       description: Sets or renews `chat_visitor` for 24 hours (httpOnly, SameSite=Lax, path `/api/chat/visitor`)
+      schema:
+        type: string
+    SetInviteCookie:
+      description: On the first join only, sets `call_invite` for 60 minutes (httpOnly, SameSite=Lax, path `/api/calls/invited`)
       schema:
         type: string
     SetLoginCookies:
@@ -976,6 +1048,16 @@ components:
           maxLength: 100
           description: A `Transaction.id`. One that is not an id at all gets the same 404 as an unknown one
           example: 6738a1f0c2e4b5d6a7f80912
+    InvitedCallRequest:
+      type: object
+      required: [code]
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: The code from the mailed link, 32 random bytes as base64url. Text in any other form gets the same 404
+          example: example-code
     Call:
       type: object
       required: [appId, room, token]
@@ -991,7 +1073,7 @@ components:
           example: example-room
         token:
           type: string
-          description: The caller's own signed pass for this room only. Never log or store it
+          description: The caller's own signed pass for this room only, for about 10 minutes (D204); a later rejoin asks for a new one. Never log or store it
           example: header.claims.signature
     ChatRequest:
       type: object
@@ -1217,6 +1299,7 @@ components:
             - TRANSACTION_NOT_FOUND
             - TOO_MANY_CALLS
             - CALLS_UNAVAILABLE
+            - INVITE_NOT_FOUND
             - ANSWER_NOT_FOUND
             - CONFIRMATION_NOT_FOUND
             - THREAD_BUSY
@@ -1348,6 +1431,15 @@ components:
           example:
             code: TOO_MANY_CALLS
             message: Too many calls. Try again later.
+    InviteNotFound:
+      description: The mailed code is wrong, has ended, or was first used in another browser (D205)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: INVITE_NOT_FOUND
+            message: This link was already used or has ended.
     CallsUnavailable:
       description: Video calls are off, their settings missing or malformed (D203)
       content:
