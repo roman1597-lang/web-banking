@@ -154,7 +154,9 @@ starts, who answers and who moderates (K1, K8, D208); how it closes
 - [x] (2026-12-21) The customer's screens: the topics, the call, "session
   closed" (`Support.test.tsx`, `SupportEnd.test.tsx`); no route yet, it
   comes with the button
-- [ ] The Join page behind the mailed link, with the hang-up
+- [x] (2026-12-21) The Join page behind the mailed link, with the hang-up
+  (`JoinCall.test.tsx`); its route comes with the button, outside
+  `ChatDock`: the chat's button would cover the call on a phone
 - [ ] (K3) The call's record in `db-schema.yaml` and the store, one open
   call per customer; the token's labels `Customer` and `Support`, with
   support the only moderator; the mail's text; what D207 drops goes:

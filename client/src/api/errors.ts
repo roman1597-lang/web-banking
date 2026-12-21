@@ -48,6 +48,7 @@ const BANNER_TEXT: Record<string, string> = {
   TOO_MANY_CALLS: 'Too many video calls. Try again later.',
   CALLS_UNAVAILABLE: 'Video calls are unavailable right now. The rest of the bank still works.',
   SUPPORT_UNREACHABLE: "Support can't be reached right now. Try again later.",
+  INVITE_NOT_FOUND: 'This link was already used or has ended.',
   INTERNAL_ERROR: OOPS,
 };
 

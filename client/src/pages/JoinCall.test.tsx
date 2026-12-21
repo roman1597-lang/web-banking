@@ -59,6 +59,14 @@ describe('Join a support call', () => {
     expect(screen.queryByRole('button', { name: 'Join' })).toBeNull();
   });
 
+  it("the page's own button closes the call too, for a stuck call screen", async () => {
+    const calls = await joined([ENDED]);
+    press('Close the call for both');
+    expect(await screen.findByText(/You closed the call/)).toBeTruthy();
+    expect(jitsi.opened[0]?.disposed).toBe(true);
+    expect(calls).toHaveLength(2);
+  });
+
   it('the hang-up does not reach the server: it says so, and Retry sends it again', async () => {
     const calls = await joined([fail(500, 'INTERNAL_ERROR'), ENDED]);
     hangUp();
