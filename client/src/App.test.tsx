@@ -49,7 +49,8 @@ it('Dashboard -> Transfer -> Dashboard: each page asks for the account again', a
 it('Dashboard -> Talk to support; the topics, and no call yet (D207)', async () => {
   const calls = fakeFetch([account(523000, []), account(523000, [])]);
   renderAt('/dashboard', appRoutes);
-  fireEvent.click(await screen.findByRole('link', { name: 'Talk to support' }));
+  await screen.findByText('No transactions yet'); // loaded, not the skeleton
+  fireEvent.click(screen.getByRole('link', { name: 'Talk to support' }));
   expect(await screen.findByLabelText('What is it about?')).toBeTruthy();
   expect(calls.some((c) => c.url === '/api/calls')).toBe(false);
 });

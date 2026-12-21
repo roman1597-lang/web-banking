@@ -6,6 +6,7 @@ import {
   Button,
   Paper,
   Skeleton,
+  Stack,
   Table,
   TableBody,
   TableCell,
@@ -21,7 +22,7 @@ import { useAccount } from '../auth/RequireLogin';
 import { AppLayout } from '../components/AppLayout';
 import { BalanceSponsor, NativeAd } from '../theme/Y2kSponsored';
 
-/** What both boards share: the Balance card with "Send money", then the
+/** What both boards share: the Balance card with its two buttons, then the
  * "Recent transactions" card. */
 function Frame(props: { email: string | null; balance: ReactNode; list: ReactNode }) {
   return (
@@ -37,9 +38,14 @@ function Frame(props: { email: string | null; balance: ReactNode; list: ReactNod
           {props.balance}
           <BalanceSponsor />
         </div>
-        <Button component={RouterLink} to="/transfer" variant="contained" size="large">
-          Send money
-        </Button>
+        <Stack direction="row" spacing={2} useFlexGap sx={{ flexWrap: 'wrap' }}>
+          <Button component={RouterLink} to="/support" variant="outlined" size="large">
+            Talk to support
+          </Button>
+          <Button component={RouterLink} to="/transfer" variant="contained" size="large">
+            Send money
+          </Button>
+        </Stack>
       </Paper>
       <Paper variant="outlined" sx={{ p: { xs: 2, sm: 4 } }}>
         <Typography variant="h6" component="h2" sx={{ mb: 2 }}>

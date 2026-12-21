@@ -91,7 +91,7 @@ descriptions:
 | Registration | `POST /auth/passcode/resend` | 204 | success banner "A new passcode was sent, if the account needs one." |
 | Login | `POST /auth/login` | 200 | goes to the Dashboard |
 | Login | `POST /auth/logout` | 204 | Login with "You are logged out." (Logout has no page of its own) |
-| Dashboard | `GET /account` | 200 | the balance and up to 10 rows, newest first |
+| Dashboard | `GET /account` | 200 | the balance and up to 10 rows, newest first; "Talk to support" (D207) beside "Send money" |
 | Transfer | `POST /transfers` | 201 | "Transfer done" with the new row (the sender's view: negative) |
 | Talk to support | `POST /calls` | 201 | the call screen, with "We told support. They join if they're free." until somebody joins |
 | Join a support call | `POST /calls/invited` | 201 | the call screen, with "Close the call for both" under it |
