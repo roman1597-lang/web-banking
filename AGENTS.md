@@ -24,9 +24,11 @@ Nodemailer in dev (D3, D67), Resend's HTTPS API when deployed (D112).
   killed alone, not VS Code with every session. A run the cap kills exits
   137 and says so: raise the cap in that `package.json`, or run with
   `HEAVY_OFF=1`. One file: `npm test -w server -- <path>`, never
-  `npx jest`, which skips the cap. Give a test run a Bash timeout of 15 min
-  or more: the lock may wait 10 min before the tests start. CI runs plain
-  (`CI=true`). Its own tests: `sh scripts/heavy.test.sh`, by hand.
+  `npx jest`, which skips the cap. The server's whole suite runs as two
+  halves, one after the other (`scripts/halves.sh`, WB-224). Run a whole
+  suite in the background: each half may wait 10 min for the lock. CI runs
+  plain (`CI=true`), in one run. Their own tests, by hand:
+  `sh scripts/heavy.test.sh` and `sh scripts/halves.test.sh`.
 - `npm run typecheck` - `tsc --noEmit` over `server/src` (with
   `noUncheckedIndexedAccess`) and over the tests; it must exit 0.
 - `npm run build -w server`, then `npm start -w server` - the dev server
