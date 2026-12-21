@@ -43,6 +43,21 @@ async function inCall(answers: Answer[] = []) {
   return calls;
 }
 
+const wait = (seconds: number) => act(() => vi.advanceTimersByTimeAsync(seconds * 1000));
+/** Runs `steps` in a second call, opened under fake timers. */
+async function timed(steps: () => Promise<void>) {
+  await inCall([CALL]);
+  vi.useFakeTimers();
+  try {
+    fireEvent.click(screen.getByRole('button', { name: 'Leave the call' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Go back' }));
+    await wait(0); // the answer arrives
+    await steps();
+  } finally {
+    vi.useRealTimers();
+  }
+}
+
 describe('The end of a call with support', () => {
   it('support hangs up: the screen closes, "session closed", and a new topic is asked (D209)', async () => {
     await inCall();
@@ -66,7 +81,10 @@ describe('The end of a call with support', () => {
   it('the customer hangs up: they can go back with the same topic, until support closes', async () => {
     const calls = await inCall([CALL]);
     act(() => jitsi.opened[0]?.fire.readyToClose?.());
-    fireEvent.click(await screen.findByRole('button', { name: 'Go back' }));
+    // Its topic stays, so the list is gone, and the focus is on the reason.
+    expect(screen.queryByLabelText('What is it about?')).toBeNull();
+    expect(document.activeElement?.textContent).toMatch(/You left the call/);
+    fireEvent.click(screen.getByRole('button', { name: 'Go back' }));
     await vi.waitFor(() => expect(jitsi.opened).toHaveLength(2));
     expect(JSON.parse(String(calls[2]?.init.body))).toEqual({ topic: 'assistant' });
     act(() => jitsi.opened[1]?.fire.readyToClose?.());
@@ -75,31 +93,26 @@ describe('The end of a call with support', () => {
     expect(screen.queryByRole('button', { name: 'Go back' })).toBeNull();
   });
 
-  it('nobody joins in time: the call leaves the screen; once somebody has, it stays (D210)', async () => {
-    await inCall([CALL]);
-    vi.useFakeTimers();
-    try {
-      act(() => jitsi.opened[0]?.fire.readyToClose?.());
-      fireEvent.click(screen.getByRole('button', { name: 'Go back' }));
-      await act(() => vi.advanceTimersByTimeAsync(0)); // the answer arrives
-      await act(() => vi.advanceTimersByTimeAsync(899_000));
-      expect(jitsi.opened[1]?.disposed).toBe(false);
-      await act(() => vi.advanceTimersByTimeAsync(1_000));
+  it('nobody joins in time: said a minute after the limit, also after leaving (D210)', async () => {
+    await timed(async () => {
+      act(() => jitsi.opened[1]?.fire.readyToClose?.());
+      await wait(959);
+      expect(screen.getByRole('button', { name: 'Go back' })).toBeTruthy();
+      await wait(1);
       expect(screen.getByText(/Nobody could answer/)).toBeTruthy();
-      expect(jitsi.opened[1]?.disposed).toBe(true);
-    } finally {
-      vi.useRealTimers();
-    }
-    cleanup();
-    jitsi.opened.length = 0;
-    await inCall();
-    vi.useFakeTimers();
-    try {
-      act(() => jitsi.opened[0]?.fire.participantJoined?.());
-      await act(() => vi.advanceTimersByTimeAsync(2_000_000));
-      expect(jitsi.opened[0]?.disposed).toBe(false);
-    } finally {
-      vi.useRealTimers();
-    }
+      expect(screen.queryByRole('button', { name: 'Go back' })).toBeNull();
+      expect(button().disabled).toBe(false); // a new call, the same topic
+    });
+  });
+
+  it("support joins: no limit any more; the customer's own second tab is not support", async () => {
+    await timed(async () => {
+      act(() => jitsi.opened[1]?.fire.participantJoined?.({ displayName: 'Customer' }));
+      expect(screen.getByText(/We told support/)).toBeTruthy();
+      act(() => jitsi.opened[1]?.fire.participantJoined?.({ displayName: 'Support' }));
+      expect(screen.queryByText(/We told support/)).toBeNull();
+      await wait(5000);
+      expect(jitsi.opened[1]?.disposed).toBe(false);
+    });
   });
 });

@@ -171,9 +171,13 @@ starts, who answers and who moderates (K1, K8, D208); how it closes
   public (D200), so a key pushed by mistake must be rotated at once
 - [ ] Live: the settings in Render, then the button on the site, last, so
   the site never shows a button that does not work
-- [ ] By hand: a call past 10 minutes shows whether JaaS ends a running
-  call at the token's `exp` (D204), and whether the customer waits on
-  JaaS's own screen until the moderator joins (D208)
+- [x] (2026-12-21, two real calls in Chrome) JaaS did not end a running
+  call at the token's `exp` (45 s tokens, still talking 20-30 s past it;
+  D204), and the customer did not wait for the moderator (D208)
+- [ ] JaaS's "Allow meeting participants to join unauthenticated" is on by
+  default: a browser with no token joined a real call by its room name.
+  Turn it off, then check again that such a join fails and that the
+  customer still does not wait for the moderator
 
 **Done when:** a customer picks a topic and presses the button, he opens
 the mailed link on his phone, and the two talk; a second customer gets no

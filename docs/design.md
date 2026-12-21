@@ -94,9 +94,12 @@ descriptions:
 
 **Talk to support, the ways a call leaves the screen (D209, D210).** Each
 returns to the form with one line above it: support closed it ("This
-session is closed. ..."); nobody joined in time ("Nobody could answer this
-time. ..."); the customer hung up ("You left the call. ...", with Go
-back); 8x8's script failed ("The call screen did not load.", with Retry).
+session is closed. ..."); nobody joined in time, plus a minute for support on their way
+in ("Nobody could answer this time. ..."); the customer left ("You left
+the call. ...", with Go back); 8x8's script failed or took 20 seconds
+("The call screen did not load.", with Retry). After the last two the call
+is still open with its first topic, so the list is hidden. The focus moves
+to the line.
 
 **Phase 5 (D105, WB-69, 2026-11-22):** the field texts above are the
 client's. They replaced Zod's defaults ("Invalid email address", "Too

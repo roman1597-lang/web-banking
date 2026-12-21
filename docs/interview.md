@@ -2054,4 +2054,5 @@ questions an interviewer would ask about it, with the answer.
 - **"How is the video in your page?"** 8x8 serves a script that builds an iframe. We load it only when a call opens, since it is another company's code.
 - **"How does the page know that support hung up?"** The server pushes `call:ended` with the call's id over the socket the page already has. An id of another call changes nothing.
 - **"What race did you handle?"** The push can arrive before the answer to the page's own request. The page keeps the ids of closed calls and checks the answer against them, or it would open a call that is over.
+- **"What did a real call show that tests with a fake could not?"** Jitsi added a second "Join meeting" page and printed the room's name as the title. Both are now off. It also let in a browser with no token, because the account allows that by default.
 - **"Why is the 15-minute limit timed in the page?"** The server ends an unanswered call without a push. It sends the seconds left, not a clock time, since the visitor's clock can be wrong.

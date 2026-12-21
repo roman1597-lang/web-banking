@@ -638,7 +638,7 @@ export interface components {
              */
             callId: string;
             /**
-             * @description From `POST /calls` only, and only while support has not joined, the seconds until the call ends unanswered. If nobody has joined by then, the page leaves the call and says so
+             * @description From `POST /calls` only, and only while support has not joined, the seconds until the call ends unanswered. If support is not in the room a minute after that (they may be on their way in), the page leaves the call and says so
              * @example 900
              */
             answerWithinSeconds?: number;

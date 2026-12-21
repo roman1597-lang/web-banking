@@ -12,7 +12,7 @@ type Opened = {
   domain: string;
   options: Record<string, unknown>;
   disposed: boolean;
-  fire: Record<string, () => void>;
+  fire: Record<string, (data?: { displayName: string }) => void>;
 };
 
 /** Every call screen the page opened; `fails` = the script does not load. */

@@ -44,6 +44,7 @@ describe('Talk to support', () => {
     expect(button().disabled).toBe(false);
     fireEvent.click(button());
     expect(await screen.findByText(/We told support/)).toBeTruthy();
+    expect(document.activeElement?.tagName).toBe('H1');
     expect(calls[1]?.url).toBe('/api/calls');
     expect(JSON.parse(String(calls[1]?.init.body))).toEqual({ topic: 'assistant' });
     await vi.waitFor(() => expect(jitsi.opened).toHaveLength(1));
@@ -70,6 +71,7 @@ describe('Talk to support', () => {
     expect(await screen.findByText("Support can't be reached right now. Try again later.")).toBeTruthy();
     fireEvent.click(button());
     expect(await screen.findByText('You can try again in 9 days.')).toBeTruthy();
+    expect(screen.queryByText(/can't be reached/)).toBeNull(); // the old one went
   });
 
   it('the session ended: Login', async () => {
