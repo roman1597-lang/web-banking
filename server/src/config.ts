@@ -7,6 +7,7 @@
 // `Email` is a Zod schema (see validation.ts); here it checks the seed emails.
 import { Email } from './validation';
 // The chatbot's settings: all optional, so they live apart (D143).
+import { loadCalls, type CallSettings } from './config-calls';
 import { loadChat, type ChatSettings } from './config-chat';
 // `import type` = only the type, erased when compiled.
 import type { PasswordCost } from './services/password';
@@ -65,6 +66,8 @@ export interface ServerSettings extends Config, ChatSettings {
   seed?: SeedUsers;
   /** Resend's key and sender (D112); absent = Ethereal, dev only. */
   mail?: MailSettings;
+  /** Our JaaS account (D203); absent = video calls are off. */
+  calls?: CallSettings;
 }
 
 /** The Resend mailer's settings (D112). The key is a secret, never logged. */
@@ -224,6 +227,9 @@ export function loadSettings(env: NodeJS.ProcessEnv): ServerSettings {
     hops !== undefined ? Number(hops) : production ? 'render' : 0;
   // D112: checked last, so the errors above still come first.
   const mail = loadMail(env);
+  // Both optional; each lists what is off, for the start-up log.
+  const chat = loadChat(env);
+  const { calls, off } = loadCalls(env);
   // `secureCookies: secure === 'true'` turns the text into a real boolean.
   // `...(seed ? { seed } : {})` is the spread operator: it copies the fields
   // of the object after it. When there is no seed it spreads `{}` (nothing),
@@ -239,6 +245,8 @@ export function loadSettings(env: NodeJS.ProcessEnv): ServerSettings {
     mongoUri,
     ...(seed ? { seed } : {}),
     ...(mail ? { mail } : {}),
-    ...loadChat(env), // chatKey, tracing and the list of what is off
+    ...(calls ? { calls } : {}),
+    ...chat, // chatKey, tracing and the list of what is off
+    off: [...chat.off, ...off],
   };
 }

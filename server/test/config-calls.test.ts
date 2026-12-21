@@ -4,6 +4,7 @@
 
 import { generateKeyPairSync } from 'node:crypto';
 import { describe, expect, it } from '@jest/globals';
+import { loadSettings } from '../src/config';
 import { loadCalls } from '../src/config-calls';
 
 // A throwaway key pair made for this run, never a real one.
@@ -30,6 +31,21 @@ describe('JAAS_ settings (D203)', () => {
       expect(calls?.privateKey.asymmetricKeyType).toBe('rsa');
       expect(off).toEqual([]);
     }
+  });
+
+  it("the server's settings carry them, and the log line when off", () => {
+    const rest = {
+      PASSCODE_KEY: 'test-only-passcode-key-0123456789-abcdefghijklmnop',
+      JWT_SECRET: 'test-only-jwt-secret-9876543210-ZYXWVUTSRQPONMLKJIHG',
+      MONGODB_URI: 'mongodb://127.0.0.1:1/never-used',
+    };
+    const on = loadSettings({ ...rest, ...env });
+    expect(on.calls?.appId).toBe(env.JAAS_APP_ID);
+    expect(on.off.join('\n')).not.toMatch(/Calls are off/);
+    const off = loadSettings(rest);
+    expect(off.calls).toBeUndefined();
+    // Beside the chat's own line, which must stay.
+    expect(off.off.join('\n')).toMatch(/Chat is off[^]*Calls are off/);
   });
 
   it('one missing turns calls off; the log names it', () => {
