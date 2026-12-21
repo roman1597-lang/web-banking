@@ -1994,14 +1994,14 @@ questions an interviewer would ask about it, with the answer.
 
 ## `docs/call-spec`: the video call's contract, before its code (D201-D203, 2026-12-21)
 
-- **What:** `POST /calls` in the REST spec, `call:incoming` in the events spec, the call caps' keys in the database spec, and the phase 11 decisions.
+- **What:** `POST /calls` in the REST spec, the call caps' keys in the database spec, and the phase 11 decisions. It first described a call between a transfer's two people; D207 changed that (see `docs/support-calls-spec`).
 - **"Why cap calls by account when JaaS counts browsers?"** The server sees accounts only. A demo account has no password, so it lives in one browser: the two counts nearly match.
 - **"Why two monthly caps, 22 and 25?"** 25 is the free tier. Visitors stop at 22, so they can't use up the owner's own places.
 - **"What can still go wrong?"** One visitor can use up all 22 places. Then nobody can call for a while: a cap that protects money can be used to deny service. JaaS counts browsers, so accounts used on several devices could still pass 25; what the free plan does then is [UNVERIFIED].
 
 ## `feat/call-parts`: the call's caps, settings and transfer lookup (D201, D203, 2026-12-21)
 
-- **What:** three parts the call route will use, none reachable yet: `countCall` (the caps), `loadCalls` (the JaaS settings, checked at start-up) and `transferById` (one transfer by its id).
+- **What:** three parts the call route will use, none reachable yet: `countCall` (the caps), `loadCalls` (the JaaS settings, checked at start-up) and `transferById` (one transfer by its id; not needed since D207).
 - **"How do you cap different accounts, not calls?"** One MongoDB document lists the accounts holding a place. One update drops the old ones and adds the caller, or renews it, only if there is room.
 - **"Why one document?"** MongoDB changes a single document in one step, so two callers can't share the last place. The first version counted separate records: ten calls at once took ten places. A reviewer ran it and showed that.
 - **"When would one document be wrong?"** When it grows or gets many writes at once. Here it holds at most 25 entries.
@@ -2009,7 +2009,7 @@ questions an interviewer would ask about it, with the answer.
 
 ## `docs/call-invite`: joining from a mailed link, and the token's life (D204, D205, 2026-12-21)
 
-- **What:** the contract of `POST /calls/invited`: a one-time code from an email opens one demo call, with no login.
+- **What:** the contract of `POST /calls/invited`: a one-time code from an email opens one call, with no login. Since D208 it is how support answers every call.
 - **"How is that safe without a login?"** The code is 32 random bytes, must be used within 15 minutes, and then works only in the browser that used it. Whoever holds the email first can join: that is the accepted cost.
 - **"Why tie it to a browser?"** The call token lasts 10 minutes, so a dropped call needs a new one. A strictly one-time code gave the person no way back. The first join sets an httpOnly cookie, and a rejoin needs the code and the cookie.
 - **"Why is the code after the `#`?"** A browser never sends that part of an address to a server, so the code stays out of access logs and `Referer` headers.
@@ -2018,7 +2018,7 @@ questions an interviewer would ask about it, with the answer.
 
 ## `feat/call-invite-parts`: the mailed link's storage and its mail (D202, D205, 2026-12-21)
 
-- **What:** make, find and claim a mailed link; the mail itself in both mailers; one mail per demo account per hour; the address as a setting. No route uses them yet.
+- **What:** make, find and claim a mailed link; the mail itself in both mailers; one mail per demo account per hour (D210 replaces it with one open call per customer); the address as a setting. No route uses them yet.
 - **"How does only one browser win the link?"** The claim is one update that matches only a link with no browser yet. Of two joins at once, the second matches nothing.
 - **"What went wrong at first?"** The mail cap used the shared limiter, which adds and then counts. With a limit of one, two clicks at once each saw two and nobody was mailed. A unique index now lets exactly one through.
 - **"Why find and claim as two steps?"** The token is signed between them. If signing fails, nothing was claimed and the link still works.
@@ -2028,7 +2028,7 @@ questions an interviewer would ask about it, with the answer.
 
 - **What:** `signCallToken` signs a 10-minute token for one room with our RSA private key. JaaS checks it with the public key. No route uses it yet.
 - **"Why RS256 here and HS256 for login?"** Only our server checks a login token, so one shared secret is enough. 8x8 must check this one without being able to make one.
-- **"What does the token say about the person?"** A random id and the word Sender or Receiver. It is signed, not encrypted: whoever holds it can read it.
+- **"What does the token say about the person?"** A random id and a label: Sender or Receiver when built, Customer or Support after D208. It is signed, not encrypted: whoever holds it can read it.
 - **"How do you test it without 8x8?"** The test makes its own key pair and checks the token with the public half, as 8x8 does. It also lists every claim, so an added email fails the test.
 
 ## `chore/server-tests-halves`: the server suite runs as two halves (WB-224, 2026-12-21)
@@ -2037,3 +2037,12 @@ questions an interviewer would ask about it, with the answer.
 - **"Why did the suite outgrow its cap?"** It runs in one process, and memory grows with each test file. At 102 files that process held 2.07 GB, and with MongoDB beside it passed 2.6 GB.
 - **"Why not raise the cap?"** The cap protects the editor and other sessions on a 7.4 GB machine, and the suite would outgrow the new one too.
 - **"What must a wrapper like this get right?"** The exit code. If the first half fails and the second passes, the run must still fail. Its test covers each case with a fake runner.
+
+## `docs/support-calls-spec`: video calls become customer service (D207-D210, 2026-12-21)
+
+- **What:** the contract, before its code. A logged-in customer picks a topic and calls; the owner answers from an emailed link and closes the call by hanging up.
+- **"Why did the design change?"** The first one connected a transfer's sender and receiver. A bank doesn't connect strangers by video; it offers support. The course sheet asked for the first version, so this is a stated departure.
+- **"The button is off until a topic is picked. Why check again on the server?"** Anyone can send the request without our page. The button helps honest users; the 400 is the rule.
+- **"Why one open call per customer?"** A reload or a dropped connection must lead back to the same room, not to a second call and a second email.
+- **"How does the server know the call is over?"** Only a pressed hang-up tells it. A dropped phone looks like silence, so it closes nothing and support can come back.
+- **"Why do the caps run before the mail?"** The mail is the step that bothers a person. A customer over the caps must not reach it.
