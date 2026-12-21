@@ -49,22 +49,14 @@ describe('JAAS_ settings (D203)', () => {
     expect(off.off.join('\n')).toMatch(/Chat is off[^]*Calls are off/);
   });
 
-  it('CALL_MAIL_TO: who is mailed; without it calls stay on', () => {
-    const to = 'me@example.com';
-    expect(loadCalls({ ...env, CALL_MAIL_TO: ` ${to} ` }).calls?.mailTo).toBe(
-      to,
-    );
-    for (const bad of [undefined, '', 'not-an-address']) {
-      const { calls, off } = loadCalls({ ...env, CALL_MAIL_TO: bad });
-      expect(calls?.appId).toBe(env.JAAS_APP_ID);
-      expect(calls?.mailTo).toBeUndefined();
-      expect(off.join('\n')).toMatch(/Demo call mails are off.*CALL_MAIL_TO/);
-      expect(off.join('\n')).not.toContain('not-an-address');
-    }
+  it('CALL_MAIL_TO: who answers; it is trimmed', () => {
+    const { calls } = loadCalls({ ...env, CALL_MAIL_TO: ' me@example.com ' });
+    expect(calls?.mailTo).toBe('me@example.com');
   });
 
   it('one missing turns calls off; the log names it', () => {
-    for (const name of Object.keys(env).filter((n) => n !== 'CALL_MAIL_TO')) {
+    // The address too (D210): with nobody to mail, nobody could answer.
+    for (const name of Object.keys(env)) {
       const { calls, off } = loadCalls({ ...env, [name]: '' });
       expect(calls).toBeUndefined();
       expect(off.join('\n')).toMatch(new RegExp(`Calls are off.*${name}`));
@@ -76,6 +68,7 @@ describe('JAAS_ settings (D203)', () => {
       .privateKey.export({ type: 'pkcs8', format: 'pem' })
       .toString();
     const bad = [
+      { CALL_MAIL_TO: 'not-an-address' },
       { JAAS_APP_ID: 'my-app' },
       { JAAS_KEY_ID: 'vpaas-magic-cookie-another/4f4910' }, // other account
       { JAAS_KEY_ID: `${env.JAAS_APP_ID}/` }, // no key id
