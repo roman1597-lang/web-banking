@@ -14,6 +14,7 @@ import { createApp, type ChatModel, type Deps } from '../src/app';
 import type { Assistant } from '../src/assistant/run';
 import type { Clock } from '../src/clock';
 import type { Config } from '../src/config';
+import type { CallSettings } from '../src/config-calls';
 import type { Mailer } from '../src/mailer';
 import type { ScoreSink } from '../src/scores';
 import type { CallTopic } from '../src/store/store';
@@ -115,11 +116,13 @@ function testConfig(): Config {
 // `scores` = where votes' scores go; absent = tracing is off (D160).
 // `assistant` = builds POST /chat's assistant on this app's bank; absent =
 // it is off and the FAQ bot answers (D177).
+// `calls` = our JaaS account; absent = calls are off (D203).
 export async function buildApp(
   overrides: Partial<Config> = {},
   chat?: ChatModel,
   scores?: ScoreSink,
   assistant?: (bank: Pick<Deps, 'store' | 'clock' | 'notifier'>) => Assistant,
+  calls?: CallSettings,
 ) {
   // Fresh fakes for every call, so tests do not share state.
   const mailer = new FakeMailer();
@@ -144,6 +147,7 @@ export async function buildApp(
     chat,
     scores,
     assistant: assistant?.({ store, clock, notifier: sockets.notifier }),
+    calls,
   });
   // Return the app and the fakes, so the test can check them.
   return { app, mailer, clock, store, sockets };
