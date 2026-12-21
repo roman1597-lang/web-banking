@@ -6,7 +6,7 @@
 import type { Deps } from '../app';
 import { ApiError } from '../errors';
 import { hasEnded } from '../services/demo';
-import { sendMoney, type TransferInput } from '../services/transfer';
+import { type MoneyDeps, sendMoney, type TransferInput } from '../services/transfer';
 
 /** A tool result's body: what happened to the transfer, as data. */
 export type Outcome =
@@ -83,7 +83,7 @@ export function bankPaid(deps: Pick<Deps, 'store'>): Paid {
 /** The bank's payer: `sendMoney` itself, so its checks, the demo rule
  * (D125) and phase 7's notice come with it. */
 export function bankPay(
-  deps: Pick<Deps, 'store' | 'clock' | 'notifier'>,
+  deps: MoneyDeps,
 ): Pay {
   return async (fromEmail, input, key) => {
     try {

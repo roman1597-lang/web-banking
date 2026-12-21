@@ -44,7 +44,9 @@ const refused = {
 
 /** What sending money uses of the app's parts. The assistant's transfer
  * calls `sendMoney` too, and has only these (assistant/transfer.ts). */
-type MoneyDeps = Pick<Deps, 'store' | 'clock' | 'notifier'>;
+export type MoneyDeps = Pick<Deps, 'store' | 'clock'> & {
+  notifier: Pick<Deps['notifier'], 'transferReceived'>; // no other push
+};
 
 // Sends the money. Returns the sender's view of the transfer.
 // No return type is written: TypeScript infers it from the `return` below.
