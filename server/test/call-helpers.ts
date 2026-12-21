@@ -7,7 +7,7 @@ import type { Express } from 'express';
 import { jwtVerify } from 'jose';
 import type { Store } from '../src/store/store';
 import { demoLogin } from './chat-helpers';
-import { buildApp } from './helpers';
+import { buildApp, setCookieLines } from './helpers';
 import { fileStore } from './mongo';
 
 // Far in the future: the TTL monitor deletes by the real clock.
@@ -64,3 +64,25 @@ export function postCall(app: Express, cookie: string, body: object) {
   const post = request(app).post('/api/calls').send(body);
   return cookie ? post.set('Cookie', cookie) : post;
 }
+
+/** A customer in a new call; `code` is the mailed link's. */
+export async function startedCall() {
+  const built = await callApp();
+  const res = await postCall(built.app, built.customer.cookie, { topic: 'transfer' });
+  const call = res.body as { callId: string; appId: string; room: string };
+  return { ...built, call, code: codeOf(built.mailer.invites.at(-1)?.link) };
+}
+
+const invited = (path: string) => (app: Express, code: string, cookie = '') => {
+  const post = request(app).post(`/api/calls/invited${path}`).send({ code });
+  // Only `name=value`, as a browser sends it.
+  return cookie ? post.set('Cookie', cookie.split(';')[0] ?? '') : post;
+};
+/** Support presses Join, in the browser with `cookie` ('' = none). */
+export const postInvited = invited('');
+/** Support hangs up. */
+export const postEnd = invited('/end');
+
+/** The `call_invite` line of a response's Set-Cookie, or ''. */
+export const cookieLine = (res: request.Response) =>
+  setCookieLines(res).find((line) => line.startsWith('call_invite=')) ?? '';
