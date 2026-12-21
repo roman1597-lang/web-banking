@@ -60,6 +60,8 @@ channels:
     messages:
       transferReceived:
         $ref: '#/components/messages/transferReceived'
+      callIncoming:
+        $ref: '#/components/messages/callIncoming'
 operations:
   sendTransferReceived:
     action: send
@@ -77,6 +79,21 @@ operations:
       The server closes each socket at its access token's `exp` (D133).
     messages:
       - $ref: '#/channels/account/messages/transferReceived'
+  sendCallIncoming:
+    action: send
+    channel:
+      $ref: '#/channels/account'
+    summary: The other party of a transaction is calling (D203)
+    description: |
+      Sent to the other party's room after each `POST /calls` that answers
+      201. It is a doorbell only: it holds no room and no token, so
+      whoever sees it still asks `POST /calls` for their own. A join is a
+      201 too, so the one who called is rung back: the page ignores a ring
+      about a call it already has open. A push that
+      fails is logged; the caller's 201 still goes out. None is kept
+      (D134): a party who was offline is not rung later.
+    messages:
+      - $ref: '#/channels/account/messages/callIncoming'
 components:
   securitySchemes:
     accessCookie:
@@ -100,3 +117,23 @@ components:
             amountAgorot: 1050
             counterpartyEmail: sender@example.com
             createdAt: '2026-11-28T09:30:00Z'
+    callIncoming:
+      name: call:incoming
+      title: Incoming call
+      summary: Which transaction the call is about, and who is calling
+      contentType: application/json
+      payload:
+        type: object
+        required: [transactionId, counterpartyEmail]
+        properties:
+          transactionId:
+            type: string
+            description: The `transactionId` to send to `POST /calls`
+          counterpartyEmail:
+            $ref: './openapi.yaml#/components/schemas/Email'
+      examples:
+        - name: ringing
+          summary: Dana calls about the 10.50 ILS transfer
+          payload:
+            transactionId: 6738a1f0c2e4b5d6a7f80912
+            counterpartyEmail: dana@example.com

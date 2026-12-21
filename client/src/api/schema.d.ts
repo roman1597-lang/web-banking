@@ -240,6 +240,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/calls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start or join the video call about a transaction
+         * @description D201-D203. Both parties call this: the first starts the call, the
+         *     other joins it, and each gets the same `room` with a `token` of
+         *     their own. The body names the transaction only; the caller is the
+         *     login's account, never a value in the request. The browser then
+         *     opens Jitsi's call screen, which 8x8 hosts (JaaS, D203), so no
+         *     audio or video passes through this API. Each 201, a join's too,
+         *     pushes `call:incoming` to the other party (`asyncapi.yaml`).
+         *
+         *     On a transfer to the demo receiver, which nobody logs in to, a 201
+         *     also mails the person who answers as the customer (D202): at most
+         *     one mail per account per hour (D10). A failed mail is logged and
+         *     the 201 stands. How that person joins is not specified yet.
+         *
+         *     Checked in this order, each step only after the one before: origin
+         *     (403), login (401), body (400), calls off (503), the transaction
+         *     and the caller's part in it (404, also when the other party's demo
+         *     account has ended), the caps (429, D201). A join counts as a call,
+         *     so it can get a 429 too. Only a 201 uses up a cap; a 429 names its
+         *     wait in `Retry-After`.
+         */
+        post: operations["startCall"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/chat": {
         parameters: {
             query?: never;
@@ -473,6 +511,32 @@ export interface components {
              */
             createdAt: string;
         };
+        /** @description Only the transaction's id; never who is calling */
+        CallRequest: {
+            /**
+             * @description A `Transaction.id`. One that is not an id at all gets the same 404 as an unknown one
+             * @example 6738a1f0c2e4b5d6a7f80912
+             */
+            transactionId: string;
+        };
+        /** @description What the browser needs to open the call screen */
+        Call: {
+            /**
+             * @description Our JaaS account's id; public
+             * @example vpaas-magic-cookie-0123456789abcdef
+             */
+            appId: string;
+            /**
+             * @description The call's room, the same for both parties
+             * @example example-room
+             */
+            room: string;
+            /**
+             * @description The caller's own signed pass for this room only. Never log or store it
+             * @example header.claims.signature
+             */
+            token: string;
+        };
         ChatRequest: {
             /**
              * @description The new question (D141), counted after the server trims it, so it cannot be blank
@@ -629,7 +693,7 @@ export interface components {
              * @description Stable and machine-readable; the client switches on it
              * @enum {string}
              */
-            code: "VALIDATION_FAILED" | "EMAIL_TAKEN" | "EMAIL_UNDELIVERABLE" | "INVALID_PASSCODE" | "PASSCODE_EXPIRED" | "TOO_MANY_TRIES" | "RESEND_TOO_SOON" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "TOO_MANY_ATTEMPTS" | "TOO_MANY_DEMOS" | "NOT_LOGGED_IN" | "INVALID_REFRESH" | "INSUFFICIENT_FUNDS" | "RECEIVER_NOT_FOUND" | "SELF_TRANSFER" | "IDEMPOTENCY_KEY_REUSED" | "DEMO_RECEIVER_ONLY" | "TOO_MANY_MESSAGES" | "TOO_MANY_VOTES" | "ANSWER_NOT_FOUND" | "CONFIRMATION_NOT_FOUND" | "THREAD_BUSY" | "CHAT_UNAVAILABLE" | "FOREIGN_ORIGIN" | "NOT_FOUND" | "INTERNAL_ERROR";
+            code: "VALIDATION_FAILED" | "EMAIL_TAKEN" | "EMAIL_UNDELIVERABLE" | "INVALID_PASSCODE" | "PASSCODE_EXPIRED" | "TOO_MANY_TRIES" | "RESEND_TOO_SOON" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "TOO_MANY_ATTEMPTS" | "TOO_MANY_DEMOS" | "NOT_LOGGED_IN" | "INVALID_REFRESH" | "INSUFFICIENT_FUNDS" | "RECEIVER_NOT_FOUND" | "SELF_TRANSFER" | "IDEMPOTENCY_KEY_REUSED" | "DEMO_RECEIVER_ONLY" | "TOO_MANY_MESSAGES" | "TOO_MANY_VOTES" | "TRANSACTION_NOT_FOUND" | "TOO_MANY_CALLS" | "CALLS_UNAVAILABLE" | "ANSWER_NOT_FOUND" | "CONFIRMATION_NOT_FOUND" | "THREAD_BUSY" | "CHAT_UNAVAILABLE" | "FOREIGN_ORIGIN" | "NOT_FOUND" | "INTERNAL_ERROR";
             /** @description For people; the wording may change */
             message: string;
             /** @description Only with `VALIDATION_FAILED`, one entry per bad field (D29) */
@@ -764,6 +828,56 @@ export interface components {
                  * @example {
                  *       "code": "TOO_MANY_VOTES",
                  *       "message": "You have voted too many times. Try again later."
+                 *     }
+                 */
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /**
+         * @description No transaction of the caller's has this id. An id that does not
+         *     exist, one that is no id at all and another account's transaction
+         *     all get this same answer.
+         */
+        TransactionNotFound: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "code": "TRANSACTION_NOT_FOUND",
+                 *       "message": "No such transaction."
+                 *     }
+                 */
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description A call cap is used up (D201); `message` says whose */
+        TooManyCalls: {
+            headers: {
+                "Retry-After": components["headers"]["RetryAfter"];
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "code": "TOO_MANY_CALLS",
+                 *       "message": "Too many calls. Try again later."
+                 *     }
+                 */
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description Video calls are off, their settings missing or malformed (D203) */
+        CallsUnavailable: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "code": "CALLS_UNAVAILABLE",
+                 *       "message": "Video calls are unavailable right now. The rest of the bank still works."
                  *     }
                  */
                 "application/json": components["schemas"]["Error"];
@@ -1336,6 +1450,38 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            default: components["responses"]["Unexpected"];
+        };
+    };
+    startCall: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CallRequest"];
+            };
+        };
+        responses: {
+            /** @description The caller may join `room` with `token` */
+            201: {
+                headers: {
+                    "Cache-Control": components["headers"]["NoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Call"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["NotLoggedIn"];
+            403: components["responses"]["ForeignOrigin"];
+            404: components["responses"]["TransactionNotFound"];
+            429: components["responses"]["TooManyCalls"];
+            503: components["responses"]["CallsUnavailable"];
             default: components["responses"]["Unexpected"];
         };
     };

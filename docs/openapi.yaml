@@ -38,6 +38,8 @@ tags:
     description: Balance and recent transactions
   - name: Transfers
     description: Sending money to another user
+  - name: Calls
+    description: A video call between the two parties of a transaction (phase 11)
   - name: Chat
     description: Questions to the bank's bot; logged in, the assistant (phase 9)
   - name: Health
@@ -504,6 +506,61 @@ paths:
                     message: A demo account can send only to a demo account, such as demo-receiver@example.com.
         default:
           $ref: '#/components/responses/Unexpected'
+  /calls:
+    post:
+      tags: [Calls]
+      summary: Start or join the video call about a transaction
+      description: |
+        D201-D203. Both parties call this: the first starts the call, the
+        other joins it, and each gets the same `room` with a `token` of
+        their own. The body names the transaction only; the caller is the
+        login's account, never a value in the request. The browser then
+        opens Jitsi's call screen, which 8x8 hosts (JaaS, D203), so no
+        audio or video passes through this API. Each 201, a join's too,
+        pushes `call:incoming` to the other party (`asyncapi.yaml`).
+
+        On a transfer to the demo receiver, which nobody logs in to, a 201
+        also mails the person who answers as the customer (D202): at most
+        one mail per account per hour (D10). A failed mail is logged and
+        the 201 stands. How that person joins is not specified yet.
+
+        Checked in this order, each step only after the one before: origin
+        (403), login (401), body (400), calls off (503), the transaction
+        and the caller's part in it (404, also when the other party's demo
+        account has ended), the caps (429, D201). A join counts as a call,
+        so it can get a 429 too. Only a 201 uses up a cap; a 429 names its
+        wait in `Retry-After`.
+      operationId: startCall
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CallRequest'
+      responses:
+        '201':
+          description: The caller may join `room` with `token`
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Call'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/NotLoggedIn'
+        '403':
+          $ref: '#/components/responses/ForeignOrigin'
+        '404':
+          $ref: '#/components/responses/TransactionNotFound'
+        '429':
+          $ref: '#/components/responses/TooManyCalls'
+        '503':
+          $ref: '#/components/responses/CallsUnavailable'
+        default:
+          $ref: '#/components/responses/Unexpected'
   /chat:
     get:
       tags: [Chat]
@@ -908,6 +965,34 @@ components:
           type: string
           format: date-time
           example: '2026-11-13T09:30:00Z'
+    CallRequest:
+      type: object
+      required: [transactionId]
+      description: Only the transaction's id; never who is calling
+      properties:
+        transactionId:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: A `Transaction.id`. One that is not an id at all gets the same 404 as an unknown one
+          example: 6738a1f0c2e4b5d6a7f80912
+    Call:
+      type: object
+      required: [appId, room, token]
+      description: What the browser needs to open the call screen
+      properties:
+        appId:
+          type: string
+          description: Our JaaS account's id; public
+          example: vpaas-magic-cookie-0123456789abcdef
+        room:
+          type: string
+          description: The call's room, the same for both parties
+          example: example-room
+        token:
+          type: string
+          description: The caller's own signed pass for this room only. Never log or store it
+          example: header.claims.signature
     ChatRequest:
       type: object
       required: [message]
@@ -1129,6 +1214,9 @@ components:
             - DEMO_RECEIVER_ONLY
             - TOO_MANY_MESSAGES
             - TOO_MANY_VOTES
+            - TRANSACTION_NOT_FOUND
+            - TOO_MANY_CALLS
+            - CALLS_UNAVAILABLE
             - ANSWER_NOT_FOUND
             - CONFIRMATION_NOT_FOUND
             - THREAD_BUSY
@@ -1236,6 +1324,39 @@ components:
           example:
             code: TOO_MANY_VOTES
             message: You have voted too many times. Try again later.
+    TransactionNotFound:
+      description: |
+        No transaction of the caller's has this id. An id that does not
+        exist, one that is no id at all and another account's transaction
+        all get this same answer.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: TRANSACTION_NOT_FOUND
+            message: No such transaction.
+    TooManyCalls:
+      description: A call cap is used up (D201); `message` says whose
+      headers:
+        Retry-After:
+          $ref: '#/components/headers/RetryAfter'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: TOO_MANY_CALLS
+            message: Too many calls. Try again later.
+    CallsUnavailable:
+      description: Video calls are off, their settings missing or malformed (D203)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: CALLS_UNAVAILABLE
+            message: Video calls are unavailable right now. The rest of the bank still works.
     AnswerNotFound:
       description: No answer with this id and a trace in the viewer's live chat (D145)
       content:
