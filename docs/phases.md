@@ -159,7 +159,8 @@ starts, who answers and who moderates (K1, K8, D208); how it closes
   (`call-record.test.ts`), its link and hang-up (`call-link.test.ts`); the
   token's labels (`call-token.test.ts`); no `CALL_MAIL_TO` = calls off
   (`config-calls.test.ts`). `transferById`, `callinvites` and `callmails`
-  are gone from the code; the live database keeps the last two, empty
+  are gone from the code. No route ever wrote to the last two; the live
+  database may still hold them, empty
 - [ ] `POST /calls`: the customer starts or returns
 - [ ] `POST /calls/invited` and its `end`: he joins, he hangs up,
   the customer is told

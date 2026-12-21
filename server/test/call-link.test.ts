@@ -67,8 +67,13 @@ describe('the mailed link', () => {
     const browser = await claimLink(store, one.code, undefined, at(1));
     expect(await claimLink(store, two.code, browser, at(2))).toBe(browser);
     expect(await findLink(store, one.code, browser, at(3))).toMatchObject({ callId: one.callId });
-    // A cookie we never made is not taken over.
-    expect(await claimLink(store, three.code, 'made-up', at(2))).not.toBe('made-up');
+    // After the 60 minutes the hang-up still needs it, so it stays theirs.
+    const four = await mailed('tal@example.com', 100);
+    expect(await claimLink(store, four.code, browser, at(101))).toBe(browser);
+    // A cookie we never made is not taken over: the join works, with ours.
+    const ours = await claimLink(store, three.code, 'made-up', at(2));
+    expect(ours).toMatch(/^[\w-]{43}$/);
+    expect(ours).not.toBe(browser);
   });
 
   it('neither secret is stored', async () => {
@@ -109,9 +114,12 @@ describe('the hang-up (D209)', () => {
   });
 
   it('a call whose mail failed is dropped, and leaves the next one free', async () => {
-    const { callId, code } = await mailed();
-    await dropCall(store, callId);
-    expect(await findLink(store, code, undefined, at(1))).toBeUndefined();
-    expect((await mailed()).callId).not.toBe(callId);
+    const made = await openCall(
+      store, TEST_APP_ORIGIN, { email: 'dana@example.com', topic: 'other' }, at(0),
+    );
+    if (made === 'unsent') throw new Error('no call');
+    await dropCall(store, made.call.callId);
+    expect(await findLink(store, codeOf(made.link), undefined, at(1))).toBeUndefined();
+    expect((await mailed()).callId).not.toBe(made.call.callId);
   });
 });

@@ -36,6 +36,7 @@ type Methods =
   | 'putCall'
   | 'retireCall'
   | 'markCallMailed'
+  | 'dropUnsentCall'
   | 'removeCall'
   | 'callById'
   | 'callByLink'
@@ -60,8 +61,9 @@ export async function mongoCalls(
         await calls.create(call);
         return true;
       } catch (error) {
-        // The customer has a current call: the unique index refused.
-        if (isDuplicateKey(error)) return false;
+        // `keyPattern` = the index that refused. Only the one on `email`
+        // means that the customer has a current call.
+        if (isDuplicateKey(error) && error.keyPattern?.email) return false;
         throw error;
       }
     },
@@ -86,6 +88,11 @@ export async function mongoCalls(
     async markCallMailed(callId) {
       const result = await calls.updateOne({ callId }, { $set: { mailed: true } });
       return result.matchedCount === 1;
+    },
+
+    async dropUnsentCall(callId) {
+      // A join sets `mailed` too, so a joined call never matches.
+      await calls.deleteOne({ callId, mailed: false });
     },
 
     async removeCall(callId) {

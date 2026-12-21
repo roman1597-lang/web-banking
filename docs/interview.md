@@ -2071,4 +2071,5 @@ questions an interviewer would ask about it, with the answer.
 - **"Two tabs press the button at once. What stops two calls?"** A unique index on the customer's email, but only for documents marked `current`. The database refuses the second one, so no lock in our code can be forgotten.
 - **"Why a partial index, and not one document per customer?"** A talk may outlast the 60 minutes for rejoining. The old call must stay so support can hang up, while the customer may already start a new one.
 - **"How is the room named?"** 32 random bytes per call, saved in the record. A hash of an id would need a secret key and gain nothing. The name alone opens nothing: 8x8 also wants our signed token.
+- **"What did the review find?"** The mailer stops waiting after 10 seconds, but the mail may still arrive. Support joined, then our cleanup deleted the call. Now cleanup deletes only a call nobody joined, checked in the same database step.
 - **"Why is a call open only after its mail was sent?"** Otherwise a second tab could wait in a room nobody was told about. If the server dies in between, the unsent call is dead after 30 seconds.

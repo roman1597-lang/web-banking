@@ -10,7 +10,9 @@ import type { Transfer } from '../store';
 
 /** 11000 = MongoDB's "duplicate key" error code: a unique index refused
  * the write. */
-export function isDuplicateKey(error: unknown): boolean {
+export function isDuplicateKey(
+  error: unknown,
+): error is mongo.MongoServerError {
   return error instanceof mongo.MongoServerError && error.code === 11000;
 }
 

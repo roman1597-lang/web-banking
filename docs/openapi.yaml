@@ -532,9 +532,10 @@ paths:
 
         Checked in this order, each step only after the one before: origin
         (403), login (401), body (400), calls off (503
-        `CALLS_UNAVAILABLE`), the caps (429, D201). Then the token is
-        signed, and a new call is saved and mailed. If the mail fails: 503
-        `SUPPORT_UNREACHABLE`, and the call is removed. A request that
+        `CALLS_UNAVAILABLE`), the caps (429, D201). Then a new call is
+        saved, the token signed and the mail sent. If the token fails: 500;
+        if the mail fails: 503 `SUPPORT_UNREACHABLE`. The call is removed
+        then, unless support joined it already. A request that
         finds a call whose mail is still being sent gets that 503 too; one
         unsent for 30 seconds is dead, and a new call replaces it. The
         server checks that the call is still open right before a 201.
@@ -597,7 +598,8 @@ paths:
         gets the same 404. If the
         first 201 is lost on its way, its cookie is too, and the link is
         used up: accepted; the customer's call then ends by itself at the
-        60 minutes.
+        60 minutes. The same is accepted when one browser joins two links
+        in the same instant, before the first cookie arrives.
 
         Login cookies are ignored. It uses up no cap (D201), since only a
         counted call sends a mail, and it pushes nothing: the customer is

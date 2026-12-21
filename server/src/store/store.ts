@@ -261,6 +261,8 @@ export interface Store {
   retireCall(email: string, now: Date, unsentSince: Date): Promise<void>;
   /** False = no such call. */
   markCallMailed(callId: string): Promise<boolean>;
+  /** Deletes the call if its mail was never sent and nobody joined. */
+  dropUnsentCall(callId: string): Promise<void>;
   /** False = it was gone already. */
   removeCall(callId: string): Promise<boolean>;
   callById(callId: string): Promise<CallRecord | undefined>;

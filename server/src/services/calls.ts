@@ -3,9 +3,10 @@
 // link's code is the permission, so the store keeps only hashes.
 //
 // The routes' order. A customer: openCall, sign the token, then for a new
-// call send the mail and markMailed (or dropCall when it fails), then
+// call send the mail and markMailed (dropCall if either fails), then
 // stillOpen. Support: findLink, sign, then claimLink on a first join: a
-// failure to sign must leave the link working.
+// failure to sign must leave the link working. Both of support's routes
+// also check that the customer's demo account has not ended.
 
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import type { CallRecord, CallTopic, Store } from '../store/store';
@@ -38,7 +39,8 @@ const isOpen = (call: CallRecord, now: Date) => call.mailed && call.endsAt > now
 
 function forCustomer(call: CallRecord, now: Date): CustomerCall {
   const { callId, room, topic, browserHash, endsAt } = call;
-  const seconds = Math.floor((endsAt.getTime() - now.getTime()) / 1000);
+  // Rounded up: a call still open never says 0.
+  const seconds = Math.ceil((endsAt.getTime() - now.getTime()) / 1000);
   return {
     callId,
     room,
@@ -48,7 +50,8 @@ function forCustomer(call: CallRecord, now: Date): CustomerCall {
 }
 
 /** The customer's open call, or a new one, which has the `link` to mail.
- * 'unsent' = another request of theirs is sending that mail right now. */
+ * 'unsent' = another request of theirs is sending that mail right now, or
+ * sent it a moment ago. */
 export async function openCall(
   store: Store,
   appOrigin: string,
@@ -76,7 +79,12 @@ export async function openCall(
     endsAt: later(now, ANSWER_MINUTES),
     expiresAt: later(now, HANG_UP_HOURS * 60),
   };
-  if (!(await store.putCall(call))) return 'unsent';
+  if (!(await store.putCall(call))) {
+    // They have one after all: support joined at the last moment, or
+    // another tab was first.
+    const theirs = await store.currentCall(email);
+    return theirs && isOpen(theirs, now) ? { call: forCustomer(theirs, now) } : 'unsent';
+  }
   // After the `#`, a browser sends nothing to a server.
   return { call: forCustomer(call, now), link: `${appOrigin}/call#${code}` };
 }
@@ -85,10 +93,10 @@ export async function openCall(
 export const markMailed = (store: Store, callId: string) =>
   store.markCallMailed(callId);
 
-/** The mail failed: no call is kept. */
-export async function dropCall(store: Store, callId: string): Promise<void> {
-  await store.removeCall(callId);
-}
+/** The mail failed: the call goes, unless support joined it. (A mailer that
+ * gave up waiting may have sent the mail all the same.) */
+export const dropCall = (store: Store, callId: string) =>
+  store.dropUnsentCall(callId);
 
 /** Whether the call is still open, asked right before a 201. */
 export async function stillOpen(

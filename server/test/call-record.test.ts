@@ -3,7 +3,9 @@
 // mail that never went out. The link's side is in call-link.test.ts.
 
 import { beforeEach, describe, expect, it } from '@jest/globals';
-import { claimLink, findLink, markMailed, openCall, stillOpen } from '../src/services/calls';
+import {
+  claimLink, closeCall, dropCall, findLink, markMailed, openCall, stillOpen,
+} from '../src/services/calls';
 import type { Store } from '../src/store/store';
 import { at, codeOf, emptyCalls } from './call-helpers';
 import { TEST_APP_ORIGIN } from './helpers';
@@ -48,6 +50,8 @@ describe("a customer's open call", () => {
     const first = await mailed(0);
     expect(await stillOpen(store, first.callId, at(15, -1))).toBe(true);
     expect(await stillOpen(store, first.callId, at(15))).toBe(false);
+    // The last instant still counts as a second, never as 0.
+    expect(await open(15, DANA, -1)).toMatchObject({ call: { answerWithinSeconds: 1 } });
     const next = await mailed(15);
     expect(next.callId).not.toBe(first.callId);
     expect(next.room).not.toBe(first.room);
@@ -67,6 +71,51 @@ describe("a customer's open call", () => {
     const made = all.filter((one) => one !== 'unsent');
     expect(made).toHaveLength(1);
     expect(made[0]?.link).toBeDefined();
+  });
+
+  it('a call is not open before its mail, nor after the hang-up', async () => {
+    const made = await open(0);
+    if (made === 'unsent') throw new Error('no call');
+    const { callId } = made.call;
+    expect(await stillOpen(store, callId, at(0))).toBe(false);
+    await markMailed(store, callId);
+    expect(await stillOpen(store, callId, at(0))).toBe(true);
+    const browser = await claimLink(store, codeOf(made.link), undefined, at(1));
+    await closeCall(store, codeOf(made.link), browser, at(2));
+    expect(await stillOpen(store, callId, at(2))).toBe(false);
+  });
+
+  it('support joins before the mailer has answered: the call is open, and stays', async () => {
+    const made = await open(0);
+    if (made === 'unsent') throw new Error('no call');
+    await claimLink(store, codeOf(made.link), undefined, at(1));
+    // The mailer gave up waiting, though the mail had gone out.
+    await dropCall(store, made.call.callId);
+    expect(await open(2)).toMatchObject({ call: { callId: made.call.callId } });
+  });
+
+  it('support joins while a press at 15 minutes makes room: back to that call', async () => {
+    const first = await mailed(0);
+    // The press read the call as over; the join gets in just before it acts.
+    const late: Store = {
+      ...store,
+      async retireCall(...args) {
+        await claimLink(store, first.code, undefined, at(15, -1));
+        await store.retireCall(...args);
+      },
+    };
+    const back = await openCall(
+      late, TEST_APP_ORIGIN, { email: DANA, topic: 'transfer' }, at(15),
+    );
+    expect(back).toMatchObject({ call: { callId: first.callId } });
+  });
+
+  it('a clash that is not about the customer is an error, not "wait"', async () => {
+    await open(0);
+    const taken = await store.currentCall(DANA);
+    if (!taken) throw new Error('no call');
+    const clash = { ...taken, email: 'omer@example.com', callId: 'other-id' };
+    await expect(store.putCall(clash)).rejects.toThrow(/linkHash/);
   });
 
   it('a mail still being sent: wait; unsent for 30 seconds: a new call', async () => {
