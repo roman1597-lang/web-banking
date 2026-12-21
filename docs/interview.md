@@ -2030,3 +2030,10 @@ questions an interviewer would ask about it, with the answer.
 - **"Why RS256 here and HS256 for login?"** Only our server checks a login token, so one shared secret is enough. 8x8 must check this one without being able to make one.
 - **"What does the token say about the person?"** A random id and the word Sender or Receiver. It is signed, not encrypted: whoever holds it can read it.
 - **"How do you test it without 8x8?"** The test makes its own key pair and checks the token with the public half, as 8x8 does. It also lists every claim, so an added email fails the test.
+
+## `chore/server-tests-halves`: the server suite runs as two halves (WB-224, 2026-12-21)
+
+- **What:** outside CI, `npm test -w server` runs Jest twice, half of the files each (`--shard`), through `scripts/halves.sh`. One file, and CI, still run once.
+- **"Why did the suite outgrow its cap?"** It runs in one process, and memory grows with each test file. At 102 files that process held 2.07 GB, and with MongoDB beside it passed 2.6 GB.
+- **"Why not raise the cap?"** The cap protects the editor and other sessions on a 7.4 GB machine, and the suite would outgrow the new one too.
+- **"What must a wrapper like this get right?"** The exit code. If the first half fails and the second passes, the run must still fail. Its test covers each case with a fake runner.
