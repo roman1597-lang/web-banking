@@ -33,10 +33,11 @@ export interface TransactionView {
 }
 
 // The events, typed: the compiler refuses an emit of any other name or
-// payload. Server to client: one event (the contract's only message).
+// payload. Server to client: the contract's two messages.
 interface ServerToClient {
   // `(view: ...) => void` = the shape of the listener on the client.
   'transfer:received': (view: TransactionView) => void;
+  'call:ended': (ended: { callId: string }) => void;
 }
 // Client to server: none (`Record<string, never>` = an object with no
 // usable keys), so a handler for a client event cannot be written.
@@ -49,6 +50,9 @@ type SocketData = Login;
 export interface Notifier {
   /** Push `view` to every tab logged in as `email`. */
   transferReceived(email: string, view: TransactionView): void;
+  /** Tell every tab of the customer `email` that support closed the call
+   * (D209). The id only: no room and no token. */
+  callEnded(email: string, callId: string): void;
 }
 
 /** The Socket.IO server, not yet listening, and its notifier. */
@@ -125,6 +129,9 @@ export function createSockets(deps: { config: Config; clock: Clock }): Sockets {
       // which sends to every socket.
       transferReceived: (email, view) => {
         io.to(roomOf(email)).emit('transfer:received', view);
+      },
+      callEnded: (email, callId) => {
+        io.to(roomOf(email)).emit('call:ended', { callId });
       },
     },
     // `io.attach` hooks into `server`: requests on SOCKET_PATH go to

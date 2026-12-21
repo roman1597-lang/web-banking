@@ -2081,3 +2081,11 @@ questions an interviewer would ask about it, with the answer.
 - **"Two systems, a database and a mailer. What if one fails?"** They can't share a transaction. So the record says `mailed: false` until the mail went out, a failed mail removes it, and an unsent one is dead after 30 seconds.
 - **"Why check that the call is open again right before the 201?"** Support may hang up while the customer returns. Without the check the customer would sit in a closed room; with it, a new call starts.
 - **"What does the log say when the mail fails?"** The error's name only. Its message can hold support's private address.
+
+## `feat/join-call`: support joins and hangs up (D205, D208-D210, 2026-12-21)
+
+- **What:** `POST /calls/invited`, `POST /calls/invited/end` and the push `call:ended`. No login: the emailed code, then the browser's cookie.
+- **"Why sign the token before claiming the link?"** The claim can't be undone. If signing fails first, the link still works.
+- **"Why one 404 for a wrong, used, ended or foreign link?"** Different answers would tell a stranger which codes exist.
+- **"How does the customer's page learn that support hung up?"** The server pushes `call:ended` over Socket.IO to that customer's room only. It holds the call's id, no room name and no token.
+- **"The push fails. Is the call closed?"** Yes. The record is deleted first, so nobody can rejoin; the failure is logged.

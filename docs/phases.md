@@ -163,8 +163,9 @@ starts, who answers and who moderates (K1, K8, D208); how it closes
   database may still hold them, empty
 - [x] (2026-12-21) `POST /calls`: the customer starts or returns
   (`calls-start.test.ts`, `calls-callers.test.ts`)
-- [ ] `POST /calls/invited` and its `end`: he joins, he hangs up,
-  the customer is told
+- [x] (2026-12-21) `POST /calls/invited` and its `end`: he joins, he
+  hangs up, the customer is told (`calls-join.test.ts`,
+  `calls-end.test.ts`)
 - [ ] JaaS: an account and an API key (both made 2026-12-21; Render's
   settings are left); the private key only in Render's
   environment and a mode-600 file in `~/.config/web-banking/`, never in
