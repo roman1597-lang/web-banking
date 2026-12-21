@@ -64,6 +64,11 @@ so the developer can explain every file in an interview. He makes the
 decisions.
 
 1. **Pick** the next task in `PROGRESS.md` whose decisions are made.
+   First run `git -C <this-folder> pull --ff-only`, the path quoted, as
+   it holds a space (`~/GitProject/GitProject1/AI projects/web-banking`):
+   merges land only on origin, so without it `AGENTS.md` and `PROGRESS.md`
+   here are stale (D129 amended). If the guard refuses it, run its wait
+   command, then retry.
 2. **Brief** it in a few lines: goal, limits, the check that proves it.
 3. **Tests first** (from phase 2, D41): write the tests from the spec
    before the code, in `server/test/` (D80): one success and at most four
@@ -76,10 +81,12 @@ decisions.
    Cutting tests keeps one assertion for each decision or review finding
    they covered (D61 went untested after #25). A box is ticked only with
    the test or request that asserts it, named in the PR.
-4. **Build** in the task's own git worktree in your session's scratchpad
-   (D129), never in this folder, which stays on `main` for reading:
-   `git fetch origin`, then `git worktree add <scratchpad>/wb-<task> -b
-   <branch> origin/main`, and `npm ci` there once. Link each untracked
+4. **Build** in the task's own git worktree under
+   `~/GitProject/wb-worktrees/` (D129 amended; not the scratchpad, which
+   a reboot wipes), never in this folder, which stays on `main`
+   for reading: `git fetch origin`, then
+   `git worktree add ~/GitProject/wb-worktrees/wb-<task> -b <branch> origin/main`,
+   and `npm ci` there once. Link each untracked
    env file the task needs (such as `server/.env`) from this folder with
    `ln -s`; never read or copy one. Run every check (the commands above),
    and fix until they pass. One endpoint per PR, at most 500 added code
@@ -100,7 +107,8 @@ decisions.
    squash-merge it yourself from the worktree, pinned to the commit you
    checked: `gh pr merge <number> --squash
    --match-head-commit "$(git rev-parse HEAD)"` (D56), then
-   `git push origin --delete <branch>` and `git worktree remove <path>`.
+   `git push origin --delete <branch>` and `git worktree remove <path>`,
+   then `git -C <this-folder> pull --ff-only` so the merge reaches it.
    The local branch stays: delete it only when no other session holds
    files here (the guard refuses `git branch -D` then; WB-113).
    **Guarded files (D84):** a PR that changes `.github/`, `scripts/`,
