@@ -568,18 +568,21 @@ paths:
       summary: Join a demo call from the mailed link
       description: |
         D205. For the person who answers as the demo receiver, with no
-        login: the code in the mailed link is the permission. The page
-        reads it from the link's `#` part, which a browser never sends in
-        a request, and sends it here only when the person presses Join: a
+        login: the code in the mailed link is the permission. The link is
+        `<APP_ORIGIN>/call#<code>`, and its page needs no login. A browser
+        never sends the `#` part in a request; the page reads it there and
+        sends it here only when the person presses Join: a
         mail scanner that opens links must not use the code up. It works
         once, until 15 minutes after the mail was sent (D10). A wrong,
         used or ended code, or one whose caller's demo account has ended,
-        gets the same 404. Login cookies are ignored, and it uses up no
-        cap (D201): only a counted call sends a mail.
+        gets the same 404. Login cookies are ignored. It uses up no cap
+        (D201), since only a counted call sends a mail, and it pushes
+        nothing: the caller is in the call already.
 
         Checked in this order: origin (403), body (400), calls off (503),
         the code (404). Only a request that reaches the last check can use
-        the code up.
+        the code up, and the token is signed before that, so a failure to
+        sign leaves the link working.
       operationId: joinInvitedCall
       security: []
       requestBody:
