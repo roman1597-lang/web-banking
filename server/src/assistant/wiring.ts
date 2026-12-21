@@ -5,7 +5,7 @@
 // is switched on: LangChain would print or send every prompt and tool
 // result (#281's review).
 
-import type { Deps } from '../app';
+import type { MoneyDeps } from '../services/transfer';
 import type { Checkpointers } from '../store/mongo/checkpointers';
 import { bankPaid, bankPay, bankReceiver } from './bank';
 import { RUN_MS } from './budget';
@@ -26,7 +26,7 @@ export const LEAKY_SETTINGS = ['LANGCHAIN_VERBOSE', 'LANGCHAIN_TRACING_V2', 'LAN
  * have their own start-up lines (config.ts, checkpointers.ts); a leaky
  * setting gets one here. */
 export function createAssistant(
-  deps: Pick<Deps, 'store' | 'clock' | 'notifier'>,
+  deps: MoneyDeps,
   chatKey: string | undefined,
   checkpointers: Checkpointers | undefined,
   env: NodeJS.ProcessEnv,
@@ -46,7 +46,7 @@ export function createAssistant(
 /** The assistant on the bank's own tools and payer, with `model` as
  * Claude: the server's ChatAnthropic, or a test's scripted model. */
 export function assistantOn(
-  deps: Pick<Deps, 'store' | 'clock' | 'notifier'>,
+  deps: MoneyDeps,
   model: AssistantParts['model'],
   checkpointers: Checkpointers,
 ): Assistant {

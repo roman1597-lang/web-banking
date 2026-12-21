@@ -5,9 +5,10 @@ import { generateKeyPairSync } from 'node:crypto';
 import request = require('supertest');
 import type { Express } from 'express';
 import { jwtVerify } from 'jose';
+import type { Config } from '../src/config';
 import type { Store } from '../src/store/store';
 import { demoLogin } from './chat-helpers';
-import { buildApp } from './helpers';
+import { buildApp, setCookieLines } from './helpers';
 import { fileStore } from './mongo';
 
 // Far in the future: the TTL monitor deletes by the real clock.
@@ -33,9 +34,9 @@ const appId = 'vpaas-magic-cookie-0123abcd';
 export const SUPPORT = 'support@example.com';
 
 /** The app with calls on, and a demo customer logged in. */
-export async function callApp() {
+export async function callApp(config: Partial<Config> = {}) {
   const calls = { appId, keyId: `${appId}/4f4910`, privateKey, mailTo: SUPPORT };
-  const built = await buildApp({}, undefined, undefined, undefined, calls);
+  const built = await buildApp(config, undefined, undefined, undefined, calls);
   const customer = await demoLogin(built.app);
   /** Reads a token as 8x8 would: its room, and who it says you are. */
   async function read(token: string) {
@@ -63,4 +64,39 @@ export async function callApp() {
 export function postCall(app: Express, cookie: string, body: object) {
   const post = request(app).post('/api/calls').send(body);
   return cookie ? post.set('Cookie', cookie) : post;
+}
+
+/** A customer in a new call; `code` is the mailed link's. */
+export async function startedCall(config?: Partial<Config>) {
+  const built = await callApp(config);
+  const res = await postCall(built.app, built.customer.cookie, { topic: 'transfer' });
+  const call = res.body as { callId: string; appId: string; room: string };
+  return { ...built, call, code: codeOf(built.mailer.invites.at(-1)?.link) };
+}
+
+const invited = (path: string) => (app: Express, code: string, cookie = '') => {
+  const post = request(app).post(`/api/calls/invited${path}`).send({ code });
+  // Only `name=value`, as a browser sends it.
+  return cookie ? post.set('Cookie', cookie.split(';')[0] ?? '') : post;
+};
+/** Support presses Join, in the browser with `cookie` ('' = none). */
+export const postInvited = invited('');
+/** Support hangs up. */
+export const postEnd = invited('/end');
+
+/** The `call_invite` line of a response's Set-Cookie, or ''. */
+export const cookieLine = (res: request.Response) =>
+  setCookieLines(res).find((line) => line.startsWith('call_invite=')) ?? '';
+
+/** The account of `email` ends now, or is gone. MongoDB deletes an ended
+ * one about a minute late, so the server must tell by itself. */
+export async function endAccount(
+  { store, clock }: { store: Store; clock: { now(): Date } },
+  email: string,
+  deleted: boolean,
+) {
+  const account = await store.getAccount(email);
+  if (!account) throw new Error('no account');
+  const ended = deleted ? undefined : { ...account, expiresAt: clock.now() };
+  await store.swapAccount(email, account, ended);
 }

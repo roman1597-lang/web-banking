@@ -147,6 +147,18 @@ export async function claimLink(
   return claimed ? cookie : undefined;
 }
 
+/** The call this browser joined and may still hang up, for 24 hours. */
+export async function findJoined(
+  store: Store,
+  code: string,
+  browser: string | undefined,
+  now: Date,
+): Promise<{ callId: string; email: string } | undefined> {
+  const call = await store.callByLink(hashOf(code), now);
+  if (!call || !browser || call.browserHash !== hashOf(browser)) return undefined;
+  return { callId: call.callId, email: call.email };
+}
+
 /** Support hung up: removes the call and returns whose it was. Undefined =
  * there is nothing of this browser's to close. */
 export async function closeCall(
@@ -155,9 +167,7 @@ export async function closeCall(
   browser: string | undefined,
   now: Date,
 ): Promise<{ callId: string; email: string } | undefined> {
-  const call = await store.callByLink(hashOf(code), now);
-  if (!call || !browser || call.browserHash !== hashOf(browser)) return undefined;
-  const { callId, email } = call;
+  const joined = await findJoined(store, code, browser, now);
   // Of two hang-ups at once, one removes it and tells the customer.
-  return (await store.removeCall(callId)) ? { callId, email } : undefined;
+  return joined && (await store.removeCall(joined.callId)) ? joined : undefined;
 }

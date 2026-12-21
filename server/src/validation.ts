@@ -161,6 +161,12 @@ export const CallRequest = z.object({
   topic: z.enum(CALL_TOPICS, 'Pick a topic from the list.'),
 });
 
+/** Spec `InvitedCallRequest` (D205): the mailed link's code. Text in
+ * another form gets the 404 of a wrong code. */
+export const InvitedCallRequest = z.object({
+  code: z.string().min(1).max(100),
+});
+
 /** Spec `EmailOnly`. */
 // `{ email: Email }` = an object literal with one field.
 export const EmailOnly = z.object({ email: Email });
