@@ -47,7 +47,16 @@ export async function callApp() {
     };
     return { room: payload.room, name: user.name, moderator: user.moderator };
   }
-  return { ...built, customer, read };
+  /** Runs `act` with a key that can't sign: a public one. */
+  async function unsigned<T>(act: () => PromiseLike<T>): Promise<T> {
+    calls.privateKey = publicKey;
+    try {
+      return await act();
+    } finally {
+      calls.privateKey = privateKey;
+    }
+  }
+  return { ...built, customer, read, unsigned };
 }
 
 /** POST /api/calls with a login cookie ('' = logged out). */

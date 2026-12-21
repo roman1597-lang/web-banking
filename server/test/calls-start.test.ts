@@ -100,6 +100,15 @@ describe('POST /api/calls', () => {
     expect(mailer.invites).toHaveLength(1);
   });
 
+  it('500 when the token fails: nobody is mailed, and the next press works', async () => {
+    const { app, customer, mailer, unsigned } = await callApp();
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    const failed = await unsigned(() => postCall(app, customer.cookie, topic));
+    expect(failed.status).toBe(500);
+    expect(mailer.invites).toHaveLength(0);
+    expect((await postCall(app, customer.cookie, topic)).status).toBe(201);
+  });
+
   it('the mailer gives up, but support has the mail and joined: 201 (D210)', async () => {
     const { app, clock, customer, mailer, store } = await callApp();
     jest.spyOn(console, 'error').mockImplementation(() => {});
