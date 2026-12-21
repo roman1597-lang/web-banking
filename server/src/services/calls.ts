@@ -98,14 +98,15 @@ export const markMailed = (store: Store, callId: string) =>
 export const dropCall = (store: Store, callId: string) =>
   store.dropUnsentCall(callId);
 
-/** Whether the call is still open, asked right before a 201. */
+/** The call as it is now, asked right before a 201: support may have joined
+ * or hung up since it was found. Undefined = it is not open. */
 export async function stillOpen(
   store: Store,
   callId: string,
   now: Date,
-): Promise<boolean> {
+): Promise<CustomerCall | undefined> {
   const call = await store.callById(callId);
-  return call !== undefined && isOpen(call, now);
+  return call && isOpen(call, now) ? forCustomer(call, now) : undefined;
 }
 
 /** The call `code` opens for the browser with the cookie `browser`;

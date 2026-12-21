@@ -48,8 +48,8 @@ describe("a customer's open call", () => {
 
   it('nobody joins: over at 15 minutes, and the next press is a new call', async () => {
     const first = await mailed(0);
-    expect(await stillOpen(store, first.callId, at(15, -1))).toBe(true);
-    expect(await stillOpen(store, first.callId, at(15))).toBe(false);
+    expect(await stillOpen(store, first.callId, at(15, -1))).toBeDefined();
+    expect(await stillOpen(store, first.callId, at(15))).toBeUndefined();
     // The last instant still counts as a second, never as 0.
     expect(await open(15, DANA, -1)).toMatchObject({ call: { answerWithinSeconds: 1 } });
     const next = await mailed(15);
@@ -77,12 +77,12 @@ describe("a customer's open call", () => {
     const made = await open(0);
     if (made === 'unsent') throw new Error('no call');
     const { callId } = made.call;
-    expect(await stillOpen(store, callId, at(0))).toBe(false);
+    expect(await stillOpen(store, callId, at(0))).toBeUndefined();
     await markMailed(store, callId);
-    expect(await stillOpen(store, callId, at(0))).toBe(true);
+    expect(await stillOpen(store, callId, at(0))).toBeDefined();
     const browser = await claimLink(store, codeOf(made.link), undefined, at(1));
     await closeCall(store, codeOf(made.link), browser, at(2));
-    expect(await stillOpen(store, callId, at(2))).toBe(false);
+    expect(await stillOpen(store, callId, at(2))).toBeUndefined();
   });
 
   it('support joins before the mailer has answered: the call is open, and stays', async () => {

@@ -14,6 +14,7 @@ import express, { type Express } from 'express';
 import type { Assistant } from './assistant/run';
 import type { Clock } from './clock';
 import type { Config } from './config';
+import type { CallSettings } from './config-calls';
 // The two D7 steps: CORS for APP_ORIGIN, then the 403 for any other origin.
 import { corsFor, rejectForeignOrigin } from './cross-origin';
 // `{ ApiError, errorHandler }` = two real things from errors.ts.
@@ -25,6 +26,7 @@ import type { Notifier } from './sockets';
 // Each router function is a real value (code) imported from its file.
 import { accountRoutes } from './routes/account';
 import { authRoutes } from './routes/auth';
+import { callRoutes } from './routes/calls';
 import { chatRoutes } from './routes/chat';
 import { healthRoutes } from './routes/health';
 import { transferRoutes } from './routes/transfers';
@@ -50,6 +52,9 @@ export interface Deps {
   // Undefined = the assistant is off and the FAQ bot answers POST /chat
   // too (D177). Not `assistant?`, for the same reason as `chat`.
   assistant: Assistant | undefined;
+  // Undefined = calls are off and answer 503 (D203). Not `calls?`, for the
+  // same reason as `chat`.
+  calls: CallSettings | undefined;
 }
 
 /** The chatbot's model and the rules it answers by (its system prompt).
@@ -87,6 +92,7 @@ export function createApp(deps: Deps): Express {
   app.use('/api', accountRoutes(deps));
   app.use('/api', transferRoutes(deps));
   app.use('/api', chatRoutes(deps));
+  app.use('/api', callRoutes(deps));
   app.use('/api', healthRoutes()); // D121: needs no deps
   // Anything no route answered (D96): JSON, like every other error.
   // Express runs middleware in order; a request reaches this one only if no

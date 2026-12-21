@@ -161,7 +161,8 @@ starts, who answers and who moderates (K1, K8, D208); how it closes
   (`config-calls.test.ts`). `transferById`, `callinvites` and `callmails`
   are gone from the code. No route ever wrote to the last two; the live
   database may still hold them, empty
-- [ ] `POST /calls`: the customer starts or returns
+- [x] (2026-12-21) `POST /calls`: the customer starts or returns
+  (`calls-start.test.ts`, `calls-callers.test.ts`)
 - [ ] `POST /calls/invited` and its `end`: he joins, he hangs up,
   the customer is told
 - [ ] JaaS: an account and an API key (both made 2026-12-21; Render's
