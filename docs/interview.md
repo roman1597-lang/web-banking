@@ -2056,3 +2056,11 @@ questions an interviewer would ask about it, with the answer.
 - **"What race did you handle?"** The push can arrive before the answer to the page's own request. The page keeps the ids of closed calls and checks the answer against them, or it would open a call that is over.
 - **"What did a real call show that tests with a fake could not?"** Jitsi added a second "Join meeting" page and printed the room's name as the title. Both are now off. It also let in a browser with no token, because the account allows that by default.
 - **"Why is the 15-minute limit timed in the page?"** The server ends an unanswered call without a push. It sends the seconds left, not a clock time, since the visitor's clock can be wrong.
+
+## `feat/support-join`: support's side of a call (D205, D208, D209, 2026-12-21)
+
+- **What:** the page behind the emailed link: Join, the call, and the hang-up that closes it for both. It needs no login.
+- **"Why does opening the link do nothing?"** Mail scanners open links. Only the pressed Join button sends the code, so a scanner can't use it up.
+- **"What if the hang-up doesn't reach the server?"** The page says that the customer was not told and offers Retry. Claiming success would leave the customer waiting in a call nobody comes back to.
+- **"Why is a 404 there a success?"** The page had joined that call, so a 404 means it is closed already. If it had not joined, the page only says that there is nothing to close.
+- **"What bug did the review find?"** A second customer's link in the same tab changes only the part after `#`, so the page stays. The hang-up then closed the new link's call, not the one on the screen. Each state now keeps the code it belongs to.

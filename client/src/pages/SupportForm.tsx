@@ -37,7 +37,12 @@ export function SupportForm(props: {
   // Back into the call that is still open, with the topic it has.
   const back = (label: string) =>
     openTopic && (
-      <Button color="inherit" disabled={busy} onClick={() => props.onConnect(openTopic)}>
+      <Button
+        color="inherit"
+        disabled={busy}
+        sx={{ whiteSpace: 'nowrap' }}
+        onClick={() => props.onConnect(openTopic)}
+      >
         {label}
       </Button>
     );
