@@ -6,7 +6,7 @@
 import type { Deps } from '../app';
 import { ApiError } from '../errors';
 import { signCallToken } from './call-token';
-import { claimLink, closeCall, findLink } from './calls';
+import { claimLink, closeCall, findJoined, findLink } from './calls';
 import { hasEnded } from './demo';
 import { callsOff } from './start-call';
 
@@ -55,8 +55,14 @@ export async function endCall(
   code: string,
   browser: string | undefined,
 ): Promise<void> {
-  const closed = await closeCall(deps.store, code, browser, deps.clock.now());
-  if (!closed || (await customerGone(deps, closed.email))) throw notFound();
+  const { store } = deps;
+  const now = deps.clock.now();
+  const joined = await findJoined(store, code, browser, now);
+  // Everything that can fail comes before the delete: after it a retry
+  // finds no call, and the customer would never be told.
+  if (!joined || (await customerGone(deps, joined.email))) throw notFound();
+  const closed = await closeCall(store, code, browser, now);
+  if (!closed) throw notFound(); // another hang-up was faster
   try {
     deps.notifier.callEnded(closed.email, closed.callId);
   } catch (error) {

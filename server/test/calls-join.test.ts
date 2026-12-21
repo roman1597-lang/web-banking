@@ -1,7 +1,7 @@
 // POST /api/calls/invited (spec `joinInvitedCall`, D205, D208, D210):
 // support joins a customer's call from the mailed link, with no login.
 
-import { describe, expect, it } from '@jest/globals';
+import { describe, expect, it, jest } from '@jest/globals';
 import { callApp, cookieLine, postCall, postInvited, startedCall } from './call-helpers';
 import { demoLogin } from './chat-helpers';
 import { buildApp, expectError } from './helpers';
@@ -68,10 +68,20 @@ describe('POST /api/calls/invited', () => {
     expectError(await postInvited(other.app, other.code), 404, 'INVITE_NOT_FOUND');
   });
 
+  it('a token that fails leaves the link working (D210)', async () => {
+    const { app, code, unsigned } = await startedCall();
+    const log = jest.spyOn(console, 'error').mockImplementation(() => {});
+    expect((await unsigned(() => postInvited(app, code))).status).toBe(500);
+    log.mockRestore();
+    expect((await postInvited(app, code)).status).toBe(201);
+  });
+
   it('400 with no code; 503 with calls off', async () => {
     const { app } = await callApp();
     for (const body of [undefined, '', 'x'.repeat(101)])
       expectError(await postInvited(app, body as string), 400, 'VALIDATION_FAILED');
+    // The longest text allowed is read as a code, and is a wrong one.
+    expectError(await postInvited(app, 'x'.repeat(100)), 404, 'INVITE_NOT_FOUND');
     const off = await buildApp();
     expectError(await postInvited(off.app, 'any-code'), 503, 'CALLS_UNAVAILABLE');
   });

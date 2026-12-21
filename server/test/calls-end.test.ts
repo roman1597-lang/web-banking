@@ -63,6 +63,25 @@ describe('POST /api/calls/invited/end', () => {
     expect((await postEnd(app, code, cookie)).status).toBe(204);
   });
 
+  it('a database error closes nothing: the retry works and tells the customer', async () => {
+    const { app, call, code, cookie, sockets, store } = await joinedCall();
+    const told = jest.spyOn(sockets.notifier, 'callEnded');
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    jest.spyOn(store, 'getAccount').mockRejectedValueOnce(new Error('database down'));
+    expect((await postEnd(app, code, cookie)).status).toBe(500);
+    expect(told).not.toHaveBeenCalled();
+    expect((await postEnd(app, code, cookie)).status).toBe(204);
+    expect(told).toHaveBeenCalledWith(expect.any(String), call.callId);
+  });
+
+  it("400 with no code; 404 once the customer's account is gone", async () => {
+    const { app, code, cookie, customer, store } = await joinedCall();
+    expectError(await postEnd(app, '', cookie), 400, 'VALIDATION_FAILED');
+    const account = await store.getAccount(customer.email);
+    await store.swapAccount(customer.email, account, undefined);
+    expectError(await postEnd(app, code, cookie), 404, 'INVITE_NOT_FOUND');
+  });
+
   it('a push that fails: logged with no email, and the call is closed all the same', async () => {
     const { app, code, cookie, sockets } = await joinedCall();
     jest.spyOn(sockets.notifier, 'callEnded').mockImplementation(() => {
