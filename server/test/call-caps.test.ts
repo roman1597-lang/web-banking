@@ -1,5 +1,5 @@
 // The call caps (D201) on the in-memory replica set, called below HTTP:
-// 10 calls per account per hour; per 30 days, 20 demo accounts and 25
+// 20 calls per account per hour; per 30 days, 22 demo accounts and 25
 // accounts in all. An account holds one place, however often it calls,
 // until 30 days after its last call.
 
@@ -39,8 +39,8 @@ const refused = (retryAfter: number) => ({
 });
 
 describe('the call caps (D201)', () => {
-  it('an account: 10 calls pass, the 11th waits for the hour', async () => {
-    for (let i = 0; i < 10; i += 1) await call('a@example.com', false);
+  it('an account: 20 calls pass, the 21st waits for the hour', async () => {
+    for (let i = 0; i < 20; i += 1) await call('a@example.com', false);
     await expect(call('a@example.com', false)).rejects.toMatchObject(
       refused(HOUR_MS / 1000),
     );
@@ -49,8 +49,8 @@ describe('the call caps (D201)', () => {
     await call('b@example.com', false);
   });
 
-  it('20 demo accounts pass, the 21st waits; the 20 call again', async () => {
-    await callers(20, true);
+  it('22 demo accounts pass, the 23rd waits; the 22 call again', async () => {
+    await callers(22, true);
     await expect(call('late@example.com', true)).rejects.toMatchObject(
       refused(MONTH_MS / 1000),
     );
@@ -60,24 +60,24 @@ describe('the call caps (D201)', () => {
     await call('late@example.com', true, T0 + MONTH_MS);
   });
 
-  it('visitors at 20 leave 5 places for real accounts, then none', async () => {
-    await callers(20, true);
-    await callers(5, false);
-    await expect(call('sixth@example.com', false)).rejects.toMatchObject(
+  it('visitors at 22 leave 3 places for real accounts, then none', async () => {
+    await callers(22, true);
+    await callers(3, false);
+    await expect(call('fourth@example.com', false)).rejects.toMatchObject(
       refused(MONTH_MS / 1000),
     );
   });
 
   it('a refused call keeps no count', async () => {
-    await callers(20, true);
-    for (let i = 0; i < 11; i += 1) {
+    await callers(22, true);
+    for (let i = 0; i < 21; i += 1) {
       // Still the monthly cap each time, never the hourly one.
       await expect(call('late@example.com', true)).rejects.toMatchObject(
         refused(MONTH_MS / 1000),
       );
     }
-    // The site's count took none of them either: 5 places are left.
-    await callers(5, false);
+    // The site's count took none of them either: 3 places are left.
+    await callers(3, false);
   });
 
   it('a call renews the place; an old caller needs a new one', async () => {
@@ -96,8 +96,8 @@ describe('the call caps (D201)', () => {
 
   it('both caps full: a demo waits for a demo place, not a real one', async () => {
     const day = 24 * HOUR_MS;
-    await callers(5, false); // day 0: these places end first
-    for (let i = 0; i < 20; i += 1) {
+    await callers(3, false); // day 0: these places end first
+    for (let i = 0; i < 22; i += 1) {
       await call(`demo-${i}@example.com`, true, T0 + 20 * day);
     }
     // Asked on day 21: the demo places end on day 50, 29 days later.
@@ -126,9 +126,9 @@ describe('the call caps (D201)', () => {
       .mockRejectedValueOnce(new Error('database down'));
     await expect(call('late@example.com', true)).rejects.toThrow('down');
     place.mockRestore();
-    // The failed call left no hourly count: 10 more pass, the first of
+    // The failed call left no hourly count: 20 more pass, the first of
     // them taking the 25th place.
-    for (let i = 0; i < 10; i += 1) await call('late@example.com', true);
+    for (let i = 0; i < 20; i += 1) await call('late@example.com', true);
     await expect(call('demo@example.com', true)).rejects.toMatchObject({
       ...refused(MONTH_MS / 1000),
       message: 'Video calls have reached their monthly limit.',
