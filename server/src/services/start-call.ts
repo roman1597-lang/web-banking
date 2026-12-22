@@ -3,10 +3,11 @@
 
 import type { Deps } from '../app';
 import { ApiError } from '../errors';
+import { MailNotSentError } from '../mailer';
 import type { CallTopic } from '../store/store';
 import { checkMails, countCall, giveMailBack, takeMail } from './call-caps';
 import { signCallToken } from './call-token';
-import { dropCall, hasOpenCall, markMailed, openCall, stillOpen } from './calls';
+import { dropCall, markMailed, needsNewCall, openCall, stillOpen } from './calls';
 import { hasEnded } from './demo';
 import type { Taken } from './limiter';
 
@@ -34,7 +35,7 @@ export async function startCall(deps: Deps, email: string, topic: CallTopic) {
     throw new ApiError(401, 'NOT_LOGGED_IN', 'You are not logged in.');
   }
   const asked = clock.now();
-  if (!(await hasOpenCall(store, email, asked))) await checkMails(store, asked);
+  if (await needsNewCall(store, email, asked)) await checkMails(store, asked);
   // Before the mail: a customer over the caps must not reach support.
   await countCall(store, { email, demo: account.demo === true }, clock.now());
 
@@ -59,16 +60,16 @@ export async function startCall(deps: Deps, email: string, topic: CallTopic) {
       const sent = await mailSupport(() =>
         mailer.sendCallInvite(calls.mailTo, topic, link),
       );
-      if (sent) {
+      if (sent === 'sent') {
         // An error here is a 500: the link in the mail still works.
         await markMailed(store, callId);
       } else {
-        // It stays if support joined all the same.
+        // First: an error in the clean-up below must not keep the count. A
+        // mail that timed out may have gone out, so that one stays counted.
+        if (sent === 'not sent' && mail) await giveMailBack(store, mail);
+        // The call stays if support joined all the same.
         await dropCall(store, callId);
-        if (!(await stillOpen(store, callId, clock.now()))) {
-          if (mail) await giveMailBack(store, mail);
-          break;
-        }
+        if (!(await stillOpen(store, callId, clock.now()))) break;
       }
     }
     // Read again, so that the answer is true now: a mail can take seconds.
@@ -81,15 +82,17 @@ export async function startCall(deps: Deps, email: string, topic: CallTopic) {
   throw unreachable();
 }
 
-/** False = the mail failed. The log gets the error's name only: its message
+/** 'unknown' = no answer, so it may still arrive. The log gets the error's name only: its message
  * may hold support's address. */
-async function mailSupport(send: () => Promise<void>): Promise<boolean> {
+async function mailSupport(
+  send: () => Promise<void>,
+): Promise<'sent' | 'not sent' | 'unknown'> {
   try {
     await send();
-    return true;
+    return 'sent';
   } catch (error) {
     const name = error instanceof Error ? error.name : 'unknown error';
     console.error(`Support was not mailed: ${name}`);
-    return false;
+    return error instanceof MailNotSentError ? 'not sent' : 'unknown';
   }
 }

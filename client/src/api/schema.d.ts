@@ -288,9 +288,10 @@ export interface paths {
          *     The site sends at most 30 call mails in any 24 hours (D212), since
          *     the sign-up passcodes share the mail quota. Over that, a new call
          *     gets the 429 and counts in no cap; a return to an open call needs
-         *     no mail and still works. A mail that failed is given back, unless
-         *     support joined from it. When two customers want the last mail at
-         *     the same moment, the one refused can still count in the caps.
+         *     no mail and still works. A mail that the mail service answered it
+         *     did not send is given back; one with no answer may still arrive, so
+         *     it stays counted. When several customers want the last mail at the
+         *     same moment, all of them can be refused, and count in the caps.
          */
         post: operations["startCall"];
         delete?: never;

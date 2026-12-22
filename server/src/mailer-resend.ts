@@ -6,6 +6,7 @@ import type { MailSettings } from './config';
 import {
   callInviteMail,
   type Mail,
+  MailNotSentError,
   MailRefusedError,
   passcodeMail,
   type Mailer,
@@ -51,7 +52,7 @@ export function createResendMailer(
     const refused =
       (res.status === 403 || res.status === 422) &&
       name === 'validation_error';
-    throw refused ? new MailRefusedError(why) : new Error(why);
+    throw refused ? new MailRefusedError(why) : new MailNotSentError(why);
   }
 }
 

@@ -2,15 +2,20 @@
 // A new call takes one; a return to an open call never needs one. Resend's
 // free 100 mails a day carry the sign-up passcodes too.
 
-import { expect, it, jest } from '@jest/globals';
-import { claimLink } from '../src/services/calls';
-import { callApp, codeOf, postCall } from './call-helpers';
+import { afterEach, expect, it, jest } from '@jest/globals';
+import { MailNotSentError } from '../src/mailer';
+import { callApp, postCall } from './call-helpers';
 import { demoLogin } from './chat-helpers';
 import { expectError } from './helpers';
 import { fileStore } from './mongo';
 
 const DAY_S = 24 * 60 * 60;
 const topic = { topic: 'other' };
+
+// The store is this file's one store: a spy left on it reaches the next test.
+afterEach(() => {
+  jest.restoreAllMocks();
+});
 
 /** The app after `used` call mails, all sent now by other customers. */
 async function appAfter(used: number) {
@@ -59,20 +64,61 @@ it('with the mails used up, a customer still returns to their open call', async 
   expect(mailer.invites).toHaveLength(1);
 });
 
-it('a mail that failed is given back; one that support used is not', async () => {
-  for (const joined of [false, true]) {
-    const { app, clock, customer, mailer, store } = await appAfter(29);
+it('a mail the provider refused to send is given back; one that timed out may have gone out', async () => {
+  for (const [error, left] of [
+    [new MailNotSentError('answered 500'), 29],
+    [new Error('timed out'), 30],
+  ] as const) {
+    const { app, customer, mailer, store } = await appAfter(29);
     const log = jest.spyOn(console, 'error').mockImplementation(() => {});
-    jest.spyOn(mailer, 'sendCallInvite').mockImplementationOnce(async (_to, _topic, link) => {
-      if (joined) await claimLink(store, codeOf(link), undefined, clock.now());
-      throw new Error('timed out');
-    });
-    const res = await postCall(app, customer.cookie, topic);
-    expect(res.status).toBe(joined ? 201 : 503);
+    mailer.failNextSend(error);
+    // Even when the clean-up after it fails.
+    jest.spyOn(store, 'dropUnsentCall').mockRejectedValueOnce(new Error('database down'));
+    expect((await postCall(app, customer.cookie, topic)).status).toBe(500);
     log.mockRestore();
-    const { counts } = await counted('call:mail:all');
-    expect(counts).toBe(joined ? 30 : 29);
+    expect((await counted('call:mail:all')).counts).toBe(left);
   }
+});
+
+it("a second tab while the 30th mail is being sent: the 503 of D210, not a day's wait", async () => {
+  const { app, customer, mailer } = await appAfter(29);
+  let second: Awaited<ReturnType<typeof postCall>> | undefined;
+  jest.spyOn(mailer, 'sendCallInvite').mockImplementationOnce(async () => {
+    second = await postCall(app, customer.cookie, topic);
+  });
+  expect((await postCall(app, customer.cookie, topic)).status).toBe(201);
+  if (!second) throw new Error('no second press');
+  expectError(second, 503, 'SUPPORT_UNREACHABLE');
+});
+
+it('a call that ended unanswered is a new call: refused, and counted in no cap', async () => {
+  const { app, clock, customer } = await appAfter(29);
+  expect((await postCall(app, customer.cookie, topic)).status).toBe(201);
+  // Not by the clock: 15 minutes end the login too.
+  const { connection } = await fileStore();
+  await connection.collection('calls').updateOne({}, { $set: { endsAt: clock.now() } });
+  expectError(await postCall(app, customer.cookie, topic), 429, 'TOO_MANY_CALLS');
+  expect((await counted(`call:account:${customer.email}`)).counts).toBe(1);
+});
+
+it('two customers want the last mail at once: never 31', async () => {
+  const { app, customer, mailer, store } = await appAfter(29);
+  const other = await demoLogin(app);
+  // Each read of the count waits until the other customer has read too.
+  const read = store.attemptsSince.bind(store);
+  let release: (() => void) | undefined;
+  jest.spyOn(store, 'attemptsSince').mockImplementation(async (key, since) => {
+    const times = await read(key, since);
+    if (key !== 'call:mail:all') return times;
+    if (release) {
+      release();
+      release = undefined;
+    } else await new Promise<void>((resolve) => (release = resolve));
+    return times;
+  });
+  await Promise.all([customer, other].map((c) => postCall(app, c.cookie, topic)));
+  expect(mailer.invites.length).toBeLessThanOrEqual(1);
+  expect((await counted('call:mail:all')).counts).toBeLessThanOrEqual(30);
 });
 
 it('a token that fails takes no mail', async () => {

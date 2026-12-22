@@ -112,8 +112,8 @@ export async function takeMail(store: Store, now: Date): Promise<Taken> {
   return taken;
 }
 
-/** The mail failed: its count goes back, or an hour without the mail
- * service would close calls for a day. A failure here is only logged. */
+/** The mail was not sent: its count goes back, or an hour of refusals by
+ * the mail service would close calls for a day. A failure here is only logged. */
 export async function giveMailBack(store: Store, taken: Taken): Promise<void> {
   try {
     await mailLimit(store).giveBack(taken);

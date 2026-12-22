@@ -2096,5 +2096,6 @@ questions an interviewer would ask about it, with the answer.
 - **What:** a limit on the emails that calls send support: 30 in any 24 hours for the whole site. Over it, a new call gets a 429 with its wait.
 - **"Why does it need a limit?"** The email service gives 100 free mails a day, and the sign-up passcodes use the same 100. Without a limit, a visitor who keeps calling could stop new customers from signing up.
 - **"Why look at the limit twice?"** The first look comes before the caps that hold a place for 30 days, so a refused customer loses nothing. It only reads, so two customers can both see one mail left. The second one, right before the mail, counts first and then checks, so mail 31 never goes out.
-- **"Why give a failed mail back?"** If the mail service is down for an hour, failed tries would use up the day. A mail that support joined from was clearly sent, so it stays counted.
+- **"Why give a failed mail back?"** If the mail service refuses mails for an hour, failed tries would use up the day. A timeout is different: the mail may still arrive, so it stays counted.
+- **"What did the review find?"** Timed-out mails were given back, so a slow mail service could have sent more than 30. A second tab was told to wait a day while the first tab's mail was going out. And no test ran two customers at the same moment.
 - **"What can still go wrong?"** One visitor can use all 30 in a day, and then nobody else can call. A limit per account would stop that; the owner chose the simpler rule.
