@@ -105,7 +105,10 @@ customer had left ("Your call may be over by now. ..."); the customer left ("You
 the call. ...", with Go back); 8x8's script failed or took 20 seconds
 ("The call screen did not load.", with Retry). After the last two the call
 is still open with its first topic, so the list is hidden. The focus moves
-to the line.
+to the line. "Leave the call" first lets Jitsi hang up (3 seconds at most,
+the button disabled), and then the screen goes: a screen that is just
+removed leaves the customer's old tile in the call for about a minute, so
+one who goes back is there twice (WB-233).
 
 **Phase 5 (D105, WB-69, 2026-11-22):** the field texts above are the
 client's. They replaced Zod's defaults ("Invalid email address", "Too

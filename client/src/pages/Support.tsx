@@ -27,6 +27,7 @@ export function Support() {
   const [topic, setTopic] = useState<CallTopic | ''>('');
   const [open, setOpen] = useState<Open | null>(null);
   const [shown, setShown] = useState(false); // the open call is on the screen
+  const [leaving, setLeaving] = useState(false); // Jitsi is hanging up
   const [joined, setJoined] = useState(false); // support is in this call
   const [off, setOff] = useState<Off | null>(null);
   const [busy, setBusy] = useState(false);
@@ -73,6 +74,7 @@ export function Support() {
       const over = ended.current.has(call.callId);
       setOpen(over ? null : { call, topic: about });
       setShown(true);
+      setLeaving(false);
       setJoined(false);
       setTopic(over ? '' : about);
       setOff(over ? 'closed' : null);
@@ -109,6 +111,7 @@ export function Support() {
           )}
           <CallFrame
             call={open.call}
+            leaving={leaving}
             onHangUp={() => leave('left')}
             onFail={() => leave('failed')}
             onJoined={(name) => {
@@ -118,7 +121,9 @@ export function Support() {
             }}
           />
           <Box sx={{ mt: 2, textAlign: 'center' }}>
-            <Button onClick={() => leave('left')}>Leave the call</Button>
+            <Button disabled={leaving} onClick={() => setLeaving(true)}>
+              Leave the call
+            </Button>
           </Box>
         </Paper>
       </AppLayout>

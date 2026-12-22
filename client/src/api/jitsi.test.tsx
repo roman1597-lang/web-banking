@@ -20,6 +20,7 @@ it('a failed load rejects and leaves nothing; the next one loads once', async ()
   expect(tags()).toHaveLength(1);
   class Fake {
     addListener() {}
+    executeCommand() {}
     dispose() {}
   }
   window.JitsiMeetExternalAPI = Fake; // the script does this
