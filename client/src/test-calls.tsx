@@ -12,24 +12,31 @@ type Opened = {
   domain: string;
   options: Record<string, unknown>;
   disposed: boolean;
+  commands: string[]; // sent to Jitsi, such as `hangup`
   fire: Record<string, (data?: { displayName: string }) => void>;
 };
 
-/** Every call screen the page opened; `fails` = the script does not load. */
-export const jitsi = { opened: [] as Opened[], fails: false };
+/** Every call screen the page opened; `fails` = the script does not load;
+ * `silent` = Jitsi does not say that a hang-up is done. */
+export const jitsi = { opened: [] as Opened[], fails: false, silent: false };
 export function resetJitsi() {
   jitsi.opened.length = 0;
   jitsi.fails = false;
+  jitsi.silent = false;
 }
 
 class FakeCall {
   call: Opened;
   constructor(domain: string, options: Record<string, unknown>) {
-    this.call = { domain, options, disposed: false, fire: {} };
+    this.call = { domain, options, disposed: false, commands: [], fire: {} };
     jitsi.opened.push(this.call);
   }
   addListener(event: string, fn: () => void) {
     this.call.fire[event] = fn;
+  }
+  executeCommand(name: string) {
+    this.call.commands.push(name);
+    if (name === 'hangup' && !jitsi.silent) this.call.fire.readyToClose?.();
   }
   dispose() {
     this.call.disposed = true;
