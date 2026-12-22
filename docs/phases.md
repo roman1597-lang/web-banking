@@ -115,8 +115,8 @@ said go (D200): public as is.
   logs: no leaks (35 log hits were commit hashes). No key to rotate
 - [x] The eval cases and `docs/evals.md`: every email is `@example.com`,
   and neither of his names appears (git grep, 2026-12-17)
-- [x] Your name and LinkedIn link in the README (WB-130). Left:
-  `.gitignore`'s comment still says phase 11 (that file asks first, D55)
+- [x] Your name and LinkedIn link in the README (WB-130);
+  `.gitignore`'s comment is fixed (#347)
 
 **After the flip:** a pushed secret is public at once, and CI scans only
 after the push, so the pre-push hook (D130) is the gate. Phase 11's JaaS
@@ -151,17 +151,16 @@ site (D212).
 - [x] (2026-12-21, #355) The spec for D207-D210: `openapi.yaml`,
   `asyncapi.yaml`
 - [x] (2026-12-21) The customer's screens: the topics, the call, "session
-  closed" (`Support.test.tsx`, `SupportEnd.test.tsx`); no route yet, it
-  comes with the button
+  closed" (`Support.test.tsx`, `SupportEnd.test.tsx`)
 - [x] (2026-12-21) The Join page behind the mailed link, with the hang-up
-  (`JoinCall.test.tsx`, `JoinTwice.test.tsx`); its route comes with the button, outside
+  (`JoinCall.test.tsx`, `JoinTwice.test.tsx`); its route is outside
   `ChatDock`: the chat's button would cover the call on a phone
 - [x] (2026-12-21) The call's record, one open call per customer
   (`call-record.test.ts`), its link and hang-up (`call-link.test.ts`); the
   token's labels (`call-token.test.ts`); no `CALL_MAIL_TO` = calls off
   (`config-calls.test.ts`). `transferById`, `callinvites` and `callmails`
-  are gone from the code. No route ever wrote to the last two; the live
-  database may still hold them, empty
+  are gone from the code. No route ever wrote to the last two, so any
+  left in the live database are empty and harmless: nothing to do
 - [x] (2026-12-21) `POST /calls`: the customer starts or returns
   (`calls-start.test.ts`, `calls-callers.test.ts`)
 - [x] (2026-12-21) `POST /calls/invited` and its `end`: he joins, he
@@ -169,15 +168,14 @@ site (D212).
   `calls-end.test.ts`)
 - [x] (2026-12-22) At most 30 call mails in 24 hours (D212;
   `calls-mails.test.ts`)
-- [ ] JaaS: an account and an API key (both made 2026-12-21; Render's
-  settings are left); the private key only in Render's
+- [x] (2026-12-22) JaaS: an account, an API key and Render's four
+  settings; the private key only in Render's
   environment and a mode-600 file in `~/.config/web-banking/`, never in
   the repo or the client (the JWT is signed on the server). The repo is
   public (D200), so a key pushed by mistake must be rotated at once
-- [ ] Live: the settings in Render, then the button on the site, last, so
-  the site never shows a button that does not work. The button and the
-  routes `/support` and `/call` are built (`App.test.tsx`); the whole
-  chain ran on this machine with real JaaS calls (2026-12-21)
+- [x] (2026-12-22, #362) Live: the settings in Render, then the button on
+  the site, last (`App.test.tsx`). Before the merge, a real call on the
+  live API got 201 and its mail was accepted
 - [x] (2026-12-21, two real calls in Chrome) JaaS did not end a running
   call at the token's `exp` (45 s tokens, still talking 20-30 s past it;
   D204), and the customer did not wait for the moderator (D208)

@@ -2,6 +2,7 @@
 // the app with calls on, its tokens checked as 8x8 checks them.
 
 import { generateKeyPairSync } from 'node:crypto';
+import { jest } from '@jest/globals';
 import request = require('supertest');
 import type { Express } from 'express';
 import { jwtVerify } from 'jose';
@@ -99,4 +100,13 @@ export async function endAccount(
   if (!account) throw new Error('no account');
   const ended = deleted ? undefined : { ...account, expiresAt: clock.now() };
   await store.swapAccount(email, account, ended);
+}
+
+/** Every line the server logs from now on. A room, a token or a link in one
+ * would let its reader into the call, so the tests compare them exactly. */
+export function spyLogs() {
+  const spies = (['log', 'info', 'warn', 'error'] as const).map((level) =>
+    jest.spyOn(console, level).mockImplementation(() => {}),
+  );
+  return () => spies.flatMap((spy) => spy.mock.calls);
 }

@@ -2,7 +2,7 @@
 // then a video call with support in this page. The call stays open until
 // support hangs up; `call:ended` then closes this screen too.
 import { Alert, Box, Button, Paper, Typography } from '@mui/material';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import type { Call, CallTopic } from '../api/calls';
 import { ApiError, SessionEnded, api } from '../api/http';
@@ -47,15 +47,18 @@ export function Support() {
     [onCallEnded],
   );
 
+  const timeUp = useEffectEvent(() => {
+    setOpen(null);
+    // Off the screen, nobody told this page whether support joined.
+    setOff(shown ? 'unanswered' : 'unsure');
+  });
+
   // D210: a call nobody answers ends on the server, which sends no push
   // then. The wait goes on while the customer has left the screen.
   useEffect(() => {
     const seconds = open?.call.answerWithinSeconds;
     if (seconds === undefined || joined) return;
-    const timer = setTimeout(() => {
-      setOpen(null);
-      setOff('unanswered');
-    }, (seconds + GRACE_S) * 1000);
+    const timer = setTimeout(() => timeUp(), (seconds + GRACE_S) * 1000);
     return () => clearTimeout(timer);
   }, [open, joined]);
 

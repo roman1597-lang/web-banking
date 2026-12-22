@@ -3,7 +3,7 @@
 
 import { describe, expect, it, jest } from '@jest/globals';
 import {
-  callApp, cookieLine, endAccount, postCall, postInvited, startedCall,
+  callApp, cookieLine, endAccount, postCall, postInvited, spyLogs, startedCall,
 } from './call-helpers';
 import { demoLogin } from './chat-helpers';
 import { buildApp, expectError } from './helpers';
@@ -13,8 +13,10 @@ const MINUTE_MS = 60_000;
 describe('POST /api/calls/invited', () => {
   it('201: the same room, as support and the only moderator, in one browser', async () => {
     const { app, clock, call, code, read } = await startedCall();
+    const logs = spyLogs();
     const res = await postInvited(app, code);
     expect(res.status).toBe(201);
+    expect(logs()).toEqual([]);
     expect(res.headers['cache-control']).toBe('no-store');
     expect(res.body).toEqual({
       callId: call.callId, appId: call.appId, room: call.room, token: expect.any(String),

@@ -2050,7 +2050,7 @@ questions an interviewer would ask about it, with the answer.
 
 ## `feat/support-screens`: the customer's side of a call (D207-D210, 2026-12-21)
 
-- **What:** a page with the topics and the button, and Jitsi's call screen inside it. No route leads there until the server is built.
+- **What:** a page with the topics and the button, and Jitsi's call screen inside it. Its route came last, with the button.
 - **"How is the video in your page?"** 8x8 serves a script that builds an iframe. We load it only when a call opens, since it is another company's code.
 - **"How does the page know that support hung up?"** The server pushes `call:ended` with the call's id over the socket the page already has. An id of another call changes nothing.
 - **"What race did you handle?"** The push can arrive before the answer to the page's own request. The page keeps the ids of closed calls and checks the answer against them, or it would open a call that is over.

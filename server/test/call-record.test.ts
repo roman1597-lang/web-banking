@@ -9,6 +9,7 @@ import {
 import type { Store } from '../src/store/store';
 import { at, codeOf, emptyCalls } from './call-helpers';
 import { TEST_APP_ORIGIN } from './helpers';
+import { fileStore } from './mongo';
 
 const DANA = 'dana@example.com';
 let store: Store;
@@ -25,6 +26,13 @@ async function mailed(minutes: number, email = DANA) {
   expect(await markMailed(store, made.call.callId)).toBe(true);
   return { ...made.call, code: codeOf(made.link) };
 }
+
+it('MongoDB deletes a call at its expiresAt: emails are not kept', async () => {
+  const { connection } = await fileStore();
+  expect(await connection.collection('calls').indexes()).toContainEqual(
+    expect.objectContaining({ key: { expiresAt: 1 }, expireAfterSeconds: 0 }),
+  );
+});
 
 describe("a customer's open call", () => {
   it('a new one: a random room, and a link for the mail', async () => {

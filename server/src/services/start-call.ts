@@ -82,8 +82,8 @@ export async function startCall(deps: Deps, email: string, topic: CallTopic) {
   throw unreachable();
 }
 
-/** 'unknown' = no answer, so it may still arrive. The log gets the error's name only: its message
- * may hold support's address. */
+/** 'unknown' = no answer, so it may still arrive. The log gets the error's
+ * name only: its message may hold support's address. */
 async function mailSupport(
   send: () => Promise<void>,
 ): Promise<'sent' | 'not sent' | 'unknown'> {
