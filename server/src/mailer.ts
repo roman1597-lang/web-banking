@@ -20,15 +20,21 @@ export interface Mailer {
   // A refused address rejects with MailRefusedError (D128).
   sendPasscode(to: string, code: string): Promise<void>;
   /** Mails support a call's topic and link (D205); fails as sendPasscode
-   * does. */
+   * does. MailNotSentError = it surely was not sent. */
   sendCallInvite(to: string, topic: CallTopic, link: string): Promise<void>;
+}
+
+/** The provider answered that it did not send the mail. After any other
+ * failure, such as a timeout, the mail may still arrive. */
+export class MailNotSentError extends Error {
+  override name = 'MailNotSentError';
 }
 
 /** D128: the mail provider refused this address, so the same address
  * will never work; sign-up answers 422, not a 500. Any other failure (a
- * bad key, a timeout, the provider down) stays a plain Error. */
+ * bad key, a timeout, the provider down) is not one. */
 // `extends Error` = a kind of Error; `instanceof` tells the two apart.
-export class MailRefusedError extends Error {
+export class MailRefusedError extends MailNotSentError {
   // `override` = replaces Error's own `name` field.
   override name = 'MailRefusedError';
 }

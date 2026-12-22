@@ -2,7 +2,7 @@
 // passcodes go out over Resend's HTTPS API. A fake `fetch` records each
 // call; nothing reaches the network.
 import { describe, expect, it } from '@jest/globals';
-import { MailRefusedError } from '../src/mailer';
+import { MailNotSentError, MailRefusedError } from '../src/mailer';
 import { createResendMailer } from '../src/mailer-resend';
 
 // Throwaway values: never a real key or a real sender.
@@ -70,6 +70,8 @@ describe('Resend mailer (D112)', () => {
     // `rejects.toThrow` = the Promise fails with a matching error.
     const sent = mailer.sendPasscode('dana@example.com', '012345');
     await expect(sent).rejects.toThrow(/Resend answered 403/);
+    // An answer, so it surely was not sent (D212); a timeout is not one.
+    await expect(sent).rejects.toBeInstanceOf(MailNotSentError);
     await expect(sent).rejects.not.toThrow(settings.apiKey);
   });
 

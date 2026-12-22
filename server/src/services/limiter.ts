@@ -26,6 +26,13 @@ export class AttemptLimiter {
     private readonly windowMs: number, // window length in milliseconds
   ) {}
 
+  /** The seconds until `take` would allow an attempt, 0 = now. It counts
+   * nothing, so only `take` can hold the limit when two ask at once. */
+  async wait(key: string, nowMs: number): Promise<number> {
+    const times = await this.timesOf(this.prefix + key, nowMs);
+    return times.length < this.limit ? 0 : this.secondsLeft(times, nowMs);
+  }
+
   /** Counts one attempt at `nowMs`; over the limit, takes it back again. */
   async take(key: string, nowMs: number): Promise<Taken> {
     const k = this.prefix + key;
@@ -35,21 +42,23 @@ export class AttemptLimiter {
       new Date(nowMs),
       new Date(nowMs + this.windowMs),
     );
-    const times = await this.store.attemptsSince(
-      k,
-      new Date(nowMs - this.windowMs),
-    );
+    const times = await this.timesOf(k, nowMs);
     if (times.length <= this.limit) return { wait: 0, id };
     // Refused: this attempt does not count, or a blocked user's retries
     // would keep the block alive forever.
     await this.store.removeAttempt(id);
-    // `times[0]` = the oldest attempt in the window; the wait ends when it
-    // drops out. `Math.max(1, ...)` = at least 1 s (Retry-After).
+    return { wait: this.secondsLeft(times, nowMs), id: undefined };
+  }
+
+  private timesOf(k: string, nowMs: number): Promise<Date[]> {
+    return this.store.attemptsSince(k, new Date(nowMs - this.windowMs));
+  }
+
+  /** `times[0]` = the oldest attempt in the window; the wait ends when it
+   * drops out. `Math.max(1, ...)` = at least 1 s (Retry-After). */
+  private secondsLeft(times: Date[], nowMs: number): number {
     const oldest = (times[0] as Date).getTime();
-    return {
-      wait: Math.max(1, Math.ceil((oldest + this.windowMs - nowMs) / 1000)),
-      id: undefined,
-    };
+    return Math.max(1, Math.ceil((oldest + this.windowMs - nowMs) / 1000));
   }
 
   /** Takes back an attempt that turned out not to be a failure. */

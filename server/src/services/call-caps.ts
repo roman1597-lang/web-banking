@@ -1,9 +1,10 @@
 // The video call caps (D201). JaaS's free tier takes 25 users a month, so
 // what we cap is how many different accounts call, not only how often.
+// Below them, the day's call mails (D212).
 
 import { ApiError } from '../errors';
 import type { CallPlace, Store } from '../store/store';
-import { AttemptLimiter } from './limiter';
+import { AttemptLimiter, type Taken } from './limiter';
 
 // The D10 table's call row. Here, not in limits.ts, for the vote cap's
 // reason: every value there is in the bot's prompt (chat-votes.ts).
@@ -15,6 +16,9 @@ const SITE_PLACES = 25;
 // D201's 30 days. JaaS counts by billing month, so in a 31-day one a few
 // more callers than SITE_PLACES could fit: accepted.
 const PLACE_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
+// D212: Resend's free 100 mails a day carry the sign-up passcodes too.
+const MAILS_SITE = 30;
+const MAIL_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 const tooMany = (message: string, waitSeconds: number) =>
   new ApiError(429, 'TOO_MANY_CALLS', message, undefined, {
@@ -81,5 +85,39 @@ export async function countCall(
     } catch {
       console.error('Calls: a count could not be given back');
     }
+  }
+}
+
+// `all` = one count for everyone, so the key never changes.
+const mailLimit = (store: Store) =>
+  new AttemptLimiter(store, 'call:mail:', MAILS_SITE, MAIL_WINDOW_MS);
+const noMailsLeft = (waitSeconds: number) =>
+  tooMany(
+    'Video calls have reached their daily limit. Try again later.',
+    waitSeconds,
+  );
+
+/** Throws a 429 when the day's call mails are used up. Ask it before
+ * `countCall`: a customer refused here must not hold a place for 30 days. */
+export async function checkMails(store: Store, now: Date): Promise<void> {
+  const wait = await mailLimit(store).wait('all', now.getTime());
+  if (wait > 0) throw noMailsLeft(wait);
+}
+
+/** Counts one call mail, right before it is sent, or throws the same 429:
+ * another customer may have taken the last one since `checkMails`. */
+export async function takeMail(store: Store, now: Date): Promise<Taken> {
+  const taken = await mailLimit(store).take('all', now.getTime());
+  if (taken.wait > 0) throw noMailsLeft(taken.wait);
+  return taken;
+}
+
+/** The mail was not sent: its count goes back, or an hour of refusals by
+ * the mail service would close calls for a day. A failure here is only logged. */
+export async function giveMailBack(store: Store, taken: Taken): Promise<void> {
+  try {
+    await mailLimit(store).giveBack(taken);
+  } catch {
+    console.error('Calls: a mail count could not be given back');
   }
 }

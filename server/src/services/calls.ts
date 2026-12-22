@@ -36,6 +36,7 @@ export interface CustomerCall {
 }
 
 const isOpen = (call: CallRecord, now: Date) => call.mailed && call.endsAt > now;
+const unsentSince = (now: Date) => new Date(now.getTime() - UNSENT_MS);
 
 function forCustomer(call: CallRecord, now: Date): CustomerCall {
   const { callId, room, topic, browserHash, endsAt } = call;
@@ -47,6 +48,15 @@ function forCustomer(call: CallRecord, now: Date): CustomerCall {
     topic,
     ...(browserHash === undefined ? { answerWithinSeconds: seconds } : {}),
   };
+}
+
+/** Whether `openCall` would make a new call, which needs a mail: not when
+ * one is open, or its mail is being sent right now. */
+export async function needsNewCall(store: Store, email: string, now: Date) {
+  const found = await store.currentCall(email);
+  if (!found) return true;
+  const beingSent = !found.mailed && found.createdAt > unsentSince(now);
+  return !isOpen(found, now) && !beingSent;
 }
 
 /** The customer's open call, or a new one, which has the `link` to mail.
@@ -63,7 +73,7 @@ export async function openCall(
   if (found && isOpen(found, now)) return { call: forCustomer(found, now) };
   // Over, or its mail never went out: make room for a new one. A call that
   // changed since it was read stays, and `putCall` below then refuses.
-  await store.retireCall(email, now, new Date(now.getTime() - UNSENT_MS));
+  await store.retireCall(email, now, unsentSince(now));
   const code = secret();
   const call: CallRecord = {
     callId: randomUUID(),
