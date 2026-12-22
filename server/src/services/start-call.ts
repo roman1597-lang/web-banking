@@ -4,10 +4,11 @@
 import type { Deps } from '../app';
 import { ApiError } from '../errors';
 import type { CallTopic } from '../store/store';
-import { countCall } from './call-caps';
+import { checkMails, countCall, giveMailBack, takeMail } from './call-caps';
 import { signCallToken } from './call-token';
-import { dropCall, markMailed, openCall, stillOpen } from './calls';
+import { dropCall, hasOpenCall, markMailed, openCall, stillOpen } from './calls';
 import { hasEnded } from './demo';
+import type { Taken } from './limiter';
 
 /** Video calls are off: a setting is missing (D203, D210). */
 export const callsOff = () =>
@@ -32,6 +33,8 @@ export async function startCall(deps: Deps, email: string, topic: CallTopic) {
   if (!account || hasEnded(account, clock.now())) {
     throw new ApiError(401, 'NOT_LOGGED_IN', 'You are not logged in.');
   }
+  const asked = clock.now();
+  if (!(await hasOpenCall(store, email, asked))) await checkMails(store, asked);
   // Before the mail: a customer over the caps must not reach support.
   await countCall(store, { email, demo: account.demo === true }, clock.now());
 
@@ -44,11 +47,13 @@ export async function startCall(deps: Deps, email: string, topic: CallTopic) {
     const { link } = opened;
     const { callId, room } = opened.call;
     let token: string;
+    let mail: Taken | undefined;
     try {
       token = await signCallToken(calls, room, 'customer', now);
+      if (link !== undefined) mail = await takeMail(store, now);
     } catch (error) {
       if (link !== undefined) await dropCall(store, callId);
-      throw error; // our own fault: a 500
+      throw error; // a 500, our own fault, or the 429 of D212
     }
     if (link !== undefined) {
       const sent = await mailSupport(() =>
@@ -60,7 +65,10 @@ export async function startCall(deps: Deps, email: string, topic: CallTopic) {
       } else {
         // It stays if support joined all the same.
         await dropCall(store, callId);
-        if (!(await stillOpen(store, callId, clock.now()))) break;
+        if (!(await stillOpen(store, callId, clock.now()))) {
+          if (mail) await giveMailBack(store, mail);
+          break;
+        }
       }
     }
     // Read again, so that the answer is true now: a mail can take seconds.

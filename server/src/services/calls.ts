@@ -49,6 +49,12 @@ function forCustomer(call: CallRecord, now: Date): CustomerCall {
   };
 }
 
+/** Whether the customer has a call to return to, which needs no mail. */
+export async function hasOpenCall(store: Store, email: string, now: Date) {
+  const found = await store.currentCall(email);
+  return found !== undefined && isOpen(found, now);
+}
+
 /** The customer's open call, or a new one, which has the `link` to mail.
  * 'unsent' = another request of theirs is sending that mail right now, or
  * sent it a moment ago. */

@@ -143,7 +143,8 @@ public key, plus a join by hand (K6, D203); the caps (K2, D201); a
 10-minute token (K4, D204); a one-time mailed link (D205); no email in
 the token (K7, D206); who calls, and about what (D207); how a call
 starts, who answers and who moderates (K1, K8, D208); how it closes
-(D209); one open call per customer (D210).
+(D209); one open call per customer (D210); 30 call mails a day for the
+site (D212).
 
 - [x] D21, K1, K2, K4-K8 decided (2026-12-21, D201-D210)
 - [x] K3 decided (2026-12-21, D211): a new random name per call
@@ -166,6 +167,8 @@ starts, who answers and who moderates (K1, K8, D208); how it closes
 - [x] (2026-12-21) `POST /calls/invited` and its `end`: he joins, he
   hangs up, the customer is told (`calls-join.test.ts`,
   `calls-end.test.ts`)
+- [x] (2026-12-22) At most 30 call mails in 24 hours (D212;
+  `calls-mails.test.ts`)
 - [ ] JaaS: an account and an API key (both made 2026-12-21; Render's
   settings are left); the private key only in Render's
   environment and a mode-600 file in `~/.config/web-banking/`, never in

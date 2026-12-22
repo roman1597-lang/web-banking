@@ -68,7 +68,7 @@ One board per response: two codes never share a board.
 | Chat panel | D174 | `POST /chat`, `POST /chat/confirmations` | 409 | THREAD_BUSY | Your last message is still being answered. Try again in a moment. | spec | banner above the box; the message goes back in the box, a card stays |
 | Chat panel | D177 | `POST /chat/confirmations` | 404 | CONFIRMATION_NOT_FOUND | This transfer is no longer waiting for an answer. | spec | banner above the box; the card goes (a reload shows how it ended) |
 | Chat panel | D177 | `POST /chat/confirmations` | 429, 503, 500 or no answer | TOO_MANY_MESSAGES, CHAT_UNAVAILABLE, INTERNAL_ERROR | as for `POST /chat` | spec | banner above the box; the card stays, to answer again (a yes replays, D64) |
-| Talk to support | D201 | `POST /calls` | 429 | TOO_MANY_CALLS | Too many video calls. Try again later. | client | banner above the form; `Retry-After` gives the wait, in days for the monthly cap |
+| Talk to support | D201 | `POST /calls` | 429 | TOO_MANY_CALLS | Too many video calls. Try again later. | client | banner above the form; `Retry-After` gives the wait, in days for the monthly cap, in hours for the day's call mails (D212) |
 | Talk to support | D203 | `POST /calls` | 503 | CALLS_UNAVAILABLE | Video calls are unavailable right now. The rest of the bank still works. | spec | banner above the form |
 | Talk to support | D210 | `POST /calls` | 503 | SUPPORT_UNREACHABLE | Support can't be reached right now. Try again later. | spec | banner above the form; the topic stays picked |
 | Talk to support | D207 | `POST /calls` | 400, 500, or no answer | VALIDATION_FAILED, INTERNAL_ERROR | as on the other pages | spec | banner above the form; the 400 needs a request made without the page |
