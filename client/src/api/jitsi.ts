@@ -25,7 +25,11 @@ export interface JitsiCall {
   addListener(event: 'readyToClose', fn: () => void): unknown;
   /** Somebody else is in the call, or was there first. */
   addListener(event: 'participantJoined', fn: (who: { displayName: string }) => void): unknown;
-  dispose(): void; // removes the iframe, which leaves the call
+  /** Leaves the call; `readyToClose` says when that is done. */
+  executeCommand(name: 'hangup'): void;
+  /** Only removes the iframe. 8x8 is not told, and shows the others this
+   * person's tile for about a minute more (measured, WB-233). */
+  dispose(): void;
 }
 type Options = {
   roomName: string; // "<app id>/<room>"

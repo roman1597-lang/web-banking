@@ -93,6 +93,19 @@ describe('The end of a call with support', () => {
     expect(screen.queryByRole('button', { name: 'Go back' })).toBeNull();
   });
 
+  it('Leave the call: Jitsi hangs up before the screen goes (WB-233)', async () => {
+    jitsi.silent = true;
+    await inCall();
+    const leave = screen.getByRole('button', { name: 'Leave the call' }) as HTMLButtonElement;
+    fireEvent.click(leave);
+    expect(jitsi.opened[0]?.commands).toEqual(['hangup']);
+    expect(jitsi.opened[0]?.disposed).toBe(false);
+    expect(leave.disabled).toBe(true); // one hang-up
+    act(() => jitsi.opened[0]?.fire.readyToClose?.());
+    expect(screen.getByText(/You left the call/)).toBeTruthy();
+    expect(jitsi.opened[0]?.disposed).toBe(true);
+  });
+
   it('nobody joins in time: said a minute after the limit (D210)', async () => {
     await timed(async () => {
       await wait(959);

@@ -2107,3 +2107,12 @@ questions an interviewer would ask about it, with the answer.
 - **"Why did the button come last?"** Each earlier part was merged unreachable. The site never showed a button that didn't work, and each part could be reviewed alone.
 - **"Why is `/call` outside the login and the chat?"** Support has no account here: the emailed code is the permission. The chat's button would cover the call on a phone.
 - **"How did you test a video call without two people?"** Two hidden Chrome windows with a fake camera, against the real server and the real 8x8. They checked the call, a refused second browser and the hang-up.
+
+## `fix/ghost-tile`: a customer who came back was there twice (WB-233, 2026-12-22)
+
+- **What:** "Leave the call" now asks Jitsi to hang up, waits for its "done" (3 seconds at most), and only then removes the call screen.
+- **"What was the bug?"** We only removed the iframe. 8x8 was never told, so it kept the old tile for about a minute. A customer who went back sooner saw a second "Customer".
+- **"How did you prove the cause?"** Real calls, one change at a time: removing the iframe left the old tile 6 times out of 6, about 62 seconds each time it was measured; hanging up first, 0 out of 5; the fixed page, 0 out of 4. Leaving while the call still connects left no tile either (4 tries).
+- **"Why not hang up in React's cleanup?"** By then React has taken the iframe out of the page, so the command reaches nobody.
+- **"Why did the tests miss it?"** The fake Jitsi left at once. A fake hides any timing it does not copy.
+- **"What is left?"** Going to another page, or a crashed browser, sends no hang-up, so the old tile stays for that minute.
