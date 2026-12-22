@@ -1,7 +1,7 @@
 // Talk to support (D207-D210; docs/design.md, section 1): pick a topic,
 // then a video call with support in this page. The call stays open until
 // support hangs up; `call:ended` then closes this screen too.
-import { Alert, Box, Button, Typography } from '@mui/material';
+import { Alert, Box, Button, Paper, Typography } from '@mui/material';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import type { Call, CallTopic } from '../api/calls';
@@ -10,6 +10,7 @@ import { useNotices } from '../auth/Notices';
 import { useAccount } from '../auth/RequireLogin';
 import { AppLayout } from '../components/AppLayout';
 import { CallFrame } from '../components/CallFrame';
+import { useChatHidden } from '../components/ChatDock';
 import { type Off, SupportForm, focusOnShow } from './SupportForm';
 
 /** The server's open call, as far as this page knows. */
@@ -32,6 +33,7 @@ export function Support() {
   const [error, setError] = useState<ApiError | null>(null);
   const lastId = useRef<string | null>(null); // the last call's id
   const ended = useRef(new Set<string>()); // calls support has closed
+  useChatHidden(open !== null && shown);
 
   useEffect(
     () =>
@@ -91,28 +93,31 @@ export function Support() {
 
   if (open && shown)
     return (
-      <AppLayout email={account.email} page="Talk to support">
-        <Typography variant="h5" component="h1" ref={focusOnShow} tabIndex={-1} sx={{ mb: 2 }}>
-          Talk to support
-        </Typography>
-        {!joined && (
-          <Alert severity="info" sx={{ mb: 2 }}>
-            We told support. They join if they're free.
-          </Alert>
-        )}
-        <CallFrame
-          call={open.call}
-          onHangUp={() => leave('left')}
-          onFail={() => leave('failed')}
-          onJoined={(name) => {
-            // The token's label (D208): a second tab of the customer's own
-            // is `Customer`, and must not end the wait.
-            if (name === 'Support') setJoined(true);
-          }}
-        />
-        <Box sx={{ mt: 2, textAlign: 'center' }}>
-          <Button onClick={() => leave('left')}>Leave the call</Button>
-        </Box>
+      <AppLayout email={account.email} page="Talk to support" noPopUps>
+        {/* The card gives the text its light ground in the Y2K theme too. */}
+        <Paper variant="outlined" sx={{ p: { xs: 1, sm: 3 } }}>
+          <Typography variant="h5" component="h1" ref={focusOnShow} tabIndex={-1} sx={{ mb: 2 }}>
+            Talk to support
+          </Typography>
+          {!joined && (
+            <Alert severity="info" sx={{ mb: 2 }}>
+              We told support. They join if they're free.
+            </Alert>
+          )}
+          <CallFrame
+            call={open.call}
+            onHangUp={() => leave('left')}
+            onFail={() => leave('failed')}
+            onJoined={(name) => {
+              // The token's label (D208): a second tab of the customer's own
+              // is `Customer`, and must not end the wait.
+              if (name === 'Support') setJoined(true);
+            }}
+          />
+          <Box sx={{ mt: 2, textAlign: 'center' }}>
+            <Button onClick={() => leave('left')}>Leave the call</Button>
+          </Box>
+        </Paper>
       </AppLayout>
     );
 

@@ -1,6 +1,6 @@
-// The logged-in frame (Dashboard, Transfer): the blue app bar with the
-// brand, the user's email, the theme switch (D111) and Log out, then the
-// page in a 960 px column. The Y2K theme adds its parody frame and ads.
+// The logged-in frame (Dashboard, Transfer, Talk to support): the blue app
+// bar with the brand, the user's email, the theme switch (D111) and Log
+// out, then the page in a 960 px column. The Y2K theme adds its parody frame and ads.
 import { AppBar, Box, Button, Toolbar, Typography } from '@mui/material';
 import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
@@ -16,6 +16,7 @@ import { useNotices } from '../auth/Notices';
 export function AppLayout(props: {
   email: string | null;
   page?: string; // picks the Y2K slogan ("Dashboard", "Send money")
+  noPopUps?: boolean; // during a call: nothing may cover its buttons
   children: ReactNode;
 }) {
   const navigate = useNavigate();
@@ -71,7 +72,7 @@ export function AppLayout(props: {
       </AppBar>
       <Box sx={{ maxWidth: 960, mx: 'auto', mt: 6, px: 2 }}>
         <Y2kTop slogan={sloganFor(props.page ?? '')} />
-        <Y2kAds page={props.page ?? ''} />
+        {!props.noPopUps && <Y2kAds page={props.page ?? ''} />}
         {failed && (
           <ErrorBanner
             error={failed}

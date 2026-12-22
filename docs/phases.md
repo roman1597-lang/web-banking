@@ -175,7 +175,9 @@ site (D212).
   the repo or the client (the JWT is signed on the server). The repo is
   public (D200), so a key pushed by mistake must be rotated at once
 - [ ] Live: the settings in Render, then the button on the site, last, so
-  the site never shows a button that does not work
+  the site never shows a button that does not work. The button and the
+  routes `/support` and `/call` are built (`App.test.tsx`); the whole
+  chain ran on this machine with real JaaS calls (2026-12-21)
 - [x] (2026-12-21, two real calls in Chrome) JaaS did not end a running
   call at the token's `exp` (45 s tokens, still talking 20-30 s past it;
   D204), and the customer did not wait for the moderator (D208)

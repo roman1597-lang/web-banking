@@ -2099,3 +2099,10 @@ questions an interviewer would ask about it, with the answer.
 - **"Why give a failed mail back?"** If the mail service refuses mails for an hour, failed tries would use up the day. A timeout is different: the mail may still arrive, so it stays counted.
 - **"What did the review find?"** Timed-out mails were given back, so a slow mail service could have sent more than 30. A second tab was told to wait a day while the first tab's mail was going out. And no test ran two customers at the same moment.
 - **"What can still go wrong?"** One visitor can use all 30 in a day, and then nobody else can call. A limit per account would stop that; the owner chose the simpler rule.
+
+## `feat/support-button`: the button, last (D205, D207, 2026-12-21)
+
+- **What:** "Talk to support" on the Dashboard, and the routes `/support` and `/call`.
+- **"Why did the button come last?"** Each earlier part was merged unreachable. The site never showed a button that didn't work, and each part could be reviewed alone.
+- **"Why is `/call` outside the login and the chat?"** Support has no account here: the emailed code is the permission. The chat's button would cover the call on a phone.
+- **"How did you test a video call without two people?"** Two hidden Chrome windows with a fake camera, against the real server and the real 8x8. They checked the call, a refused second browser and the hang-up.
