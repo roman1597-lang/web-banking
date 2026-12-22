@@ -93,13 +93,24 @@ describe('The end of a call with support', () => {
     expect(screen.queryByRole('button', { name: 'Go back' })).toBeNull();
   });
 
-  it('nobody joins in time: said a minute after the limit, also after leaving (D210)', async () => {
+  it('nobody joins in time: said a minute after the limit (D210)', async () => {
+    await timed(async () => {
+      await wait(959);
+      expect(jitsi.opened[1]?.disposed).toBe(false);
+      await wait(1);
+      expect(screen.getByText(/Nobody could answer/)).toBeTruthy();
+      expect(jitsi.opened[1]?.disposed).toBe(true);
+    });
+  });
+
+  it('the time passes after the customer left: the page does not claim that nobody came', async () => {
     await timed(async () => {
       act(() => jitsi.opened[1]?.fire.readyToClose?.());
       await wait(959);
       expect(screen.getByRole('button', { name: 'Go back' })).toBeTruthy();
       await wait(1);
-      expect(screen.getByText(/Nobody could answer/)).toBeTruthy();
+      expect(screen.getByText(/may be over by now/)).toBeTruthy();
+      expect(screen.queryByText(/Nobody could answer/)).toBeNull();
       expect(screen.queryByRole('button', { name: 'Go back' })).toBeNull();
       expect(button().disabled).toBe(false); // a new call, the same topic
     });

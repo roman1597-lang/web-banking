@@ -134,9 +134,10 @@ flowchart LR
     B[Browser: React app] -->|/api/*, same origin| S[Render static site]
     S -->|rewrite| A[API: Express in Docker]
     A --> M[(MongoDB Atlas)]
-    A --> E[Resend: passcode email]
+    A --> E[Resend: passcode and call emails]
     A --> C[Claude API: help bot, assistant]
     A -.-> L[Langfuse: chat traces]
+    B -.->|video call, signed token| J[8x8 JaaS: Jitsi]
 ```
 
 The request flows, step by step: [`docs/sequence-diagrams.md`](docs/sequence-diagrams.md).
@@ -197,8 +198,9 @@ prints a preview link for each one.
 
 Built in 13 phases. Done: the API spec, the backend, MongoDB, the UI design,
 the frontend, Docker and the deploy, live transfer notifications
-(Socket.IO), a customer-service chatbot and an AI banking assistant
-(LangGraph). Now: a video call (Jitsi); next: backend and frontend tests.
+(Socket.IO), a customer-service chatbot, an AI banking assistant
+(LangGraph) and video calls with support (Jitsi). Next: backend and
+frontend tests.
 The plans:
 [`docs/phases.md`](docs/phases.md).
 

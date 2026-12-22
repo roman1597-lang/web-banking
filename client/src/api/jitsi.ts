@@ -1,7 +1,8 @@
 // Jitsi's call screen from 8x8 (JaaS, D203). 8x8 serves a script that puts
 // `JitsiMeetExternalAPI` on `window`; that builds the call's iframe. Docs:
 // developer.8x8.com/jaas/docs/iframe-api-integration. It is loaded when a
-// call opens, never on other pages: it is another company's code.
+// call opens, and not before: it is another company's code. Once loaded,
+// it stays until the page is loaded again.
 
 /** Where JaaS calls live; the script and the iframe both come from it. */
 export const JITSI_DOMAIN = '8x8.vc';

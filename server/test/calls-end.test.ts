@@ -4,7 +4,7 @@
 import { afterEach, describe, expect, it, jest } from '@jest/globals';
 import type { Socket } from 'socket.io-client';
 import {
-  cookieLine, endAccount, postCall, postEnd, postInvited, startedCall,
+  cookieLine, endAccount, postCall, postEnd, postInvited, spyLogs, startedCall,
 } from './call-helpers';
 import { demoLogin } from './chat-helpers';
 import { buildApp, expectError } from './helpers';
@@ -101,10 +101,9 @@ describe('POST /api/calls/invited/end', () => {
     jest.spyOn(sockets.notifier, 'callEnded').mockImplementation(() => {
       throw new Error('socket server down');
     });
-    const log = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const logs = spyLogs();
     expect((await postEnd(app, code, cookie)).status).toBe(204);
-    expect(log).toHaveBeenCalledTimes(1);
-    expect(JSON.stringify(log.mock.calls)).not.toContain('@');
+    expect(logs()).toEqual([['call:ended not sent: Error']]);
     expectError(await postInvited(app, code, cookie), 404, 'INVITE_NOT_FOUND');
   });
 });

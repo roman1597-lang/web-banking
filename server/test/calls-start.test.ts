@@ -3,7 +3,7 @@
 
 import { afterEach, describe, expect, it, jest } from '@jest/globals';
 import { claimLink } from '../src/services/calls';
-import { callApp, codeOf, postCall, SUPPORT } from './call-helpers';
+import { callApp, codeOf, postCall, spyLogs, SUPPORT } from './call-helpers';
 import { demoLogin } from './chat-helpers';
 import { buildApp, expectError } from './helpers';
 
@@ -16,8 +16,10 @@ afterEach(() => {
 describe('POST /api/calls', () => {
   it('201: a room, a customer token for it alone, and one mail to support', async () => {
     const { app, customer, mailer, read } = await callApp();
+    const logs = spyLogs();
     const res = await postCall(app, customer.cookie, topic);
     expect(res.status).toBe(201);
+    expect(logs()).toEqual([]);
     expect(res.headers['cache-control']).toBe('no-store');
     // Exactly the spec's fields: no email, link or topic beside them.
     expect(res.body).toEqual({
@@ -70,6 +72,8 @@ describe('POST /api/calls', () => {
     const { app } = await buildApp();
     const { cookie } = await demoLogin(app);
     expectError(await postCall(app, cookie, topic), 503, 'CALLS_UNAVAILABLE');
+    // The body is checked first.
+    expectError(await postCall(app, cookie, {}), 400, 'VALIDATION_FAILED');
   });
 
   it('429 over the caps, and support is not mailed (D201)', async () => {
@@ -89,13 +93,12 @@ describe('POST /api/calls', () => {
 
   it('503 when the mail fails: no call is kept, and the next press mails again (D210)', async () => {
     const { app, customer, mailer } = await callApp();
-    const log = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const logs = spyLogs();
     mailer.failNextSend(new Error(`refused ${SUPPORT}`));
     const failed = await postCall(app, customer.cookie, topic);
     expectError(failed, 503, 'SUPPORT_UNREACHABLE');
     // Logged, with no address in it.
-    expect(log).toHaveBeenCalledTimes(1);
-    expect(JSON.stringify(log.mock.calls)).not.toContain('@');
+    expect(logs()).toEqual([['Support was not mailed: Error']]);
     expect((await postCall(app, customer.cookie, topic)).status).toBe(201);
     expect(mailer.invites).toHaveLength(1);
   });
