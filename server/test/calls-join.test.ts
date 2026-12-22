@@ -1,7 +1,7 @@
 // POST /api/calls/invited (spec `joinInvitedCall`, D205, D208, D210):
 // support joins a customer's call from the mailed link, with no login.
 
-import { describe, expect, it, jest } from '@jest/globals';
+import { afterEach, describe, expect, it, jest } from '@jest/globals';
 import {
   callApp, cookieLine, endAccount, postCall, postInvited, spyLogs, startedCall,
 } from './call-helpers';
@@ -9,6 +9,9 @@ import { demoLogin } from './chat-helpers';
 import { buildApp, expectError } from './helpers';
 
 const MINUTE_MS = 60_000;
+afterEach(() => {
+  jest.restoreAllMocks();
+});
 
 describe('POST /api/calls/invited', () => {
   it('201: the same room, as support and the only moderator, in one browser', async () => {
