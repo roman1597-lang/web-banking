@@ -133,8 +133,8 @@ components:
       description: |
         One counted login failure (D10: 5 per email, 20 per IP per 15
         minutes), one demo login (D125: 20 per IP per hour), one chat
-        message (D141, one document per cap) or one call (D201). The
-        limiter counts the
+        message (D141, one document per cap), one call (D201) or one call
+        mail (D212). The limiter counts the
         documents for a key inside the window; a successful login deletes
         its own attempt again, a demo login or a message sent to the model
         never does.
@@ -146,7 +146,7 @@ components:
       properties:
         key:
           type: string
-          description: '`email:<address>`, `ip:<address>`, `demo:<address>`, `chat:account:<email>`, `chat:ip:<address>`, `chat:shared:all`, `chat:site:all`, `vote:account:<email>` or `call:account:<email>`'
+          description: '`email:<address>`, `ip:<address>`, `demo:<address>`, `chat:account:<email>`, `chat:ip:<address>`, `chat:shared:all`, `chat:site:all`, `vote:account:<email>`, `call:account:<email>` or `call:mail:all`'
           example: 'email:dana@example.com'
         at:
           type: string
@@ -154,7 +154,7 @@ components:
         expiresAt:
           type: string
           format: date-time
-          description: 'at + the window (15 minutes; 1 hour for `demo:`, `chat:account:`, `chat:ip:` and `vote:account:`; 24 hours for `chat:shared:` and `chat:site:`; 1 hour for `call:account:`)'
+          description: 'at + the window (15 minutes; 1 hour for `demo:`, `chat:account:`, `chat:ip:` and `vote:account:`; 24 hours for `chat:shared:`, `chat:site:` and `call:mail:`; 1 hour for `call:account:`)'
     DbIdempotencyKey:
       type: object
       description: |

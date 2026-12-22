@@ -532,8 +532,9 @@ paths:
 
         Checked in this order, each step only after the one before: origin
         (403), login (401), body (400), calls off (503
-        `CALLS_UNAVAILABLE`), the caps (429, D201). Then a new call is
-        saved, the token signed and the mail sent. If the token fails: 500;
+        `CALLS_UNAVAILABLE`), the day's call mails unless a call is open
+        (429, D212), the caps (429, D201). Then a new call is saved, the
+        token signed and the mail sent. If the token fails: 500;
         if the mail fails: 503 `SUPPORT_UNREACHABLE`. The call is removed
         then, unless support joined it already. A request that
         finds a call whose mail is still being sent gets that 503 too; one
@@ -543,6 +544,13 @@ paths:
         Each 201 counts in the caps, a return to an open call too, and so
         does a failed mail: the caps come first, or a customer over them
         could still mail support. A 429 names its wait in `Retry-After`.
+
+        The site sends at most 30 call mails in any 24 hours (D212), since
+        the sign-up passcodes share the mail quota. Over that, a new call
+        gets the 429 and counts in no cap; a return to an open call needs
+        no mail and still works. A mail that failed is given back, unless
+        support joined from it. When two customers want the last mail at
+        the same moment, the one refused can still count in the caps.
       operationId: startCall
       requestBody:
         required: true
@@ -1485,7 +1493,7 @@ components:
             code: TOO_MANY_VOTES
             message: You have voted too many times. Try again later.
     TooManyCalls:
-      description: A call cap is used up (D201); `message` says whose
+      description: A call cap (D201) or the day's call mails (D212) are used up; `message` says which
       headers:
         Retry-After:
           $ref: '#/components/headers/RetryAfter'
