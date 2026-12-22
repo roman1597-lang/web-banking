@@ -2052,6 +2052,7 @@ questions an interviewer would ask about it, with the answer.
 
 - **What:** a page with the topics and the button, and Jitsi's call screen inside it. Its route came last, with the button.
 - **"How is the video in your page?"** 8x8 serves a script that builds an iframe. We load it only when a call opens, since it is another company's code.
+- **"What if 8x8 is hacked?"** Its script runs with our page's rights, so it could act as the logged-in customer, for example send money. The httpOnly cookie hides the token from it, but the browser still sends that cookie with every request. I accepted this for play money (D213). With real money I would put 8x8's page in a plain iframe with none of its script in ours: the browser keeps another site's frame away from our page.
 - **"How does the page know that support hung up?"** The server pushes `call:ended` with the call's id over the socket the page already has. An id of another call changes nothing.
 - **"What race did you handle?"** The push can arrive before the answer to the page's own request. The page keeps the ids of closed calls and checks the answer against them, or it would open a call that is over.
 - **"What did a real call show that tests with a fake could not?"** Jitsi added a second "Join meeting" page and printed the room's name as the title. Both are now off. It also let in a browser with no token, because the account allows that by default.
