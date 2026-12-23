@@ -2116,3 +2116,8 @@ questions an interviewer would ask about it, with the answer.
 - **"Why not hang up in React's cleanup?"** By then React has taken the iframe out of the page, so the command reaches nobody.
 - **"Why did the tests miss it?"** The fake Jitsi left at once. A fake hides any timing it does not copy.
 - **"What is left?"** Going to another page, or a crashed browser, sends no hang-up, so the old tile stays for that minute.
+
+## `docs/phase11-closed`: phase 11 closed (2026-12-23)
+
+- **What:** the Status table dates the video call; `docs/phases.md` marks it closed; one session-log row.
+- **"What proved it was done?"** A real call, customer to phone, through the mailed link. Tests cover the second customer's refusal.
