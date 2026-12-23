@@ -21,7 +21,7 @@ D7, D112-D128 (phases 5-6 kickoffs): `docs/archive/decisions-phase5-6.md`; D129-
 | 8 | Customer-service chatbot | 2026-12-04 | core |
 | 9 | AI banking assistant (LangGraph) | 2026-12-10 | core |
 | 10 | Backend in Docker | 2026-11-25 (inside 6) | core |
-| 11 | Video call (Jitsi) | | low |
+| 11 | Video call (Jitsi) | 2026-12-23 | low |
 | 12 | Backend tests | | core |
 | 13 | Frontend tests (Playwright, D8) | | core |
 

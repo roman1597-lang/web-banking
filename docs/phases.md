@@ -130,8 +130,8 @@ it. Its check stays in phase 6's done-when; nothing is left here.
 
 ## Phase 11 - Jitsi video call
 
-**Runs now (D199, 2026-12-16; was last, D77). Its scope changed on
-2026-12-21 (D207):** a customer talks with him, as customer service, and
+**Closed 2026-12-23 (ran before phases 12 and 13, D199). Its scope
+changed on 2026-12-21 (D207):** a customer talks with him, as customer service, and
 never with another customer. The plan he approved that day:
 `exports/310` in GitProject. **Kickoff nudge (D78):** a JaaS room joined
 with a JWT, so no one can guess their way in.
