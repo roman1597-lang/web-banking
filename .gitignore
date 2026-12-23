@@ -11,6 +11,7 @@ node_modules/
 dist/
 build/
 coverage/
+test-results/
 *.log
 # The assistant eval's lock and its half-written spend (assistant-eval-spend.ts)
 server/eval/assistant/results/spent.lock
