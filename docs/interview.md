@@ -2121,3 +2121,10 @@ questions an interviewer would ask about it, with the answer.
 
 - **What:** the Status table dates the video call; `docs/phases.md` marks it closed; one session-log row.
 - **"What proved it was done?"** A real call, customer to phone, through the mailed link. Tests cover the second customer's refusal.
+
+## `docs/phase12-decisions`: which questions reach the developer (D214-D219, 2026-12-25)
+
+- **What:** six decisions of phases 12 and 13 are written down with the options not taken; two stay open.
+- **"How did you split them?"** A question went to me when it cost money or reversed an earlier decision. The rest had one option that worked: the others broke the spec, a past decision or the task's own check.
+- **"Why not a key for each chat message, as transfers have?"** A repeated transfer moves money twice; a repeated question only shows twice. The key costs a spec change and storage.
+- **"What did the check find?"** The mutation run was planned for "money code", but no file that moves money was on its list.

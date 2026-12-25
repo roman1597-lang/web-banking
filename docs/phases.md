@@ -218,8 +218,8 @@ where an endpoint is at its test cap (D99; `POST /chat` 6, D136;
   3b-c is ticked without a test of it (D10)
 - [ ] (4) a second sign-up of an unverified email answers 200 and resends
   the code (D10)
-- [ ] The mutation run covers phase 8's caps, adapter and mask, and phase
-  9's confirmation: each cap check removed must fail a route test (D136)
+- [ ] The mutation run covers phase 8's caps, adapter and mask, phase
+  9's confirmation and the transfer code (D216): each cap check removed must fail a route test (D136)
 - [ ] (21) the passcode is stored hashed (D89); both cookies are set
   `Secure` when `COOKIE_SECURE` is on (D32, D120), the refresh cookie
   with `Path=/api/auth` (only logout's clear checks it now)
@@ -229,10 +229,13 @@ From phase 9 (his picks, 2026-12-10), each with its test first:
 - [ ] (D194, WB-210) A paid card whose run died, answered by a message
   more than 24 hours later, is told "cancelled", though the money moved:
   the payment key lives 24 hours (D64), the card's checkpoint 7 days.
-  The reply must say sent (`assistant/transfer.ts`, box 89).
+  The reply must say sent (`assistant/transfer.ts`, box 89). The fix
+  (D214): the key is saved on the transfer itself.
 - [ ] (D195, WB-211) `POST /chat/confirmations`: a yes retried after the
   thread and the bank's lookup both failed gets a 404, though the bank
-  paid, and the user is never told sent (#297's card).
+  paid, and the user is never told sent (#297's card). The fix (D215): a
+  repeated answer to the last settled card returns its saved outcome;
+  the spec's 404 text changes with it.
 - [ ] (D196, WB-209) An eval round for the hidden-receiver refusal (D138):
   the case moves to tuning, fresh held-out cases of its type, a tuned
   prompt, one new score.
@@ -274,7 +277,8 @@ What is left runs beside phase 12, the other test phase (auto-picked
 (low): ordering; D77's order is otherwise unchanged). **Kickoff nudge
 (D78):** the same path in CI against the deployed site.
 
-**Decisions at kickoff** (★ = recommended):
+**Decisions at kickoff** (★ = recommended; K1 is open, K2 is decided:
+★, D217):
 - **K1 the E2E in CI** (no job runs it today: `ci.yml` runs the lint,
   types, build and `npm test`): ★ the local E2E as a job on each PR:
   nothing secret, each run slower; a `.github/` change, so guarded (D84)
@@ -283,6 +287,8 @@ What is left runs beside phase 12, the other test phase (auto-picked
   (D118) adds about a minute. The repo is public (D200), so
   only on a push to `main`, never on `pull_request_target`; re-read
   GitHub's rules on secrets and forks at the kickoff / neither: by hand, as now.
+  2026-12-25: the deployed run is out (`PROGRESS.md`); the page tests join
+  the question (155 tests, 40 s on the laptop; D109 kept them out of CI).
 - **K2 how the E2E's API gets fakes** (the passcode, so rows 2a, 2b-c, 6a
   and 6b leave your hand check, WB-87; phase 8's fake LLM; `start-api.mjs`
   now runs `server.ts`, so mail goes to Ethereal): ★ `start-api.mjs`
@@ -291,11 +297,15 @@ What is left runs beside phase 12, the other test phase (auto-picked
   wiring, but a fake that production could switch on / no fakes: those
   rows stay by hand.
 
-- [ ] K1, K2 decided
+- [ ] K1 decided (K2: D217)
 - [ ] The chat panel after a lost connection (its review's L8, D162):
   the server may have saved the question, so sending it again repeats
-  it. Decide the fix at kickoff: reload the chat before the retry, or an
-  `Idempotency-Key` as `POST /transfers` has (a spec change)
+  it. The fix (D218): reload the chat and show it before the retry; clear
+  the box only on an exact match, since the saved copy is masked. The
+  server saves a question only with its answer, so a reload during the
+  answer shows neither; a logged-in resend then gets a 409
+- [ ] (D219) The error page when the API is down: Log in and Sign up
+  links beside Retry
 - [ ] The phase-5 audit's leftovers (WB-84): a page test that `?theme=`
   wins and is not saved (4a); page tests time out at Vitest's 5 s under
   load, and `vitest.pages.config.ts` sets no `testTimeout` (6); reduced
